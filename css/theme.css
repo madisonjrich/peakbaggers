@@ -94,8 +94,9 @@ a { color: var(--link); }
 /* Scoops */
 .flavor { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line2);
   background: none; padding: 10px 2px; min-height: 52px; color: var(--text); }
-.score { font: 800 18px var(--sign-font); min-width: 64px; text-align: right; color: var(--count); }
-.score small { font-size: 11px; color: var(--line); }
+.flavor .rating { font: 700 13px var(--sign-font); white-space: nowrap; text-align: right; }
+.flavor.unrated .rating { color: var(--danger); }            /* tried, no rating yet */
+.flavor.untried { filter: grayscale(1); opacity: .55; }      /* not tried yet */
 
 /* Skin picker (each card shows the skin's own colors, set in js/skins.js) */
 .skins { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -122,8 +123,6 @@ a { color: var(--link); }
 .peak-label.hide { visibility: hidden; }
 .th-pin { width: 16px; height: 16px; background: #1f4e9c; color: #fff; border: 1.5px solid #fff; border-radius: 0;
   font: 700 11px/13px var(--sign-font); text-align: center; }
-.lt-pin { width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 12px solid #8a4b16;
-  filter: drop-shadow(0 0 1px #fff); }
 .leaflet-control-layers { font: 14px var(--body-font); }
 .leaflet-control-layers label { margin: 0; font-size: 14px; }
 .map-key { position: absolute; left: 8px; bottom: 26px; z-index: 500; background: rgba(255,255,255,.92); color: #111;
@@ -133,3 +132,10 @@ a { color: var(--link); }
 
 /* Map buttons (zoom, layers) square too, like the rest of the app */
 .leaflet-bar, .leaflet-bar a, .leaflet-control-layers, .leaflet-popup-content-wrapper, .leaflet-tooltip { border-radius: 0 !important; }
+
+/* Stars (key events) and the Log screen's star button */
+.star path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.star.on path { fill: #F2C230; stroke: #2B2118; }
+.star-btn { display: inline-flex; align-items: center; gap: 6px; }
+.who-did { margin-bottom: 10px; }
+.who-did > b { display: block; font: 700 14px var(--sign-font); margin-bottom: 4px; color: var(--heading); }

@@ -1,10 +1,16 @@
-// MAP: aerial photo (or topo) with trails, trailhead parking, lean-tos, and the 46 peaks colored for one
-// hiker (bagged / winter / not yet), each with its name. Stars mark key events.
+// MAP: aerial photo (or topo) with the trails to the high peaks, trailhead parking, lean-tos and backcountry
+// campsites, and the peaks one hiker has bagged (winter ones in blue-white), each with its name. Stars mark key events.
 // Tap anything to open a card at the bottom. Cards are built from text, never HTML strings.
 var MapScreen = (function () {
   "use strict";
   var h = U.h, who = null;
   var USGS = "https://basemap.nationalmap.gov/arcgis/rest/services/";
+  // Map symbols, each its own shape so they can be told apart at a glance (drawn here, no icon library)
+  var SYMBOL = {
+    parking: '<div class="th-pin">P</div>',
+    leanto: '<svg width="16" height="14" viewBox="0 0 16 14"><path d="M1 13V6l14-5v12z" fill="#8a4b16" stroke="#fff" stroke-width="1.5"/></svg>',
+    camp: '<svg width="16" height="14" viewBox="0 0 16 14"><path d="M1 13L8 1l7 12z" fill="#2f6b2f" stroke="#fff" stroke-width="1.5"/><path d="M8 13V8" stroke="#fff" stroke-width="1.5"/></svg>'
+  };
   var STAR = '<svg class="star-pin" viewBox="0 0 24 24" style="margin:9px"><path d="M12 2l3 7 7 .6-5.4 4.6 1.7 7.3L12 17.8 5.7 21.5l1.7-7.3L2 9.6 9 9z" fill="#F2C230" stroke="#2B2118" stroke-width="1.5"/></svg>';
 
   // Background maps. USGS = US Geological Survey (public domain). Tiles are 256-pixel squares of map.
@@ -24,18 +30,18 @@ var MapScreen = (function () {
     var paint = L.canvas({ padding: 0.5, tolerance: 10 }), group = L.layerGroup();
     TRAILS.forEach(function (t) {
       var pts = []; for (var i = 0; i < t[1].length; i += 2) pts.push([t[1][i], t[1][i + 1]]);
-      L.polyline(pts, { renderer: paint, color: "#1a1206", weight: 4.5, opacity: 0.7, interactive: false }).addTo(group);
-      L.polyline(pts, { renderer: paint, color: "#FF9F1C", weight: 2.2, opacity: 1 })
+      L.polyline(pts, { renderer: paint, color: "#1a1206", weight: 2.6, opacity: 0.6, interactive: false }).addTo(group);
+      L.polyline(pts, { renderer: paint, color: "#FF9F1C", weight: 1.3, opacity: 1 })
         .on("click", function () { App.toast(t[0] || "Trail (no name)"); }).addTo(group);
     });
     return group;
   }
   // Points (parking, lean-tos). Their names come from a file in this repo, but are still shown as text only.
-  function pointLayer(list, cls, label, word) {
+  function pointLayer(list, symbol, word) {
     var group = L.layerGroup();
     list.forEach(function (p) {
       L.marker([p[1], p[2]], { title: p[0], alt: p[0], icon: L.divIcon({ className: "", iconSize: [32, 32], iconAnchor: [16, 16],
-        html: '<div style="width:32px;height:32px;display:flex;align-items:center;justify-content:center"><div class="' + cls + '">' + label + "</div></div>" }) })
+        html: '<div style="width:32px;height:32px;display:flex;align-items:center;justify-content:center">' + SYMBOL[symbol] + "</div>" }) })
         .on("click", function () { App.toast(word + ": " + p[0]); }).addTo(group);
     });
     return group;
@@ -69,7 +75,7 @@ var MapScreen = (function () {
     var chips = h("div", { class: "chips map-chips" });
     var key = h("div", { class: "map-key", "aria-hidden": "true" },
       h("span", null, h("i", { style: "background:#F2C230" }), "bagged"), h("span", null, h("i", { style: "background:#DCEBFA" }), "winter"),
-      h("span", null, h("i", { style: "background:#fff" }), "not yet"), h("span", null, h("i", { style: "background:#FF9F1C;border-radius:0;height:4px" }), "trail"));
+      h("span", null, h("i", { style: "background:#FF9F1C;border:0;border-radius:0;height:3px" }), "trail"));
     var body = h("main", { class: "screen full" }, holder, chips, key);
 
     function after() {
@@ -77,20 +83,19 @@ var MapScreen = (function () {
       var map = L.map(holder, { zoomControl: false, attributionControl: true, zoomSnap: 0.25 });
       map.fitBounds(PEAKS.map(function (p) { return [p.lat, p.lon]; }), { paddingTopLeft: [24, 70], paddingBottomRight: [24, 40] });
       var bases = baseLayers(); bases["Aerial photo"].addTo(map);
-      var trails = trailLayer().addTo(map);
-      var heads = pointLayer(TRAILHEADS, "th-pin", "P", "Trailhead parking");
-      var leans = pointLayer(LEANTOS, "lt-pin", "", "Lean-to");
-      var on = { heads: true, leans: true };
-      var checkHeads = showFrom(map, heads, 11.5, function () { return on.heads; });
-      var checkLeans = showFrom(map, leans, 12.5, function () { return on.leans; });
-      // Layer switcher (top right): pick the background; turn trails, parking and lean-tos on and off.
-      // Parking and lean-tos only appear once you zoom in, so the switcher toggles stand-in layers for them.
-      var headsSwitch = L.layerGroup().addTo(map), leansSwitch = L.layerGroup().addTo(map);
-      L.control.layers(bases, { "Trails": trails, "Trailhead parking": headsSwitch, "Lean-tos": leansSwitch }, { position: "topright" }).addTo(map);
-      map.on("overlayadd overlayremove", function (e) {
-        if (e.layer === headsSwitch) { on.heads = e.type === "overlayadd"; checkHeads(); }
-        if (e.layer === leansSwitch) { on.leans = e.type === "overlayadd"; checkLeans(); }
+      // Trails, parking, lean-tos and campsites only appear once you zoom in, so the whole-region view stays clean.
+      // The layer switcher (top right) turns each on and off with a stand-in layer; showFrom adds the real one when zoomed in.
+      var layers = [
+        ["Trails", trailLayer(), 11.5], ["Trailhead parking", pointLayer(TRAILHEADS, "parking", "Trailhead parking"), 11.5],
+        ["Lean-tos", pointLayer(LEANTOS, "leanto", "Lean-to"), 12.5], ["Campsites", pointLayer(CAMPSITES, "camp", "Backcountry campsite"), 12.5]
+      ], switches = {};
+      layers.forEach(function (l) {
+        var sw = L.layerGroup().addTo(map), want = true;
+        var check = showFrom(map, l[1], l[2], function () { return want; });
+        map.on("overlayadd overlayremove", function (e) { if (e.layer === sw) { want = e.type === "overlayadd"; check(); } });
+        switches[l[0]] = sw;
       });
+      L.control.layers(bases, switches, { position: "topright" }).addTo(map);
       map.attributionControl.setPrefix(false).addAttribution("Trails: NYS DEC");
       L.control.zoom({ position: "bottomright" }).addTo(map);
       L.control.scale({ position: "bottomleft", imperial: true, metric: false }).addTo(map);
@@ -105,7 +110,8 @@ var MapScreen = (function () {
         });
         var st = Rules.personStats(s, who);
         PEAKS.forEach(function (p) {
-          var cls = st.winter[p.id] ? "w" : st.done[p.id] ? "on" : "off";
+          if (!st.done[p.id]) return; // only the peaks this hiker has bagged
+          var cls = st.winter[p.id] ? "w" : "on";
           var m = L.marker([p.lat, p.lon], { title: p.name, alt: p.name, icon: L.divIcon({ className: "", iconSize: [44, 44], iconAnchor: [22, 22],
             html: '<div style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><div class="pin ' + cls + '"></div></div>' }) });
           m.bindTooltip(p.short, { permanent: true, direction: "right", offset: [-6, 0], className: "peak-label" });
@@ -119,7 +125,7 @@ var MapScreen = (function () {
           var pk = U.peak(c.peak);
           // Same spot as the peak, drawn up and to the left of its pin (so it stays beside it at every zoom)
           var m = L.marker([pk.lat, pk.lon], { title: ev.label, icon: L.divIcon({ className: "", iconSize: [44, 44], iconAnchor: [40, 38], html: STAR }) });
-          m.on("click", function () { App.sheet(U.niceDate(ev.date), h("div", null, h("p", null, h("b", null, ev.label)), Person.tripCard(ev.trip))); });
+          m.on("click", function () { App.sheet(U.niceDate(ev.date), h("div", null, h("p", null, h("b", null, ev.label)), Trips.card(ev.trip))); });
           m.addTo(layer);
         });
         declutter(labels);
@@ -127,15 +133,15 @@ var MapScreen = (function () {
       function peakCard(p, st) {
         var c = st.first[p.id];
         App.sheet(p.name, h("div", null,
-          h("p", { class: "small" }, p.elev.toLocaleString() + " ft · difficulty " + p.diff + "/7 · " + p.miles + " mi · ~" + p.hours + " h"),
+          h("p", { class: "small" }, p.elev.toLocaleString() + " ft"),
           h("p", null, App.person(who).name + ": " + (c ? "bagged " + U.niceDate(c.date) + (st.winter[p.id] ? " (has a winter climb)" : "") : "not yet")),
-          c ? Person.tripCard(c.trip) : null));
+          c ? Trips.card(c.trip) : null));
       }
       map.on("zoomend moveend", function () { setTimeout(function () { declutter(labels); }, 30); });
       draw();
       setTimeout(function () { map.invalidateSize(); declutter(labels); }, 50);
     }
-    return { top: App.top("MAP", "TAP A PEAK, TRAIL OR STAR"), body: body, after: after };
+    return { top: App.top("MAP"), body: body, after: after };
   }
   return { view: view };
 })();

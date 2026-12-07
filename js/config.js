@@ -4,5 +4,8 @@
 // This address is not a secret: the server only answers people who signed in with a code.
 var PB_CONFIG = {
   API_URL: "",
-  TEAM_NAME: "The couple"
+  TEAM_NAME: "The couple",
+  // The look everyone gets in the real app (the LOOK button only shows in DEMO mode, for trying skins out).
+  // One of: trailhead, topo, poster, notebook, night, lodge, marker
+  SKIN: "trailhead"
 };

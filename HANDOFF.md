@@ -4,7 +4,10 @@ Read CLAUDE.md and README.md first. This file lists where the work stands. Updat
 
 ## Done (Dec 2026)
 - App draft: crew progress bars, passports (Stamps / Board / Patches, with times climbed), peak cards with photos,
-  map (USGS aerial, DEC trails, parking, lean-tos), badges, planner, Stewart's ratings, 7 skins.
+  map (USGS aerial, DEC trails, parking, lean-tos, campsites), planner, Stewart's ratings, 7 skins.
+- Owner's taste review (Dec 2026) done: square corners, no explainers, hiker tabs PEAKS/STATS/BADGES/PAST TRIPS,
+  trips named by peaks + date with SORT / FILTER and key-event stars, map bagged-only + high-peak trails only,
+  scoops rating lines.
 - Crew photos (owner chose "shared with the crew"): apps-script/Photos.gs + js/photos.js. Not tested against real Google yet.
 - Repo is public; GitHub Pages is on (branch claude/gracious-galileo-i6r46l, root). Old repo removed by the owner.
 - Cloud environment "peakbaggers" made for this repo (separate from "rep-zone").
@@ -15,6 +18,9 @@ Read CLAUDE.md and README.md first. This file lists where the work stands. Updat
 - docs/SETUP.md steps 1-6 on a copy of the sheet, then the Web app URL goes into js/config.js.
 - Check the stock photos (least sure: Wright, Colvin, Esther, Couchsachraga; Iroquois shows two hikers' faces).
 - Approve the key-event list and badge names (PLAN.md); Haystack patch shape; Trail Marker colors.
+- AllTrails round-trip miles for each group (goes in data/groups.js as `miles`).
+- Final skin (js/config.js SKIN). Whether to try privies from OpenStreetMap (DEC has none).
+- Recheck on a real iPhone that Crew/Log no longer shift sideways.
 
 ## Not yet tested on real Google
 - The Drive permission prompt and Photos.gs on a real deployment (DriveApp). Ask the owner to try one photo upload.

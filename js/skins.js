@@ -3,6 +3,8 @@
 var Skins = (function () {
   "use strict";
   var KEY = "pb.skin";
+  // DEMO mode (no server address yet): anyone can try skins with the LOOK button. Real app: the skin in js/config.js.
+  var DEMO = !PB_CONFIG.API_URL || /[?&]demo=1/.test(location.search);
   // sw = colors for the little preview card: [header, page, sign, done dot, winter dot]
   var LIST = [
     { id: "trailhead", name: "Trailhead Register", about: "Routed brown signs and yellow letters. The original.", bar: "#4A3421",
@@ -22,7 +24,8 @@ var Skins = (function () {
   ];
 
   function current() {
-    var id = ""; try { id = localStorage.getItem(KEY) || ""; } catch (e) { /* private mode */ }
+    var id = PB_CONFIG.SKIN || "";
+    if (DEMO) { try { id = localStorage.getItem(KEY) || id; } catch (e) { /* private mode */ } }
     return LIST.some(function (s) { return s.id === id; }) ? id : "trailhead";
   }
   function apply(id) {
@@ -47,10 +50,9 @@ var Skins = (function () {
       });
     }
     draw();
-    return { top: App.top("CHANGE LOOK", "PICK A SKIN FOR THIS PHONE", true), body: h("main", { class: "screen" },
-      h("p", { class: "small" }, "Tap one to try it. It only changes this phone. Everyone else keeps their own."), h("div", { class: "mt" }, grid)) };
+    return { top: App.top("CHANGE LOOK", "", true), body: h("main", { class: "screen" }, grid) };
   }
 
   apply(current()); // as soon as this file loads, so the page never flashes the wrong look
-  return { list: LIST, current: current, choose: choose, view: view };
+  return { list: LIST, current: current, choose: choose, view: view, demo: DEMO };
 })();

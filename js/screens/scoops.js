@@ -17,7 +17,7 @@ var Scoops = (function () {
     var myTrips = Rules.climbsOf(s, me).map(function (c) { return c.trip; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).reverse().slice(0, 15);
     var trip = h("select", { id: "rtrip" }, h("option", { value: "" }, "Not tied to a trip"), myTrips.map(function (id) {
       var t = s.trips.filter(function (x) { return x.id === id; })[0];
-      return t ? h("option", { value: id, selected: prev && prev.trip === id }, U.niceDate(t.start) + " " + (t.title || "")) : null;
+      return t ? h("option", { value: id, selected: prev && prev.trip === id }, U.tripTitle(t)) : null;
     }));
     var note = h("textarea", { id: "rnote", maxlength: "1000" }, prev ? prev.note : "");
     var msg = h("p", { class: "small", role: "status" });
@@ -41,7 +41,7 @@ var Scoops = (function () {
 
   function addFlavor() {
     var name = h("input", { type: "text", id: "fname", maxlength: "60" });
-    var close = App.sheet("Add a flavor", h("div", null, h("p", { class: "small" }, "Missing from the list, or not from Stewart's? Add it."),
+    var close = App.sheet("Add a flavor", h("div", null,
       h("label", { for: "fname" }, "Flavor name"), name,
       h("button", { class: "btn wide mt", onclick: function () {
         var n = name.value.trim(); if (!n) return;
@@ -53,37 +53,40 @@ var Scoops = (function () {
       } }, "ADD")));
   }
 
+  // One line per flavor: its name and your rating. Rated: "Rating: 32/46 Scoops". Tried but not rated yet:
+  // "Rating: ?/46 Scoops" in red. Not tried: "Rating: _/46 Scoops" and the whole line in gray.
+  function ratingText(mine) { return "Rating: " + (mine ? (mine.score || "?") : "_") + "/46 Scoops"; }
+
   function view() {
     var s = Data.state, list = h("div"), chips = h("div", { class: "chips" });
-    var flavors = allFlavors(), unscored = flavors.filter(function (f) { var r = myRating(f.id); return r && !r.score; });
+    var flavors = allFlavors();
     function draw() {
       U.clear(list); U.clear(chips);
       [["all", "All"], ["untried", "Untried"], ["mine", "Mine"], ["top", "Crew favorites"]].forEach(function (c) {
         chips.appendChild(h("button", { type: "button", class: "chip", "aria-pressed": String(filter === c[0]), onclick: function () { filter = c[0]; draw(); } }, c[1]));
       });
       var rows = flavors.map(function (f) { return { f: f, sc: Rules.flavorScores(s, f.id), mine: myRating(f.id) }; });
-      if (filter === "untried") rows = rows.filter(function (r) { return !r.sc.tried; });
+      if (filter === "untried") rows = rows.filter(function (r) { return !r.mine; });
       if (filter === "mine") rows = rows.filter(function (r) { return r.mine; });
       if (filter === "top") rows = rows.filter(function (r) { return r.sc.n; }).sort(function (a, b) { return b.sc.avg - a.sc.avg; });
       rows.forEach(function (r) {
-        list.appendChild(h("button", { class: "flavor", onclick: function () { rate(r.f); } },
-          h("span", { class: "grow" }, r.f.name, h("br"), h("span", { class: "small muted" },
-            (r.mine ? "You: " + (r.mine.score ? r.mine.score + "/46" : "not scored yet") : "Not tried") + (r.f.onSite === false ? " · not on Stewart's list now" : "") + (r.f.custom ? " · added by the crew" : ""))),
-          h("span", { class: "score" }, r.sc.n ? String(Math.round(r.sc.avg)) : "", r.sc.n ? h("small", null, "/46 crew") : null)));
+        var cls = "flavor" + (r.mine ? (r.mine.score ? "" : " unrated") : " untried");
+        list.appendChild(h("button", { class: cls, onclick: function () { rate(r.f); } },
+          h("span", { class: "grow" }, r.f.name), h("span", { class: "rating" }, ratingText(r.mine))));
       });
       if (!rows.length) list.appendChild(h("p", { class: "mt" }, "Nothing here yet."));
     }
     draw();
     var tried = flavors.filter(function (f) { return myRating(f.id); }).length;
     var body = h("main", { class: "screen" },
-      h("p", { class: "small" }, "You've tried " + tried + " of " + flavors.length + ". ",
-        h("a", { href: FLAVOR_SOURCE, target: "_blank", rel: "noopener" }, "Stewart's list"), " may be missing seasonal flavors."),
-      unscored.length ? h("div", { class: "note" }, h("b", null, "RATE LATER: "), unscored.length + " flavor" + (unscored.length > 1 ? "s" : "") + " waiting for your score. ",
-        unscored.slice(0, 5).map(function (f) { return h("button", { class: "chip", style: "margin:4px 4px 0 0", onclick: function () { rate(f); } }, f.name); })) : null,
+      h("div", { class: "row between" }, h("b", null, "TRIED"), h("b", null, tried + " / " + flavors.length)),
+      h("div", { class: "pbar", role: "img", "aria-label": "Tried " + tried + " of " + flavors.length },
+        h("div", { class: "fill", style: "width:" + (flavors.length ? tried / flavors.length * 100 : 0).toFixed(1) + "%" })),
       h("div", { class: "mt" }, chips),
+      h("div", { class: "mt" }, list),
       h("button", { class: "btn light wide mt", onclick: addFlavor }, "ADD A FLAVOR"),
-      list);
-    return { top: App.top("SCOOPS", "STEWART'S, RATED OUT OF 46"), body: body };
+      h("p", { class: "fine" }, "Flavor list: ", h("a", { href: FLAVOR_SOURCE, target: "_blank", rel: "noopener" }, "Stewart's"), " (seasonal flavors may be missing)."));
+    return { top: App.top("SCOOPS"), body: body };
   }
   return { view: view };
 })();
