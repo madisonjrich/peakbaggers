@@ -86,7 +86,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const page = await ctx.newPage(), errors = [];
     page.on("pageerror", e => errors.push(String(e)));
     await page.goto(base);
-    for (const skin of ["trailhead", "topo", "poster", "notebook", "night", "lodge"]) {
+    for (const skin of ["trailhead", "topo", "poster", "notebook", "night", "lodge", "marker"]) {
       await page.evaluate(k => { localStorage.clear(); localStorage.setItem("pb.skin", k); }, skin);
       for (const screen of ["crew", "person/d-cedar", "log", "map", "badges", "scoops", "skins"]) {
         await page.goto(base + "#" + screen); await page.reload(); await page.waitForTimeout(150);
@@ -95,10 +95,29 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       }
       ok(await page.evaluate(k => (document.documentElement.getAttribute("data-skin") || "trailhead") === k, skin), `skin ${skin} applied`);
     }
-    // Touching a dot names the peak
+    // Crew: one progress bar per hiker, most peaks first, bar width = peaks / 46
     await page.goto(base + "#crew"); await page.waitForTimeout(200);
-    await page.locator(".discs").nth(1).locator(".d").first().click();
-    ok(/Marcy, 5,344 ft/.test(await page.locator(".peek").nth(1).innerText()), "touching the first dot shows Marcy");
+    const rows = await page.evaluate(() => [...document.querySelectorAll(".plank")].map(el => ({
+      ct: parseInt(el.querySelector(".ct").textContent, 10),
+      pct: parseFloat(el.querySelector(".pbar .fill").style.width) })));
+    ok(rows.length >= 3 && rows.every(r => Math.abs(r.pct - r.ct / 46 * 100) < 0.01), "crew: each bar is peaks / 46 " + JSON.stringify(rows));
+    const ppl = rows.slice(1); // first sign is the team
+    ok(ppl.every((r, i) => i === 0 || ppl[i - 1].ct >= r.ct), "crew: hikers sorted most peaks first");
+    ok(await page.locator(".discs").count() === 0, "crew: no dots any more");
+    // Passport: three views, the choice is remembered, tally shown, a peak opens its card with a picture on top
+    await page.goto(base + "#person/d-cedar"); await page.waitForTimeout(200);
+    for (const [btn, cls] of [["BOARD", ".board .tile"], ["PATCHES", ".patches .patch"], ["STAMPS", ".stamps .stamp"]]) {
+      await page.locator(".seg button", { hasText: btn }).click();
+      ok(await page.locator(cls).count() === 46, "passport " + btn + ": 46 peaks");
+    }
+    await page.locator(".seg button", { hasText: "BOARD" }).click();
+    await page.reload(); await page.waitForTimeout(200);
+    ok(await page.locator(".board .tile").count() === 46, "passport: view choice remembered after reload");
+    ok(await page.locator(".tile .ttally").count() > 0, "passport: tally shown on climbed peaks");
+    await page.locator(".tile").first().click();
+    ok(await page.locator(".sheet.has-hero .hero").count() === 1, "peak card has a hero picture");
+    ok(/Marcy, 5,344 ft/.test(await page.locator(".sheet h2").innerText()), "peak card is Marcy");
+    ok(await page.evaluate(() => { const ph = PHOTOS.marcy; return !ph || /Photo:/.test(document.querySelector(".sheet .credit").textContent); }), "photo is credited");
     ok(errors.length === 0, "skins: no script errors " + errors.join(" | "));
     await ctx.close();
   }

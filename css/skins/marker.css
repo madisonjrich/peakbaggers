@@ -1,0 +1,23 @@
+/* SKIN "Trail Marker": the round metal disks nailed to trees on DEC trails. Marker blue, red and yellow
+   on clean white, with charcoal like a fresh trail sign. Bagged = blue, winter = red. */
+html[data-skin="marker"] {
+  --bg: #F4F4F1; --surface: #FFFFFF; --text: #1F2328; --line: #5D646C; --line2: #C9CCCF;
+  --bar-bg: #1F2328; --bar-fg: #F5C400; --bar-sub: #C9CCCF; --bar-edge: #1E5AA8;
+  --btn-bg: #1E5AA8; --btn-fg: #FFFFFF; --btn-edge: #143E75;
+  --accent: #F5C400; --accent-ink: #1F2328; --danger: #C8102E; --link: #1E5AA8; --focus: #C8102E;
+  --heading: #1E5AA8; --count: #C8102E;
+  --sign-bg: #FFFFFF; --sign-fg: #1F2328; --sign-sub: #5D646C; --sign-edge: #1F2328; --sign-grain: transparent;
+  --done: #1E5AA8; --winter: #C8102E; --todo: #9AA0A6; --bar-track: #E4E6E8;
+  --stamp-paper: #FFFFFF; --stamp-1: #1E5AA8; --stamp-2: #C8102E; --stamp-3: #B08A00;
+  --stamp-empty: #9AA0A6; --stamp-empty-line: #D0D3D6; --stamp-winter: #FBE3E6;
+  --bar-fill: #1E5AA8; --radius: 8px;
+}
+/* the header's bottom edge is a stripe of the three marker colors */
+html[data-skin="marker"] .top { border-bottom-width: 6px;
+  border-image: linear-gradient(90deg, #1E5AA8 0 33.3%, #C8102E 33.3% 66.6%, #F5C400 66.6%) 1; }
+/* each sign gets a marker disk on its left edge instead of screws */
+html[data-skin="marker"] .plank { border-width: 2px; border-left: 8px solid #1E5AA8; }
+html[data-skin="marker"] .plank::before { left: auto; right: 10px; top: 10px; width: 8px; height: 8px; background: #F5C400; box-shadow: 0 0 0 1.5px #1F2328; }
+html[data-skin="marker"] .plank::after { display: none; }
+html[data-skin="marker"] .plank .ct { margin-right: 14px; }
+html[data-skin="marker"] .tabs a[aria-current=page] { color: #F5C400; box-shadow: inset 0 3px 0 #C8102E; }

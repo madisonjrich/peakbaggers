@@ -57,12 +57,12 @@ a { color: var(--link); }
 .plank .ct { font: 800 19px var(--sign-font); white-space: nowrap; }
 .plank .ct small { font-size: 12px; color: var(--sign-sub); }
 .plank .sub { font: 700 12px var(--sign-font); color: var(--sign-sub); letter-spacing: .3px; }
-.discs { display: grid; grid-template-columns: repeat(23, 1fr); gap: 3px; margin-top: 7px; padding: 4px 0; touch-action: none; }
-.d { aspect-ratio: 1; border-radius: 50%; border: 1.5px solid var(--todo); }
-.d.on { background: var(--done); border-color: var(--done); }
-.d.w { background: var(--winter); border-color: var(--winter); }
-.d.hot { outline: 2px solid var(--sign-fg); outline-offset: 1px; }
-.peek { font: 700 13px var(--sign-font); color: var(--sign-fg); min-height: 18px; margin-top: 4px; letter-spacing: .3px; }
+.bars { margin: 7px 0 5px; }
+.pbar { position: relative; height: 16px; background: var(--bar-track, rgba(0,0,0,.28)); border: 1.5px solid var(--todo); border-radius: 3px; overflow: hidden; }
+.pbar.thin { height: 7px; margin-top: 3px; border-width: 1px; }
+.pbar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--done); }
+.pbar .fill.w { background: var(--winter); }
+.pbar .ticks { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 46 * 5 - 1px), var(--sign-bg) 0 calc(100% / 46 * 5)); opacity: .55; }
 .legend { font: 700 11px var(--sign-font); color: var(--line); display: flex; gap: 12px; margin: 0 2px 8px; flex-wrap: wrap; }
 .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; border: 1.5px solid var(--todo); }
 .note { font: 14px/1.4 var(--body-font); border: 2px dashed var(--line); padding: 9px 11px; background: var(--surface); margin-top: 8px; }
@@ -129,5 +129,4 @@ a { color: var(--link); }
 .map-key { position: absolute; left: 8px; bottom: 26px; z-index: 500; background: rgba(255,255,255,.92); color: #111;
   font: 700 11px var(--sign-font); padding: 4px 6px; border-radius: 3px; display: flex; gap: 8px; flex-wrap: wrap; max-width: 70%; }
 .map-key i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #111; margin-right: 3px; vertical-align: -1px; }
-.plank-head { display: block; width: 100%; background: none; border: 0; color: inherit; text-align: left; padding: 0; min-height: 44px; }
 .screen.full .leaflet-top.leaflet-right { top: 56px; } /* layer button sits below the name chips */
