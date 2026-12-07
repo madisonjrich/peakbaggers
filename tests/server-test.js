@@ -4,7 +4,7 @@
 const fs = require("fs"), vm = require("vm"), crypto = require("crypto"), path = require("path");
 
 function makeWorld() {
-  const sheets = {}, sent = [], props = {};
+  const sheets = {}, sent = [], props = {}, drive = {};
   function Sheet(name) {
     const rows = [];
     const api = {
@@ -31,10 +31,20 @@ function makeWorld() {
     Utilities: {
       DigestAlgorithm: { SHA_256: "sha256" }, Charset: { UTF_8: "utf8" },
       computeDigest: (alg, text) => Array.from(crypto.createHash("sha256").update(text, "utf8").digest()).map(b => b > 127 ? b - 256 : b),
-      getUuid: () => crypto.randomUUID(), formatDate: d => d.toISOString().slice(0, 10)
+      getUuid: () => crypto.randomUUID(), formatDate: d => d.toISOString().slice(0, 10),
+      base64Decode: b64 => Array.from(Buffer.from(b64, "base64")).map(b => b > 127 ? b - 256 : b),
+      base64Encode: bytes => Buffer.from(bytes.map(b => b & 255)).toString("base64"),
+      newBlob: (bytes, type, name) => ({ bytes, type, name })
     },
     Session: { getScriptTimeZone: () => "America/New_York" },
     MailApp: { sendEmail: (to, subject, body) => sent.push({ to, subject, body }) },
+    // Fake Google Drive: files kept in memory. Bytes are signed (-128..127) like in Apps Script.
+    DriveApp: (() => {
+      let n = 0; const file = (id) => ({ getId: () => id, getBlob: () => ({ getBytes: () => drive[id].bytes }), setTrashed: v => { drive[id].trashed = v; } });
+      const folder = { getId: () => "folder1", createFile: blob => { const id = "file" + (++n); drive[id] = { bytes: blob.bytes, name: blob.name, trashed: false }; return file(id); } };
+      return { createFolder: () => folder, getFolderById: () => folder,
+        getFileById: id => { if (!drive[id]) throw new Error("no file"); return file(id); } };
+    })(),
     ContentService: { MimeType: { JSON: "json" }, createTextOutput: s => ({ s, setMimeType() { return this; } }) },
     Date, JSON, Math, String, Number, Array, Object, Error, parseInt
   };
@@ -51,7 +61,7 @@ function makeWorld() {
     const code = sent[sent.length - 1].subject.match(/\d{6}/)[0];
     return call("verifyCode", { email, code, device: "test" }).token;
   }
-  return { ctx, sheets, sent, call, signIn };
+  return { ctx, sheets, sent, call, signIn, drive };
 }
 
 let fails = 0;
@@ -175,6 +185,31 @@ ok(call("saveTrip", { trip: { id: "x" } }, t3).code === "bad", "bad input says b
 // --- PEAK_IDS on the server match data/peaks.js ---
 const pk = {}; vm.runInNewContext(fs.readFileSync(path.join(__dirname, "..", "data", "peaks.js"), "utf8"), pk);
 ok(JSON.stringify(pk.PEAKS.map(p => p.id).sort()) === JSON.stringify(W.ctx.PEAK_IDS.slice().sort()), "server peak list matches data/peaks.js");
+
+// --- Personal peak photos ---
+{
+  const jpeg = n => Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.alloc(n, 7)]).toString("base64");
+  const s1 = call("savePhoto", { person: "p3", peak: "marcy", jpeg: jpeg(5000) }, t3);
+  ok(s1.ok && s1.photo.file && W.drive[s1.photo.file], "member saves own photo; it goes to Drive");
+  ok(call("readAll", {}, t1).data.photos.some(x => x.person === "p3" && x.peak === "marcy"), "photo is listed for the crew");
+  const g = call("getPhoto", { file: s1.photo.file }, t1);
+  ok(g.ok && g.jpeg === jpeg(5000), "another member can load it");
+  ok(call("getPhoto", { file: "some-other-drive-file" }, t1).ok === false, "only listed photos can be read (no other Drive file)");
+  ok(call("savePhoto", { person: "p4", peak: "marcy", jpeg: jpeg(5000) }, t3).code === "forbidden", "can't add a photo for someone you don't log for");
+  ok(call("savePhoto", { person: "p4", peak: "marcy", jpeg: jpeg(5000) }, t1).ok, "owner can add one for anyone");
+  ok(call("savePhoto", { person: "p3", peak: "nope", jpeg: jpeg(5000) }, t3).ok === false, "bad peak refused");
+  ok(call("savePhoto", { person: "p3", peak: "dix", jpeg: Buffer.from("<html>not a photo</html>".repeat(10)).toString("base64") }, t3).ok === false, "non-JPEG refused");
+  ok(call("savePhoto", { person: "p3", peak: "dix", jpeg: jpeg(460000) }, t3).ok === false, "too-big photo refused");
+  ok(call("savePhoto", { person: "p3", peak: "dix", jpeg: "not base64 <script>" }, t3).ok === false, "garbage refused");
+  ok(call("saveNote", { note: { id: "n-big", trip: "trip0001", person: "p3", text: "x".repeat(250000) } }, t3).error === "Too much data in one request.", "only photos may be big requests");
+  const s2 = call("savePhoto", { person: "p3", peak: "marcy", jpeg: jpeg(6000) }, t3);
+  ok(s2.ok && s2.photo.file !== s1.photo.file && W.drive[s1.photo.file].trashed, "replacing a photo trashes the old file");
+  ok(call("readAll", {}, t1).data.photos.filter(x => x.person === "p3" && x.peak === "marcy").length === 1, "still one photo per person per peak");
+  ok(call("deletePhoto", { person: "p3", peak: "marcy" }, t1).ok, "owner can remove it");
+  ok(!call("readAll", {}, t1).data.photos.some(x => x.person === "p3" && x.peak === "marcy") && W.drive[s2.photo.file].trashed, "removed photo is gone and trashed");
+  ok(call("getPhoto", { file: s2.photo.file }, t1).ok === false, "removed photo can't be loaded");
+  ok(call("deletePhoto", { person: "p4", peak: "marcy" }, t3).code === "forbidden", "can't remove someone else's photo");
+}
 
 console.log(fails ? fails + " FAILED" : "ALL GOOD");
 process.exit(fails ? 1 : 0);

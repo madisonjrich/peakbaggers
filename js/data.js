@@ -10,7 +10,7 @@ var Data = (function () {
   var state = empty(), listeners = [], flushing = false;
   var notices = []; // things to tell the person: duplicates found, refused changes
 
-  function empty() { return { me: "", people: [], trips: [], climbs: [], notes: [], ratings: [], flavors: [], asOf: "" }; }
+  function empty() { return { me: "", people: [], trips: [], climbs: [], notes: [], ratings: [], flavors: [], photos: [], asOf: "" }; }
   function get(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
   function put(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage full: keep going */ } }
   function changed() { listeners.forEach(function (f) { f(); }); }
@@ -160,6 +160,16 @@ var Data = (function () {
   function markHeld(id, r) { put(K.outbox, get(K.outbox, []).map(function (x) { return x.id === id ? Object.assign({}, x, { held: r }) : x; })); }
   function dropFromOutbox(id) { put(K.outbox, get(K.outbox, []).filter(function (x) { return x.id !== id; })); }
 
+  // Photos are too big for the offline outbox, so they go straight to the server (signal needed).
+  // Resolves with the server's answer; rejects when there's no signal.
+  function call(action, payload) { return post(action, payload); }
+  // Put a saved photo in the local copy (rec), or take one out (removed = true).
+  function setPhoto(rec, removed) {
+    state.photos = (state.photos || []).filter(function (x) { return x.id !== rec.id; });
+    if (!removed) state.photos.push(rec);
+    if (demo) put(K.demo, state); else put(K.cache, state);
+  }
+
   function requestCode(email) { return post("requestCode", { email: email }); }
   function verifyCode(email, code) {
     return post("verifyCode", { email: email, code: code, device: (navigator.platform || "phone").slice(0, 40) })
@@ -179,7 +189,7 @@ var Data = (function () {
 
   return {
     get state() { return state; }, get demo() { return demo; },
-    load: load, refresh: refresh, send: send, flush: flush, pending: pending, takeNotices: takeNotices,
+    load: load, refresh: refresh, send: send, call: call, setPhoto: setPhoto, flush: flush, pending: pending, takeNotices: takeNotices,
     reaskHeld: reaskHeld, resolveHeld: resolveHeld,
     requestCode: requestCode, verifyCode: verifyCode, signedIn: signedIn, signOut: signOut,
     onChange: function (f) { listeners.push(f); }

@@ -14,6 +14,7 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 
 | File | Job |
 |---|---|
+| `HANDOFF.md` | Where the work stands and what's waiting on the owner (for the next work session). |
 | `index.html` | The one page. Loads every script in order. It also sets the Content Security Policy, which only allows our own files to run. |
 | `manifest.json`, `icons/` | Home-screen name and icon. |
 | `sw.js` | Service worker: keeps a copy of the files on the phone so the app opens with no signal. **Bump `CACHE` when any file changes.** |
@@ -32,6 +33,7 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | `data/trails.js` | Trail lines, trailhead parking and lean-tos for the map (NY DEC data). Made by `tools/build-trails.py`. |
 | `js/config.js` | `API_URL` (the Apps Script address) and the team name. |
 | `js/rules.js` | All the counting rules: winter dates, passports, team 46, badges, key events, planner ranking, flavor scores. Has no screen code, so it can be tested on its own. |
+| `js/photos.js` | The crew's own peak photos: shrinks a photo on the phone, sends it, keeps a copy on the phone, removes it. |
 | `js/peakart.js` | Draws the little peak pictures (board tiles, round patches, the big outline on a peak card) from `data/profiles.js`. |
 | `js/skins.js` | The skin list, the "Change look" screen, and remembering the choice on this phone. |
 | `js/util.js` | Small helpers. `U.h()` builds page elements from text only, so anything a person types can never run as code. |
@@ -47,7 +49,7 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | `js/screens/map.js` | The map: aerial photo or topo background, trails, parking, lean-tos, named peak pins, key-event stars. |
 | `js/screens/badges.js` | Badges, team goals and key events. |
 | `js/screens/scoops.js` | Rate Stewart's flavors from 1 to 46. |
-| `apps-script/*.gs` | The server code. You copy it into the sheet's Apps Script editor (see SETUP). `Code.gs` handles requests. `Store.gs` reads and writes tabs. `Auth.gs` handles sign-in. `Check.gs` checks input. `Writes.gs` saves things (saveTrip, joinTrip, ...). `Setup.gs` holds the one-time setup. |
+| `apps-script/*.gs` | The server code. You copy it into the sheet's Apps Script editor (see SETUP). `Code.gs` handles requests. `Store.gs` reads and writes tabs. `Auth.gs` handles sign-in. `Check.gs` checks input. `Writes.gs` saves things (saveTrip, joinTrip, ...). `Photos.gs` saves crew photos to a private Drive folder. `Setup.gs` holds the one-time setup. |
 | `tools/build-trails.py` | One-time script that made `data/trails.js` (steps written at the top). |
 | `tools/build-profiles.py` | One-time script that made `data/profiles.js` from USGS elevation data. |
 | `tests/rules-test.js` | Checks the counting rules. Run with `node tests/rules-test.js`. |
@@ -80,6 +82,8 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | 2026-12 | Passport has three views (Stamps, Board, Patches), remembered per phone, and shows times climbed (×2, plus W for winter) | Owner asked for a tally and a small picture per peak. |
 | 2026-12 | Peak pictures are drawn from real USGS elevation (one outline per peak, all on the same vertical scale) | Original artwork, so nothing is copied from the products the owner liked. |
 | 2026-12 | Peak card photos only from Wikimedia, public domain or CC BY / CC BY-SA, credited on the card; peaks without one show their outline | Free to reuse with credit. Photos are saved on the phone the first time they're opened, not all at install. |
+| 2026-12 | Crew photos replace the stock photo on your own passport card; shared with the crew through a private Drive folder in the owner's account (option A) | Owner's choice. You can add photos for yourself and anyone you log for. Photos never go in the repo. |
+| 2026-12 | Photos skip the offline outbox and need signal | A photo is too big to keep in the phone's small outbox storage. |
 | 2026-12 | Trail Marker skin: bagged = marker blue, winter = marker red, yellow for highlights | Owner asked for the modern trail-marker colors. |
 
 ## Before every push

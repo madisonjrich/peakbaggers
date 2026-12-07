@@ -8,16 +8,22 @@ In Google Sheets: File > Make a copy. Keep it as a backup, because the next step
 
 ## 2. Add the server code to the sheet
 1. Open the real sheet, then go to Extensions > Apps Script. This opens a code editor tied to the sheet.
-2. For each file in this repo's `apps-script/` folder (Code, Store, Auth, Check, Writes, Setup):
+2. For each file in this repo's `apps-script/` folder (Code, Store, Auth, Check, Writes, Photos, Setup):
    click **+** > Script, name it the same (e.g. `Auth`), and paste the whole file in.
    Delete the starter `myFunction` file if it is empty.
 3. Press the save icon.
 
 ## 3. Create the app's tabs
 1. In the editor's function menu (top bar), pick `setupSheets` and press **Run**.
-2. Google asks for permission the first time. It lists: see and edit this spreadsheet, and send email as you.
-   Both are needed. The email permission sends the sign-in codes from your Gmail.
-3. New tabs appear: Roster, Sessions, Codes, Trips, Climbs, Notes, Ratings, Flavors.
+2. Google asks for permission the first time. It lists: see and edit this spreadsheet, send email as you,
+   and see, edit, create and delete your Google Drive files.
+   - Spreadsheet: where all the data lives.
+   - Email: sends the sign-in codes from your Gmail.
+   - Drive: the crew's own peak photos are saved in a folder called **Peak Baggers photos** in your Drive.
+     Google only offers this permission as "all of Drive". The code in `Photos.gs` only ever touches that one folder.
+     The folder is not shared with anyone; the app hands a photo only to someone signed in.
+3. New tabs appear: Roster, Sessions, Codes, Trips, Climbs, Notes, Ratings, Flavors, Photos.
+   It also makes the **Peak Baggers photos** folder in your Drive.
    Your old tabs (List, Summary, Calc...) are not changed.
 
 ## 4. Fill in the Roster tab (one row per person)
@@ -60,6 +66,15 @@ Open the app's address in **Safari** > Share button > **Add to Home Screen**. Th
 
 ## 9. Real-phone test (only a human can do this)
 Sign in on two phones, log a hike on one, pull it up on the other, try it in airplane mode, and say how it feels.
+
+## Crew photos (how they work)
+- On a peak card, **ADD YOUR OWN PHOTO** replaces the stock picture on your passport. You can also add one for
+  someone you log for. The owner can add or remove anyone's.
+- The phone shrinks the photo (about 1000 px, under 420 KB) before sending, which also removes the location
+  the camera hid inside it. Adding a photo needs signal.
+- Each photo is a file in **Peak Baggers photos** in your Drive, listed on the Photos tab. Replaced or removed
+  photos go to your Drive trash (emptied after 30 days). Don't rename or move the folder.
+- Your free Google storage is 15 GB, shared with Gmail. A photo is about 150-400 KB, so 46 photos for each of 10 people is at most about 190 MB.
 
 ## Taking someone's access away
 Delete their row in **Sessions** (signs them out everywhere) and clear their email in **Roster** (can't sign back in).
