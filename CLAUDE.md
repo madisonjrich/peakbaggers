@@ -46,3 +46,4 @@ the repo; js/data.js is the only backend door so Option C stays possible; no pai
 - Trips are named by their peaks + date (U.tripTitle); no typed titles. Key events get a star.
 - Peak art: js/peakart.js draws from data/profiles.js (USGS 3DEP). Peak photos: data/photos.js + img/peaks/, Wikimedia only, public domain / CC BY / CC BY-SA, credited on the card. Never add a photo without checking its license.
 - Crew photos (js/photos.js + apps-script/Photos.gs) live in the owner's Drive, never in the repo. getPhoto only serves files listed on the Photos tab.
+- Design skill: `/impeccable` lives in .claude/skills/impeccable (third-party; don't edit its files, update by copying a newer release). Keep telemetry off in .impeccable/config.json. Its advice never overrides the owner's style rules above (Adirondack look, square corners, no explainers).
