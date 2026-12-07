@@ -1,0 +1,205 @@
+// RULES: all the counting logic, with no screen code in it.
+// Like the "calc" tab of the old spreadsheet, but written once and tested (tests/rules-test.js).
+// Works in the browser (window.Rules) and in Node (require) so the tests can run it.
+(function (root) {
+  "use strict";
+
+  // ---------- Dates ----------
+  // Dates are TEXT everywhere: "2026-09-12" (day), "2026-08" (month), "2026" (year) or "" (unknown).
+  // We never turn them into JavaScript Date objects: those shift a day in New York time.
+  function precisionOf(d) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d || "")) return "day";
+    if (/^\d{4}-\d{2}$/.test(d || "")) return "month";
+    if (/^\d{4}$/.test(d || "")) return "year";
+    return "unknown";
+  }
+
+  // Winter 46 rule (adk46er.org/faqs): December 21 to March 21, inclusive. Fixed calendar dates.
+  // Returns true (winter), false (not winter) or null (can't tell from the date we have).
+  function isWinter(d) {
+    var p = precisionOf(d);
+    if (p === "unknown" || p === "year") return null;
+    var m = +d.slice(5, 7);
+    if (p === "month") {
+      if (m === 1 || m === 2) return true;
+      if (m === 12 || m === 3) return null; // part of the month is winter, part isn't
+      return false;
+    }
+    var day = +d.slice(8, 10);
+    return (m === 12 && day >= 21) || m === 1 || m === 2 || (m === 3 && day <= 21);
+  }
+
+  // Sort key so "2012-08" comes after "2012-07-31" and unknown dates go last.
+  function sortKey(d) {
+    var p = precisionOf(d);
+    if (p === "day") return d;
+    if (p === "month") return d + "-32";
+    if (p === "year") return d + "-13-32";
+    return "9999";
+  }
+
+  // ---------- Who did what ----------
+  function live(list) { return (list || []).filter(function (x) { return x.deleted !== "Y"; }); }
+  // Climbs that count: not deleted, and their trip not deleted either.
+  function liveClimbs(state) {
+    var gone = {};
+    (state.trips || []).forEach(function (t) { if (t.deleted === "Y") gone[t.id] = true; });
+    return live(state.climbs).filter(function (c) { return !gone[c.trip]; });
+  }
+
+  function climbsOf(state, personId) {
+    return liveClimbs(state).filter(function (c) { return c.person === personId; })
+      .sort(function (a, b) { return sortKey(a.date) < sortKey(b.date) ? -1 : 1; });
+  }
+
+  // Everything about one person's progress.
+  function personStats(state, personId) {
+    var cs = climbsOf(state, personId), done = {}, winter = {}, first = {}, order = [];
+    cs.forEach(function (c) {
+      if (!done[c.peak]) { done[c.peak] = true; first[c.peak] = c; order.push(c); }
+      if (isWinter(c.date) === true && !winter[c.peak]) winter[c.peak] = c;
+    });
+    return {
+      id: personId, climbs: cs.length, done: done, winter: winter, first: first, order: order,
+      count: order.length, winterCount: Object.keys(winter).length
+    };
+  }
+
+  // Team (the couple): a peak counts when every member has a climb of it on the same trip.
+  // It counts as a team WINTER peak only when every member's own climb date is in winter.
+  function teamStats(state, memberIds) {
+    var byTripPeak = {};
+    liveClimbs(state).forEach(function (c) {
+      if (memberIds.indexOf(c.person) < 0) return;
+      var k = c.trip + "|" + c.peak, e = byTripPeak[k] = byTripPeak[k] || { date: c.date, people: {}, allWinter: true };
+      e.people[c.person] = true;
+      if (isWinter(c.date) !== true) e.allWinter = false;
+      if (sortKey(c.date) > sortKey(e.date)) e.date = c.date; // the day the last member got there
+    });
+    var done = {}, winter = {}, order = [];
+    Object.keys(byTripPeak).map(function (k) { return [k.split("|")[1], byTripPeak[k]]; })
+      .filter(function (x) { return memberIds.every(function (m) { return x[1].people[m]; }); })
+      .sort(function (a, b) { return sortKey(a[1].date) < sortKey(b[1].date) ? -1 : 1; })
+      .forEach(function (x) {
+        if (!done[x[0]]) { done[x[0]] = x[1]; order.push({ peak: x[0], date: x[1].date }); }
+        if (x[1].allWinter && !winter[x[0]]) winter[x[0]] = x[1];
+      });
+    return { done: done, winter: winter, order: order, count: order.length, winterCount: Object.keys(winter).length };
+  }
+
+  function teamMembers(state) {
+    var teams = {};
+    (state.people || []).forEach(function (p) { if (p.team) (teams[p.team] = teams[p.team] || []).push(p.id); });
+    return teams; // e.g. { couple: ["p1","p2"] }
+  }
+
+  // ---------- Badges ----------
+  // Names are drafts: the crew renames them before launch.
+  function badgeList(state, personId, peakIds, under4000, groups) {
+    var s = personStats(state, personId), n = function (list) { return list.filter(function (p) { return s.done[p]; }).length; };
+    var byDate = {}; climbsOf(state, personId).forEach(function (c) {
+      if (precisionOf(c.date) === "day") byDate[c.date] = (byDate[c.date] || 0) + 1;
+    });
+    var bigDay = Math.max.apply(null, [0].concat(Object.keys(byDate).map(function (k) { return byDate[k]; })));
+    var perPeak = {}; climbsOf(state, personId).forEach(function (c) { perPeak[c.peak] = (perPeak[c.peak] || 0) + 1; });
+    var mostRepeats = Math.max.apply(null, [0].concat(Object.keys(perPeak).map(function (k) { return perPeak[k]; })));
+    var myRatings = live(state.ratings).filter(function (r) { return r.person === personId && r.score !== ""; });
+    var climbDays = {}; climbsOf(state, personId).forEach(function (c) { climbDays[c.date] = true; });
+    var scoopSummit = myRatings.some(function (r) { return precisionOf(r.date) === "day" && climbDays[r.date]; });
+    var dix = groupPeaks(groups, "dix-hough-south-dix-grace-macomb"), lgr = groupPeaks(groups, "lower-great-range");
+    return [
+      { id: "first", name: "First Bag", got: s.count >= 1, have: Math.min(s.count, 1), need: 1, hint: "Bag any peak" },
+      { id: "ten", name: "Double Digits", got: s.count >= 10, have: Math.min(s.count, 10), need: 10, hint: "10 peaks" },
+      { id: "half", name: "Halfway", got: s.count >= 23, have: Math.min(s.count, 23), need: 23, hint: "23 peaks" },
+      { id: "46", name: "Forty-Sixer", got: s.count >= 46, have: s.count, need: 46, hint: "All 46" },
+      { id: "marcy", name: "Top of the State", got: !!s.done.marcy, have: s.done.marcy ? 1 : 0, need: 1, hint: "Marcy, 5,344 ft" },
+      { id: "grace", name: "Grace", got: !!s.done.grace, have: s.done.grace ? 1 : 0, need: 1, hint: "Grace Peak" },
+      { id: "u4k", name: "Not Actually 4,000", got: n(under4000) === 4, have: n(under4000), need: 4, hint: "Blake, Cliff, Nye, Couchsachraga" },
+      { id: "dix", name: "Dix Range", got: n(dix) === dix.length, have: n(dix), need: dix.length, hint: "All five Dix peaks" },
+      { id: "lgr", name: "Lower Great Range", got: n(lgr) === lgr.length, have: n(lgr), need: lgr.length, hint: "The Wolfjaws, Armstrong, Gothics, Sawteeth" },
+      { id: "bigday", name: "Big Day", got: bigDay >= 3, have: Math.min(bigDay, 3), need: 3, hint: "3 peaks in one day" },
+      { id: "repeat", name: "Old Friend", got: mostRepeats >= 3, have: Math.min(mostRepeats, 3), need: 3, hint: "Climb one peak 3 times" },
+      { id: "w1", name: "Cold Feet", got: s.winterCount >= 1, have: Math.min(s.winterCount, 1), need: 1, hint: "A winter peak" },
+      { id: "w46", name: "Rocker", got: s.winterCount >= 46, have: s.winterCount, need: 46, hint: "All 46 in winter (the Winter 46-R patch)" },
+      { id: "scoop", name: "Scoop and Summit", got: scoopSummit, have: scoopSummit ? 1 : 0, need: 1, hint: "Rate a flavor on a hike day" },
+      { id: "perfect", name: "46 out of 46", got: myRatings.some(function (r) { return +r.score === 46; }), have: 0, need: 1, hint: "Give a flavor a perfect 46" }
+    ];
+  }
+  function groupPeaks(groups, id) {
+    var g = (groups || []).filter(function (x) { return x.id === id; })[0];
+    return g ? g.peaks : [];
+  }
+
+  // ---------- Key events (for the map and the Badges timeline) ----------
+  // Auto events from the data, plus trips the crew starred.
+  function keyEvents(state, peakName) {
+    var ev = [], people = state.people || [];
+    people.forEach(function (p) {
+      if (p.hiker === "N") return;
+      var s = personStats(state, p.id);
+      if (s.order[0]) ev.push({ kind: "first", person: p.id, trip: s.order[0].trip, date: s.order[0].date, label: p.name + "'s first high peak: " + peakName(s.order[0].peak) });
+      if (s.order.length === 46) ev.push({ kind: "finish", person: p.id, trip: s.order[45].trip, date: s.order[45].date, label: p.name + "'s 46th: " + peakName(s.order[45].peak) });
+      var w = Object.keys(s.winter).map(function (k) { return s.winter[k]; }).sort(function (a, b) { return sortKey(a.date) < sortKey(b.date) ? -1 : 1; });
+      if (w[0]) ev.push({ kind: "winter", person: p.id, trip: w[0].trip, date: w[0].date, label: p.name + "'s first winter peak: " + peakName(w[0].peak) });
+      if (w.length === 46) ev.push({ kind: "winter46", person: p.id, trip: w[45].trip, date: w[45].date, label: p.name + " finished the winter 46" });
+    });
+    live(state.trips).forEach(function (t) {
+      if (t.key === "Y") ev.push({ kind: "star", trip: t.id, date: t.start, label: t.keyLabel || t.title || "Starred trip" });
+    });
+    return ev.sort(function (a, b) { return sortKey(a.date) < sortKey(b.date) ? -1 : 1; });
+  }
+
+  // ---------- Trip planner ----------
+  // Who's going + a date -> hike groups ranked. Order of importance:
+  // 1) most people still on their first 46 who get at least one new peak,
+  // 2) most new peaks for them, 3) winter-46 and team needs, 4) fewer peaks (shorter day).
+  function plan(state, goingIds, dateStr, groups, teams) {
+    var winterDay = isWinter(dateStr) === true;
+    var stats = {}; goingIds.forEach(function (id) { stats[id] = personStats(state, id); });
+    var person = function (id) { return (state.people || []).filter(function (p) { return p.id === id; })[0] || {}; };
+    var teamNeeds = [];
+    Object.keys(teams || {}).forEach(function (t) {
+      var m = teams[t]; if (m.every(function (id) { return goingIds.indexOf(id) >= 0; })) teamNeeds.push(teamStats(state, m));
+    });
+    return groups.map(function (g) {
+      var newFor = [], firstPeople = 0, firstPeaks = 0, extra = 0, blocked = null;
+      goingIds.forEach(function (id) {
+        var s = stats[id], p = person(id);
+        if (p.finish && g.peaks.indexOf(p.finish) >= 0 && !s.done[p.finish]) blocked = p.name + " is saving " + p.finish + " for last";
+        if (s.count < 46) {
+          var k = g.peaks.filter(function (pk) { return !s.done[pk]; }).length;
+          if (k) { firstPeople++; firstPeaks += k; newFor.push({ id: id, n: k }); }
+        } else if (winterDay) {
+          extra += g.peaks.filter(function (pk) { return !s.winter[pk]; }).length;
+        }
+      });
+      teamNeeds.forEach(function (ts) {
+        extra += g.peaks.filter(function (pk) { return winterDay ? !ts.winter[pk] : !ts.done[pk]; }).length;
+      });
+      return { group: g, newFor: newFor, firstPeople: firstPeople, firstPeaks: firstPeaks, extra: extra, blocked: blocked };
+    }).filter(function (r) { return !r.blocked && (r.firstPeaks + r.extra) > 0; })
+      .sort(function (a, b) {
+        return (b.firstPeople - a.firstPeople) || (b.firstPeaks - a.firstPeaks) || (b.extra - a.extra) ||
+          (a.group.peaks.length - b.group.peaks.length);
+      });
+  }
+
+  // ---------- Ice cream ----------
+  // Latest scored rating per person counts. Unscored ("rate it later") ratings are left out of averages.
+  function flavorScores(state, flavorId) {
+    var latest = {};
+    live(state.ratings).filter(function (r) { return r.flavor === flavorId; })
+      .forEach(function (r) {
+        var cur = latest[r.person]; // newest wins; same time -> the larger id, so every phone agrees
+        if (!cur || r.updated_at > cur.updated_at || (r.updated_at === cur.updated_at && r.id > cur.id)) latest[r.person] = r;
+      });
+    var scored = Object.keys(latest).map(function (k) { return latest[k]; }).filter(function (r) { return r.score !== "" && r.score != null; });
+    var avg = scored.length ? scored.reduce(function (a, r) { return a + (+r.score); }, 0) / scored.length : null;
+    return { latest: latest, avg: avg, n: scored.length, tried: Object.keys(latest).length > 0 };
+  }
+
+  var Rules = { precisionOf: precisionOf, isWinter: isWinter, sortKey: sortKey, live: live, liveClimbs: liveClimbs, climbsOf: climbsOf,
+    personStats: personStats, teamStats: teamStats, teamMembers: teamMembers, badgeList: badgeList,
+    keyEvents: keyEvents, plan: plan, flavorScores: flavorScores };
+  if (typeof module !== "undefined" && module.exports) module.exports = Rules; else root.Rules = Rules;
+})(this);

@@ -1,0 +1,65 @@
+# Setting up Peak Baggers (owner steps)
+
+These are one-time steps. Each one says what it does in plain words.
+Do them on a computer; the Apps Script editor is painful on a phone.
+
+## 1. Make a copy of the sheet first
+In Google Sheets: File > Make a copy. Keep it as a backup, because the next steps add tabs to the real sheet.
+
+## 2. Add the server code to the sheet
+1. Open the real sheet, then go to Extensions > Apps Script. This opens a code editor tied to the sheet.
+2. For each file in this repo's `apps-script/` folder (Code, Store, Auth, Check, Writes, Setup):
+   click **+** > Script, name it the same (e.g. `Auth`), and paste the whole file in.
+   Delete the starter `myFunction` file if it is empty.
+3. Press the save icon.
+
+## 3. Create the app's tabs
+1. In the editor's function menu (top bar), pick `setupSheets` and press **Run**.
+2. Google asks for permission the first time. It lists: see and edit this spreadsheet, and send email as you.
+   Both are needed. The email permission sends the sign-in codes from your Gmail.
+3. New tabs appear: Roster, Sessions, Codes, Trips, Climbs, Notes, Ratings, Flavors.
+   Your old tabs (List, Summary, Calc...) are not changed.
+
+## 4. Fill in the Roster tab (one row per person)
+| Column | What to put |
+|---|---|
+| id | A short id with no spaces, e.g. `p-mad`. **Never change it later** (every climb points to it). |
+| email | The email they will sign in with. Leave blank for someone who never signs in (the baby). |
+| name | First name as shown in the app. |
+| trail | Leave blank. Each person fills in their own trail name in the app. |
+| color | Optional, e.g. `#B3362B`. |
+| team | `couple` for the two of you; blank for everyone else. |
+| hiker | `Y` |
+| managed_by | For the baby: your id. That lets you log his hikes. Blank for everyone else. |
+| role | `owner` for you (you can fix anyone's entries); blank for everyone else. |
+| finish | Blank. People can set their planned 46th peak in the app. |
+| club_number | Optional 46er number if you want it shown. |
+
+## 5. Put the app online (deploy the web app)
+1. In the Apps Script editor: Deploy > New deployment > gear icon > **Web app**.
+2. Execute as: **Me**. Who has access: **Anyone**.
+   "Anyone" only means anyone can *reach* the address. The code refuses everything except sign-in
+   unless the request carries a valid session from someone on the Roster.
+3. Press Deploy and copy the **Web app URL** (ends in `/exec`).
+4. Send that URL to Claude (or put it in `js/config.js` as `API_URL`). It is not a secret, but don't post it around.
+
+**After any change to the .gs files later:** Deploy > Manage deployments > pencil icon > Version: **New version** > Deploy.
+Without this the old code keeps running.
+
+## 6. Safety check
+Pick `checkTextSafety` in the function menu and press Run. View > Logs (or Execution log) should say
+`SAFE: the note stayed as text.` If it says NOT SAFE, stop and tell Claude.
+
+## 7. Bring the old data in
+Claude prepares the import rows privately (they never go in the public repo). You paste them into
+Trips, Climbs, Notes and Ratings, then check the flagged rows list.
+
+## 8. Install on each iPhone
+Open the app's address in **Safari** > Share button > **Add to Home Screen**. Then sign in with your email code.
+(Other browsers on iPhone cannot add it as an app.)
+
+## 9. Real-phone test (only a human can do this)
+Sign in on two phones, log a hike on one, pull it up on the other, try it in airplane mode, and say how it feels.
+
+## Taking someone's access away
+Delete their row in **Sessions** (signs them out everywhere) and clear their email in **Roster** (can't sign back in).

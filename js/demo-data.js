@@ -1,0 +1,55 @@
+// DEMO DATA: made-up hikers and trips, used when js/config.js has no API_URL (and by the tests).
+// Nothing here is real. Real crew data lives only in the private Google Sheet.
+var DEMO_DATA = (function () {
+  var people = [
+    { id: "d-ash", name: "Ash", trail: "Switchback", color: "#B3362B", team: "couple", hiker: "Y" },
+    { id: "d-birch", name: "Birch", trail: "", color: "#2E5A87", team: "couple", hiker: "Y" },
+    { id: "d-cedar", name: "Cedar", trail: "Nine Lives", color: "#2F5D3A", hiker: "Y", finish: "allen" },
+    { id: "d-fern", name: "Fern", trail: "", color: "#8A6A4F", hiker: "Y" },
+    { id: "d-hemlock", name: "Hemlock", trail: "", color: "#6B4C8A", hiker: "Y" },
+    { id: "d-sprout", name: "Sprout", trail: "Little Bean", color: "#D9932B", hiker: "Y", managed_by: "d-ash" }
+  ];
+  // [date, peaks, people, title, stayed, star label]
+  var raw = [
+    ["2011-05", ["wright"], ["d-ash"], "First one", "", ""],
+    ["2014-09-06", ["dix", "macomb", "carson", "hough", "grace"], ["d-ash", "d-birch"], "Dix Range backpack", "Slide Brook lean-to", "First trip together"],
+    ["2015-12-28", ["tabletop"], ["d-ash", "d-birch"], "Holiday week", "Marcy Dam", ""],
+    ["2016-08-13", ["basin", "saddleback", "gothics", "armstrong", "sawteeth"], ["d-ash", "d-birch"], "Johns Brook loop", "Johns Brook", ""],
+    ["2016-09-24", ["esther", "whiteface"], ["d-ash", "d-birch"], "", "", ""],
+    ["2018-01-27", ["blake", "colvin"], ["d-ash", "d-birch"], "Colvin and Blake", "", "Coldest day on record"],
+    ["2019-06-15", ["nippletop", "dial"], ["d-ash", "d-birch"], "", "", ""],
+    ["2020-02-08", ["street", "nye"], ["d-ash", "d-birch"], "Snowshoe day", "", ""],
+    ["2020-09-12", ["couchsachraga", "santanoni", "panther"], ["d-ash", "d-birch", "d-cedar"], "Santanoni range", "", ""],
+    ["2021-06-19", ["cliff", "gray"], ["d-ash", "d-birch"], "", "", ""],
+    ["2021-06-20", ["marshall", "redfield"], ["d-ash", "d-birch"], "", "", ""],
+    ["2022-07-16", ["seward", "donaldson", "emmons"], ["d-ash", "d-birch"], "Seward range", "Blueberry lean-to", ""],
+    ["2022-09-03", ["allen"], ["d-ash", "d-birch"], "Allen", "", ""],
+    ["2023-05-27", ["phelps", "tabletop"], ["d-ash", "d-birch", "d-cedar"], "", "", ""],
+    ["2024-02-10", ["cascade", "porter"], ["d-ash", "d-birch", "d-cedar"], "", "", ""],
+    ["2025-02-15", ["algonquin", "iroquois"], ["d-ash", "d-birch"], "Windy one", "", ""],
+    ["2025-06-28", ["seymour"], ["d-ash", "d-birch", "d-cedar", "d-fern", "d-hemlock"], "Lean-to trip", "Ward Brook", ""],
+    ["2025-09-20", ["dix", "macomb", "carson", "hough", "grace"], ["d-ash", "d-cedar", "d-fern"], "", "", ""],
+    ["2026-01-10", ["big-slide"], ["d-ash", "d-birch", "d-cedar", "d-fern", "d-hemlock"], "Big Slide", "", ""],
+    ["2026-07-11", ["marcy", "skylight", "gray"], ["d-ash", "d-birch", "d-cedar", "d-fern", "d-hemlock", "d-sprout"], "Feldspar trip", "Feldspar lean-to", "Sprout's first peak"]
+  ];
+  var all = PEAKS.map(function (p) { return p.id; }), trips = [], climbs = [], notes = [];
+  raw.forEach(function (r, i) {
+    var id = "demo-trip-" + i;
+    trips.push({ id: id, start: r[0], end: "", title: r[3], stayed: r[4], key: r[5] ? "Y" : "", keyLabel: r[5], created_by: r[2][0], deleted: "" });
+    r[2].forEach(function (who) { r[1].forEach(function (pk) { climbs.push({ id: id + "-" + who + "-" + pk, trip: id, person: who, peak: pk, date: r[0], deleted: "" }); }); });
+  });
+  // Ash finishes the rest without dates (an old list).
+  var ashDone = {}; climbs.forEach(function (c) { if (c.person === "d-ash") ashDone[c.peak] = 1; });
+  var rest = all.filter(function (p) { return !ashDone[p]; });
+  trips.push({ id: "demo-trip-old", start: "", title: "Old climbs, dates unknown", created_by: "d-ash", deleted: "" });
+  rest.forEach(function (pk) { climbs.push({ id: "demo-old-" + pk, trip: "demo-trip-old", person: "d-ash", peak: pk, date: "", deleted: "" }); });
+  notes.push({ id: "demo-note-1", trip: "demo-trip-19", person: "d-cedar", text: "Mad that Fern won the race up Skylight.", updated_at: "1" });
+  notes.push({ id: "demo-note-2", trip: "demo-trip-5", person: "d-birch", text: "Frozen sandwich, best view.", updated_at: "1" });
+  var ratings = [
+    { id: "demo-r1", flavor: "f-mint-chip", person: "d-birch", score: "44", trip: "demo-trip-19", date: "2026-07-12", note: "Right mint to chip ratio.", updated_at: "1" },
+    { id: "demo-r2", flavor: "f-mint-chip", person: "d-ash", score: "39", trip: "demo-trip-19", date: "2026-07-12", note: "", updated_at: "1" },
+    { id: "demo-r3", flavor: "f-peanut-butter-pandemonium", person: "d-cedar", score: "41", trip: "demo-trip-18", date: "2026-01-10", note: "Candles in it.", updated_at: "1" },
+    { id: "demo-r4", flavor: "f-campfire-smores", person: "d-ash", score: "", trip: "", date: "2026-02-15", note: "Turned to soup on the drive.", updated_at: "1" }
+  ];
+  return { me: "d-ash", people: people, trips: trips, climbs: climbs, notes: notes, ratings: ratings, flavors: [], asOf: "" };
+})();
