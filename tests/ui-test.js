@@ -1,0 +1,128 @@
+// Clicks through every screen at iPhone sizes in DEMO mode and checks for errors and sideways overflow.
+// Run: node tests/ui-test.js   (starts its own little web server; screenshots go to tests/screenshots/)
+const { chromium, devices } = require("playwright");
+const http = require("http"), fs = require("fs"), path = require("path");
+const ROOT = path.join(__dirname, ".."), OUT = path.join(__dirname, "screenshots");
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2" };
+fs.mkdirSync(OUT, { recursive: true });
+const server = http.createServer((req, res) => {
+  const f = path.join(ROOT, decodeURIComponent(req.url.split("?")[0]).replace(/\/$/, "/index.html"));
+  if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(res);
+});
+
+let fails = 0;
+const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
+
+(async () => {
+  await new Promise(r => server.listen(0, "127.0.0.1", r));
+  const port = server.address().port, base = `http://127.0.0.1:${port}/index.html`;
+  const browser = await chromium.launch();
+  for (const [label, dev] of [["iphone-se", devices["iPhone SE"]], ["iphone-15", devices["iPhone 15"]], ["iphone-15-pro-max", devices["iPhone 15 Pro Max"]]]) {
+    const ctx = await browser.newContext({ ...dev });
+    await ctx.route(/opentopomap/, r => r.abort()); // no map tiles in tests (works like no signal)
+    const page = await ctx.newPage(), errors = [];
+    page.on("pageerror", e => errors.push(String(e)));
+    page.on("console", m => { if (m.type() === "error" && !/ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
+    for (const screen of ["crew", "person/d-cedar", "log", "plan", "map", "badges", "scoops"]) {
+      await page.goto(base + "#" + screen); await page.waitForTimeout(400);
+      const wide = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+      ok(wide[0] <= wide[1], `${label} ${screen}: no sideways scrolling (${wide})`);
+      const inner = await page.evaluate(() => { const m = document.querySelector("main"); return m ? [m.scrollWidth, m.clientWidth] : [0, 0]; });
+      ok(inner[0] <= inner[1], `${label} ${screen}: nothing sticks out inside the screen (${inner})`);
+      const tabsVisible = await page.locator("nav.tabs").isVisible();
+      ok(tabsVisible, `${label} ${screen}: tab bar visible`);
+      if (label === "iphone-15") await page.screenshot({ path: path.join(OUT, screen.replace("/", "-") + ".png") });
+    }
+    ok(errors.length === 0, `${label}: no script errors: ${errors.join(" | ")}`);
+    await ctx.close();
+  }
+
+  // A full flow on one phone: log a hike, catch a duplicate, rate a flavor, check the count moved.
+  const ctx = await browser.newContext({ ...devices["iPhone 15"] });
+  const page = await ctx.newPage(), errors = [];
+  page.on("pageerror", e => errors.push(String(e)));
+  await page.goto(base + "#person/d-fern"); await page.waitForTimeout(300);
+  const before = await page.locator(".big-count").innerText();
+  await page.evaluate(() => { localStorage.clear(); });
+  // Fern logs Cliff (new for her) as herself: switch "me" to Fern in demo
+  await page.evaluate(() => { const s = JSON.parse(JSON.stringify(DEMO_DATA)); s.me = "d-fern"; localStorage.setItem("pb.demo", JSON.stringify(s)); });
+  await page.goto(base + "#log"); await page.reload(); await page.waitForTimeout(300);
+  await page.fill("#date", "2026-09-12");
+  await page.fill("#search", "cliff");
+  await page.getByRole("button", { name: "Cliff", exact: true }).click();
+  await page.fill("#note", "<img src=x onerror=alert(1)> =1+1");
+  await page.getByRole("button", { name: "SAVE TRIP" }).click(); await page.waitForTimeout(300);
+  ok(await page.getByText("Trip saved.").isVisible(), "trip saved message");
+  await page.goto(base + "#person/d-fern"); await page.waitForTimeout(300);
+  const after = await page.locator(".big-count").innerText();
+  ok(parseInt(after) === parseInt(before) + 1, `Fern's count went up by one (${before} -> ${after})`);
+  ok(await page.getByText("<img src=x onerror=alert(1)> =1+1").first().isVisible(), "a note with HTML in it shows as plain text");
+  ok(await page.locator("img[src=x]").count() === 0, "no HTML got injected");
+  // Same date + peak again: duplicate offer
+  await page.goto(base + "#log"); await page.waitForTimeout(300);
+  await page.fill("#date", "2026-09-12"); await page.fill("#search", "cliff");
+  await page.getByRole("button", { name: "Cliff", exact: true }).click();
+  await page.getByRole("button", { name: "SAVE TRIP" }).click(); await page.waitForTimeout(300);
+  ok(await page.getByRole("heading", { name: "Already logged" }).isVisible(), "duplicate trip offers to join");
+  await page.getByRole("button", { name: /ADD TO MY EARLIER TRIP|JOIN/ }).click(); await page.waitForTimeout(200);
+  // Rate a flavor
+  await page.goto(base + "#scoops"); await page.waitForTimeout(300);
+  await page.getByRole("button", { name: /^Mint Chip/ }).click();
+  await page.fill("#score", "47"); await page.getByRole("button", { name: "SAVE" }).click();
+  ok(await page.getByText("Whole number from 1 to 46").isVisible(), "score 47 refused");
+  await page.fill("#score", "46"); await page.getByRole("button", { name: "SAVE" }).click(); await page.waitForTimeout(200);
+  ok(await page.getByText("You: 46/46").isVisible(), "rating saved");
+  await page.goto(base + "#badges"); await page.waitForTimeout(300);
+  ok(await page.locator(".bdg.got", { hasText: "46 out of 46" }).count() === 1, "perfect-score badge earned");
+  await page.screenshot({ path: path.join(OUT, "badges-after.png") });
+  ok(errors.length === 0, "flow: no script errors " + errors.join(" | "));
+
+  // --- Stress: smallest phone (320 px), very long names, 20 hikers ---
+  {
+    const ctx = await browser.newContext({ ...devices["iPhone SE"], viewport: { width: 320, height: 568 } });
+    await ctx.route(/opentopomap/, r => r.abort());
+    const page = await ctx.newPage(), errors = [];
+    page.on("pageerror", e => errors.push(String(e)));
+    await page.goto(base); await page.evaluate(() => {
+      const s = JSON.parse(JSON.stringify(DEMO_DATA));
+      s.people[0].trail = "Supercalifragilisticexpialidocious12345";
+      for (let i = 0; i < 14; i++) s.people.push({ id: "d-x" + i, name: "Hikername" + i, trail: "", hiker: "Y" });
+      localStorage.setItem("pb.demo", JSON.stringify(s));
+    });
+    for (const screen of ["crew", "person/d-ash", "map", "badges", "plan"]) {
+      await page.goto(base + "#" + screen); await page.reload(); await page.waitForTimeout(300);
+      const w = await page.evaluate(() => { const m = document.querySelector("main"); return [document.documentElement.scrollWidth, innerWidth, m.scrollWidth, m.clientWidth]; });
+      ok(w[0] <= w[1] && w[2] <= w[3], `320px long names ${screen}: no overflow (${w})`);
+    }
+    await page.goto(base + "#log"); await page.waitForTimeout(300);
+    await page.getByRole("button", { name: "Lower Great Range" }).click();
+    for (const n of ["Birch", "Cedar", "Fern", "Hemlock", "Sprout"]) await page.getByRole("button", { name: n, exact: true }).click();
+    const w = await page.evaluate(() => { const m = document.querySelector("main"); return [document.documentElement.scrollWidth, innerWidth, m.scrollWidth, m.clientWidth]; });
+    ok(w[0] <= w[1] && w[2] <= w[3], `320px who-did-which grid stays inside (${w})`);
+    const chipsH = await page.goto(base + "#map").then(() => page.waitForTimeout(300)).then(() => page.locator(".map-chips").boundingBox());
+    ok(chipsH && chipsH.height < 70, "map name chips stay one row with 20 hikers");
+    await page.screenshot({ path: path.join(OUT, "stress-map-320.png") });
+    // Odd addresses never show a blank screen
+    for (const r of ["constructor", "__proto__", "toString", "person/nope", "log/nope"]) {
+      await page.goto(base + "#" + r); await page.waitForTimeout(200);
+      ok(await page.locator("nav.tabs").isVisible(), `#${r} shows a screen`);
+    }
+    ok(errors.length === 0, "320px: no script errors " + errors.join(" | "));
+    // Double-tapping SAVE TRIP makes one trip
+    await page.evaluate(() => { const s = JSON.parse(JSON.stringify(DEMO_DATA)); localStorage.setItem("pb.demo", JSON.stringify(s)); });
+    await page.goto(base + "#log"); await page.reload(); await page.waitForTimeout(300);
+    await page.getByRole("button", { name: "I only know the month or year" }).click();
+    await page.fill("#fuzzy", "");
+    await page.fill("#search", "porter"); await page.getByRole("button", { name: "Porter", exact: true }).click();
+    const n0 = await page.evaluate(() => JSON.parse(localStorage.getItem("pb.demo")).trips.length);
+    await page.getByRole("button", { name: "SAVE TRIP" }).dblclick(); await page.waitForTimeout(300);
+    const n1 = await page.evaluate(() => JSON.parse(localStorage.getItem("pb.demo")).trips.length);
+    ok(n1 === n0 + 1, `double tap makes one trip (${n0} -> ${n1})`);
+    await ctx.close();
+  }
+
+  await browser.close(); server.close();
+  console.log(fails ? fails + " FAILED" : "ALL GOOD");
+  process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

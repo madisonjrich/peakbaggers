@@ -1,0 +1,78 @@
+// SIGN IN: email -> 6-digit code -> signed in on this phone for 90 days.
+// This is the only screen someone who is not on the crew list ever sees. No names, no data.
+var SignIn = (function () {
+  "use strict";
+  var h = U.h;
+
+  function show(root) {
+    U.clear(root);
+    var email = h("input", { type: "email", id: "email", autocomplete: "email", inputmode: "email", required: true });
+    var code = h("input", { type: "text", id: "code", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "6", pattern: "[0-9]*" });
+    var msg = h("p", { class: "small mt", role: "status" });
+    var step2 = h("div", { class: "hidden" },
+      h("label", { for: "code" }, "Code from the email"), code,
+      h("button", { class: "btn wide mt", onclick: verify }, "SIGN IN"),
+      h("button", { class: "btn light wide mt", onclick: function () { step2.classList.add("hidden"); step1.classList.remove("hidden"); } }, "Use a different email"));
+    var step1 = h("div", null,
+      h("label", { for: "email" }, "Your email"), email,
+      h("button", { class: "btn wide mt", onclick: ask }, "EMAIL ME A CODE"));
+
+    function ask() {
+      var v = email.value.trim();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { msg.textContent = "That doesn't look like an email address."; return; }
+      msg.textContent = "Sending...";
+      Data.requestCode(v).then(function (r) {
+        if (!r.ok) { msg.textContent = r.error; return; }
+        msg.textContent = "If that email is on the crew list, a code is on its way. Check spam too.";
+        step1.classList.add("hidden"); step2.classList.remove("hidden"); code.focus();
+      }, function () { msg.textContent = "No connection. Try again when you have signal."; });
+    }
+    function verify() {
+      msg.textContent = "Checking...";
+      Data.verifyCode(email.value.trim(), code.value.trim()).then(function (r) {
+        if (!r.ok) { msg.textContent = r.error; return; }
+        location.hash = "#crew";
+        Data.refresh().then(App.route, App.route);
+      }, function () { msg.textContent = "No connection. Try again when you have signal."; });
+    }
+
+    root.appendChild(h("header", { class: "top" }, h("h1", null, "PEAK BAGGERS"), h("p", null, "ADIRONDACK HIGH PEAKS")));
+    root.appendChild(h("main", { class: "screen" },
+      h("div", { class: "card" }, h("h3", null, "SIGN IN"),
+        h("p", { class: "small" }, "Crew only. We'll email you a 6-digit code. This phone then stays signed in for 90 days."),
+        step1, step2, msg)));
+  }
+  return { show: show };
+})();
+
+// JOIN: when two people log the same hike, the second one is offered to join the first.
+var Join = (function () {
+  "use strict";
+  var h = U.h;
+  // item = the trip that was held back; res = the server's answer (which trip it matches, who logged it).
+  function offer(item, res) {
+    var s = Data.state, p = item.payload;
+    var trip = s.trips.filter(function (t) { return t.id === res.trip; })[0];
+    var mineToo = res.by === s.me, by = mineToo ? "You" : App.person(res.by).name;
+    var close = App.sheet("Already logged", h("div", null,
+      h("p", null, by + " already logged a trip on " + U.niceDate(trip ? trip.start : p.trip.start) +
+        " with some of the same peaks. " + (mineToo ? "Add this to that trip" : "Join that trip") + " instead of making a second one?"),
+      h("button", { class: "btn wide mt", onclick: join }, mineToo ? "ADD TO MY EARLIER TRIP" : "JOIN " + by.toUpperCase() + "'S TRIP"),
+      h("button", { class: "btn light wide mt", onclick: separate }, "NO, KEEP MINE SEPARATE"),
+      h("p", { class: "small muted mt" }, "Your trip is saved on this phone until you choose.")));
+    // Joining only ADDS your climbs (and anyone's you log for). The other trip's details are never changed.
+    function join() {
+      var mine = p.climbs.filter(function (c) { return App.canActFor(c.person); });
+      var note = p.note && p.note.text ? Object.assign({}, p.note, { id: U.newId() }) : null;
+      Data.resolveHeld(item.id);
+      Data.send("joinTrip", { trip: res.trip, climbs: mine, note: note });
+      close(); App.toast("Joined."); App.route();
+    }
+    function separate() {
+      Data.resolveHeld(item.id);
+      Data.send("saveTrip", Object.assign({}, p, { force: true }));
+      close(); App.route();
+    }
+  }
+  return { offer: offer };
+})();

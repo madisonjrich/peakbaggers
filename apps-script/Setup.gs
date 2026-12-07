@@ -1,0 +1,37 @@
+// SETUP: run setupSheets() once from the Apps Script editor (select it, press Run).
+// It adds the app's tabs to this spreadsheet. The old tabs (List, Summary, Calc, ...) are not touched.
+// Safe to run again: it only adds what is missing.
+
+function setupSheets() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  Object.keys(TABS).forEach(function (name) {
+    var sh = ss.getSheetByName(name) || ss.insertSheet(name);
+    var cols = TABS[name].length;
+    // Every column is plain text, so dates stay "2026-09-12" and notes never turn into formulas.
+    sh.getRange(1, 1, sh.getMaxRows(), Math.max(cols, sh.getMaxColumns())).setNumberFormat("@");
+    if (sh.getLastRow() === 0) sh.appendRow(TABS[name]);
+    sh.setFrozenRows(1);
+  });
+  var props = PropertiesService.getScriptProperties();
+  if (!props.getProperty("SECRET")) {
+    props.setProperty("SECRET", Utilities.getUuid() + Utilities.getUuid());
+  }
+  return "Done. Now fill in the Roster tab.";
+}
+
+// Run this after deploying to check that typed text is stored exactly as typed and never becomes a formula.
+// It writes test rows to Notes, reads them back, then removes them. Look at the Execution log for the result.
+function checkTextSafety() {
+  var tests = ["=1+1", "'Twas cold", " =2+2", "2026-09", "+great day"], good = true;
+  tests.forEach(function (t, i) {
+    var id = "safety-test-" + i;
+    upsert("Notes", { id: id, trip: "none", person: "none", text: t, updated_at: nowIso(), deleted: "Y" });
+    var row = readTable("Notes").filter(function (n) { return n.id === id; })[0];
+    var cell = tab("Notes").getRange(row._row, 4);
+    var ok = cell.getFormula() === "" && row.text === t;
+    if (!ok) { good = false; console.log("NOT SAFE: typed [" + t + "] came back as [" + row.text + "] formula [" + cell.getFormula() + "]"); }
+    tab("Notes").deleteRow(row._row);
+  });
+  console.log(good ? "SAFE: every test note stayed exactly as typed." : "Tell Claude what the lines above say.");
+  return good;
+}

@@ -1,0 +1,180 @@
+// Runs the real apps-script/*.gs files against a FAKE in-memory spreadsheet.
+// Run: node tests/server-test.js   (prints ALL GOOD or the failures)
+// What it can't prove: real Google behavior (email delivery, the apostrophe text rule). See docs/SETUP.md checks.
+const fs = require("fs"), vm = require("vm"), crypto = require("crypto"), path = require("path");
+
+function makeWorld() {
+  const sheets = {}, sent = [], props = {};
+  function Sheet(name) {
+    const rows = [];
+    const api = {
+      rows, getDataRange: () => ({ getValues: () => rows.map(r => r.slice()) }),
+      getLastColumn: () => Math.max(0, ...rows.map(r => r.length)), getLastRow: () => rows.length,
+      getMaxRows: () => 1000, getMaxColumns: () => 26,
+      appendRow: line => { rows.push(line.map(store)); },
+      getRange: (r, c, nr, nc) => ({
+        getValues: () => rows.slice(r - 1, r - 1 + (nr || 1)).map(x => x.slice(c - 1, c - 1 + (nc || 1))),
+        setValues: v => { v.forEach((line, i) => line.forEach((val, j) => { (rows[r - 1 + i] = rows[r - 1 + i] || [])[c - 1 + j] = store(val); })); },
+        setNumberFormat: () => {}, getFormula: () => ""
+      }),
+      setFrozenRows: () => {}, deleteRow: r => rows.splice(r - 1, 1), insertRowsAfter: () => {}
+    };
+    return api;
+  }
+  // Like Sheets: a leading apostrophe means "text" and is not kept in the value.
+  const store = v => (typeof v === "string" && v[0] === "'") ? v.slice(1) : v;
+  const ctx = {
+    console,
+    SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: n => sheets[n] || null, insertSheet: n => (sheets[n] = Sheet(n)) }), flush() {} },
+    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) },
+    Utilities: {
+      DigestAlgorithm: { SHA_256: "sha256" }, Charset: { UTF_8: "utf8" },
+      computeDigest: (alg, text) => Array.from(crypto.createHash("sha256").update(text, "utf8").digest()).map(b => b > 127 ? b - 256 : b),
+      getUuid: () => crypto.randomUUID(), formatDate: d => d.toISOString().slice(0, 10)
+    },
+    Session: { getScriptTimeZone: () => "America/New_York" },
+    MailApp: { sendEmail: (to, subject, body) => sent.push({ to, subject, body }) },
+    ContentService: { MimeType: { JSON: "json" }, createTextOutput: s => ({ s, setMimeType() { return this; } }) },
+    Date, JSON, Math, String, Number, Array, Object, Error, parseInt
+  };
+  vm.createContext(ctx);
+  const dir = path.join(__dirname, "..", "apps-script");
+  fs.readdirSync(dir).filter(f => f.endsWith(".gs")).forEach(f => vm.runInContext(fs.readFileSync(path.join(dir, f), "utf8"), ctx, { filename: f }));
+  ctx.setupSheets();
+  const roster = [["p1", "ash@x.com", "Ash", "", "", "couple", "Y", "", "owner"], ["p2", "birch@x.com", "Birch", "", "", "couple", "Y", "", ""],
+    ["p3", "Cedar@X.com", "Cedar", "", "", "", "Y", "", ""], ["p4", "", "Sprout", "", "", "", "Y", "p2", ""]];
+  roster.forEach(r => sheets.Roster.appendRow(r));
+  const call = (action, payload, token) => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify({ action, payload, token }) } }).s);
+  function signIn(email) {
+    call("requestCode", { email });
+    const code = sent[sent.length - 1].subject.match(/\d{6}/)[0];
+    return call("verifyCode", { email, code, device: "test" }).token;
+  }
+  return { ctx, sheets, sent, call, signIn };
+}
+
+let fails = 0;
+const ok = (cond, what) => { if (!cond) { fails++; console.log("FAIL:", what); } };
+const W = makeWorld(), { call, sent } = W;
+
+// --- Sign-in ---
+ok(call("readAll", {}, "nope").code === "signin", "no token -> sign in");
+ok(call("requestCode", { email: "stranger@x.com" }).ok && sent.length === 0, "stranger gets same answer but no email");
+ok(call("requestCode", { email: "not an email" }).ok === false, "bad email refused");
+call("requestCode", { email: "ASH@x.com " });
+ok(sent.length === 1 && sent[0].to === "ash@x.com", "code emailed to roster member (case/space ignored)");
+const code = sent[0].subject.match(/\d{6}/)[0];
+const wrong = String((+code + 1) % 1000000).padStart(6, "0");
+ok(call("verifyCode", { email: "ash@x.com", code: wrong }).code === "bad_code", "wrong code refused");
+const t1 = call("verifyCode", { email: "ash@x.com", code }).token;
+ok(/^[a-f0-9]{64}$/.test(t1), "right code gives a token");
+ok(call("verifyCode", { email: "ash@x.com", code }).ok === false, "a code works only once");
+ok(!W.sheets.Sessions.rows.some(r => r.includes(t1)), "token itself is not stored, only its hash");
+// Brute force: 5 wrong tries locks the code
+call("requestCode", { email: "birch@x.com" }); const bcode = sent[sent.length - 1].subject.match(/\d{6}/)[0];
+for (let i = 0; i < 8; i++) call("verifyCode", { email: "birch@x.com", code: "000000" === bcode ? "111111" : "000000" });
+ok(call("verifyCode", { email: "birch@x.com", code: bcode }).code === "bad_code", "locked after 8 wrong tries (even the right code fails)");
+call("requestCode", { email: "birch@x.com" }); const bcode2 = sent[sent.length - 1].subject.match(/\d{6}/)[0];
+ok(call("verifyCode", { email: "birch@x.com", code: bcode2 }).ok === false, "a new code does not reset the wrong-guess count");
+for (let i = 0; i < 8; i++) call("requestCode", { email: "cedar@x.com" });
+ok(call("requestCode", { email: "cedar@x.com" }).code === "slow_down", "code requests are rate limited");
+// Strangers get the same answers as crew (no way to find out who is on the list)
+for (let i = 0; i < 8; i++) call("requestCode", { email: "who@x.com" });
+ok(call("requestCode", { email: "who@x.com" }).code === "slow_down", "stranger is rate limited the same way");
+ok(call("verifyCode", { email: "who@x.com", code: "123456" }).error === call("verifyCode", { email: "ash@x.com", code: wrong }).error, "stranger's wrong code gets the same message");
+ok(!sent.some(m => m.to === "who@x.com"), "stranger never gets an email");
+
+const read = call("readAll", {}, t1);
+ok(read.ok && read.data.me === "p1", "signed-in read works");
+ok(!JSON.stringify(read.data.people).includes("@"), "read-all never includes emails");
+
+// --- Trips ---
+const trip = { id: "trip0001", start: "2026-09-12", title: "=HYPERLINK(\"http://evil\")" };
+const climbs = [{ id: "c0000001", person: "p1", peak: "marcy", date: "2026-09-12" }, { id: "c0000002", person: "p2", peak: "marcy", date: "2026-09-12" }];
+ok(call("saveTrip", { trip, climbs }, t1).ok, "owner saves a trip");
+ok(W.sheets.Trips.rows[1][3] === "=HYPERLINK(\"http://evil\")", "formula-looking title stored as text (apostrophe stripped by Sheets)");
+ok(call("saveTrip", { trip, climbs }, t1).ok, "saving the same trip again (retry) is fine");
+ok(W.sheets.Climbs.rows.length === 3, "retry did not duplicate climbs");
+// Cedar (p3) signs in
+W.sent.length = 0; const t3 = (() => { W.ctx.upsert("Codes", { email: "cedar@x.com", sent: "0", window_start: "0" }, "email"); return W.signIn("cedar@x.com"); })();
+ok(!!t3, "second member signs in");
+const dupe = call("saveTrip", { trip: { id: "trip0002", start: "2026-09-12" }, climbs: [{ id: "c0000003", person: "p3", peak: "marcy", date: "2026-09-12" }] }, t3);
+ok(dupe.code === "duplicate" && dupe.trip === "trip0001", "same date + peak is caught as a duplicate");
+ok(call("saveTrip", { trip, climbs: [climbs[0]] }, t3).code === "forbidden", "non-member can't remove others' climbs");
+ok(call("saveTrip", { trip: { id: "trip0001", title: "hijack" }, climbs: climbs.concat([{ id: "c0000003", person: "p3", peak: "marcy", date: "2026-09-12" }]) }, t3).code === "forbidden", "non-member can't save someone's trip");
+const before = JSON.stringify(W.sheets.Trips.rows[1]);
+const join = call("joinTrip", { trip: "trip0001", climbs: [{ id: "c0000003", person: "p3", peak: "marcy", date: "2026-09-12" }] }, t3);
+ok(join.ok && join.added === 1 && JSON.stringify(W.sheets.Trips.rows[1]) === before, "join adds my climb and leaves the trip's details alone");
+ok(call("joinTrip", { trip: "trip0001", climbs: [{ id: "c0000003", person: "p3", peak: "marcy", date: "2026-09-12" }] }, t3).added === 0, "join retry adds nothing");
+ok(call("joinTrip", { trip: "trip0001", climbs: [{ id: "c0000099", person: "p2", peak: "nye", date: "2026-09-12" }] }, t3).code === "forbidden", "can't join someone else onto a trip");
+ok(call("joinTrip", { trip: "trip0001", climbs: [{ id: "c0000098", person: "p1", peak: "nye" }] }, t1).ok && W.sheets.Climbs.rows.filter(r => r[1] === "trip0001" && r[5] !== "Y").length === 4, "member's join keeps everyone's climbs");
+// A member editing with an old copy (doesn't know about Cedar's climb) can't erase it
+ok(call("saveTrip", { trip: { id: "trip0001", start: "2026-09-12", title: "edited" }, climbs, known: ["c0000001", "c0000002"] }, t1).ok, "member edits trip");
+ok(W.sheets.Climbs.rows.some(r => r[0] === "c0000003" && r[5] !== "Y"), "edit doesn't remove a climb the editor never saw");
+ok(W.sheets.Climbs.rows.some(r => r[0] === "c0000098" && r[5] !== "Y"), "climbs left off without being 'known' stay");
+// Climb ids can't be reused to move or rewrite another trip's climb
+ok(call("saveTrip", { trip: { id: "trip0100", start: "2026-10-10" }, climbs: [{ id: "c0000001", person: "p3", peak: "nye", date: "2026-10-10" }] }, t3).code === "forbidden", "can't steal a climb id from another trip");
+ok(W.sheets.Climbs.rows.some(r => r[0] === "c0000001" && r[1] === "trip0001" && r[3] === "marcy"), "stolen climb is unchanged");
+ok(call("saveTrip", { trip: { id: "trip0003", start: "2026-09-01" }, climbs: [{ id: "c0000004", person: "p1", peak: "nye", date: "2026-09-01" }] }, t3).code === "forbidden", "can't log a new trip only for someone else");
+ok(call("saveTrip", { trip: { id: "trip0004", start: "2026-13-01" }, climbs: [{ id: "c0000005", person: "p3", peak: "nye", date: "2026-13-01" }] }, t3).ok === false, "bad month refused");
+ok(call("saveTrip", { trip: { id: "trip0005", start: "2026-09-02" }, climbs: [{ id: "c0000006", person: "p3", peak: "pyramid", date: "2026-09-02" }] }, t3).ok === false, "non-46 peak refused");
+ok(call("deleteTrip", { id: "trip0001" }, t3).ok, "member (after joining) may delete");
+
+ok(call("saveTrip", { trip: { id: "trip0010", start: "2026-11-01" }, climbs: [{ id: "c0000010", person: "p3", peak: "nye", date: "2026-11-01" }],
+  note: { id: "note0010", person: "p3", text: "+great day" } }, t3).ok && W.sheets.Notes.rows.some(r => r[0] === "note0010" && r[3] === "+great day"), "note saved with its trip, as text");
+ok(call("saveTrip", { trip: { id: "trip0010" }, climbs: [{ id: "c0000010", person: "p3", peak: "nye", date: "2026-11-01" }],
+  note: { id: "note0010", person: "p1", text: "overwrite" } }, t3).ok && !W.sheets.Notes.rows.some(r => r[3] === "overwrite"), "can't write a note as someone else via a trip");
+
+// --- Notes, ratings, profile ---
+ok(call("saveNote", { note: { id: "note0001", trip: "trip0001", person: "p1", text: "mine" } }, t1).ok, "write own note");
+ok(call("saveNote", { note: { id: "note0001", trip: "trip0001", person: "p3", text: "changed" } }, t3).code === "forbidden", "can't edit someone else's note");
+ok(call("saveRating", { rating: { id: "rate0001", flavor: "f-mint-chip", person: "p3", score: 47 } }, t3).ok === false, "score over 46 refused");
+ok(call("saveRating", { rating: { id: "rate0001", flavor: "f-mint-chip", person: "p3", score: 46 } }, t3).ok, "score 46 ok");
+ok(call("saveRating", { rating: { id: "rate0002", flavor: "f-mint-chip", person: "p1", score: 1 } }, t3).code === "forbidden", "can't rate as someone else");
+ok(call("saveProfile", { person: "p3", trail: "Nutner", color: "#aa3322" }, t3).ok, "edit own trail name");
+ok(call("saveProfile", { person: "p1", trail: "x" }, t3).code === "forbidden", "can't edit others' profile");
+// Managed person: p2 manages p4 (a baby)
+W.ctx.upsert("Codes", { email: "birch@x.com", sent: "0", window_start: "0", tries: "0" }, "email");
+const t2 = W.signIn("birch@x.com");
+ok(call("saveProfile", { person: "p4", trail: "Little Bean" }, t2).ok, "parent edits baby's profile");
+ok(call("saveTrip", { trip: { id: "trip0009", start: "2026-10-01" }, climbs: [{ id: "c0000009", person: "p4", peak: "cascade", date: "2026-10-01" }] }, t2).ok, "parent logs a hike for the baby");
+ok(call("bogus", {}, t2).ok === false, "unknown action refused");
+ok(call("setupSheets", {}, t2).ok === false, "setup can't be called from the web");
+// Removing someone from the Roster locks them out at once
+W.sheets.Roster.rows[3][1] = "";
+ok(call("readAll", {}, t3).code === "signin", "removed member is locked out");
+ok(call("signOut", {}, t2).ok && call("readAll", {}, t2).code === "signin", "sign out ends the session");
+
+
+// --- Input edge cases ---
+W.sheets.Roster.rows[3][1] = "cedar@x.com"; // put Cedar back on the list
+ok(!W.ctx.isDateText("2026-02-30") && !W.ctx.isDateText("2026-04-31") && W.ctx.isDateText("2028-02-29"), "real calendar days only");
+ok(call("saveTrip", { trip: { id: "trip0200", start: "2026-09-05", end: "2026-09-01" }, climbs: [{ id: "c0000200", person: "p3", peak: "nye" }] }, t3).ok === false, "end before start refused");
+[true, [5], "0x10", "1e1", "46 ", 0, 47, 1.5, -1].forEach(v => {
+  let threw = false; try { W.ctx.score(v); } catch (e) { threw = true; } ok(threw, "score " + JSON.stringify(v) + " refused");
+});
+["=1", " =1", "\t=1", "\uFEFF=1", "\uFF1D1", "'Twas", "@x", "-1", "+1"].forEach(v => ok(W.ctx.safeCell(v)[0] === "'", "guarded: " + JSON.stringify(v)));
+ok(W.ctx.safeCell("Normal note") === "Normal note", "plain text untouched");
+ok(call("saveFlavor", { flavor: { id: "f-mint-chip", name: "fake" } }, t3).ok === false, "crew can't take a Stewart's flavor id");
+ok(call("saveFlavor", { flavor: { id: "f-crew-pistachio", name: "Pistachio" } }, t3).ok, "crew flavor saved");
+// Profile: changing the trail name doesn't touch (or validate) the color typed by hand in the sheet
+W.ctx.upsert("Roster", { id: "p3", color: "red" });
+ok(call("saveProfile", { person: "p3", trail: "Nutner" }, t3).ok, "trail name saves even if the sheet color is hand-typed");
+// A note emptied in the trip form is deleted
+call("saveTrip", { trip: { id: "trip0300", start: "2026-11-02" }, climbs: [{ id: "c0000300", person: "p3", peak: "dial" }], note: { id: "note0300", person: "p3", text: "oops" } }, t3);
+call("saveTrip", { trip: { id: "trip0300", start: "2026-11-02" }, climbs: [{ id: "c0000300", person: "p3", peak: "dial" }], known: ["c0000300"], note: { id: "note0300", person: "p3", text: "" } }, t3);
+ok(W.sheets.Notes.rows.some(r => r[0] === "note0300" && r[5] === "Y"), "emptied note is deleted");
+// Unreadable session date = expired
+const t9 = (() => { W.ctx.upsert("Codes", { email: "birch@x.com", sent: "0", window_start: "0", tries: "0" }, "email"); return W.signIn("birch@x.com"); })();
+W.sheets.Sessions.rows.forEach(r => { if (r[1] === "p2") r[3] = "garbage"; });
+ok(call("readAll", {}, t9).code === "signin", "session with unreadable date is refused");
+// Server problems are "error" (phone retries); bad input is "bad" (phone stops)
+ok(call("saveTrip", { trip: { id: "x" } }, t3).code === "bad", "bad input says bad");
+
+// --- PEAK_IDS on the server match data/peaks.js ---
+const pk = {}; vm.runInNewContext(fs.readFileSync(path.join(__dirname, "..", "data", "peaks.js"), "utf8"), pk);
+ok(JSON.stringify(pk.PEAKS.map(p => p.id).sort()) === JSON.stringify(W.ctx.PEAK_IDS.slice().sort()), "server peak list matches data/peaks.js");
+
+console.log(fails ? fails + " FAILED" : "ALL GOOD");
+process.exit(fails ? 1 : 0);

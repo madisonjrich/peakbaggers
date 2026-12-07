@@ -1,0 +1,29 @@
+// SERVICE WORKER: keeps a copy of the app's files on the phone so it opens with no signal.
+// When you change ANY file in FILES, bump CACHE (pb-v1 -> pb-v2) or phones keep the old copy.
+var CACHE = "pb-v2";
+var FILES = [
+  "./", "index.html", "manifest.json",
+  "css/fonts.css", "css/base.css", "css/theme.css",
+  "vendor/leaflet/leaflet.css", "vendor/leaflet/leaflet.js",
+  "fonts/Bitter-400.woff2", "fonts/Bitter-400i.woff2", "fonts/Bitter-700.woff2", "fonts/CourierPrime-700.woff2",
+  "fonts/NationalPark-700.woff2", "fonts/NationalPark-800.woff2",
+  "icons/icon.svg", "icons/icon-180.png", "icons/icon-192.png",
+  "js/config.js", "data/peaks.js", "data/groups.js", "data/flavors.js", "data/facts.js",
+  "js/rules.js", "js/util.js", "js/demo-data.js", "js/data.js", "js/signin.js",
+  "js/screens/crew.js", "js/screens/person.js", "js/screens/log.js", "js/screens/plan.js",
+  "js/screens/map.js", "js/screens/badges.js", "js/screens/scoops.js", "js/app.js", "js/start.js"
+];
+self.addEventListener("install", function (e) {
+  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
+});
+self.addEventListener("activate", function (e) {
+  e.waitUntil(caches.keys().then(function (keys) {
+    return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
+  }).then(function () { return self.clients.claim(); }));
+});
+// Our own files: from the phone's copy first. Everything else (server, map tiles): straight to the network.
+self.addEventListener("fetch", function (e) {
+  var url = new URL(e.request.url);
+  if (e.request.method !== "GET" || url.origin !== location.origin) return;
+  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(function (hit) { return hit || fetch(e.request); }));
+});
