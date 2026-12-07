@@ -1,88 +1,133 @@
-/* THEME: "Trailhead Register". Brown routed-sign wood, yellow letters, paper, trail-marker colors.
-   Passport stamps for each person's page. No gradients, no frosted glass, square-ish corners. */
+/* THEME: the shared look. Every color and font is a "variable" (--name) set at the top.
+   A SKIN (css/skins/*.css) only changes these variables, plus a few special touches.
+   Default skin: "Trailhead Register". Brown routed-sign wood, yellow letters, paper, trail-marker colors. */
 :root {
+  /* palette */
   --brown: #4A3421; --brown2: #5A3F28; --yellow: #F2C230; --paper: #F4EBD9; --paper2: #FBF5E8;
   --ink: #2B2118; --tan: #8A6A4F; --tan2: #D9C38C; --green: #2F5D3A; --red: #B3362B; --blue: #2E5A87;
   --snow: #E9EEF2; --lake: #2C4A5A;
+  /* jobs (what each color is FOR). Skins override these. */
+  --bg: var(--paper); --surface: var(--paper2); --text: var(--ink); --line: var(--tan); --line2: var(--tan2);
+  --bar-bg: var(--brown); --bar-fg: var(--yellow); --bar-sub: var(--tan2); --bar-edge: var(--ink);
+  --btn-bg: var(--brown); --btn-fg: var(--yellow); --btn-edge: var(--ink);
+  --accent: var(--yellow); --accent-ink: var(--ink); --danger: var(--red); --link: var(--blue); --focus: var(--blue);
+  --heading: var(--brown); --count: var(--red);
+  --sign-bg: var(--brown2); --sign-fg: var(--yellow); --sign-sub: var(--tan2); --sign-edge: var(--ink);
+  --sign-grain: rgba(0,0,0,.07);
+  --done: var(--yellow); --winter: var(--snow); --todo: var(--tan);
+  --stamp-paper: #FBF9F2; --stamp-1: var(--lake); --stamp-2: var(--red); --stamp-3: var(--green);
+  --stamp-empty: #A99B85; --stamp-empty-line: #CBBDA8; --stamp-winter: #E3ECF0;
+  --bar-fill: var(--green); --radius: 3px;
   --sign-font: "National Park", "Arial Narrow", sans-serif;
   --body-font: "Bitter", Georgia, serif;
   --stamp-font: "Courier Prime", "Courier New", monospace;
 }
-.top { background: var(--brown); color: var(--yellow); border-bottom: 4px solid var(--ink); }
-.top h1 { font: 800 26px/1.05 var(--sign-font); letter-spacing: 1px; }
-.top p { font: 700 12px var(--sign-font); color: var(--tan2); letter-spacing: .5px; margin-top: 2px; }
-.top .back { color: var(--yellow); background: none; border: 0; font: 700 15px var(--sign-font); min-height: 44px; padding-right: 10px; }
-.tabs { background: var(--brown); border-top: 3px solid var(--ink); }
-.tabs a { color: var(--tan2); font: 700 12px var(--sign-font); letter-spacing: .5px; }
-.tabs a[aria-current=page] { color: var(--yellow); }
+body { background: var(--bg); color: var(--text); }
+.top { background: var(--bar-bg); color: var(--bar-fg); border-bottom: 4px solid var(--bar-edge); position: relative; }
+.top h1 { font: 800 26px/1.05 var(--sign-font); letter-spacing: 1px; padding-right: 56px; }
+.top p { font: 700 12px var(--sign-font); color: var(--bar-sub); letter-spacing: .5px; margin-top: 2px; padding-right: 56px; }
+.top .back { color: var(--bar-fg); background: none; border: 0; font: 700 15px var(--sign-font); min-height: 44px; padding-right: 10px; }
+.top .skin-btn { position: absolute; right: 12px; top: calc(env(safe-area-inset-top) + 10px); min-height: 44px; min-width: 44px;
+  background: none; border: 2px solid var(--bar-sub); color: var(--bar-fg); border-radius: var(--radius); font: 700 11px var(--sign-font); }
+.tabs { background: var(--bar-bg); border-top: 3px solid var(--bar-edge); }
+.tabs a { color: var(--bar-sub); font: 700 12px var(--sign-font); letter-spacing: .5px; }
+.tabs a[aria-current=page] { color: var(--bar-fg); }
 
-input, select, textarea { border: 2px solid var(--tan); }
-input:focus, select:focus, textarea:focus, .btn:focus-visible, .chip:focus-visible { outline: 3px solid var(--blue); outline-offset: 1px; }
-.btn { background: var(--brown); color: var(--yellow); border: 2px solid var(--ink); font-family: var(--sign-font); letter-spacing: .5px; }
-.btn.light { background: var(--paper2); color: var(--ink); }
-.btn.red { background: var(--red); color: #fff; }
-.chip { background: var(--paper2); border: 2px solid var(--tan); }
-.chip[aria-pressed=true] { background: var(--yellow); border-color: var(--ink); }
-h2 { font: 800 19px var(--sign-font); letter-spacing: .5px; margin: 16px 2px 8px; color: var(--brown); }
-.sheet { background: var(--paper); border-top: 4px solid var(--brown); }
-.toast { background: var(--ink); color: var(--paper); }
-a { color: var(--blue); }
+input, select, textarea { border: 2px solid var(--line); background: #fffdf6; color: #222; }
+input:focus, select:focus, textarea:focus, .btn:focus-visible, .chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.btn { background: var(--btn-bg); color: var(--btn-fg); border: 2px solid var(--btn-edge); font-family: var(--sign-font); letter-spacing: .5px; border-radius: var(--radius); }
+.btn.light { background: var(--surface); color: var(--text); border-color: var(--line); }
+.btn.red { background: var(--danger); color: #fff; }
+.chip { background: var(--surface); border: 2px solid var(--line); color: var(--text); border-radius: var(--radius); }
+.chip[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); border-color: var(--btn-edge); }
+h2 { font: 800 19px var(--sign-font); letter-spacing: .5px; margin: 16px 2px 8px; color: var(--heading); }
+.sheet { background: var(--bg); border-top: 4px solid var(--bar-bg); }
+.toast { background: var(--text); color: var(--bg); }
+a { color: var(--link); }
 
 /* Crew screen: one routed sign (plank) per person */
-.plank { display: block; width: 100%; text-align: left; background: var(--brown2); color: var(--yellow);
-  border: 2px solid var(--ink); border-radius: 3px; padding: 9px 12px 10px; margin-bottom: 9px; position: relative;
-  background-image: repeating-linear-gradient(90deg, rgba(0,0,0,.07) 0 2px, transparent 2px 23px); }
+.plank { display: block; width: 100%; text-align: left; background: var(--sign-bg); color: var(--sign-fg);
+  border: 2px solid var(--sign-edge); border-radius: var(--radius); padding: 9px 12px 10px; margin-bottom: 9px; position: relative;
+  background-image: repeating-linear-gradient(90deg, var(--sign-grain) 0 2px, transparent 2px 23px); }
 .plank::before, .plank::after { content: ""; position: absolute; top: 8px; width: 6px; height: 6px; border-radius: 50%;
-  background: var(--ink); box-shadow: inset 1px 1px 0 var(--tan); }
+  background: var(--sign-edge); box-shadow: inset 1px 1px 0 var(--sign-sub); }
 .plank::before { left: 4px; } .plank::after { right: 4px; }
 .plank .nm { font: 800 19px var(--sign-font); text-transform: uppercase; }
-.plank .tn { font: 700 12px var(--sign-font); color: var(--tan2); margin-left: 6px; }
+.plank .tn { font: 700 12px var(--sign-font); color: var(--sign-sub); margin-left: 6px; }
 .plank .ct { font: 800 19px var(--sign-font); white-space: nowrap; }
-.plank .ct small { font-size: 12px; color: var(--tan2); }
-.plank .sub { font: 700 12px var(--sign-font); color: var(--tan2); letter-spacing: .3px; }
-.discs { display: grid; grid-template-columns: repeat(23, 1fr); gap: 3px; margin-top: 7px; }
-.d { aspect-ratio: 1; border-radius: 50%; border: 1.5px solid var(--tan); }
-.d.on { background: var(--yellow); border-color: var(--yellow); }
-.d.w { background: var(--snow); border-color: var(--snow); }
-.legend { font: 700 11px var(--sign-font); color: var(--tan); display: flex; gap: 12px; margin: 0 2px 8px; flex-wrap: wrap; }
-.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; border: 1.5px solid var(--tan); }
-.note { font: 14px/1.4 var(--body-font); border: 2px dashed var(--tan); padding: 9px 11px; background: var(--paper2); margin-top: 8px; }
-.note b { font-family: var(--sign-font); color: var(--red); letter-spacing: .5px; }
-.card { background: var(--paper2); border: 2px solid var(--tan); border-radius: 3px; padding: 10px 12px; margin-bottom: 8px; }
-.card h3 { font: 800 16px var(--sign-font); color: var(--brown); }
-.badge-sign { font: 700 11px var(--sign-font); background: var(--brown); color: var(--yellow); padding: 2px 6px; border-radius: 2px; }
+.plank .ct small { font-size: 12px; color: var(--sign-sub); }
+.plank .sub { font: 700 12px var(--sign-font); color: var(--sign-sub); letter-spacing: .3px; }
+.discs { display: grid; grid-template-columns: repeat(23, 1fr); gap: 3px; margin-top: 7px; padding: 4px 0; touch-action: none; }
+.d { aspect-ratio: 1; border-radius: 50%; border: 1.5px solid var(--todo); }
+.d.on { background: var(--done); border-color: var(--done); }
+.d.w { background: var(--winter); border-color: var(--winter); }
+.d.hot { outline: 2px solid var(--sign-fg); outline-offset: 1px; }
+.peek { font: 700 13px var(--sign-font); color: var(--sign-fg); min-height: 18px; margin-top: 4px; letter-spacing: .3px; }
+.legend { font: 700 11px var(--sign-font); color: var(--line); display: flex; gap: 12px; margin: 0 2px 8px; flex-wrap: wrap; }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; border: 1.5px solid var(--todo); }
+.note { font: 14px/1.4 var(--body-font); border: 2px dashed var(--line); padding: 9px 11px; background: var(--surface); margin-top: 8px; }
+.note b { font-family: var(--sign-font); color: var(--danger); letter-spacing: .5px; }
+.card { background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 8px; }
+.card h3 { font: 800 16px var(--sign-font); color: var(--heading); }
+.badge-sign { font: 700 11px var(--sign-font); background: var(--btn-bg); color: var(--btn-fg); padding: 2px 6px; border-radius: 2px; }
 
 /* Person page: passport stamps */
-.passport { background: #FBF9F2; border: 2px solid var(--tan); padding: 10px; }
+.passport { background: var(--stamp-paper); border: 2px solid var(--line); padding: 10px; color: var(--text); }
 .stamps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
 .stamp { aspect-ratio: 1; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-align: center;
   font: 700 7.5px/1.05 var(--stamp-font); padding: 3px; overflow: hidden; word-break: break-word;
-  border: 1.5px dashed #CBBDA8; color: #A99B85; background: none; }
-.stamp.on { border: 2px solid currentColor; box-shadow: inset 0 0 0 2px #FBF9F2, inset 0 0 0 3px currentColor; text-transform: uppercase; }
-.stamp.c0 { color: var(--lake); } .stamp.c1 { color: var(--red); } .stamp.c2 { color: var(--green); }
-.stamp.w { background: #E3ECF0; }
-.big-count { font: 800 30px var(--sign-font); color: var(--red); }
+  border: 1.5px dashed var(--stamp-empty-line); color: var(--stamp-empty); background: none; }
+.stamp.on { border: 2px solid currentColor; box-shadow: inset 0 0 0 2px var(--stamp-paper), inset 0 0 0 3px currentColor; text-transform: uppercase; }
+.stamp.c0 { color: var(--stamp-1); } .stamp.c1 { color: var(--stamp-2); } .stamp.c2 { color: var(--stamp-3); }
+.stamp.w { background: var(--stamp-winter); }
+.big-count { font: 800 30px var(--sign-font); color: var(--count); }
 
 /* Badges */
 .badges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.bdg { border: 2px solid var(--tan); background: var(--paper2); padding: 8px 6px; text-align: center; border-radius: 3px; min-height: 96px; }
-.bdg.got { background: var(--brown2); color: var(--yellow); border-color: var(--ink); }
+.bdg { border: 2px solid var(--line); background: var(--surface); padding: 8px 6px; text-align: center; border-radius: var(--radius); min-height: 96px; }
+.bdg.got { background: var(--sign-bg); color: var(--sign-fg); border-color: var(--sign-edge); }
 .bdg b { display: block; font: 800 14px/1.1 var(--sign-font); margin-bottom: 4px; }
 .bdg span { font-size: 11px; line-height: 1.2; display: block; }
-.bar { height: 6px; border: 1px solid var(--tan); margin-top: 6px; background: #fff; }
-.bar i { display: block; height: 100%; background: var(--green); }
+.bar { height: 6px; border: 1px solid var(--line); margin-top: 6px; background: #fff; }
+.bar i { display: block; height: 100%; background: var(--bar-fill); }
 
 /* Scoops */
-.flavor { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--tan2);
-  background: none; padding: 10px 2px; min-height: 52px; }
-.score { font: 800 18px var(--sign-font); min-width: 64px; text-align: right; color: var(--red); }
-.score small { font-size: 11px; color: var(--tan); }
+.flavor { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line2);
+  background: none; padding: 10px 2px; min-height: 52px; color: var(--text); }
+.score { font: 800 18px var(--sign-font); min-width: 64px; text-align: right; color: var(--count); }
+.score small { font-size: 11px; color: var(--line); }
 
-/* Map */
-#map { position: absolute; inset: 0; background: #E8E2D0; }
+/* Skin picker (each card shows the skin's own colors, set in js/skins.js) */
+.skins { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.skin-card { border: 3px solid var(--line); border-radius: 4px; overflow: hidden; text-align: left; padding: 0; background: #fff; }
+.skin-card[aria-pressed=true] { border-color: var(--focus); outline: 3px solid var(--focus); }
+.skin-card .sw { height: 54px; display: flex; align-items: flex-end; padding: 6px; gap: 4px; }
+.skin-card .sw i { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid rgba(0,0,0,.35); }
+.skin-card b { display: block; padding: 6px 8px 0; font: 800 14px var(--sign-font); color: #222; }
+.skin-card span { display: block; padding: 0 8px 8px; font-size: 12px; color: #444; line-height: 1.25; }
+
+/* Map. Pins and labels use fixed colors so they read on aerial photos in every skin. */
+#map { position: absolute; inset: 0; background: #2a3324; }
 .map-chips { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 500; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
 .map-chips .chip { flex: none; }
-.pin { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--ink); }
-.pin.on { background: var(--yellow); } .pin.w { background: var(--snow); } .pin.off { background: #fff8; border-color: var(--tan); }
-.star-pin { width: 26px; height: 26px; color: var(--red); }
+.pin { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #111; box-shadow: 0 0 0 1.5px #fff; }
+.pin.on { background: #F2C230; } .pin.w { background: #DCEBFA; } .pin.off { background: #fff; }
+.pin.off::after { content: ""; display: block; width: 6px; height: 6px; margin: 4px; border-radius: 50%; background: #111; }
+.star-pin { width: 26px; height: 26px; color: #B3362B; }
 .leaflet-container { font-family: var(--body-font); }
+/* Peak names on the map: dark letters with a white halo */
+.peak-label.leaflet-tooltip { background: none; border: 0; box-shadow: none; padding: 0; color: #111; font: 700 12px var(--sign-font);
+  letter-spacing: .3px; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff; white-space: nowrap; }
+.peak-label.leaflet-tooltip::before { display: none; }
+.peak-label.hide { visibility: hidden; }
+.th-pin { width: 16px; height: 16px; background: #1f4e9c; color: #fff; border: 1.5px solid #fff; border-radius: 2px;
+  font: 700 11px/13px var(--sign-font); text-align: center; }
+.lt-pin { width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 12px solid #8a4b16;
+  filter: drop-shadow(0 0 1px #fff); }
+.leaflet-control-layers { font: 14px var(--body-font); }
+.leaflet-control-layers label { margin: 0; font-size: 14px; }
+.map-key { position: absolute; left: 8px; bottom: 26px; z-index: 500; background: rgba(255,255,255,.92); color: #111;
+  font: 700 11px var(--sign-font); padding: 4px 6px; border-radius: 3px; display: flex; gap: 8px; flex-wrap: wrap; max-width: 70%; }
+.map-key i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #111; margin-right: 3px; vertical-align: -1px; }
+.plank-head { display: block; width: 100%; background: none; border: 0; color: inherit; text-align: left; padding: 0; min-height: 44px; }
+.screen.full .leaflet-top.leaflet-right { top: 56px; } /* layer button sits below the name chips */

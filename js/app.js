@@ -22,10 +22,13 @@ var App = (function () {
   }
 
   // Header for a screen. back = true shows a "< BACK" button.
+  // The LOOK button (top right, same spot on every screen) opens the skin picker.
   function top(title, sub, back) {
+    var onSkins = location.hash === "#skins";
     return h("header", { class: "top" },
       back ? h("button", { class: "back", onclick: goBack }, "< BACK") : null,
-      h("h1", null, title), sub ? h("p", null, sub) : null);
+      h("h1", null, title), sub ? h("p", null, sub) : null,
+      onSkins ? null : h("button", { class: "skin-btn", "aria-label": "Change the look", onclick: function () { location.hash = "#skins"; } }, "LOOK"));
   }
 
   // BACK: the previous screen, or home if the app was opened straight onto this one.
@@ -85,7 +88,7 @@ var App = (function () {
 
   function start() {
     root = document.getElementById("app");
-    screens = { crew: Crew.view, person: Person.view, log: Log.view, plan: Plan.view, map: MapScreen.view, badges: Badges.view, scoops: Scoops.view };
+    screens = { crew: Crew.view, person: Person.view, log: Log.view, plan: Plan.view, map: MapScreen.view, badges: Badges.view, scoops: Scoops.view, skins: Skins.view };
     Data.load();
     Data.onChange(function () { showNotices(); });
     window.addEventListener("hashchange", route);
