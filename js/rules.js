@@ -54,13 +54,17 @@
 
   // Everything about one person's progress.
   function personStats(state, personId) {
-    var cs = climbsOf(state, personId), done = {}, winter = {}, first = {}, order = [];
+    var cs = climbsOf(state, personId), done = {}, winter = {}, first = {}, order = [], tally = {}, winterTally = {};
     cs.forEach(function (c) {
       if (!done[c.peak]) { done[c.peak] = true; first[c.peak] = c; order.push(c); }
-      if (isWinter(c.date) === true && !winter[c.peak]) winter[c.peak] = c;
+      tally[c.peak] = (tally[c.peak] || 0) + 1; // how many times they've stood on it
+      if (isWinter(c.date) === true) {
+        if (!winter[c.peak]) winter[c.peak] = c;
+        winterTally[c.peak] = (winterTally[c.peak] || 0) + 1;
+      }
     });
     return {
-      id: personId, climbs: cs.length, done: done, winter: winter, first: first, order: order,
+      id: personId, climbs: cs.length, done: done, winter: winter, first: first, order: order, tally: tally, winterTally: winterTally,
       count: order.length, winterCount: Object.keys(winter).length
     };
   }

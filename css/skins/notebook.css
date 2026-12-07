@@ -18,4 +18,3 @@ html[data-skin="notebook"] .screen { background-image:
   repeating-linear-gradient(180deg, transparent 0 27px, rgba(36,88,143,.22) 27px 28px); background-attachment: local; }
 html[data-skin="notebook"] .plank { border-style: dashed; }
 html[data-skin="notebook"] .plank::before, html[data-skin="notebook"] .plank::after { display: none; }
-html[data-skin="notebook"] .d.on { border-radius: 2px; transform: rotate(45deg) scale(.8); } /* little check-box ticks */

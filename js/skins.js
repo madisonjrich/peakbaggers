@@ -16,7 +16,9 @@ var Skins = (function () {
     { id: "night", name: "Headlamp", about: "Dark, for reading in the tent.", bar: "#0A0D13",
       sw: ["#0A0D13", "#10141C", "#1A2130", "#FFD36B", "#8FC1FF"] },
     { id: "lodge", name: "Ski Lodge '74", about: "1970s stripes in rust, orange and mustard.", bar: "#3B2314",
-      sw: ["#3B2314", "#FFF4E0", "#D9531E", "#D9531E", "#6FA0B8"] }
+      sw: ["#3B2314", "#FFF4E0", "#D9531E", "#D9531E", "#6FA0B8"] },
+    { id: "marker", name: "Trail Marker", about: "DEC trail-marker blue, red and yellow on clean white.", bar: "#1F2328",
+      sw: ["#1F2328", "#F4F4F1", "#F5C400", "#1E5AA8", "#C8102E"] }
   ];
 
   function current() {

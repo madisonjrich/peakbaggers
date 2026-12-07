@@ -1,15 +1,54 @@
-// PERSON: one hiker's passport. A stamp for every peak bagged, their trips, and their trail name.
+// PERSON: one hiker's passport. The 46 peaks (as stamps, a board of tiles, or patches) with how many
+// times each was climbed, their trips, and their trail name. Tap a peak for its card (photo on top).
 var Person = (function () {
   "use strict";
   var h = U.h;
 
-  function stampLabel(p) { return p.short; }
+  var VIEW_KEY = "pb.passportView", VIEWS = [["stamps", "STAMPS"], ["board", "BOARD"], ["patches", "PATCHES"]];
+  function currentView() {
+    var v = ""; try { v = localStorage.getItem(VIEW_KEY) || ""; } catch (e) { /* private mode */ }
+    return VIEWS.some(function (x) { return x[0] === v; }) ? v : "stamps";
+  }
+
+  // Top of the peak card: a photo of the peak if we have a free-to-use one, otherwise its outline.
+  function peakHero(peak) {
+    var ph = typeof PHOTOS !== "undefined" ? PHOTOS[peak.id] : null;
+    if (!ph) return h("div", { class: "hero no-photo" }, PeakArt.hero(peak));
+    return h("div", { class: "hero", style: "background-image:url('img/peaks/" + peak.id + ".jpg')", role: "img",
+      "aria-label": "Photo: " + ph.what });
+  }
+  function photoCredit(peak) {
+    var ph = typeof PHOTOS !== "undefined" ? PHOTOS[peak.id] : null;
+    if (!ph) return null;
+    return h("p", { class: "credit" }, ph.what + ". Photo: " + (ph.by || "unknown") + ", " + ph.license + ", ",
+      h("a", { href: ph.page, target: "_blank", rel: "noopener" }, "Wikimedia Commons"));
+  }
 
   function peakSheet(person, peak) {
+    var st = Rules.personStats(Data.state, person.id);
     var cs = Rules.climbsOf(Data.state, person.id).filter(function (c) { return c.peak === peak.id; });
+    var times = st.tally[peak.id] || 0, wt = st.winterTally[peak.id] || 0;
     App.sheet(peak.name + ", " + peak.elev.toLocaleString() + " ft", h("div", null,
+      photoCredit(peak),
       h("p", { class: "small" }, "Difficulty " + peak.diff + "/7 · " + peak.miles + " mi round trip · about " + peak.hours + " h (adirondack.net estimates)"),
-      cs.length ? cs.map(function (c) { return tripCard(c.trip, person.id); }) : h("p", { class: "mt" }, "Not bagged yet.")));
+      h("p", { class: "mt" }, h("b", null, person.name + ": "), times ? "climbed " + times + (times > 1 ? " times" : " time") + (wt ? ", " + wt + " in winter" : "") : "not bagged yet"),
+      cs.slice().reverse().map(function (c) { return tripCard(c.trip, person.id); })), peakHero(peak));
+  }
+
+  // The 46 peaks, drawn one of three ways. Each is a button that opens the peak card.
+  function peakGrid(p, s, kind) {
+    var cls = { stamps: "stamps", board: "board", patches: "patches" }[kind];
+    return h("div", { class: cls + " mt" }, PEAKS.map(function (pk, i) {
+      var c = s.first[pk.id], info = { bagged: !!c, winter: !!s.winter[pk.id], times: s.tally[pk.id] || 0, winterTimes: s.winterTally[pk.id] || 0 };
+      var label = pk.name + (c ? ", climbed " + info.times + (info.times > 1 ? " times" : " time") + ", first " + U.niceDate(c.date) : ", not yet");
+      var open = function () { peakSheet(p, pk); };
+      if (kind === "board") return h("button", { type: "button", class: "tile" + (c ? " on" : "") + (info.winter ? " w" : ""), "aria-label": label, onclick: open }, PeakArt.tile(pk, info));
+      if (kind === "patches") return h("button", { type: "button", class: "patch" + (c ? " on" : ""), "aria-label": label, onclick: open }, PeakArt.patch(pk, info, i));
+      var yr = c && c.date ? c.date.slice(0, 4) : "";
+      return h("button", { type: "button", class: "stamp" + (c ? " on c" + (i % 3) + (info.winter ? " w" : "") : ""),
+        style: c ? "transform:rotate(" + (((i * 37) % 13) - 6) + "deg)" : null, "aria-label": label, onclick: open },
+        pk.short, yr ? h("br") : null, yr, info.times > 1 ? h("span", { class: "stally" }, "×" + info.times) : null);
+    }));
   }
 
   // One trip, with everyone's notes. Used here and on the map.
@@ -59,22 +98,26 @@ var Person = (function () {
     if (!Data.state.people.some(function (x) { return x.id === args[0]; })) {
       return { top: App.top("NOT FOUND", "", true), body: h("main", { class: "screen" }, h("p", null, "That person isn't on the crew list.")) };
     }
-    var p = App.person(args[0]), s = Rules.personStats(Data.state, p.id);
+    var p = App.person(args[0]), s = Rules.personStats(Data.state, p.id), view = currentView();
     var trips = Rules.climbsOf(Data.state, p.id).map(function (c) { return c.trip; })
       .filter(function (v, i, a) { return a.indexOf(v) === i; }).reverse();
+    // View switch: redraws only the grid, so the page doesn't jump.
+    var holder = h("div", null, peakGrid(p, s, view)), seg = h("div", { class: "seg mt", role: "group", "aria-label": "How to show the peaks" });
+    VIEWS.forEach(function (v) {
+      seg.appendChild(h("button", { type: "button", "aria-pressed": String(v[0] === view), onclick: function (e) {
+        try { localStorage.setItem(VIEW_KEY, v[0]); } catch (err) { /* ignore */ }
+        Array.prototype.forEach.call(seg.children, function (b) { b.setAttribute("aria-pressed", String(b === e.currentTarget)); });
+        U.clear(holder); holder.appendChild(peakGrid(p, s, v[0]));
+      } }, v[1]));
+    });
     var body = h("main", { class: "screen" },
       h("div", { class: "passport" },
         h("div", { class: "row between" },
           h("div", null, h("h2", { style: "margin:0" }, p.name), h("p", { class: "small" }, p.trail ? "“" + p.trail + "”" : "No trail name yet")),
           h("div", { class: "big-count" }, String(s.count), h("span", { class: "small" }, "/46"))),
         h("p", { class: "small" }, s.climbs + " climbs · " + s.winterCount + " in winter" + (p.club_number ? " · 46er #" + p.club_number : "")),
-        h("div", { class: "stamps mt" }, PEAKS.map(function (pk, i) {
-          var c = s.first[pk.id], yr = c && c.date ? c.date.slice(0, 4) : "";
-          return h("button", { class: "stamp" + (c ? " on c" + (i % 3) + (s.winter[pk.id] ? " w" : "") : ""),
-            style: c ? "transform:rotate(" + (((i * 37) % 13) - 6) + "deg)" : null,
-            "aria-label": pk.name + (c ? ", bagged " + U.niceDate(c.date) : ", not yet"),
-            onclick: function () { peakSheet(p, pk); } }, stampLabel(pk), yr ? h("br") : null, yr);
-        }))),
+        seg, holder,
+        h("p", { class: "small muted mt" }, "×2 = climbed twice. W = in winter. Tap a peak for its card.")),
       App.canActFor(p.id) ? h("button", { class: "btn light wide mt", onclick: function () { editProfile(p); } }, "EDIT TRAIL NAME") : null,
       h("h2", null, "TRIPS"),
       trips.length ? trips.slice(0, 30).map(function (t) { return tripCard(t, p.id); }) : h("p", null, "No trips logged yet."),

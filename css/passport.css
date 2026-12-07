@@ -1,0 +1,48 @@
+/* PASSPORT: the three ways to show the 46 peaks (stamps live in theme.css), the view switch,
+   and the photo at the top of a peak card. Colors come from the skin variables in theme.css. */
+
+/* View switch: three buttons joined together */
+.seg { display: flex; border: 2px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.seg button { flex: 1; min-height: 40px; background: var(--surface); color: var(--text); border: 0; font: 700 13px var(--sign-font); letter-spacing: .5px; }
+.seg button + button { border-left: 2px solid var(--line); }
+.seg button[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); }
+
+/* Tally on a stamp (only shown when climbed more than once) */
+.stamp { position: relative; }
+.stally { position: absolute; right: -2px; bottom: -2px; font: 700 8px var(--stamp-font); background: var(--stamp-paper); border: 1px solid currentColor; border-radius: 6px; padding: 0 2px; }
+
+/* BOARD: tiles like a wooden tracker. Outline of the peak on top, name and elevation under it. */
+.board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.tile { background: var(--surface); border: 1.5px solid var(--line2); border-radius: var(--radius); padding: 4px 3px 3px; min-width: 0; color: var(--stamp-empty); }
+.tile-in { display: flex; flex-direction: column; align-items: center; position: relative; }
+.tile .art { width: 100%; height: 26px; display: block; }
+.tile .mtn { fill: none; stroke: var(--stamp-empty-line); stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+.tile.on { border-color: var(--line); color: var(--text); }
+.tile.on .mtn { fill: var(--done); stroke: var(--text); }
+.tile.w { background: var(--stamp-winter); }
+.tname { font: 700 10.5px/1.1 var(--sign-font); margin-top: 2px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: uppercase; }
+.telev { font: 9.5px var(--stamp-font); }
+.ttally { position: absolute; top: -2px; right: 0; font: 700 9px var(--stamp-font); background: var(--text); color: var(--bg); padding: 0 3px; border-radius: 6px; }
+
+/* PATCHES: round embroidered-style patches. Faded until bagged. */
+.patches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.patch { background: none; border: 0; padding: 0; min-width: 0; }
+.patch-in { display: block; position: relative; }
+.patch .art { width: 100%; display: block; }
+.patch .ring { fill: none; stroke: var(--stamp-empty-line); stroke-width: 2; stroke-dasharray: 4 3; }
+.patch .face { fill: var(--stamp-paper); }
+.patch .mtn { fill: var(--stamp-empty-line); }
+.patch .pname { font: 700 10px var(--sign-font); fill: var(--stamp-empty); letter-spacing: .4px; }
+.patch .pelev { font: 700 7.5px var(--stamp-font); fill: var(--stamp-empty); }
+.patch.on .ring { stroke: var(--text); stroke-width: 2.5; stroke-dasharray: none; }
+.patch.on .pname, .patch.on .pelev { fill: var(--stamp-paper); }
+.patch .ttally { top: auto; bottom: 2px; right: 2px; }
+
+/* Peak card: photo across the top, edge to edge */
+.sheet.has-hero { padding-top: 0; }
+.sheet.has-hero .close { position: sticky; top: 8px; float: right; margin-top: 8px; z-index: 2; }
+.hero { height: 190px; margin: 0 -16px; background: var(--bar-bg) center / cover no-repeat; border-bottom: 4px solid var(--bar-edge); }
+.hero.no-photo { display: flex; align-items: flex-end; background: linear-gradient(var(--bar-bg), var(--surface)); }
+.hero-art { width: 100%; height: 150px; display: block; }
+.hero-art .mtn { fill: var(--sign-bg); stroke: var(--bar-fg); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.credit { font: 11px var(--body-font); color: var(--line); margin: -4px 0 6px; }

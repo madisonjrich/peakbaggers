@@ -1,16 +1,16 @@
 // SERVICE WORKER: keeps a copy of the app's files on the phone so it opens with no signal.
 // When you change ANY file in FILES, bump CACHE (pb-v1 -> pb-v2) or phones keep the old copy.
-var CACHE = "pb-v3";
+var CACHE = "pb-v4";
 var FILES = [
   "./", "index.html", "manifest.json",
-  "css/fonts.css", "css/base.css", "css/theme.css",
-  "css/skins/topo.css", "css/skins/poster.css", "css/skins/notebook.css", "css/skins/night.css", "css/skins/lodge.css",
+  "css/fonts.css", "css/base.css", "css/theme.css", "css/passport.css",
+  "css/skins/topo.css", "css/skins/poster.css", "css/skins/notebook.css", "css/skins/night.css", "css/skins/lodge.css", "css/skins/marker.css",
   "vendor/leaflet/leaflet.css", "vendor/leaflet/leaflet.js", "vendor/leaflet/images/layers.png", "vendor/leaflet/images/layers-2x.png",
   "fonts/Bitter-400.woff2", "fonts/Bitter-400i.woff2", "fonts/Bitter-700.woff2", "fonts/CourierPrime-700.woff2",
   "fonts/NationalPark-700.woff2", "fonts/NationalPark-800.woff2",
   "icons/icon.svg", "icons/icon-180.png", "icons/icon-192.png",
-  "js/config.js", "data/peaks.js", "data/groups.js", "data/flavors.js", "data/facts.js", "data/trails.js",
-  "js/rules.js", "js/util.js", "js/skins.js", "js/demo-data.js", "js/data.js", "js/signin.js",
+  "js/config.js", "data/peaks.js", "data/groups.js", "data/flavors.js", "data/facts.js", "data/trails.js", "data/profiles.js", "data/photos.js",
+  "js/rules.js", "js/util.js", "js/skins.js", "js/peakart.js", "js/demo-data.js", "js/data.js", "js/signin.js",
   "js/screens/crew.js", "js/screens/person.js", "js/screens/log.js", "js/screens/plan.js",
   "js/screens/map.js", "js/screens/badges.js", "js/screens/scoops.js", "js/app.js", "js/start.js"
 ];
@@ -26,5 +26,13 @@ self.addEventListener("activate", function (e) {
 self.addEventListener("fetch", function (e) {
   var url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
-  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(function (hit) { return hit || fetch(e.request); }));
+  // Peak photos (img/peaks/) are big, so they aren't copied at install. Each one is kept the first time it's opened.
+  var keep = url.pathname.indexOf("/img/peaks/") >= 0;
+  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(function (hit) {
+    if (hit) return hit;
+    return fetch(e.request).then(function (res) {
+      if (keep && res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(e.request, copy); }); }
+      return res;
+    });
+  }));
 });

@@ -53,12 +53,14 @@ var App = (function () {
   }
 
   // Slide-up panel. Returns a close() function.
-  function sheet(title, content) {
+  // hero (optional): a picture block shown at the top of the sheet, with the title written over it.
+  function sheet(title, content, hero) {
     var veil = h("div", { class: "veil", role: "dialog", "aria-modal": "true", "aria-label": title });
     function close() { if (veil.parentNode) veil.parentNode.removeChild(veil); }
     veil.addEventListener("click", function (e) { if (e.target === veil) close(); });
-    veil.appendChild(h("div", { class: "sheet" },
+    veil.appendChild(h("div", { class: "sheet" + (hero ? " has-hero" : "") },
       h("button", { class: "close btn light", onclick: close, "aria-label": "Close" }, "X"),
+      hero || null,
       h("h2", { style: "margin-top:6px" }, title), content));
     document.body.appendChild(veil);
     return close;
