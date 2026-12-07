@@ -84,6 +84,7 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | 2026-12 | Peak card photos only from Wikimedia, public domain or CC BY / CC BY-SA, credited on the card; peaks without one show their outline | Free to reuse with credit. Photos are saved on the phone the first time they're opened, not all at install. |
 | 2026-12 | Crew photos replace the stock photo on your own passport card; shared with the crew through a private Drive folder in the owner's account (option A) | Owner's choice. You can add photos for yourself and anyone you log for. Photos never go in the repo. |
 | 2026-12 | Photos skip the offline outbox and need signal | A photo is too big to keep in the phone's small outbox storage. |
+| 2026-12 | Square corners on every button, field, card and sign, in every skin (only stamps, patches, pins and dots are round) | Owner: rounded buttons are a giveaway of an AI-made app. tests/ui-test.js checks it. |
 | 2026-12 | Trail Marker skin: bagged = marker blue, winter = marker red, yellow for highlights | Owner asked for the modern trail-marker colors. |
 
 ## Before every push

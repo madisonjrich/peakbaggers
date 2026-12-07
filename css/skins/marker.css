@@ -10,7 +10,7 @@ html[data-skin="marker"] {
   --done: #1E5AA8; --winter: #C8102E; --todo: #9AA0A6; --bar-track: #E4E6E8;
   --stamp-paper: #FFFFFF; --stamp-1: #1E5AA8; --stamp-2: #C8102E; --stamp-3: #B08A00;
   --stamp-empty: #9AA0A6; --stamp-empty-line: #D0D3D6; --stamp-winter: #FBE3E6;
-  --bar-fill: #1E5AA8; --radius: 8px;
+  --bar-fill: #1E5AA8; --radius: 0;
 }
 /* the header's bottom edge is a stripe of the three marker colors */
 html[data-skin="marker"] .top { border-bottom-width: 6px;

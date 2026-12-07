@@ -17,7 +17,7 @@
   --done: var(--yellow); --winter: var(--snow); --todo: var(--tan);
   --stamp-paper: #FBF9F2; --stamp-1: var(--lake); --stamp-2: var(--red); --stamp-3: var(--green);
   --stamp-empty: #A99B85; --stamp-empty-line: #CBBDA8; --stamp-winter: #E3ECF0;
-  --bar-fill: var(--green); --radius: 3px;
+  --bar-fill: var(--green); --radius: 0;
   --sign-font: "National Park", "Arial Narrow", sans-serif;
   --body-font: "Bitter", Georgia, serif;
   --stamp-font: "Courier Prime", "Courier New", monospace;
@@ -58,7 +58,7 @@ a { color: var(--link); }
 .plank .ct small { font-size: 12px; color: var(--sign-sub); }
 .plank .sub { font: 700 12px var(--sign-font); color: var(--sign-sub); letter-spacing: .3px; }
 .bars { margin: 7px 0 5px; }
-.pbar { position: relative; height: 16px; background: var(--bar-track, rgba(0,0,0,.28)); border: 1.5px solid var(--todo); border-radius: 3px; overflow: hidden; }
+.pbar { position: relative; height: 16px; background: var(--bar-track, rgba(0,0,0,.28)); border: 1.5px solid var(--todo); border-radius: 0; overflow: hidden; }
 .pbar.thin { height: 7px; margin-top: 3px; border-width: 1px; }
 .pbar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--done); }
 .pbar .fill.w { background: var(--winter); }
@@ -69,7 +69,7 @@ a { color: var(--link); }
 .note b { font-family: var(--sign-font); color: var(--danger); letter-spacing: .5px; }
 .card { background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 8px; }
 .card h3 { font: 800 16px var(--sign-font); color: var(--heading); }
-.badge-sign { font: 700 11px var(--sign-font); background: var(--btn-bg); color: var(--btn-fg); padding: 2px 6px; border-radius: 2px; }
+.badge-sign { font: 700 11px var(--sign-font); background: var(--btn-bg); color: var(--btn-fg); padding: 2px 6px; border-radius: 0; }
 
 /* Person page: passport stamps */
 .passport { background: var(--stamp-paper); border: 2px solid var(--line); padding: 10px; color: var(--text); }
@@ -99,7 +99,7 @@ a { color: var(--link); }
 
 /* Skin picker (each card shows the skin's own colors, set in js/skins.js) */
 .skins { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.skin-card { border: 3px solid var(--line); border-radius: 4px; overflow: hidden; text-align: left; padding: 0; background: #fff; }
+.skin-card { border: 3px solid var(--line); border-radius: 0; overflow: hidden; text-align: left; padding: 0; background: #fff; }
 .skin-card[aria-pressed=true] { border-color: var(--focus); outline: 3px solid var(--focus); }
 .skin-card .sw { height: 54px; display: flex; align-items: flex-end; padding: 6px; gap: 4px; }
 .skin-card .sw i { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid rgba(0,0,0,.35); }
@@ -120,13 +120,16 @@ a { color: var(--link); }
   letter-spacing: .3px; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff; white-space: nowrap; }
 .peak-label.leaflet-tooltip::before { display: none; }
 .peak-label.hide { visibility: hidden; }
-.th-pin { width: 16px; height: 16px; background: #1f4e9c; color: #fff; border: 1.5px solid #fff; border-radius: 2px;
+.th-pin { width: 16px; height: 16px; background: #1f4e9c; color: #fff; border: 1.5px solid #fff; border-radius: 0;
   font: 700 11px/13px var(--sign-font); text-align: center; }
 .lt-pin { width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 12px solid #8a4b16;
   filter: drop-shadow(0 0 1px #fff); }
 .leaflet-control-layers { font: 14px var(--body-font); }
 .leaflet-control-layers label { margin: 0; font-size: 14px; }
 .map-key { position: absolute; left: 8px; bottom: 26px; z-index: 500; background: rgba(255,255,255,.92); color: #111;
-  font: 700 11px var(--sign-font); padding: 4px 6px; border-radius: 3px; display: flex; gap: 8px; flex-wrap: wrap; max-width: 70%; }
+  font: 700 11px var(--sign-font); padding: 4px 6px; border-radius: 0; display: flex; gap: 8px; flex-wrap: wrap; max-width: 70%; }
 .map-key i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #111; margin-right: 3px; vertical-align: -1px; }
 .screen.full .leaflet-top.leaflet-right { top: 56px; } /* layer button sits below the name chips */
+
+/* Map buttons (zoom, layers) square too, like the rest of the app */
+.leaflet-bar, .leaflet-bar a, .leaflet-control-layers, .leaflet-popup-content-wrapper, .leaflet-tooltip { border-radius: 0 !important; }

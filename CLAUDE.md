@@ -40,6 +40,7 @@ the repo; js/data.js is the only backend door so Option C stays possible; no pai
 - Values typed by users are always escaped (textContent / escapeHTML), never inserted as raw HTML.
 - Test at iPhone size with Playwright before saying something works.
 - Map: Leaflet. Default background is USGS aerial imagery (public domain); trails/parking/lean-tos are NY DEC data in data/trails.js (rebuild with tools/build-trails.py). Show attribution.
+- NO ROUNDED CORNERS on buttons, fields, cards, signs or sheets, in any skin (owner: reads as an AI-made app). Keep --radius: 0.
 - Skins: css/skins/*.css change only variables; list in js/skins.js. Chosen per phone. Test every skin (tests/ui-test.js does).
 - Peak art: js/peakart.js draws from data/profiles.js (USGS 3DEP). Peak photos: data/photos.js + img/peaks/, Wikimedia only, public domain / CC BY / CC BY-SA, credited on the card. Never add a photo without checking its license.
 - Crew photos (js/photos.js + apps-script/Photos.gs) live in the owner's Drive, never in the repo. getPhoto only serves files listed on the Photos tab.

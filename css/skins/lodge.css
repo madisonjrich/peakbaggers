@@ -8,7 +8,7 @@ html[data-skin="lodge"] {
   --sign-bg: #FFFAF0; --sign-fg: #3B2314; --sign-sub: #8A3B12; --sign-edge: #3B2314; --sign-grain: transparent;
   --done: #D9531E; --winter: #6FA0B8; --todo: #E8A33D;
   --stamp-paper: #FFFAF0; --stamp-1: #8A3B12; --stamp-2: #D9531E; --stamp-3: #6B7F2A; --stamp-winter: #E3EEF2;
-  --bar-fill: #D9531E; --radius: 14px;
+  --bar-fill: #D9531E; --radius: 0;
 }
 /* the stripes */
 html[data-skin="lodge"] .top { border-bottom: 0; box-shadow: 0 6px 0 #8A3B12, 0 12px 0 #D9531E, 0 18px 0 #E8A33D; margin-bottom: 18px; }
@@ -16,4 +16,3 @@ html[data-skin="lodge"] .tabs { border-top: 0; box-shadow: 0 -6px 0 #E8A33D; }
 html[data-skin="lodge"] .top h1 { font-style: italic; letter-spacing: 2px; }
 html[data-skin="lodge"] .plank { border-width: 3px; }
 html[data-skin="lodge"] .plank::before, html[data-skin="lodge"] .plank::after { display: none; }
-html[data-skin="lodge"] .chip, html[data-skin="lodge"] .btn { border-radius: 999px; }

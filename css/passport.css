@@ -9,7 +9,7 @@
 
 /* Tally on a stamp (only shown when climbed more than once) */
 .stamp { position: relative; }
-.stally { position: absolute; right: -2px; bottom: -2px; font: 700 8px var(--stamp-font); background: var(--stamp-paper); border: 1px solid currentColor; border-radius: 6px; padding: 0 2px; }
+.stally { position: absolute; right: -2px; bottom: -2px; font: 700 8px var(--stamp-font); background: var(--stamp-paper); border: 1px solid currentColor; border-radius: 0; padding: 0 2px; }
 
 /* BOARD: tiles like a wooden tracker. Outline of the peak on top, name and elevation under it. */
 .board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
@@ -22,7 +22,7 @@
 .tile.w { background: var(--stamp-winter); }
 .tname { font: 700 10.5px/1.1 var(--sign-font); margin-top: 2px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: uppercase; }
 .telev { font: 9.5px var(--stamp-font); }
-.ttally { position: absolute; top: -2px; right: 0; font: 700 9px var(--stamp-font); background: var(--text); color: var(--bg); padding: 0 3px; border-radius: 6px; }
+.ttally { position: absolute; top: -2px; right: 0; font: 700 9px var(--stamp-font); background: var(--text); color: var(--bg); padding: 0 3px; border-radius: 0; }
 
 /* PATCHES: round embroidered-style patches. Faded until bagged. */
 .patches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
