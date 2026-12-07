@@ -14,6 +14,15 @@ const server = http.createServer((req, res) => {
 let fails = 0;
 const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
 
+// Every script must at least be valid JavaScript. A typo in sw.js leaves phones stuck on an old version.
+{
+  const vm = require("vm");
+  const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? (e.name === "vendor" || e.name === "node_modules" || e.name === "tests" || e.name === "tools" ? [] : walk(path.join(d, e.name))) : [path.join(d, e.name)]);
+  for (const f of walk(ROOT).filter(f => f.endsWith(".js"))) {
+    try { new vm.Script(fs.readFileSync(f, "utf8"), { filename: f }); } catch (e) { ok(false, path.relative(ROOT, f) + ": " + e.message); }
+  }
+}
+
 (async () => {
   await new Promise(r => server.listen(0, "127.0.0.1", r));
   const port = server.address().port, base = `http://127.0.0.1:${port}/index.html`;
@@ -79,6 +88,23 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
   await page.screenshot({ path: path.join(OUT, "badges-after.png") });
   ok(errors.length === 0, "flow: no script errors " + errors.join(" | "));
 
+
+  // --- The service worker installs, takes over, and copies every file in its list ---
+  {
+    const ctx = await browser.newContext({ ...devices["iPhone 15"] });
+    const page = await ctx.newPage();
+    await page.goto(base);
+    const sw = await page.evaluate(async () => {
+      try {
+        const reg = await navigator.serviceWorker.register("sw.js");
+        await navigator.serviceWorker.ready;
+        const keys = await caches.keys(); const c = await caches.open(keys.filter(k => /^pb-v/.test(k))[0]);
+        return { state: (reg.active || {}).state, files: (await c.keys()).length };
+      } catch (e) { return { error: String(e) }; }
+    });
+    ok(sw.state === "activated" && sw.files > 40, "service worker installs and copies the app " + JSON.stringify(sw));
+    await ctx.close();
+  }
 
   // --- Taste-review changes: hiker tabs, trip list sort/filter, scoops rows, map shows bagged peaks only ---
   {

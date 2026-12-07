@@ -99,6 +99,7 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | 2026-12 | Map shows only the chosen hiker's bagged peaks; trails, parking, lean-tos and campsites only once zoomed in; only trails on a route from a trailhead to a high peak | Owner: less clutter. Route rule is in `tools/build-trails.py`. DEC has no privy data, so privies aren't shown. Donaldson and Emmons show no trail (their herd paths aren't in state data). |
 | 2026-12 | Scoops: "Rating: 32/46 Scoops"; tried but unscored shows ?/46 in red; never tried shows _/46 in grey | Owner's request. RATE LATER removed. |
 | 2026-12 | Stock photo credit kept in small print at the bottom of the peak card | Creative Commons BY and BY-SA licenses require credit, so it can't be removed. |
+| 2026-12 | tests/ui-test.js checks that every script is valid and that the service worker installs; the service worker downloads fresh files on each update | A typo in sw.js (Dec 2026) stopped phones from getting updates for two releases without any test noticing. |
 
 ## Before every push
 ```
