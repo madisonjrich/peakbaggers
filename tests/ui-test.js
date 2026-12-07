@@ -122,6 +122,39 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await ctx.close();
   }
 
+  // --- Own peak photo (demo mode: stays on this phone) ---
+  {
+    const ctx = await browser.newContext({ ...devices["iPhone 13"] });
+    await ctx.route(/opentopomap|nationalmap/, r => r.abort());
+    const page = await ctx.newPage(), errors = [];
+    page.on("pageerror", e => errors.push(String(e)));
+    await page.goto(base); await page.evaluate(() => { localStorage.clear(); localStorage.setItem("pb.passportView", "board"); });
+    // Someone you don't log for: no photo buttons
+    await page.goto(base + "#person/d-cedar"); await page.reload(); await page.waitForTimeout(200);
+    await page.locator(".tile").first().click();
+    ok(await page.locator(".photo-btns").count() === 0, "photo: no add button on someone else's card");
+    // Your own card: add, see it, reload, remove
+    await page.goto(base + "#person/d-ash"); await page.reload(); await page.waitForTimeout(200);
+    await page.locator(".tile").first().click();
+    await page.locator(".photo-btns input[type=file]").setInputFiles(path.join(__dirname, "..", "img", "peaks", "gothics.jpg"));
+    await page.waitForSelector(".sheet .credit:has-text(\"Ash's own photo\")", { timeout: 5000 }).catch(() => {});
+    ok(/Ash's own photo/.test(await page.locator(".sheet .credit").innerText()), "photo: credit says it's Ash's own");
+    await page.waitForTimeout(300);
+    ok(/^url\("?blob:/.test(await page.locator(".sheet .hero").evaluate(el => el.style.backgroundImage)), "photo: shows on the card");
+    ok(await page.locator(".photo-btns button", { hasText: "REMOVE PHOTO" }).count() === 1, "photo: can remove");
+    await page.reload(); await page.waitForTimeout(300); await page.locator(".tile").first().click(); await page.waitForTimeout(400);
+    ok(/^url\("?blob:/.test(await page.locator(".sheet .hero").evaluate(el => el.style.backgroundImage)), "photo: still there after reload");
+    page.once("dialog", d => d.accept());
+    await page.locator(".photo-btns button", { hasText: "REMOVE PHOTO" }).click(); await page.waitForTimeout(300);
+    ok(/Wikimedia/.test(await page.locator(".sheet .credit").innerText()), "photo: removed, stock photo back");
+    // Someone you log for (Sprout): button names them
+    await page.goto(base + "#person/d-sprout"); await page.waitForTimeout(200);
+    await page.locator(".tile").first().click();
+    ok(await page.locator(".photo-btns button", { hasText: "ADD SPROUT'S PHOTO" }).count() === 1, "photo: can add for someone you log for");
+    ok(errors.length === 0, "photo: no script errors " + errors.join(" | "));
+    await ctx.close();
+  }
+
   // --- Stress: smallest phone (320 px), very long names, 20 hikers ---
   {
     const ctx = await browser.newContext({ ...devices["iPhone SE"], viewport: { width: 320, height: 568 } });

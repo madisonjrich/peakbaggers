@@ -1,0 +1,75 @@
+// PHOTOS: a hiker's own photo of a peak, shown at the top of that peak's card on their passport.
+// The pictures are saved in a folder in the sheet owner's Google Drive ("Peak Baggers photos").
+// The folder is NOT shared: the only way to see a photo is through this server, as a signed-in crew member.
+// The Photos tab lists who has a photo of which peak, and the Drive file id.
+
+var PHOTO_MAX_BYTES = 450000; // the phone shrinks photos to about 1000 px first, so real ones are ~150-300 KB
+
+// The Drive folder. Made the first time someone saves a photo; its id is kept in Script Properties.
+function photoFolder() {
+  var props = PropertiesService.getScriptProperties(), id = props.getProperty("PHOTO_FOLDER");
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) { /* deleted by hand: make a new one */ } }
+  var f = DriveApp.createFolder("Peak Baggers photos");
+  props.setProperty("PHOTO_FOLDER", f.getId());
+  return f;
+}
+
+function photoId(person, peak) { return person + "--" + peak; }
+
+// payload: {person, peak, jpeg: base64 text}. Replaces that person's earlier photo of that peak.
+function savePhoto(me, p) {
+  var roster = readTable("Roster");
+  if (!roster.some(function (r) { return r.id === p.person; }) || !canActFor(me, p.person, roster)) {
+    throw userError("You can only add photos for yourself or someone you log for.", "forbidden");
+  }
+  if (!isPeak(p.peak)) throw userError("Bad peak.");
+  if (typeof p.jpeg !== "string" || !/^[A-Za-z0-9+\/]+=*$/.test(p.jpeg)) throw userError("That photo couldn't be read.");
+  var bytes = Utilities.base64Decode(p.jpeg);
+  if (bytes.length > PHOTO_MAX_BYTES) throw userError("That photo is too big.");
+  // Every JPEG file starts with the bytes FF D8 FF. Anything else is refused.
+  if (bytes.length < 100 || (bytes[0] & 255) !== 0xFF || (bytes[1] & 255) !== 0xD8 || (bytes[2] & 255) !== 0xFF) {
+    throw userError("That photo couldn't be read.");
+  }
+  var file = photoFolder().createFile(Utilities.newBlob(bytes, "image/jpeg", p.person + "-" + p.peak + ".jpg"));
+  return withLock(function () {
+    var id = photoId(p.person, p.peak);
+    var old = readTable("Photos").filter(function (r) { return r.id === id; })[0];
+    var rec = { id: id, person: p.person, peak: p.peak, file: file.getId(), updated_at: nowIso(), by: me.id, deleted: "" };
+    upsert("Photos", rec);
+    if (old && old.file && old.file !== rec.file) trashPhotoFile(old.file);
+    return { ok: true, photo: rec };
+  });
+}
+
+// payload: {person, peak}. The peak card goes back to the stock photo.
+function deletePhoto(me, p) {
+  var roster = readTable("Roster");
+  if (!canActFor(me, p.person, roster)) throw userError("You can only remove your own photos.", "forbidden");
+  return withLock(function () {
+    var old = readTable("Photos").filter(function (r) { return r.id === photoId(p.person, p.peak); })[0];
+    if (old && old.deleted !== "Y") {
+      upsert("Photos", { id: old.id, deleted: "Y", updated_at: nowIso(), by: me.id });
+      trashPhotoFile(old.file);
+    }
+    return { ok: true };
+  });
+}
+
+// payload: {file}. Only files listed on the Photos tab can be read, so no other Drive file is ever reachable.
+function getPhoto(me, p) {
+  var row = readTable("Photos").filter(function (r) { return r.file && r.file === p.file && r.deleted !== "Y"; })[0];
+  if (!row) throw userError("That photo was removed.", "gone");
+  var bytes = DriveApp.getFileById(row.file).getBlob().getBytes();
+  return { ok: true, file: row.file, jpeg: Utilities.base64Encode(bytes) };
+}
+
+// Moves a replaced photo to the Drive trash (Google empties it after 30 days).
+function trashPhotoFile(fileId) {
+  try { DriveApp.getFileById(fileId).setTrashed(true); } catch (e) { console.error("Could not trash photo " + fileId); }
+}
+
+// For readAll: the list of photos (not the pictures themselves). Empty if the Photos tab isn't there yet.
+function photoList() {
+  if (!SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Photos")) return [];
+  return strip(readTable("Photos")).filter(function (r) { return r.deleted !== "Y"; });
+}

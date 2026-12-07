@@ -16,6 +16,7 @@ function setupSheets() {
   if (!props.getProperty("SECRET")) {
     props.setProperty("SECRET", Utilities.getUuid() + Utilities.getUuid());
   }
+  photoFolder(); // makes the "Peak Baggers photos" Drive folder (and asks for the Drive permission)
   return "Done. Now fill in the Roster tab.";
 }
 

@@ -8,8 +8,10 @@ function doPost(e) {
   var out;
   try {
     var body = (e && e.postData && e.postData.contents) || "";
-    if (body.length > 200000) throw userError("Too much data in one request.");
+    if (body.length > 700000) throw userError("Too much data in one request.");
     var req = JSON.parse(body);
+    // Only a photo can be big; everything else must stay small.
+    if (body.length > 200000 && !(req && req.action === "savePhoto")) throw userError("Too much data in one request.");
     out = handle(req);
   } catch (err) {
     if (!err || !err.userMessage) console.error(err && err.stack || err);
@@ -32,7 +34,8 @@ function publicActions() { return { requestCode: requestCode, verifyCode: verify
 // Actions that need a signed-in crew member. Anything not listed here is refused.
 function crewActions() {
   return { readAll: readAll, saveTrip: saveTrip, joinTrip: joinTrip, deleteTrip: deleteTrip, saveNote: saveNote,
-    saveRating: saveRating, saveFlavor: saveFlavor, saveProfile: saveProfile, signOut: signOut };
+    saveRating: saveRating, saveFlavor: saveFlavor, saveProfile: saveProfile, signOut: signOut,
+    savePhoto: savePhoto, deletePhoto: deletePhoto, getPhoto: getPhoto };
 }
 
 function handle(req) {

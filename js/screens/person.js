@@ -10,29 +10,61 @@ var Person = (function () {
     return VIEWS.some(function (x) { return x[0] === v; }) ? v : "stamps";
   }
 
-  // Top of the peak card: a photo of the peak if we have a free-to-use one, otherwise its outline.
-  function peakHero(peak) {
-    var ph = typeof PHOTOS !== "undefined" ? PHOTOS[peak.id] : null;
-    if (!ph) return h("div", { class: "hero no-photo" }, PeakArt.hero(peak));
-    return h("div", { class: "hero", style: "background-image:url('img/peaks/" + peak.id + ".jpg')", role: "img",
-      "aria-label": "Photo: " + ph.what });
+  // Top of the peak card: the hiker's own photo if they added one, else a free stock photo, else the outline.
+  function stock(peak) { return typeof PHOTOS !== "undefined" ? PHOTOS[peak.id] : null; }
+  function peakHero(person, peak) {
+    var mine = Photos.find(person.id, peak.id), ph = stock(peak), hero;
+    if (ph) hero = h("div", { class: "hero", style: "background-image:url('img/peaks/" + peak.id + ".jpg')", role: "img", "aria-label": "Photo: " + ph.what });
+    else hero = h("div", { class: "hero no-photo" }, PeakArt.hero(peak));
+    if (mine) {
+      Photos.url(mine).then(function (u) { // u is a blob: address made on this phone, never typed text
+        U.clear(hero); hero.className = "hero"; hero.style.backgroundImage = "url('" + u + "')";
+        hero.setAttribute("role", "img"); hero.setAttribute("aria-label", person.name + "'s photo of " + peak.name);
+      }).catch(function () { /* no signal: keep the stock picture */ });
+    }
+    return hero;
   }
-  function photoCredit(peak) {
-    var ph = typeof PHOTOS !== "undefined" ? PHOTOS[peak.id] : null;
+  function photoCredit(person, peak) {
+    if (Photos.find(person.id, peak.id)) return h("p", { class: "credit" }, person.name + "'s own photo.");
+    var ph = stock(peak);
     if (!ph) return null;
     return h("p", { class: "credit" }, ph.what + ". Photo: " + (ph.by || "unknown") + ", " + ph.license + ", ",
       h("a", { href: ph.page, target: "_blank", rel: "noopener" }, "Wikimedia Commons"));
+  }
+  // Add / change / remove buttons, for yourself and anyone you log for.
+  function photoButtons(person, peak, reopen) {
+    if (!App.canActFor(person.id)) return null;
+    var mine = Photos.find(person.id, peak.id), self = person.id === Data.state.me;
+    var pick = h("input", { type: "file", accept: "image/*", "aria-hidden": "true", tabindex: "-1" });
+    var label = mine ? "CHANGE PHOTO" : self ? "ADD YOUR OWN PHOTO" : "ADD " + person.name.toUpperCase() + "'S PHOTO";
+    var add = h("button", { type: "button", class: "btn light", onclick: function () { pick.click(); } }, label);
+    function busy(on, label) { add.disabled = on; add.textContent = label; }
+    function oops(e) {
+      App.toast(e && e.name === "TypeError" && /fetch|network|load/i.test(e.message) ? "No signal. Try again when you have signal." : (e && e.message) || "That didn't work.");
+    }
+    pick.addEventListener("change", function () {
+      var f = pick.files && pick.files[0];
+      if (!f) return;
+      busy(true, "SENDING...");
+      Photos.save(person.id, peak.id, f).then(reopen, function (e) { busy(false, label); oops(e); });
+    });
+    var del = mine ? h("button", { type: "button", class: "btn light", onclick: function () {
+      if (!confirm("Remove this photo? The card goes back to the regular picture.")) return;
+      Photos.remove(person.id, peak.id).then(reopen, oops);
+    } }, "REMOVE PHOTO") : null;
+    return h("div", { class: "row photo-btns" }, pick, add, del);
   }
 
   function peakSheet(person, peak) {
     var st = Rules.personStats(Data.state, person.id);
     var cs = Rules.climbsOf(Data.state, person.id).filter(function (c) { return c.peak === peak.id; });
     var times = st.tally[peak.id] || 0, wt = st.winterTally[peak.id] || 0;
-    App.sheet(peak.name + ", " + peak.elev.toLocaleString() + " ft", h("div", null,
-      photoCredit(peak),
+    var close = App.sheet(peak.name + ", " + peak.elev.toLocaleString() + " ft", h("div", null,
+      photoCredit(person, peak),
+      photoButtons(person, peak, function () { close(); peakSheet(person, peak); }),
       h("p", { class: "small" }, "Difficulty " + peak.diff + "/7 · " + peak.miles + " mi round trip · about " + peak.hours + " h (adirondack.net estimates)"),
       h("p", { class: "mt" }, h("b", null, person.name + ": "), times ? "climbed " + times + (times > 1 ? " times" : " time") + (wt ? ", " + wt + " in winter" : "") : "not bagged yet"),
-      cs.slice().reverse().map(function (c) { return tripCard(c.trip, person.id); })), peakHero(peak));
+      cs.slice().reverse().map(function (c) { return tripCard(c.trip, person.id); })), peakHero(person, peak));
   }
 
   // The 46 peaks, drawn one of three ways. Each is a button that opens the peak card.

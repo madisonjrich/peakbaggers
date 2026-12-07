@@ -9,7 +9,8 @@ var TABS = {
   Climbs:   ["id", "trip", "person", "peak", "date", "deleted"],
   Notes:    ["id", "trip", "person", "text", "updated_at", "deleted"],
   Ratings:  ["id", "flavor", "person", "score", "trip", "date", "note", "updated_at", "deleted"],
-  Flavors:  ["id", "name", "added_by", "added_at"]
+  Flavors:  ["id", "name", "added_by", "added_at"],
+  Photos:   ["id", "person", "peak", "file", "updated_at", "by", "deleted"]
 };
 
 function tab(name) {
@@ -85,6 +86,6 @@ function readAll(me) {
   return { ok: true, data: {
     me: me.id, people: publicRoster(),
     trips: strip(readTable("Trips")), climbs: strip(readTable("Climbs")), notes: strip(readTable("Notes")),
-    ratings: strip(readTable("Ratings")), flavors: strip(readTable("Flavors")), serverTime: nowIso()
+    ratings: strip(readTable("Ratings")), flavors: strip(readTable("Flavors")), photos: photoList(), serverTime: nowIso()
   } };
 }
