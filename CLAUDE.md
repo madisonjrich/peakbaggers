@@ -40,10 +40,12 @@ the repo; js/data.js is the only backend door so Option C stays possible; no pai
 - Values typed by users are always escaped (textContent / escapeHTML), never inserted as raw HTML.
 - Test at iPhone size with Playwright before saying something works.
 - Map: Leaflet. Default background is USGS aerial imagery (public domain); trails/parking/lean-tos are NY DEC data in data/trails.js (rebuild with tools/build-trails.py). Show attribution.
-- NO ROUNDED CORNERS on buttons, fields, cards, signs or sheets, in any skin (owner: reads as an AI-made app). Keep --radius: 0.
+- Avoid the soft, heavily rounded corners common in AI-made apps (owner, Dec 2026: that's the point, not square corners as such).
+  Square corners (--radius: 0) are the current choice in every skin and tests/ui-test.js checks them; a different
+  corner treatment is fine if the owner agrees and it doesn't read as AI-made.
 - Skins: css/skins/*.css change only variables; list in js/skins.js. Everyone gets PB_CONFIG.SKIN; the LOOK picker is DEMO-only. Test every skin (tests/ui-test.js does).
 - No explainer notes on screens (owner: design should be obvious). If one must stay, put it in `.fine` small print at the bottom.
 - Trips are named by their peaks + date (U.tripTitle); no typed titles. Key events get a star.
 - Peak art: js/peakart.js draws from data/profiles.js (USGS 3DEP). Peak photos: data/photos.js + img/peaks/, Wikimedia only, public domain / CC BY / CC BY-SA, credited on the card. Never add a photo without checking its license.
 - Crew photos (js/photos.js + apps-script/Photos.gs) live in the owner's Drive, never in the repo. getPhoto only serves files listed on the Photos tab.
-- Design skill: `/impeccable` lives in .claude/skills/impeccable (third-party; don't edit its files, update by copying a newer release). Keep telemetry off in .impeccable/config.json. Its advice never overrides the owner's style rules above (Adirondack look, square corners, no explainers).
+- Design skill: `/impeccable` lives in .claude/skills/impeccable (third-party; don't edit its files, update by copying a newer release). Keep telemetry off in .impeccable/config.json. Its advice never overrides the owner's rule against an AI-made look. The current style choices (Adirondack look, square corners, no explainers) are open to change, but only with the owner's OK.

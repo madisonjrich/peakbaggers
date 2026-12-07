@@ -61,6 +61,7 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | `tests/ui-test.js` | Clicks through every screen at three iPhone sizes and saves screenshots to `tests/screenshots/`. |
 | `.claude/skills/impeccable/` | The Impeccable design skill (third-party, Apache 2.0, version 4.13.1, from github.com/pbakaus/impeccable), so every Claude session on this repo has `/impeccable`. Its engine is a program downloaded on first use and checked against fixed fingerprints (`scripts/engine-checksums.txt`). |
 | `.impeccable/config.json` | Impeccable settings for this project. Telemetry is off. |
+| `PRODUCT.md` | Who the app is for, what it must do, and the rules design work must keep (made with `/impeccable init`). Style choices listed there are current, not fixed. |
 
 ## Decisions log
 
@@ -102,6 +103,7 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | 2026-12 | Scoops: "Rating: 32/46 Scoops"; tried but unscored shows ?/46 in red; never tried shows _/46 in grey | Owner's request. RATE LATER removed. |
 | 2026-12 | Stock photo credit kept in small print at the bottom of the peak card | Creative Commons BY and BY-SA licenses require credit, so it can't be removed. |
 | 2026-12 | tests/ui-test.js checks that every script is valid and that the service worker installs; the service worker downloads fresh files on each update | A typo in sw.js (Dec 2026) stopped phones from getting updates for two releases without any test noticing. |
+| 2026-12 | Square corners softened from a rule to the current choice; the rule is "no rounded AI-app look" | Owner: square edges aren't the goal, avoiding the overused rounded corners of AI apps is. Style choices in PRODUCT.md are open to change. |
 | 2026-12 | Impeccable design skill added to the repo, telemetry off | Owner wanted it in every session (cloud and computer). Telemetry off because the repo is public and the app holds crew data; the project's files are never sent either way, per the author. |
 
 ## Before every push
