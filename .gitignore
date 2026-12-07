@@ -5,3 +5,8 @@ node_modules/
 *.csv
 private/
 tests/screenshots/
+
+# Impeccable design skill: local-only files
+.impeccable/config.local.json
+.impeccable/live/
+.claude/skills/impeccable/scripts/bin/
