@@ -94,6 +94,14 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
         ok(w[0] <= w[1] && w[2] <= w[3], `skin ${skin} ${screen}: fits (${w})`);
       }
       ok(await page.evaluate(k => (document.documentElement.getAttribute("data-skin") || "trailhead") === k, skin), `skin ${skin} applied`);
+      // Owner's rule: no rounded corners on buttons, fields, cards or signs (only stamps, patches, pins and dots are round)
+      for (const screen of ["crew", "person/d-cedar", "log", "skins"]) {
+        await page.goto(base + "#" + screen); await page.waitForTimeout(100);
+        const round = await page.evaluate(() => [...document.querySelectorAll("button, input, select, textarea, .card, .plank, .tile, .seg, .pbar, .note, .bdg, .skin-card, .top .skin-btn")]
+          .filter(el => !el.matches(".stamp, .patch") && getComputedStyle(el).borderTopLeftRadius !== "0px")
+          .map(el => el.className || el.tagName));
+        ok(round.length === 0, `skin ${skin} ${screen}: square corners (${round.slice(0, 5)})`);
+      }
     }
     // Crew: one progress bar per hiker, most peaks first, bar width = peaks / 46
     await page.goto(base + "#crew"); await page.waitForTimeout(200);

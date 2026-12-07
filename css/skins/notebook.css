@@ -8,7 +8,7 @@ html[data-skin="notebook"] {
   --sign-bg: #FBF3C6; --sign-fg: #2E3440; --sign-sub: #6C7A89; --sign-edge: #6C7A89; --sign-grain: transparent;
   --done: #2E3440; --winter: #24588F; --todo: #9AA6B2;
   --stamp-paper: #FBF3C6; --stamp-1: #24588F; --stamp-2: #C2413A; --stamp-3: #2E3440; --stamp-winter: #DCE7F0;
-  --bar-fill: #24588F; --radius: 2px;
+  --bar-fill: #24588F; --radius: 0;
   --sign-font: "Courier Prime", "Courier New", monospace;
   --body-font: "Courier Prime", "Courier New", monospace;
 }

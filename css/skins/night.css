@@ -9,7 +9,7 @@ html[data-skin="night"] {
   --done: #FFD36B; --winter: #8FC1FF; --todo: #44506A;
   --stamp-paper: #1A2130; --stamp-1: #8FC1FF; --stamp-2: #FFD36B; --stamp-3: #9BD39B;
   --stamp-empty: #56627A; --stamp-empty-line: #3A4558; --stamp-winter: #22324A;
-  --bar-fill: #FFD36B; --radius: 6px;
+  --bar-fill: #FFD36B; --radius: 0;
 }
 /* a few stars in the header */
 html[data-skin="night"] .top { background-image:
