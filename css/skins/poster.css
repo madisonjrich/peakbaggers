@@ -1,0 +1,19 @@
+/* SKIN "Park Poster": 1930s national park travel posters. Burnt orange, deep teal, cream, flat shapes. */
+html[data-skin="poster"] {
+  --bg: #F3E6C8; --surface: #FBF3DE; --text: #22313A; --line: #22313A; --line2: #D7B98A;
+  --bar-bg: #1E4D57; --bar-fg: #F7B544; --bar-sub: #F3E6C8; --bar-edge: #E2622B;
+  --btn-bg: #E2622B; --btn-fg: #FBF3DE; --btn-edge: #22313A;
+  --accent: #F7B544; --accent-ink: #22313A; --danger: #B8322A; --link: #1E4D57; --focus: #1E4D57;
+  --heading: #1E4D57; --count: #E2622B;
+  --sign-bg: #1E4D57; --sign-fg: #FBF3DE; --sign-sub: #F7B544; --sign-edge: #22313A; --sign-grain: transparent;
+  --done: #F7B544; --winter: #FBF3DE; --todo: #8FB3B0;
+  --stamp-paper: #FBF3DE; --stamp-1: #1E4D57; --stamp-2: #E2622B; --stamp-3: #6B8E3D; --stamp-winter: #D9E7E3;
+  --bar-fill: #E2622B; --radius: 0;
+}
+/* a flat mountain-range silhouette along the bottom of the header */
+html[data-skin="poster"] .top { border-bottom-width: 6px; padding-bottom: 26px;
+  background-image: linear-gradient(170deg, transparent 0 70%, #163A42 70%), linear-gradient(195deg, transparent 0 74%, #12323A 74%);
+  background-size: 50% 100%, 50% 100%; background-position: 0 0, 100% 0; background-repeat: no-repeat; }
+html[data-skin="poster"] .top h1 { font-size: 30px; letter-spacing: 3px; }
+html[data-skin="poster"] .plank { border-width: 3px; border-left: 10px solid #E2622B; }
+html[data-skin="poster"] .plank::before, html[data-skin="poster"] .plank::after { display: none; }

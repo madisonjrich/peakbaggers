@@ -20,7 +20,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
   const browser = await chromium.launch();
   for (const [label, dev] of [["iphone-se", devices["iPhone SE"]], ["iphone-15", devices["iPhone 15"]], ["iphone-15-pro-max", devices["iPhone 15 Pro Max"]]]) {
     const ctx = await browser.newContext({ ...dev });
-    await ctx.route(/opentopomap/, r => r.abort()); // no map tiles in tests (works like no signal)
+    await ctx.route(/opentopomap|nationalmap/, r => r.abort()); // no map tiles in tests (works like no signal)
     const page = await ctx.newPage(), errors = [];
     page.on("pageerror", e => errors.push(String(e)));
     page.on("console", m => { if (m.type() === "error" && !/ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
@@ -78,10 +78,35 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
   await page.screenshot({ path: path.join(OUT, "badges-after.png") });
   ok(errors.length === 0, "flow: no script errors " + errors.join(" | "));
 
+
+  // --- Every skin: every screen fits and has no script errors ---
+  {
+    const ctx = await browser.newContext({ ...devices["iPhone SE"] });
+    await ctx.route(/opentopomap|nationalmap/, r => r.abort());
+    const page = await ctx.newPage(), errors = [];
+    page.on("pageerror", e => errors.push(String(e)));
+    await page.goto(base);
+    for (const skin of ["trailhead", "topo", "poster", "notebook", "night", "lodge"]) {
+      await page.evaluate(k => { localStorage.clear(); localStorage.setItem("pb.skin", k); }, skin);
+      for (const screen of ["crew", "person/d-cedar", "log", "map", "badges", "scoops", "skins"]) {
+        await page.goto(base + "#" + screen); await page.reload(); await page.waitForTimeout(150);
+        const w = await page.evaluate(() => { const m = document.querySelector("main"); return [document.documentElement.scrollWidth, innerWidth, m.scrollWidth, m.clientWidth]; });
+        ok(w[0] <= w[1] && w[2] <= w[3], `skin ${skin} ${screen}: fits (${w})`);
+      }
+      ok(await page.evaluate(k => (document.documentElement.getAttribute("data-skin") || "trailhead") === k, skin), `skin ${skin} applied`);
+    }
+    // Touching a dot names the peak
+    await page.goto(base + "#crew"); await page.waitForTimeout(200);
+    await page.locator(".discs").nth(1).locator(".d").first().click();
+    ok(/Marcy, 5,344 ft/.test(await page.locator(".peek").nth(1).innerText()), "touching the first dot shows Marcy");
+    ok(errors.length === 0, "skins: no script errors " + errors.join(" | "));
+    await ctx.close();
+  }
+
   // --- Stress: smallest phone (320 px), very long names, 20 hikers ---
   {
     const ctx = await browser.newContext({ ...devices["iPhone SE"], viewport: { width: 320, height: 568 } });
-    await ctx.route(/opentopomap/, r => r.abort());
+    await ctx.route(/opentopomap|nationalmap/, r => r.abort());
     const page = await ctx.newPage(), errors = [];
     page.on("pageerror", e => errors.push(String(e)));
     await page.goto(base); await page.evaluate(() => {

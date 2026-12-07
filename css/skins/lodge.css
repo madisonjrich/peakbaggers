@@ -1,0 +1,19 @@
+/* SKIN "Ski Lodge '74": a 1970s ski-lodge brochure. Stripes in rust, orange and mustard on cream. Not Adirondack at all. */
+html[data-skin="lodge"] {
+  --bg: #FFF4E0; --surface: #FFFAF0; --text: #3B2314; --line: #C9772B; --line2: #F0C987;
+  --bar-bg: #3B2314; --bar-fg: #FFF4E0; --bar-sub: #F0C987; --bar-edge: #3B2314;
+  --btn-bg: #D9531E; --btn-fg: #FFF4E0; --btn-edge: #3B2314;
+  --accent: #E8A33D; --accent-ink: #3B2314; --danger: #A3261A; --link: #8A3B12; --focus: #8A3B12;
+  --heading: #8A3B12; --count: #D9531E;
+  --sign-bg: #FFFAF0; --sign-fg: #3B2314; --sign-sub: #8A3B12; --sign-edge: #3B2314; --sign-grain: transparent;
+  --done: #D9531E; --winter: #6FA0B8; --todo: #E8A33D;
+  --stamp-paper: #FFFAF0; --stamp-1: #8A3B12; --stamp-2: #D9531E; --stamp-3: #6B7F2A; --stamp-winter: #E3EEF2;
+  --bar-fill: #D9531E; --radius: 14px;
+}
+/* the stripes */
+html[data-skin="lodge"] .top { border-bottom: 0; box-shadow: 0 6px 0 #8A3B12, 0 12px 0 #D9531E, 0 18px 0 #E8A33D; margin-bottom: 18px; }
+html[data-skin="lodge"] .tabs { border-top: 0; box-shadow: 0 -6px 0 #E8A33D; }
+html[data-skin="lodge"] .top h1 { font-style: italic; letter-spacing: 2px; }
+html[data-skin="lodge"] .plank { border-width: 3px; }
+html[data-skin="lodge"] .plank::before, html[data-skin="lodge"] .plank::after { display: none; }
+html[data-skin="lodge"] .chip, html[data-skin="lodge"] .btn { border-radius: 999px; }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Only our own files may run. Map tiles from OpenTopoMap; data from the Google Apps Script. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.tile.opentopomap.org; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.tile.opentopomap.org https://basemap.nationalmap.gov; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Peak Baggers</title>
 <meta name="theme-color" content="#4A3421">
@@ -19,6 +19,11 @@
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/skins/topo.css">
+<link rel="stylesheet" href="css/skins/poster.css">
+<link rel="stylesheet" href="css/skins/notebook.css">
+<link rel="stylesheet" href="css/skins/night.css">
+<link rel="stylesheet" href="css/skins/lodge.css">
 </head>
 <body>
 <div id="app"></div>
@@ -30,8 +35,10 @@
 <script src="data/groups.js"></script>
 <script src="data/flavors.js"></script>
 <script src="data/facts.js"></script>
+<script src="data/trails.js"></script>
 <script src="js/rules.js"></script>
 <script src="js/util.js"></script>
+<script src="js/skins.js"></script>
 <script src="js/demo-data.js"></script>
 <script src="js/data.js"></script>
 <script src="js/signin.js"></script>
