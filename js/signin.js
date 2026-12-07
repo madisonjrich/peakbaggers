@@ -38,9 +38,8 @@ var SignIn = (function () {
 
     root.appendChild(h("header", { class: "top" }, h("h1", null, "PEAK BAGGERS"), h("p", null, "ADIRONDACK HIGH PEAKS")));
     root.appendChild(h("main", { class: "screen" },
-      h("div", { class: "card" }, h("h3", null, "SIGN IN"),
-        h("p", { class: "small" }, "Crew only. We'll email you a 6-digit code. This phone then stays signed in for 90 days."),
-        step1, step2, msg)));
+      h("div", { class: "card" }, h("h3", null, "SIGN IN"), step1, step2, msg),
+      h("p", { class: "fine" }, "Crew only. A 6-digit code comes by email. This phone then stays signed in for 90 days.")));
   }
   return { show: show };
 })();
@@ -59,7 +58,7 @@ var Join = (function () {
         " with some of the same peaks. " + (mineToo ? "Add this to that trip" : "Join that trip") + " instead of making a second one?"),
       h("button", { class: "btn wide mt", onclick: join }, mineToo ? "ADD TO MY EARLIER TRIP" : "JOIN " + by.toUpperCase() + "'S TRIP"),
       h("button", { class: "btn light wide mt", onclick: separate }, "NO, KEEP MINE SEPARATE"),
-      h("p", { class: "small muted mt" }, "Your trip is saved on this phone until you choose.")));
+      h("p", { class: "fine" }, "Your trip is saved on this phone until you choose.")));
     // Joining only ADDS your climbs (and anyone's you log for). The other trip's details are never changed.
     function join() {
       var mine = p.climbs.filter(function (c) { return App.canActFor(c.person); });

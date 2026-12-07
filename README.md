@@ -1,7 +1,7 @@
 # Peak Baggers
 
 A phone app for a small crew of friends climbing the Adirondack 46 High Peaks:
-a shared hike log, passports, a map, badges, a trip planner, and Stewart's ice cream ratings.
+a shared hike log, passports with stats and badges, a map, a trip planner, and Stewart's ice cream ratings.
 
 - **Front end:** plain HTML, CSS and JavaScript in this repo. There's no build step. It's hosted on GitHub Pages.
 - **Back end:** a private Google Sheet plus a Google Apps Script web app (`apps-script/`).
@@ -25,30 +25,34 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | `css/skins/*.css` | The other skins (Topo Quad, Park Poster, Field Notebook, Headlamp, Ski Lodge '74, Trail Marker). Each only changes colors, fonts and a few touches. |
 | `vendor/leaflet/` | The Leaflet map library (version 1.9.4) with its licence and the layer-button images. |
 | `data/peaks.js` | The 46 peaks: elevation, coordinates, difficulty, ascent, miles, hours, and the sources for those numbers. |
-| `data/groups.js` | Usual day-hike groupings ("Cliff and Redfield"...), used by Log and Plan. |
+| `data/groups.js` | Usual day-hike groupings ("Cliff and Redfield"...), used by Log and Plan. A group can carry `miles` (round trip, from AllTrails), shown on Plan. |
 | `data/flavors.js` | Stewart's flavor list (the names as Stewart's writes them), plus older flavors. |
 | `data/facts.js` | "Did you know?" facts, each with its source link. |
 | `data/profiles.js` | Each peak's outline: ground heights along a 5 km line through the summit (USGS 3DEP). Made by `tools/build-profiles.py`. |
 | `data/photos.js`, `img/peaks/` | Peak photos from Wikimedia Commons (public domain or Creative Commons only) and who to credit for each. |
-| `data/trails.js` | Trail lines, trailhead parking and lean-tos for the map (NY DEC data). Made by `tools/build-trails.py`. |
-| `js/config.js` | `API_URL` (the Apps Script address) and the team name. |
+| `data/trails.js` | Trail lines used to reach a high peak, trailhead parking, lean-tos and backcountry campsites for the map (NY DEC data). Made by `tools/build-trails.py`. |
+| `js/config.js` | `API_URL` (the Apps Script address), the team name, and `SKIN` (the look everyone gets). |
 | `js/rules.js` | All the counting rules: winter dates, passports, team 46, badges, key events, planner ranking, flavor scores. Has no screen code, so it can be tested on its own. |
 | `js/photos.js` | The crew's own peak photos: shrinks a photo on the phone, sends it, keeps a copy on the phone, removes it. |
 | `js/peakart.js` | Draws the little peak pictures (board tiles, round patches, the big outline on a peak card) from `data/profiles.js`. |
-| `js/skins.js` | The skin list, the "Change look" screen, and remembering the choice on this phone. |
-| `js/util.js` | Small helpers. `U.h()` builds page elements from text only, so anything a person types can never run as code. |
+| `js/skins.js` | The skin list and the "Change look" screen. The LOOK button only shows in DEMO mode; the real app uses `PB_CONFIG.SKIN`. |
+| `js/util.js` | Small helpers. `U.h()` builds page elements from text only, so anything a person types can never run as code. `U.tripTitle()` names a trip by its peaks and date. `U.star()` draws the key-event star. |
 | `js/data.js` | Talks to the server, keeps a copy on the phone, and queues changes made offline (the "outbox"). |
 | `js/demo-data.js` | Made-up hikers for DEMO mode and the tests. |
 | `js/signin.js` | The email-code sign-in screen and the "someone already logged this trip, join it?" panel. |
 | `js/app.js` | Start-up, the tab bar, switching screens, bottom sheets and toasts. |
 | `js/start.js` | One line that starts the app. It's a separate file because the security policy blocks inline scripts. |
 | `js/screens/crew.js` | Home: a progress bar per hiker (peaks out of 46, plus a thin winter bar), most peaks first. |
-| `js/screens/person.js` | One person's passport: the 46 peaks as stamps, board tiles or patches, with times climbed; the peak card (photo on top); trail name. |
-| `js/screens/log.js` | Log or edit a trip. |
-| `js/screens/plan.js` | Planner: the best hike groups for whoever's going. |
-| `js/screens/map.js` | The map: aerial photo or topo background, trails, parking, lean-tos, named peak pins, key-event stars. |
-| `js/screens/badges.js` | Badges, team goals and key events. |
-| `js/screens/scoops.js` | Rate Stewart's flavors from 1 to 46. |
+| `js/screens/person.js` | One hiker's page with four tabs: PEAKS (stamps, board tiles or patches), STATS, BADGES, PAST TRIPS. Trail name. |
+| `js/screens/peakcard.js` | The panel that opens when you tap a peak: photo as a faded background, times climbed, the trips, add-your-own-photo buttons, credit in small print. |
+| `js/screens/stats.js` | The STATS tab: counts and firsts, all worked out from logged climbs, plus a by-year bar. |
+| `js/screens/trips.js` | One trip as a card, and the PAST TRIPS list with its SORT / FILTER panel. Stars mark key events. |
+| `js/screens/team.js` | The team sign's page: team goals and the crew's key events. |
+| `js/screens/log.js` | Log or edit a trip: peaks A to Z, who did which, star for a key event. The trip is named by its peaks and date. |
+| `js/screens/plan.js` | Planner (button at the bottom of Crew): the best hike groups for whoever's going. |
+| `js/screens/map.js` | The map: aerial photo or topo background, the chosen hiker's bagged peaks, key-event stars; trails, parking, lean-tos and campsites appear when zoomed in. |
+| `js/screens/badges.js` | The BADGES tab on a hiker's page. |
+| `js/screens/scoops.js` | Rate Stewart's flavors from 1 to 46: progress bar, one line per flavor, ADD A FLAVOR. |
 | `apps-script/*.gs` | The server code. You copy it into the sheet's Apps Script editor (see SETUP). `Code.gs` handles requests. `Store.gs` reads and writes tabs. `Auth.gs` handles sign-in. `Check.gs` checks input. `Writes.gs` saves things (saveTrip, joinTrip, ...). `Photos.gs` saves crew photos to a private Drive folder. `Setup.gs` holds the one-time setup. |
 | `tools/build-trails.py` | One-time script that made `data/trails.js` (steps written at the top). |
 | `tools/build-profiles.py` | One-time script that made `data/profiles.js` from USGS elevation data. |
@@ -86,6 +90,15 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | 2026-12 | Photos skip the offline outbox and need signal | A photo is too big to keep in the phone's small outbox storage. |
 | 2026-12 | Square corners on every button, field, card and sign, in every skin (only stamps, patches, pins and dots are round) | Owner: rounded buttons are a giveaway of an AI-made app. tests/ui-test.js checks it. |
 | 2026-12 | Trail Marker skin: bagged = marker blue, winter = marker red, yellow for highlights | Owner asked for the modern trail-marker colors. |
+| 2026-12 | No explainer notes on screens; any that stay are small print at the bottom | Owner: the design should explain itself. |
+| 2026-12 | One look for everyone (`PB_CONFIG.SKIN`); LOOK button only in DEMO mode | Owner's choice for the final app. |
+| 2026-12 | Bottom tabs: CREW, LOG, MAP, SCOOPS. Badges moved onto each hiker's page (PEAKS, STATS, BADGES, PAST TRIPS) | Owner's request. |
+| 2026-12 | A trip's name is its peaks (tallest first) and date; no typed titles | Owner's request. Older typed titles are kept in the sheet but not shown. |
+| 2026-12 | Key-event star: set by hand when logging, or found by the rules (first peak, 46th, ...) | Owner's request. |
+| 2026-12 | Planner shows no difficulty; miles only when entered from AllTrails | Owner's request. |
+| 2026-12 | Map shows only the chosen hiker's bagged peaks; trails, parking, lean-tos and campsites only once zoomed in; only trails on a route from a trailhead to a high peak | Owner: less clutter. Route rule is in `tools/build-trails.py`. DEC has no privy data, so privies aren't shown. Donaldson and Emmons show no trail (their herd paths aren't in state data). |
+| 2026-12 | Scoops: "Rating: 32/46 Scoops"; tried but unscored shows ?/46 in red; never tried shows _/46 in grey | Owner's request. RATE LATER removed. |
+| 2026-12 | Stock photo credit kept in small print at the bottom of the peak card | Creative Commons BY and BY-SA licenses require credit, so it can't be removed. |
 
 ## Before every push
 ```

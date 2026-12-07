@@ -55,5 +55,25 @@ var U = (function () {
   }
   function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); return el; }
 
-  return { h: h, esc: esc, niceDate: niceDate, today: today, newId: newId, peak: peak, flavorName: flavorName, clear: clear };
+  // A trip's name is always its peaks (tallest first) and date, e.g. "Marcy, Skylight, Gray · Jul 11, 2026".
+  function tripPeaks(tripId) {
+    var seen = {};
+    Rules.live(Data.state.climbs).forEach(function (c) { if (c.trip === tripId) seen[c.peak] = true; });
+    return PEAKS.filter(function (p) { return seen[p.id]; }); // PEAKS is tallest first
+  }
+  function tripTitle(trip) {
+    var names = tripPeaks(trip.id).map(function (p) { return p.short; }).join(", ") || "Trip";
+    return trip.start ? names + " · " + niceDate(trip.start) : names;
+  }
+  // A five-point star drawn as a picture (fonts don't all have one). on = filled.
+  function star(on, size) {
+    var NS = "http://www.w3.org/2000/svg", s = document.createElementNS(NS, "svg"), p = document.createElementNS(NS, "path");
+    s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("width", size || 18); s.setAttribute("height", size || 18);
+    s.setAttribute("class", "star" + (on ? " on" : "")); s.setAttribute("aria-hidden", "true");
+    p.setAttribute("d", "M12 2l3 7 7 .6-5.4 4.6 1.7 7.3L12 17.8 5.7 21.5l1.7-7.3L2 9.6 9 9z");
+    s.appendChild(p); return s;
+  }
+
+  return { h: h, esc: esc, niceDate: niceDate, today: today, newId: newId, peak: peak, flavorName: flavorName, clear: clear,
+    tripPeaks: tripPeaks, tripTitle: tripTitle, star: star };
 })();

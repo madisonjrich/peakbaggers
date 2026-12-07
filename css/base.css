@@ -34,6 +34,14 @@ input[type=text], input[type=email], input[type=date], input[type=number], input
   font-size: 16px; /* 16px stops iPhone zooming in on focus */
 }
 textarea { min-height: 88px; resize: vertical; }
+/* iPhone Safari draws date fields wider than the screen unless told not to; that made pages wiggle sideways. */
+input[type=date] { display: block; min-width: 0; max-width: 100%; box-sizing: border-box; text-align: left; }
+input[type=date]::-webkit-date-and-time-value { text-align: left; }
+/* Belt and braces: nothing on a screen may push it wider than the phone. */
+html, body { overflow-x: hidden; overflow-x: clip; }
+.screen { overflow-x: clip; }
+/* Small print at the very bottom of a screen, for the rare explanation that's still needed */
+.fine { font-size: 12px; line-height: 1.4; opacity: .7; margin-top: 28px; }
 /* SQUARE CORNERS EVERYWHERE (owner's taste: rounded buttons look like an AI-made app).
    iPhone Safari rounds buttons, fields and drop-downs on its own, so its built-in look is switched off.
    Only things that are round by nature (stamps, patches, map pins, dots) are round. */

@@ -1,5 +1,5 @@
-// LOG: add or edit a trip. Pick the date, the peaks (tap a hike group to pick them all), and who went.
-// If not everyone did every peak, untick them in the "who did which" grid.
+// LOG: add or edit a trip. Pick the date, the peaks (tap a hike group to pick them all; peaks are A to Z), and who went.
+// If not everyone did every peak, tap them off under WHO DID WHICH. The trip's name is its peaks and date.
 var Log = (function () {
   "use strict";
   var h = U.h;
@@ -24,21 +24,24 @@ var Log = (function () {
     var dateIn = h("input", { type: "date", id: "date", value: old ? (fuzzy ? "" : old.start) : U.today(), max: "2100-12-31" });
     var fuzzyIn = h("input", { type: "text", id: "fuzzy", placeholder: "2012-08, 2012, or blank if unknown", value: fuzzy ? old.start : "", inputmode: "numeric" });
     var fuzzyBox = h("div", { class: fuzzy ? "" : "hidden" }, h("label", { for: "fuzzy" }, "Month or year (YYYY-MM or YYYY)"), fuzzyIn);
-    var title = h("input", { type: "text", id: "title", maxlength: "120", value: old ? old.title || "" : "", placeholder: "Optional, e.g. Feldspar trip" });
     var stayed = h("input", { type: "text", id: "stayed", maxlength: "120", value: old ? old.stayed || "" : "" });
     var note = h("textarea", { id: "note", maxlength: "5000" }, myOldNote ? myOldNote.text : "");
-    var star = h("input", { type: "checkbox", id: "star", checked: old && old.key === "Y" });
-    var starLabel = h("input", { type: "text", id: "starLabel", maxlength: "200", value: old ? old.keyLabel || "" : "", placeholder: "What made it special" });
-    var search = h("input", { type: "search", id: "search", placeholder: "Search peaks" });
+    // Key event: a star button. When it's on, a box for what made the day special appears.
+    var starOn = !!(old && old.key === "Y");
+    var starLabel = h("input", { type: "text", id: "starLabel", maxlength: "200", value: old ? old.keyLabel || "" : "", placeholder: "What made it special",
+      "aria-label": "What made it special", class: starOn ? "" : "hidden" });
+    var starBtn = h("button", { type: "button", class: "chip star-btn", "aria-pressed": String(starOn), onclick: function () {
+      starOn = !starOn; starBtn.setAttribute("aria-pressed", String(starOn)); U.clear(starBtn).appendChild(U.star(starOn));
+      starBtn.appendChild(document.createTextNode(" KEY EVENT")); starLabel.classList.toggle("hidden", !starOn);
+    } }, U.star(starOn), " KEY EVENT");
     var peakBox = h("div", { class: "chips" }), peopleBox = h("div", { class: "chips" }), grid = h("div", { class: "mt" });
     var msg = h("p", { role: "status", class: "small" });
 
     function toggle(list, v) { var i = list.indexOf(v); if (i < 0) list.push(v); else list.splice(i, 1); }
+    var ABC = PEAKS.slice().sort(function (a, b) { return a.short < b.short ? -1 : 1; }); // A to Z
     function drawPeaks() {
-      var q = search.value.trim().toLowerCase();
       U.clear(peakBox);
-      PEAKS.filter(function (p) { return !q || p.name.toLowerCase().indexOf(q) >= 0 || sel.peaks.indexOf(p.id) >= 0; })
-        .forEach(function (p) {
+      ABC.forEach(function (p) {
           peakBox.appendChild(h("button", { type: "button", class: "chip", "aria-pressed": String(sel.peaks.indexOf(p.id) >= 0),
             onclick: function () { toggle(sel.peaks, p.id); drawPeaks(); drawGrid(); } }, p.short));
         });
@@ -50,20 +53,21 @@ var Log = (function () {
           onclick: function () { toggle(sel.people, p.id); drawPeople(); drawGrid(); } }, p.name));
       });
     }
+    // Who did which: each person's peaks, all on to start. Tap one off if they skipped it. Wraps; never scrolls sideways.
     function drawGrid() {
       U.clear(grid);
       if (sel.peaks.length < 2 || sel.people.length < 2) return;
-      grid.appendChild(h("p", { class: "small" }, "Who did which? Untick anyone who skipped a peak."));
-      grid.appendChild(h("div", { class: "scroll-x" }, h("table", { class: "small", style: "border-collapse:collapse;width:100%" },
-        h("tr", null, h("th"), sel.peaks.map(function (k) { return h("th", { style: "font-weight:700;padding:2px" }, U.peak(k).short); })),
-        sel.people.map(function (p) {
-          return h("tr", null, h("td", null, App.person(p).name), sel.peaks.map(function (k) {
-            var key = p + "|" + k;
-            return h("td", { class: "center" }, h("input", { type: "checkbox", style: "width:26px;height:26px", checked: !sel.skip[key],
-              "aria-label": App.person(p).name + " did " + U.peak(k).short,
-              onchange: function (e) { if (e.target.checked) delete sel.skip[key]; else sel.skip[key] = true; } }));
-          }));
-        }))));
+      grid.appendChild(h("h2", null, "WHO DID WHICH"));
+      sel.people.forEach(function (p) {
+        grid.appendChild(h("div", { class: "who-did" }, h("b", null, App.person(p).name),
+          h("div", { class: "chips" }, ABC.filter(function (k) { return sel.peaks.indexOf(k.id) >= 0; }).map(function (k) {
+            var key = p + "|" + k.id;
+            return h("button", { type: "button", class: "chip", "aria-pressed": String(!sel.skip[key]),
+              "aria-label": App.person(p).name + ": " + k.short, onclick: function (e) {
+                if (sel.skip[key]) delete sel.skip[key]; else sel.skip[key] = true;
+                e.currentTarget.setAttribute("aria-pressed", String(!sel.skip[key])); } }, k.short);
+          }))));
+      });
     }
 
     function save(e) {
@@ -82,8 +86,9 @@ var Log = (function () {
         climbs.push({ id: id, person: p, peak: k, date: keepDate });
       }); });
       if (!climbs.length) { msg.textContent = "Every box is unticked."; return; }
-      var payload = { trip: { id: tripId, start: date, end: old ? old.end || "" : "", title: title.value.trim(), stayed: stayed.value.trim(),
-        key: star.checked ? "Y" : "", keyLabel: star.checked ? starLabel.value.trim() : "" }, climbs: climbs,
+      // title: trips are named by their peaks and date now; an older trip keeps whatever was stored
+      var payload = { trip: { id: tripId, start: date, end: old ? old.end || "" : "", title: old ? old.title || "" : "", stayed: stayed.value.trim(),
+        key: starOn ? "Y" : "", keyLabel: starOn ? starLabel.value.trim() : "" }, climbs: climbs,
         known: oldClimbs.map(function (c) { return c.id; }) };
       if (note.value.trim() || myOldNote) payload.note = { id: myOldNote ? myOldNote.id : U.newId(), person: s.me, text: note.value.trim() };
       saving = true; e.target.disabled = true;
@@ -112,7 +117,6 @@ var Log = (function () {
     }
 
     drawPeaks(); drawPeople(); drawGrid();
-    search.addEventListener("input", drawPeaks);
     var body = h("main", { class: "screen" },
       h("label", { for: "date" }, "Date"), dateIn,
       h("button", { type: "button", class: "chip mt", onclick: function () { fuzzyBox.classList.toggle("hidden"); } }, "I only know the month or year"),
@@ -124,18 +128,16 @@ var Log = (function () {
           g.peaks.forEach(function (k) { var i = sel.peaks.indexOf(k); if (all && i >= 0) sel.peaks.splice(i, 1); if (!all && i < 0) sel.peaks.push(k); });
           drawPeaks(); drawGrid(); } }, g.name);
       })),
-      h("div", { class: "mt" }, search), h("div", { class: "mt" }, peakBox),
+      h("div", { class: "mt" }, peakBox),
       h("h2", null, "WHO WENT"), peopleBox, grid,
-      h("label", { for: "title" }, "Trip name"), title,
       h("label", { for: "stayed" }, "Stayed at"), stayed,
       h("label", { for: "note" }, "Your note"), note,
-      h("label", { class: "row", for: "star" }, star, " Key event (shows on the map and Badges)"), starLabel,
+      h("div", { class: "mt" }, starBtn), starLabel,
       msg,
       canEdit ? h("button", { class: "btn wide mt", onclick: save }, old ? "SAVE CHANGES" : "SAVE TRIP")
-        : h("div", { class: "note mt" }, "Only people on this trip can change it. Were you there too?",
-          h("button", { class: "btn wide mt", onclick: joinIt }, "I WAS THERE: ADD ME")),
+        : h("button", { class: "btn wide mt", onclick: joinIt }, "I WAS THERE: ADD ME"),
       old && canEdit ? h("button", { class: "btn red wide mt", onclick: del }, "DELETE TRIP") : null);
-    return { top: App.top(old ? "EDIT TRIP" : "LOG A HIKE", old ? U.niceDate(old.start) : "WHAT DID YOU BAG?", !!old), body: body };
+    return { top: App.top(old ? "EDIT TRIP" : "LOG A HIKE", old ? U.tripTitle(old) : "", !!old), body: body };
   }
   function gone() {
     return { top: App.top("TRIP NOT FOUND", "", true), body: h("main", { class: "screen" },
