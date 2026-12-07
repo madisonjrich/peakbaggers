@@ -1,6 +1,6 @@
 // SERVICE WORKER: keeps a copy of the app's files on the phone so it opens with no signal.
 // When you change ANY file in FILES, bump CACHE (pb-v1 -> pb-v2) or phones keep the old copy.
-var CACHE = "pb-v7";
+var CACHE = "pb-v8";
 var FILES = [
   "./", "index.html", "manifest.json",
   "css/fonts.css", "css/base.css", "css/theme.css", "css/passport.css",
@@ -15,11 +15,15 @@ var FILES = [
   "js/screens/map.js", "js/screens/badges.js", "js/screens/scoops.js", "js/app.js", "js/start.js"
 ];
 self.addEventListener("install", function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(CACHE).then(function (c) {
+    // cache: "reload" = fetch fresh from the website, not from the browser's own short-term copy, so old and new files never mix
+    return c.addAll(FILES.map(function (f) { return new Request(f, { cache: "reload" }); }));
+  }).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener("activate", function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k !== CACHE && k !== "pb-photos"; }) // pb-photos = the crew's own peak photos (js/photos.js): never wiped.map(function (k) { return caches.delete(k); }));
+    // Delete old copies of the app. Keep "pb-photos" (the crew's own peak photos, see js/photos.js): never wiped.
+    return Promise.all(keys.filter(function (k) { return k !== CACHE && k !== "pb-photos"; }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
 // Our own files: from the phone's copy first. Everything else (server, map tiles): straight to the network.
