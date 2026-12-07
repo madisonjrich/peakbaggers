@@ -17,7 +17,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
 // Every script must at least be valid JavaScript. A typo in sw.js leaves phones stuck on an old version.
 {
   const vm = require("vm");
-  const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? (e.name === "vendor" || e.name === "node_modules" || e.name === "tests" || e.name === "tools" ? [] : walk(path.join(d, e.name))) : [path.join(d, e.name)]);
+  const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? (e.name.startsWith(".") || e.name === "vendor" || e.name === "node_modules" || e.name === "tests" || e.name === "tools" ? [] : walk(path.join(d, e.name))) : [path.join(d, e.name)]);
   for (const f of walk(ROOT).filter(f => f.endsWith(".js"))) {
     try { new vm.Script(fs.readFileSync(f, "utf8"), { filename: f }); } catch (e) { ok(false, path.relative(ROOT, f) + ": " + e.message); }
   }
