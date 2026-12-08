@@ -1,5 +1,5 @@
 // PEAKS (home, from the Juice design, Dec 2026): every peak the crew has bagged, as a photo card.
-// Chips on top pick whose peaks to show (All, You, or one hiker). Tap a card for the peak's numbers and who has it.
+// Chips on top pick whose peaks to show (All, You, or one hiker). Tap a card for the peak card (js/screens/peakcard.js).
 // Numbers on the cards ("01") are the peak's height rank among the 46 (data/peaks.js is in height order).
 var Peaks = (function () {
   "use strict";
@@ -34,7 +34,7 @@ var Peaks = (function () {
     var ph = photo(peak);
     var pic = ph ? h("img", { class: "peak-photo", src: "img/peaks/" + peak.id + ".jpg", alt: "", loading: "lazy" })
       : h("div", { class: "peak-photo no-photo" }, PeakArt.hero(peak));
-    return h("button", { type: "button", class: "peak-tile", onclick: function () { detail(peak); },
+    return h("button", { type: "button", class: "peak-tile", onclick: function () { PeakCard.open(App.person(filter === "all" ? Data.state.me : filter), peak); },
       "aria-label": peak.name + ", " + peak.elev.toLocaleString() + " feet. Bagged by " + e.who.map(firstName).join(", ") + "." },
       pic,
       h("span", { class: "peak-shade" }),
@@ -42,25 +42,6 @@ var Peaks = (function () {
       h("span", { class: "peak-foot" },
         h("span", { class: "peak-info" }, h("b", { class: "peak-name" }, peak.name), h("span", { class: "peak-who" }, names(e.who))),
         h("span", { class: "peak-elev" }, peak.elev.toLocaleString() + " ft")));
-  }
-
-  function row(label, value) { return h("div", { class: "stat-row" }, h("span", null, label), h("b", null, value)); }
-
-  // The slide-up panel for one peak. Numbers from data/peaks.js (sourced there); crew numbers from the log.
-  function detail(peak) {
-    var all = tally(App.hikers())[peak.id] || { who: [], winter: 0, climbs: 0 }, ph = photo(peak);
-    App.sheet(peak.name, h("div", { class: "peak-detail" },
-      h("div", { class: "sheet-stats" },
-        row("Elevation", peak.elev.toLocaleString() + " ft"),
-        row("Ascent", peak.ascent ? peak.ascent.toLocaleString() + " ft" : "unknown"),
-        row("Height rank", two(rank(peak)) + " of 46"),
-        row("Crew who have it", all.who.length + " of " + App.hikers().length),
-        row("Crew climbs", String(all.climbs) + (all.winter ? " (" + all.winter + " in winter)" : ""))),
-      all.who.length ? h("p", { class: "small peak-names" }, all.who.map(firstName).join(" · ")) : null,
-      h("a", { class: "btn wide sheet-action", href: "#log" }, "Log a hike"),
-      h("p", { class: "fine" }, "Elevation and ascent: adirondack.net high peaks table.",
-        ph ? [" Photo: " + ph.what + ", " + (ph.by || "unknown") + ", " + ph.license + ", ", h("a", { href: ph.page, target: "_blank", rel: "noopener" }, "Wikimedia Commons")] : null)),
-      "juice-detail");
   }
 
   function view() {

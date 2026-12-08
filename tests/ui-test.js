@@ -143,7 +143,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     ok(await page.getByRole("button", { name: "ADD A FLAVOR" }).count() === 1, "scoops: ADD A FLAVOR");
     // Map: one peak marker per bagged peak for the chosen hiker
     await page.goto(base + "#map"); await page.waitForTimeout(500);
-    const pins = await page.locator(".leaflet-marker-pane .pin").count();
+    const pins = await page.locator(".leaflet-marker-pane .peak-icon").count();
     const cedar = await page.evaluate(() => Rules.personStats(Data.state, Data.state.me).count);
     ok(pins === cedar, `map shows only bagged peaks (${pins} markers, ${cedar} bagged)`);
     ok(errors.length === 0, "taste: no script errors " + errors.join(" | "));
@@ -219,7 +219,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     ok(await page.locator(".tile .ttally").count() > 0, "passport: tally shown on climbed peaks");
     await page.locator(".tile").first().click();
     ok(await page.locator(".sheet.photo-bg").count() === 1 && /img\/peaks\/marcy/.test(await page.locator(".sheet").evaluate(el => el.style.getPropertyValue("--photo"))), "peak card has the photo as its background");
-    ok(/Marcy, 5,344 ft/.test(await page.locator(".sheet h2").innerText()), "peak card is Marcy");
+    ok(/^Marcy$/.test((await page.locator(".sheet h2").innerText()).trim()) && /5,344 ft/.test(await page.locator(".sheet").innerText()), "peak card is Marcy");
     ok(await page.evaluate(() => { const ph = PHOTOS.marcy; return !ph || /Photo:/.test(document.querySelector(".sheet .fine").textContent); }), "photo is credited");
     ok(errors.length === 0, "skins: no script errors " + errors.join(" | "));
     await ctx.close();

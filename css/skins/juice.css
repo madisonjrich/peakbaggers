@@ -86,7 +86,12 @@ html[data-skin="juice"] .sheet h2 { margin-top: 6px !important; min-height: 44px
 html[data-skin="juice"] .sheet > :not(.close):not(h2) { clear: both; } /* content starts under the close button, as in the Juice panel */
 html[data-skin="juice"] .sheet-stats .stat-row { border-radius: 8px; background: rgba(48, 49, 53, .72); font-size: 13px; }
 html[data-skin="juice"] .sheet-stats .stat-row b { font-weight: 300; color: var(--j-muted); }
-html[data-skin="juice"] .photo-band { border: 0; border-radius: 12px; margin: 0 0 12px; }
+html[data-skin="juice"] .peak-sheet.photo-bg { background: linear-gradient(180deg, rgba(17,19,24,0) 0, rgba(17,19,24,0) 45vw, rgba(17,19,24,.85) 75vw, var(--j-ground) 100vw),
+  var(--photo) center top / 100% auto no-repeat, var(--j-ground); }
+html[data-skin="juice"] .peak-sheet.photo-bg .stat-row { background: rgba(33, 35, 43, .62); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, .12); }
+html[data-skin="juice"] .peak-sheet.photo-bg::before { background: rgba(255, 255, 255, .7); }
+html[data-skin="juice"] .peak-sheet .trip-row, html[data-skin="juice"] .peak-sheet .card { background: rgba(33, 35, 43, .72); }
 html[data-skin="juice"] .toast { background: var(--j-pill); color: var(--j-ink); border-radius: 12px; border: 1px solid var(--j-border); }
 
 /* Peaks screen: photo cards with a frosted badge and a frosted footer */
