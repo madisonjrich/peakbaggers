@@ -45,9 +45,7 @@ var Crew = (function () {
       .sort(function (a, b) { return b.st.count - a.st.count || b.st.winterCount - a.st.winterCount || (a.p.name < b.p.name ? -1 : 1); });
     var total = people.reduce(function (a, x) { return a + x.st.count; }, 0);
     var fact = FACTS[Math.floor(Math.random() * FACTS.length)];
-    var waiting = Data.pending().length;
     var body = h("main", { class: "screen" },
-      waiting ? h("p", { class: "note small" }, h("b", null, "NOT SENT YET: "), waiting + " change" + (waiting > 1 ? "s" : "") + " waiting for signal.") : null,
       Object.keys(teams).map(function (k) { return teams[k].length > 1 ? teamSign(PB_CONFIG.TEAM_NAME, teams[k]) : null; }),
       people.map(function (x) { return personSign(x.p); }),
       h("button", { class: "btn wide mt", onclick: function () { location.hash = "#plan"; } }, "PLAN A TRIP"),
