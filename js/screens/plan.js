@@ -33,10 +33,10 @@ var Plan = (function () {
     }
     dateIn.addEventListener("change", function () { date = dateIn.value || U.today(); draw(); });
     draw();
-    var body = h("main", { class: "screen" }, h("label", { for: "pdate" }, "When"), dateIn, h("h2", null, "WHO'S GOING"), who, out,
+    var body = h("main", { class: "screen" }, h("label", { for: "pdate" }, "When"), dateIn, h("h2", { class: "caps" }, "Who's going"), who, out,
       h("p", { class: "fine" }, "Order: most people getting a new peak, then most new peaks, then winter and team needs, then shorter outings. " +
         "On a winter date (Dec 21 to Mar 21) winter needs count. A peak someone saved for their 46th is left out. Miles: round trip, from AllTrails."));
-    return { top: App.top("PLAN A TRIP", "", true), body: body };
+    return { top: App.top("Plan a trip", "", true), body: body };
   }
   return { view: view };
 })();

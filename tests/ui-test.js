@@ -33,7 +33,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const page = await ctx.newPage(), errors = [];
     page.on("pageerror", e => errors.push(String(e)));
     page.on("console", m => { if (m.type() === "error" && !/ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
-    for (const screen of ["crew", "person/d-cedar", "person/d-cedar/stats", "person/d-cedar/badges", "person/d-cedar/trips", "team", "log", "plan", "map", "scoops"]) {
+    for (const screen of ["peaks", "crew", "person/d-cedar", "person/d-cedar/stats", "person/d-cedar/badges", "person/d-cedar/trips", "team", "log", "plan", "map", "scoops"]) {
       await page.goto(base + "#" + screen); await page.waitForTimeout(400);
       const wide = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
       ok(wide[0] <= wide[1], `${label} ${screen}: no sideways scrolling (${wide})`);
@@ -75,7 +75,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
   await page.fill("#peakFind", "Cliff"); await page.getByRole("button", { name: "Cliff", exact: true }).click();
   await page.getByRole("button", { name: "SAVE TRIP" }).click(); await page.waitForTimeout(300);
   ok(await page.getByRole("heading", { name: "Already logged" }).isVisible(), "duplicate trip offers to join");
-  await page.getByRole("button", { name: /ADD TO MY EARLIER TRIP|JOIN/ }).click(); await page.waitForTimeout(200);
+  await page.getByRole("button", { name: /add to my earlier trip|join/i }).click(); await page.waitForTimeout(200);
   // Rate a flavor
   await page.goto(base + "#scoops"); await page.waitForTimeout(300);
   await page.getByRole("button", { name: /^Mint Chip/ }).click();
@@ -150,6 +150,29 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await ctx.close();
   }
 
+  // --- Peaks (home, Juice design): one photo card per bagged peak, crew chips filter, + opens Log ---
+  {
+    const ctx = await browser.newContext({ ...devices["iPhone 15"] });
+    const page = await ctx.newPage(), errors = [];
+    page.on("pageerror", e => errors.push(String(e)));
+    await page.goto(base); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(300);
+    ok(await page.evaluate(() => document.documentElement.getAttribute("data-skin")) === "juice", "Juice is the default look");
+    ok(await page.locator(".peak-tile").count() > 0, "home is the Peaks screen");
+    const crewPeaks = await page.evaluate(() => { const d = {}; App.hikers().forEach(p => Object.assign(d, Rules.personStats(Data.state, p.id).done)); return Object.keys(d).length; });
+    ok(await page.locator(".peak-tile").count() === crewPeaks, `one card per peak anyone has bagged (${crewPeaks})`);
+    await page.locator(".filter-row .chip", { hasText: "You" }).click(); await page.waitForTimeout(100);
+    const mine = await page.evaluate(() => Rules.personStats(Data.state, Data.state.me).count);
+    ok(await page.locator(".peak-tile").count() === mine, `You chip shows only my peaks (${mine})`);
+    await page.locator(".peak-tile").first().click(); await page.waitForTimeout(100);
+    ok(await page.locator(".sheet .sheet-stats .stat-row").count() === 5, "peak panel shows its numbers");
+    ok(await page.locator(".sheet .fine", { hasText: "adirondack.net" }).count() === 1, "peak panel names its source");
+    await page.locator(".sheet .close").click();
+    await page.locator(".top .log-btn").click(); await page.waitForTimeout(200);
+    ok(/#log$/.test(page.url()) && await page.locator("#date").count() === 1, "+ opens Log");
+    ok(errors.length === 0, "peaks: no script errors " + errors.join(" | "));
+    await ctx.close();
+  }
+
   // --- Every skin: every screen fits and has no script errors ---
   {
     const ctx = await browser.newContext({ ...devices["iPhone SE"] });
@@ -157,16 +180,17 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const page = await ctx.newPage(), errors = [];
     page.on("pageerror", e => errors.push(String(e)));
     await page.goto(base);
-    for (const skin of ["trailhead", "topo", "poster", "notebook", "night", "lodge", "marker"]) {
+    for (const skin of ["juice", "trailhead", "topo", "poster", "notebook", "night", "lodge", "marker"]) {
       await page.evaluate(k => { localStorage.clear(); localStorage.setItem("pb.skin", k); }, skin);
-      for (const screen of ["crew", "person/d-cedar", "person/d-cedar/stats", "person/d-cedar/trips", "team", "log", "map", "scoops", "skins"]) {
+      for (const screen of ["peaks", "crew", "person/d-cedar", "person/d-cedar/stats", "person/d-cedar/trips", "team", "log", "map", "scoops", "skins"]) {
         await page.goto(base + "#" + screen); await page.reload(); await page.waitForTimeout(150);
         const w = await page.evaluate(() => { const m = document.querySelector("main"); return [document.documentElement.scrollWidth, innerWidth, m.scrollWidth, m.clientWidth]; });
         ok(w[0] <= w[1] && w[2] <= w[3], `skin ${skin} ${screen}: fits (${w})`);
       }
       ok(await page.evaluate(k => (document.documentElement.getAttribute("data-skin") || "trailhead") === k, skin), `skin ${skin} applied`);
-      // Owner's rule: no rounded corners on buttons, fields, cards or signs (only stamps, patches, pins and dots are round)
-      for (const screen of ["crew", "person/d-cedar", "log", "skins"]) {
+      // Square corners in the sign-style skins (only stamps, patches, pins and dots are round).
+      // The Juice skin is rounded on purpose: the owner chose the Juice design as-is (Dec 8 2026).
+      if (skin !== "juice") for (const screen of ["crew", "person/d-cedar", "log", "skins"]) {
         await page.goto(base + "#" + screen); await page.waitForTimeout(100);
         const round = await page.evaluate(() => [...document.querySelectorAll("button, input, select, textarea, .card, .plank, .tile, .seg, .pbar, .note, .bdg, .skin-card, .top .skin-btn")]
           .filter(el => !el.matches(".stamp, .patch") && getComputedStyle(el).borderTopLeftRadius !== "0px")

@@ -10,8 +10,10 @@ Stewart's hard ice cream ratings. Replaces/extends the owner's Google Sheet "ADK
 - Pages: Progress (fun per-person graphic), Log a hike, Map, Achievements, Ice Cream, Crew/profile.
 - Each person fills in their own trail name (profile field, set by them, not by Claude).
 - "Did you know?" facts about the high peaks and 46er culture, each one sourced.
-- Fun look, Adirondack-inspired. MUST NOT look AI-generated (one crew member is AI-skeptical): no purple
-  gradients, no glassmorphism, no sparkle emoji, no generic hero copy, no "Elevate your journey" phrasing.
+- MUST NOT look AI-generated (one crew member is AI-skeptical): no purple gradients, no sparkle emoji, no generic
+  hero copy, no "Elevate your journey" phrasing. Exception (owner, Dec 8 2026): the look is now the owner's Juice
+  design as-is (css/skins/juice.css: dark, Roboto, orange, frosted glass, rounded corners), chosen knowing it breaks
+  the old no-glass / no-rounded rule. Change it only with the owner's OK. The Juice original: project files juice/.
 
 ## About the owner
 - Civil engineer, beginner at coding. Explain plainly, define new terms, use drawings/specs/revisions analogies.
@@ -40,12 +42,13 @@ the repo; js/data.js is the only backend door so Option C stays possible; no pai
 - Values typed by users are always escaped (textContent / escapeHTML), never inserted as raw HTML.
 - Test at iPhone size with Playwright before saying something works.
 - Map: Leaflet. Default background is USGS aerial imagery (public domain); trails/parking/lean-tos are NY DEC data in data/trails.js (rebuild with tools/build-trails.py). Show attribution.
-- Avoid the soft, heavily rounded corners common in AI-made apps (owner, Dec 2026: that's the point, not square corners as such).
-  Square corners (--radius: 0) are the current choice in every skin and tests/ui-test.js checks them; a different
-  corner treatment is fine if the owner agrees and it doesn't read as AI-made.
-- Skins: css/skins/*.css change only variables; list in js/skins.js. Everyone gets PB_CONFIG.SKIN; the LOOK picker is DEMO-only. Test every skin (tests/ui-test.js does).
+- Corners: the Juice skin is rounded on purpose (owner, Dec 8 2026). The older skins keep square corners (--radius: 0)
+  and tests/ui-test.js checks them (it skips juice).
+- Labels are written in sentence case ("Save trip"). The older skins show them in capitals with CSS
+  (text-transform on .btn, .seg button, .caps ...); the Juice skin turns that off. New literal labels follow the same pattern.
+- Skins: css/skins/*.css change variables (juice.css also changes shapes); list in js/skins.js (first = default). Everyone gets PB_CONFIG.SKIN ("juice"); the LOOK picker is DEMO-only. Test every skin (tests/ui-test.js does).
 - No explainer notes on screens (owner: design should be obvious). If one must stay, put it in `.fine` small print at the bottom.
 - Trips are named by their peaks + date (U.tripTitle); no typed titles. Key events get a star.
 - Peak art: js/peakart.js draws from data/profiles.js (USGS 3DEP). Peak photos: data/photos.js + img/peaks/, Wikimedia only, public domain / CC BY / CC BY-SA, credited on the card. Never add a photo without checking its license.
 - Crew photos (js/photos.js + apps-script/Photos.gs) live in the owner's Drive, never in the repo. getPhoto only serves files listed on the Photos tab.
-- Design skill: `/impeccable` lives in .claude/skills/impeccable (third-party; don't edit its files, update by copying a newer release). Keep telemetry off in .impeccable/config.json. Its advice never overrides the owner's rule against an AI-made look. The current style choices (Adirondack look, square corners, no explainers) are open to change, but only with the owner's OK.
+- Design skill: `/impeccable` lives in .claude/skills/impeccable (third-party; don't edit its files, update by copying a newer release). Keep telemetry off in .impeccable/config.json. Its advice never overrides the owner's rule against an AI-made look. The current style choices (Juice look, no explainers) are open to change, but only with the owner's OK.

@@ -4,7 +4,7 @@ var Person = (function () {
   "use strict";
   var h = U.h;
 
-  var VIEW_KEY = "pb.passportView", VIEWS = [["stamps", "STAMPS"], ["board", "BOARD"], ["patches", "PATCHES"]];
+  var VIEW_KEY = "pb.passportView", VIEWS = [["stamps", "Stamps"], ["board", "Board"], ["patches", "Patches"]];
   function currentView() {
     var v = ""; try { v = localStorage.getItem(VIEW_KEY) || ""; } catch (e) { /* private mode */ }
     return VIEWS.some(function (x) { return x[0] === v; }) ? v : "stamps";
@@ -38,7 +38,7 @@ var Person = (function () {
       h("button", { class: "btn wide mt", onclick: function () {
         Data.send("saveProfile", { person: p.id, trail: trail.value.trim(), finish: finish.value });
         close(); App.route();
-      } }, "SAVE")));
+      } }, "Save")));
   }
 
   // Sign this phone out. Warns first if some changes haven't reached the sheet yet.
@@ -51,10 +51,10 @@ var Person = (function () {
 
   // The page: name and count on top, then four tabs. The tab is part of the address (#person/ID/stats),
   // so BACK returns to the tab you were on.
-  var TABS = [["peaks", "PEAKS"], ["stats", "STATS"], ["badges", "BADGES"], ["trips", "PAST TRIPS"]];
+  var TABS = [["peaks", "Peaks"], ["stats", "Stats"], ["badges", "Badges"], ["trips", "Past trips"]];
   function view(args) {
     if (!Data.state.people.some(function (x) { return x.id === args[0]; })) {
-      return { top: App.top("NOT FOUND", "", true), body: h("main", { class: "screen" }, h("p", null, "That person isn't on the crew list.")) };
+      return { top: App.top("Not found", "", true), body: h("main", { class: "screen" }, h("p", null, "That person isn't on the crew list.")) };
     }
     var p = App.person(args[0]), s = Rules.personStats(Data.state, p.id);
     var tab = TABS.some(function (t) { return t[0] === args[1]; }) ? args[1] : "peaks";
@@ -73,9 +73,9 @@ var Person = (function () {
         h("div", { class: "grow" }, p.trail ? h("p", { class: "trail-name" }, "“" + p.trail + "”") : null),
         h("div", { class: "big-count" }, String(s.count), h("span", { class: "small" }, "/46"))),
       tabs, content,
-      tab === "peaks" && App.canActFor(p.id) ? h("button", { class: "btn light wide mt", onclick: function () { editProfile(p); } }, "EDIT TRAIL NAME") : null,
-      tab === "peaks" && p.id === Data.state.me ? h("button", { class: "btn light wide mt", onclick: signOut }, "SIGN OUT OF THIS PHONE") : null);
-    return { top: App.top(p.name.toUpperCase(), "", true), body: body };
+      tab === "peaks" && App.canActFor(p.id) ? h("button", { class: "btn light wide mt", onclick: function () { editProfile(p); } }, "Edit trail name") : null,
+      tab === "peaks" && p.id === Data.state.me ? h("button", { class: "btn light wide mt", onclick: signOut }, "Sign out of this phone") : null);
+    return { top: App.top(p.name, "", true), body: body };
   }
 
   // PEAKS tab: the 46 peaks as stamps, board tiles or patches (the choice is remembered on this phone).

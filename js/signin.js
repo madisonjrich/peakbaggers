@@ -11,11 +11,11 @@ var SignIn = (function () {
     var msg = h("p", { class: "small mt", role: "status" });
     var step2 = h("div", { class: "hidden" },
       h("label", { for: "code" }, "Code from the email"), code,
-      h("button", { class: "btn wide mt", onclick: verify }, "SIGN IN"),
+      h("button", { class: "btn wide mt", onclick: verify }, "Sign in"),
       h("button", { class: "btn light wide mt", onclick: function () { step2.classList.add("hidden"); step1.classList.remove("hidden"); } }, "Use a different email"));
     var step1 = h("div", null,
       h("label", { for: "email" }, "Your email"), email,
-      h("button", { class: "btn wide mt", onclick: ask }, "EMAIL ME A CODE"));
+      h("button", { class: "btn wide mt", onclick: ask }, "Email me a code"));
 
     function ask() {
       var v = email.value.trim();
@@ -31,14 +31,14 @@ var SignIn = (function () {
       msg.textContent = "Checking...";
       Data.verifyCode(email.value.trim(), code.value.trim()).then(function (r) {
         if (!r.ok) { msg.textContent = r.error; return; }
-        location.hash = "#crew";
+        location.hash = "#peaks";
         Data.refresh().then(App.route, App.route);
       }, function () { msg.textContent = "No connection. Try again when you have signal."; });
     }
 
-    root.appendChild(h("header", { class: "top" }, h("h1", null, "PEAK BAGGERS"), h("p", null, "ADIRONDACK HIGH PEAKS")));
+    root.appendChild(h("header", { class: "top" }, h("h1", null, "Peak Baggers"), h("p", null, h("span", { class: "caps" }, "Adirondack High Peaks"))));
     root.appendChild(h("main", { class: "screen" },
-      h("div", { class: "card" }, h("h3", null, "SIGN IN"), step1, step2, msg),
+      h("div", { class: "card" }, h("h3", { class: "caps" }, "Sign in"), step1, step2, msg),
       h("p", { class: "fine" }, "Crew only. A 6-digit code comes by email. This phone then stays signed in for 90 days.")));
   }
   return { show: show };
@@ -56,8 +56,8 @@ var Join = (function () {
     var close = App.sheet("Already logged", h("div", null,
       h("p", null, by + " already logged a trip on " + U.niceDate(trip ? trip.start : p.trip.start) +
         " with some of the same peaks. " + (mineToo ? "Add this to that trip" : "Join that trip") + " instead of making a second one?"),
-      h("button", { class: "btn wide mt", onclick: join }, mineToo ? "ADD TO MY EARLIER TRIP" : "JOIN " + by.toUpperCase() + "'S TRIP"),
-      h("button", { class: "btn light wide mt", onclick: separate }, "NO, KEEP MINE SEPARATE"),
+      h("button", { class: "btn wide mt", onclick: join }, mineToo ? "Add to my earlier trip" : "Join " + by + "'s trip"),
+      h("button", { class: "btn light wide mt", onclick: separate }, "No, keep mine separate"),
       h("p", { class: "fine" }, "Your trip is saved on this phone until you choose.")));
     // Joining only ADDS your climbs (and anyone's you log for). The other trip's details are never changed.
     function join() {

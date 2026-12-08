@@ -37,7 +37,8 @@ counted by the 46ers' real rules. It is a private shared logbook, not a social n
   the 46er club number (with "W" for winter finishers), Stewart's on the way home.
 
 ## Capabilities and Constraints
-- Screens: Crew (progress per hiker), hiker page (PEAKS, STATS, BADGES, PAST TRIPS), Log, Map, Scoops, Planner.
+- Screens: Peaks (home: photo card per bagged peak, crew filter chips), Crew (progress per hiker), hiker page
+  (Peaks, Stats, Badges, Past trips), Log (orange + in the header), Map, Scoops, Planner. Tabs: Map, Peaks, Crew, Scoops.
 - Winter = Dec 21 through Mar 21 inclusive, fixed dates (adk46er.org/faqs). Winter climbs also count toward the 46.
 - Trips are named by their peaks and date; no typed titles. Key events carry a star.
 - Ice cream scored 1 to 46, or blank to score later. Personal peak ratings are off.
@@ -50,12 +51,16 @@ counted by the 46ers' real rules. It is a private shared logbook, not a social n
 
 ## Brand Commitments
 - Must not read as AI-generated (firm rule, confirmed by the owner Dec 2026): one crew member is skeptical of AI.
-  Generic marketing copy, "elevate your journey" phrasing, purple gradients, frosted glass, sparkle emoji and the
-  soft, heavily rounded corners seen in AI-made apps are out.
+  Generic marketing copy, "elevate your journey" phrasing, purple gradients, sparkle emoji are out.
+- Exception chosen by the owner (Dec 8 2026): the app now uses the owner's Juice design as-is ("juice" skin): dark
+  ground, Roboto Light, one orange accent, frosted-glass panels and rounded corners (7 to 18 px). The owner was told
+  this goes against the earlier "no frosted glass, no soft rounded corners" line and chose it anyway. Don't remove
+  the glass or rounding without the owner's OK; don't add more AI-look features beyond the Juice page either.
 - Voice: plain and dry, nothing that sounds like marketing. (Default; the owner has not set a voice.)
-- Current style choices, which the owner says are **not fixed** and can be revisited (Dec 2026): Adirondack-inspired
-  look, square corners everywhere (chosen to avoid the rounded AI look; square itself isn't required), no explainer notes on screens, one skin for everyone ("trailhead") with six
-  others for trying in DEMO mode, peak art drawn from USGS elevation data.
+- Current style choices, which the owner says are **not fixed** and can be revisited: the Juice look for everyone
+  (Dec 8 2026; sentence-case labels, photo cards on the Peaks home screen), no explainer notes on screens, the seven
+  older skins (trailhead and six others, square corners, capitals) kept for trying in DEMO mode, peak art drawn
+  from USGS elevation data.
 - Each person sets their own trail name.
 
 ## Evidence on Hand

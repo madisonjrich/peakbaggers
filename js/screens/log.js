@@ -44,7 +44,7 @@ var Log = (function () {
     var find = h("input", { type: "search", id: "peakFind", placeholder: "Find a peak", "aria-label": "Find a peak", autocomplete: "off", enterkeyhint: "done" });
     var showAll = true;
     var allBtn = h("button", { type: "button", class: "chip", "aria-expanded": "true", "aria-controls": "peakList", onclick: function () {
-      showAll = !showAll; find.value = ""; drawPeaks(); } }, "HIDE A TO Z");
+      showAll = !showAll; find.value = ""; drawPeaks(); } }, "Hide A to Z");
     find.addEventListener("input", function () { drawPeaks(); });
 
     function toggle(list, v) { var i = list.indexOf(v); if (i < 0) list.push(v); else list.splice(i, 1); }
@@ -80,7 +80,7 @@ var Log = (function () {
       U.clear(peakBox);
       var q = find.value.trim().toLowerCase();
       allBtn.setAttribute("aria-expanded", String(showAll || !!q));
-      allBtn.textContent = showAll && !q ? "HIDE A TO Z" : "ALL 46 A TO Z";
+      allBtn.textContent = showAll && !q ? "Hide A to Z" : "All 46 A to Z";
       var list = q ? ABC.filter(function (p) { return (p.name + " " + p.short).toLowerCase().indexOf(q) >= 0; }) : showAll ? ABC : [];
       peakBox.classList.toggle("hidden", !list.length && !q);
       if (q && !list.length) peakBox.appendChild(h("p", { class: "small" }, "No high peak matches “" + find.value.trim() + "”."));
@@ -100,7 +100,7 @@ var Log = (function () {
     function drawGrid() {
       U.clear(grid);
       if (sel.peaks.length < 2 || sel.people.length < 2) return;
-      grid.appendChild(h("h2", null, "WHO DID WHICH"));
+      grid.appendChild(h("h2", { class: "caps" }, "Who did which"));
       sel.people.forEach(function (p) {
         grid.appendChild(h("div", { class: "who-did" }, h("b", null, App.person(p).name),
           h("div", { class: "chips" }, ABC.filter(function (k) { return sel.peaks.indexOf(k.id) >= 0; }).map(function (k) {
@@ -134,7 +134,7 @@ var Log = (function () {
         key: starOn ? "Y" : "", keyLabel: starOn ? starLabel.value.trim() : "" }, climbs: climbs,
         known: oldClimbs.map(function (c) { return c.id; }) };
       if (note.value.trim() || myOldNote) payload.note = { id: myOldNote ? myOldNote.id : U.newId(), person: s.me, text: note.value.trim() };
-      var label = e.target.textContent; saving = true; e.target.disabled = true; e.target.textContent = "SAVING...";
+      var label = e.target.textContent; saving = true; e.target.disabled = true; e.target.textContent = "Saving...";
       if (!old) dropDraft(); // from here the trip is in the phone's outbox, so the draft isn't needed
       Data.send("saveTrip", payload).then(function (r) {
         if (r && r.ok === false) { e.target.textContent = label; return; } // App shows what went wrong (or offers to join a duplicate); stays off so it can't be sent twice
@@ -143,7 +143,7 @@ var Log = (function () {
         location.replace("#person/" + who);
         setTimeout(function () { // after the passport screen has drawn
           App.sheet("Saved", h("div", null, h("p", null, Data.pending().length ? "Saved on this phone. It sends when you have signal." : "Trip saved."),
-            h("a", { class: "btn wide mt", href: "#scoops/" + tripId }, "STEWART'S ON THE WAY HOME? RATE IT")));
+            h("a", { class: "btn wide mt", href: "#scoops/" + tripId }, "Stewart's on the way home? Rate it")));
         }, 60);
       });
     }
@@ -174,36 +174,36 @@ var Log = (function () {
       if (!confirm("Clear this form and start over?")) return;
       e.stopPropagation(); // so keepDraft below doesn't save the old form again
       dropDraft(); App.route();
-    } }, "START OVER");
+    } }, "Start over");
 
     redraw(); drawPeople();
     peakBox.id = "peakList";
-    var mainBtn = canEdit ? h("button", { class: "btn wide", onclick: save }, old ? "SAVE CHANGES" : "SAVE TRIP")
-      : h("button", { class: "btn wide", onclick: joinIt }, "I WAS THERE: ADD ME");
+    var mainBtn = canEdit ? h("button", { class: "btn wide", onclick: save }, old ? "Save changes" : "Save trip")
+      : h("button", { class: "btn wide", onclick: joinIt }, "I was there: add me");
     var body = h("main", { class: "screen log" },
       h("label", { for: "date" }, "Date"), dateIn,
       h("button", { type: "button", class: "chip mt", onclick: function () { fuzzyBox.classList.toggle("hidden"); } }, "I only know the month or year"),
       fuzzyBox,
-      h("h2", null, "PEAKS"),
+      h("h2", { class: "caps" }, "Peaks"),
       pickedBox,
-      h("h3", { class: "sub" }, "HIKE GROUPS"), groupBox,
-      h("h3", { class: "sub" }, "ONE PEAK"),
+      h("h3", { class: "sub" }, "Hike groups"), groupBox,
+      h("h3", { class: "sub" }, "One peak"),
       h("div", { class: "find-row" }, find, allBtn),
       h("div", { class: "mt" }, peakBox),
-      h("h2", null, "WHO WENT"), peopleBox, grid,
+      h("h2", { class: "caps" }, "Who went"), peopleBox, grid,
       h("label", { for: "stayed" }, "Stayed at"), stayed,
       h("label", { for: "note" }, "Your note"), note,
       h("div", { class: "mt" }, starBtn), starLabel,
       // Save stays in reach at the bottom of the screen, with any problem shown right above it.
       old ? null : startOver,
-      old && canEdit ? h("button", { class: "btn red wide mt", onclick: del }, "DELETE TRIP") : null,
+      old && canEdit ? h("button", { class: "btn red wide mt", onclick: del }, "Delete trip") : null,
       h("div", { class: "save-bar" }, msg, mainBtn));
     body.addEventListener("input", keepDraft);
     body.addEventListener("click", keepDraft); // runs after each button's own handler
     // A problem message goes away as soon as the person changes something.
     function clearMsg(e) { if (e.target !== mainBtn) msg.textContent = ""; }
     body.addEventListener("click", clearMsg); body.addEventListener("input", clearMsg);
-    return { top: App.top(old ? "EDIT TRIP" : "LOG A HIKE", old ? U.tripTitle(old) : "", !!old), body: body };
+    return { top: App.top(old ? "Edit trip" : "Log a hike", old ? U.tripTitle(old) : "", !!old), body: body };
   }
   // The unsaved new trip lives in localStorage ("pb.draft") so it survives iOS closing the app.
   // It's dropped once saved, after 3 days, if it belongs to someone else, or if its trip already exists.
@@ -217,9 +217,9 @@ var Log = (function () {
   }
 
   function gone() {
-    return { top: App.top("TRIP NOT FOUND", "", true), body: h("main", { class: "screen" },
+    return { top: App.top("Trip not found", "", true), body: h("main", { class: "screen" },
       h("p", null, "That trip isn't here. It may have been deleted, or this phone hasn't caught up yet."),
-      h("a", { class: "btn wide mt", href: "#log" }, "LOG A NEW HIKE")) };
+      h("a", { class: "btn wide mt", href: "#log" }, "Log a new hike")) };
   }
   return { view: view };
 })();

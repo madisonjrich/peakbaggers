@@ -14,13 +14,13 @@ var Team = (function () {
     });
     var events = Rules.keyEvents(s, function (id) { return U.peak(id).short; }).reverse();
     var body = h("main", { class: "screen" }, cards,
-      h("h2", null, "KEY EVENTS"),
+      h("h2", { class: "caps" }, "Key events"),
       events.map(function (ev) {
         return h("button", { class: "trip-row", onclick: function () {
           App.sheet(U.niceDate(ev.date), h("div", null, h("p", null, h("b", null, ev.label)), Trips.card(ev.trip))); } },
           U.star(true), h("span", { class: "grow" }, ev.label, h("br"), h("span", { class: "small" }, U.niceDate(ev.date))));
       }));
-    return { top: App.top(PB_CONFIG.TEAM_NAME.toUpperCase(), "", true), body: body };
+    return { top: App.top(PB_CONFIG.TEAM_NAME, "", true), body: body };
   }
   return { view: view };
 })();

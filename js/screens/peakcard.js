@@ -20,7 +20,7 @@ var PeakCard = (function () {
     if (!App.canActFor(person.id)) return null;
     var mine = Photos.find(person.id, peak.id), self = person.id === Data.state.me;
     var pick = h("input", { type: "file", accept: "image/*", "aria-hidden": "true", tabindex: "-1" });
-    var label = mine ? "CHANGE PHOTO" : self ? "ADD YOUR OWN PHOTO" : "ADD " + person.name.toUpperCase() + "'S PHOTO";
+    var label = mine ? "Change photo" : self ? "Add your own photo" : "Add " + person.name + "'s photo";
     var add = h("button", { type: "button", class: "btn light", onclick: function () { pick.click(); } }, label);
     function oops(e) {
       App.toast(e && e.name === "TypeError" && /fetch|network|load/i.test(e.message) ? "No signal. Try again when you have signal." : (e && e.message) || "That didn't work.");
@@ -28,13 +28,13 @@ var PeakCard = (function () {
     pick.addEventListener("change", function () {
       var f = pick.files && pick.files[0];
       if (!f) return;
-      add.disabled = true; add.textContent = "SENDING...";
+      add.disabled = true; add.textContent = "Sending...";
       Photos.save(person.id, peak.id, f).then(reopen, function (e) { add.disabled = false; add.textContent = label; oops(e); });
     });
     var del = mine ? h("button", { type: "button", class: "btn light", onclick: function () {
       if (!confirm("Remove this photo? The card goes back to the regular picture.")) return;
       Photos.remove(person.id, peak.id).then(reopen, oops);
-    } }, "REMOVE PHOTO") : null;
+    } }, "Remove photo") : null;
     return h("div", { class: "row photo-btns" }, pick, add, del);
   }
 
