@@ -14,7 +14,7 @@ var Crew = (function () {
   }
 
   function sign(opts) {
-    return h("button", { type: "button", class: "plank", onclick: opts.go, "aria-label": opts.label },
+    return h("button", { type: "button", class: "plank" + (opts.team ? " team" : ""), onclick: opts.go, "aria-label": opts.label },
       h("div", { class: "row between" },
         h("span", { class: "grow" }, h("span", { class: "nm" }, opts.name), opts.tn ? h("span", { class: "tn" }, opts.tn) : null),
         h("span", { class: "ct" }, String(opts.count), h("small", null, "/46"))),
@@ -34,7 +34,7 @@ var Crew = (function () {
   function teamSign(name, ids) {
     var t = Rules.teamStats(Data.state, ids);
     return sign({ name: name, tn: ids.map(function (i) { return App.person(i).name; }).join(" + "), count: t.count, winter: t.winterCount,
-      sub: "TOGETHER · " + t.winterCount + " IN WINTER", label: name + " together, " + t.count + " of 46 peaks. Open team page.",
+      team: true, sub: "TOGETHER · " + t.winterCount + " IN WINTER", label: name + " together, " + t.count + " of 46 peaks. Open team page.",
       go: function () { location.hash = "#team"; } });
   }
 

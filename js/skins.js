@@ -20,7 +20,9 @@ var Skins = (function () {
     { id: "lodge", name: "Ski Lodge '74", about: "1970s stripes in rust, orange and mustard.", bar: "#3B2314",
       sw: ["#3B2314", "#FFF4E0", "#D9531E", "#D9531E", "#6FA0B8"] },
     { id: "marker", name: "Trail Marker", about: "DEC trail-marker blue, red and yellow on clean white.", bar: "#1F2328",
-      sw: ["#1F2328", "#F4F4F1", "#F5C400", "#1E5AA8", "#C8102E"] }
+      sw: ["#1F2328", "#F4F4F1", "#F5C400", "#1E5AA8", "#C8102E"] },
+    { id: "glass", name: "Glass", about: "Your Juice design: charcoal, frosted glass, one glowing orange, rounded corners.", bar: "#111318",
+      sw: ["#111318", "#1c1e26", "#ff5700", "#ff5700", "#9ec9ff"] }
   ];
 
   function current() {

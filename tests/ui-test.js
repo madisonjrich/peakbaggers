@@ -157,7 +157,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const page = await ctx.newPage(), errors = [];
     page.on("pageerror", e => errors.push(String(e)));
     await page.goto(base);
-    for (const skin of ["trailhead", "topo", "poster", "notebook", "night", "lodge", "marker"]) {
+    for (const skin of ["trailhead", "topo", "poster", "notebook", "night", "lodge", "marker", "glass"]) {
       await page.evaluate(k => { localStorage.clear(); localStorage.setItem("pb.skin", k); }, skin);
       for (const screen of ["crew", "person/d-cedar", "person/d-cedar/stats", "person/d-cedar/trips", "team", "log", "map", "scoops", "skins"]) {
         await page.goto(base + "#" + screen); await page.reload(); await page.waitForTimeout(150);
@@ -165,8 +165,9 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
         ok(w[0] <= w[1] && w[2] <= w[3], `skin ${skin} ${screen}: fits (${w})`);
       }
       ok(await page.evaluate(k => (document.documentElement.getAttribute("data-skin") || "trailhead") === k, skin), `skin ${skin} applied`);
-      // Owner's rule: no rounded corners on buttons, fields, cards or signs (only stamps, patches, pins and dots are round)
-      for (const screen of ["crew", "person/d-cedar", "log", "skins"]) {
+      // Owner's rule: no rounded corners on buttons, fields, cards or signs (only stamps, patches, pins and dots are round).
+      // Exception: the "glass" skin (the owner's Juice design) is rounded on purpose.
+      for (const screen of skin === "glass" ? [] : ["crew", "person/d-cedar", "log", "skins"]) {
         await page.goto(base + "#" + screen); await page.waitForTimeout(100);
         const round = await page.evaluate(() => [...document.querySelectorAll("button, input, select, textarea, .card, .plank, .tile, .seg, .pbar, .note, .bdg, .skin-card, .top .skin-btn")]
           .filter(el => !el.matches(".stamp, .patch") && getComputedStyle(el).borderTopLeftRadius !== "0px")
@@ -194,7 +195,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     ok(await page.locator(".board .tile").count() === 46, "passport: view choice remembered after reload");
     ok(await page.locator(".tile .ttally").count() > 0, "passport: tally shown on climbed peaks");
     await page.locator(".tile").first().click();
-    ok(await page.locator(".sheet.photo-bg").count() === 1 && /img\/peaks\/marcy/.test(await page.locator(".sheet").evaluate(el => el.style.getPropertyValue("--photo"))), "peak card has the photo as its background");
+    ok(await page.locator(".sheet.photo-bg").count() === 1 && /url\("http:\/\/[^\/"]+\/img\/peaks\/marcy\.jpg"\)/.test(await page.locator(".sheet").evaluate(el => getComputedStyle(el).backgroundImage)), "peak card has the photo as its background");
     ok(/Marcy, 5,344 ft/.test(await page.locator(".sheet h2").innerText()), "peak card is Marcy");
     ok(await page.evaluate(() => { const ph = PHOTOS.marcy; return !ph || /Photo:/.test(document.querySelector(".sheet .fine").textContent); }), "photo is credited");
     ok(errors.length === 0, "skins: no script errors " + errors.join(" | "));

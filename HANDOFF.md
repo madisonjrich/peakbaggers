@@ -19,7 +19,7 @@ Read CLAUDE.md and README.md first. This file lists where the work stands. Updat
 - Check the stock photos (least sure: Wright, Colvin, Esther, Couchsachraga; Iroquois shows two hikers' faces).
 - Approve the key-event list and badge names (PLAN.md); Haystack patch shape; Trail Marker colors.
 - AllTrails round-trip miles for each group (goes in data/groups.js as `miles`).
-- Final skin (js/config.js SKIN). Whether to try privies from OpenStreetMap (DEC has none).
+- Final skin (js/config.js SKIN). New option: "glass" (owner's Juice design); owner is trying it on the iPhone. Whether to try privies from OpenStreetMap (DEC has none).
 - Recheck on a real iPhone that Crew/Log no longer shift sideways.
 
 ## Not yet tested on real Google

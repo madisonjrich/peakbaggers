@@ -18,11 +18,11 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | `index.html` | The one page. Loads every script in order. It also sets the Content Security Policy, which only allows our own files to run. |
 | `manifest.json`, `icons/` | Home-screen name and icon. |
 | `sw.js` | Service worker: keeps a copy of the files on the phone so the app opens with no signal. **Bump `CACHE` when any file changes.** |
-| `css/fonts.css`, `fonts/` | Fonts stored in the repo (National Park, Bitter, Courier Prime). They're never loaded from Google. |
+| `css/fonts.css`, `fonts/` | Fonts stored in the repo (National Park, Bitter, Courier Prime, and Roboto for the Glass skin). They're never loaded from Google. |
 | `css/base.css` | Layout: screens, tab bar, buttons, form fields, bottom sheets. |
 | `css/theme.css` | The shared look. All colors and fonts are variables at the top; the default skin is the trail-sign look. |
 | `css/passport.css` | The passport's view switch, board tiles, round patches, and the photo at the top of a peak card. |
-| `css/skins/*.css` | The other skins (Topo Quad, Park Poster, Field Notebook, Headlamp, Ski Lodge '74, Trail Marker). Each only changes colors, fonts and a few touches. |
+| `css/skins/*.css` | The other skins (Topo Quad, Park Poster, Field Notebook, Headlamp, Ski Lodge '74, Trail Marker, Glass). Each changes colors, fonts and a few touches. `glass.css` is the owner's Juice design and restyles more than the others (rounded corners, frosted glass). |
 | `vendor/leaflet/` | The Leaflet map library (version 1.9.4) with its licence and the layer-button images. |
 | `data/peaks.js` | The 46 peaks: elevation, coordinates, difficulty, ascent, miles, hours, and the sources for those numbers. |
 | `data/groups.js` | Usual day-hike groupings ("Cliff and Redfield"...), used by Log and Plan. A group can carry `miles` (round trip, from AllTrails), shown on Plan. |
@@ -102,6 +102,8 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | 2026-12 | Scoops: "Rating: 32/46 Scoops"; tried but unscored shows ?/46 in red; never tried shows _/46 in grey | Owner's request. RATE LATER removed. |
 | 2026-12 | Stock photo credit kept in small print at the bottom of the peak card | Creative Commons BY and BY-SA licenses require credit, so it can't be removed. |
 | 2026-12 | tests/ui-test.js checks that every script is valid and that the service worker installs; the service worker downloads fresh files on each update | A typo in sw.js (Dec 2026) stopped phones from getting updates for two releases without any test noticing. |
+| 2026-12 | Glass skin from the owner's Juice design: charcoal, Roboto, glowing orange, frosted glass, rounded corners. Added as a skin to try first (LOOK in demo mode), not the default | Owner's choice, including rounded corners and glass in this skin only. The design's photos (Juice-hosted, Colorado peaks, no license given) were not used; the app's credited Wikimedia photos are. |
+| 2026-12 | Peak card photo uses a full web address | A short one was read relative to the stylesheet's folder, so the faded photo never showed in any skin. |
 | 2026-12 | Impeccable design skill added to the repo, telemetry off | Owner wanted it in every session (cloud and computer). Telemetry off because the repo is public and the app holds crew data; the project's files are never sent either way, per the author. |
 
 ## Before every push

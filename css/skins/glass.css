@@ -1,0 +1,145 @@
+/* SKIN "Glass": from the owner's Juice design (Dec 2026). Charcoal background, thin Roboto letters,
+   one orange accent that glows, frosted-glass panels, rounded corners.
+   The owner chose rounded corners for THIS skin only; every other skin stays square. */
+html[data-skin="glass"] {
+  --bg: #111318; --surface: #1c1d21; --text: #f7f7f7; --line: #303035; --line2: #37373d;
+  --bar-bg: #111318; --bar-fg: #f7f7f7; --bar-sub: #91949b; --bar-edge: transparent;
+  --btn-bg: #ffffff; --btn-fg: #111113; --btn-edge: #ffffff;
+  --accent: #2b2d32; --accent-ink: #ffffff; --danger: #ff6b57; --link: #ff8a4c; --focus: #ff5700;
+  --heading: #91949b; --count: #ff5700;
+  --sign-bg: #1c1e26; --sign-fg: #f7f7f7; --sign-sub: #91949b; --sign-edge: rgba(255,255,255,.09); --sign-grain: transparent;
+  --done: #ff5700; --winter: #9ec9ff; --todo: #303035; --bar-track: #303035;
+  --stamp-paper: #1c1d21; --stamp-1: #ff5700; --stamp-2: #9ec9ff; --stamp-3: #f7f7f7;
+  --stamp-empty: #5d6068; --stamp-empty-line: #37373d; --stamp-winter: rgba(158,201,255,.10);
+  --bar-fill: #ff5700; --radius: 16px;
+  --sign-font: "Roboto", -apple-system, BlinkMacSystemFont, sans-serif;
+  --body-font: "Roboto", -apple-system, BlinkMacSystemFont, sans-serif;
+  --stamp-font: "Roboto", -apple-system, BlinkMacSystemFont, sans-serif;
+  --glow: 0 0 18px rgba(255, 87, 0, .55);
+  --shadow: 0 10px 28px rgba(0, 0, 0, .38);
+  --glass-edge: 1px solid rgba(255, 255, 255, .12);
+}
+html[data-skin="glass"] body { font-weight: 300; -webkit-font-smoothing: antialiased; }
+
+/* Header: no bar, just a big thin title on the page (like the design's "Front Range / 14 peaks") */
+html[data-skin="glass"] .top { border-bottom: 0; padding-bottom: 14px; }
+html[data-skin="glass"] .top h1 { font: 300 28px/32px var(--sign-font); letter-spacing: -.7px; }
+html[data-skin="glass"] .top p { font: 300 13px/18px var(--sign-font); letter-spacing: 0; }
+html[data-skin="glass"] .top .back { font: 400 15px var(--sign-font); color: var(--bar-sub); }
+html[data-skin="glass"] .top .skin-btn { border: 1px solid rgba(255,255,255,.09); background: #303035; border-radius: 10px; font: 400 11px var(--sign-font); }
+
+/* Tab bar: frosted glass, the open tab sits on a dark pill */
+html[data-skin="glass"] .tabs { background: rgba(24, 25, 30, .84); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  border-top: 1px solid rgba(255,255,255,.09); padding: 6px 12px calc(env(safe-area-inset-bottom) + 6px); gap: 4px; }
+html[data-skin="glass"] .tabs a { font: 300 11px var(--sign-font); letter-spacing: 0; color: #91949b; border-radius: 12px; min-height: 50px; }
+html[data-skin="glass"] .tabs a[aria-current=page] { background: #2b2d32; color: #fff; }
+html[data-skin="glass"] .tabs svg { width: 20px; height: 20px; }
+
+/* Headings: quiet grey labels */
+html[data-skin="glass"] h2 { font: 400 13px var(--sign-font); letter-spacing: 1px; color: #91949b; margin: 20px 2px 10px; }
+html[data-skin="glass"] h3, html[data-skin="glass"] .card h3 { font: 400 16px var(--sign-font); color: #f7f7f7; letter-spacing: 0; }
+html[data-skin="glass"] b, html[data-skin="glass"] strong { font-weight: 500; }
+html[data-skin="glass"] label { color: #91949b; font-weight: 300; }
+
+/* Buttons: white with dark letters; light ones are dark grey */
+html[data-skin="glass"] .btn { border-radius: 7px; border: 0; font: 400 14px var(--sign-font); letter-spacing: 0; min-height: 46px; }
+html[data-skin="glass"] .btn.light { background: #303035; color: #f7f7f7; border: 1px solid rgba(255,255,255,.09); }
+html[data-skin="glass"] .btn.red { background: var(--danger); color: #111; }
+html[data-skin="glass"] .btn:active, html[data-skin="glass"] .plank:active, html[data-skin="glass"] .trip-row:active { transform: scale(.98); }
+html[data-skin="glass"] .sheet .close { border-radius: 10px; }
+
+/* Chips: outlined, the chosen one fills dark grey */
+html[data-skin="glass"] .chip { border-radius: 8px; border: 1px solid #303035; background: transparent; color: #91949b;
+  font: 300 14px var(--body-font); min-height: 40px; padding: 6px 14px; }
+html[data-skin="glass"] .chip[aria-pressed=true] { background: #2b2d32; border-color: rgba(255,255,255,.14); color: #fff; font-weight: 400; }
+
+/* Fields */
+html[data-skin="glass"] input[type=text], html[data-skin="glass"] input[type=email], html[data-skin="glass"] input[type=date],
+html[data-skin="glass"] input[type=number], html[data-skin="glass"] input[type=search], html[data-skin="glass"] select,
+html[data-skin="glass"] textarea { background-color: #1c1d21; color: #f7f7f7; border: 1px solid #303035; border-radius: 8px; color-scheme: dark; }
+html[data-skin="glass"] select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M0 0h12L6 8z' fill='%2391949b'/%3E%3C/svg%3E"); }
+html[data-skin="glass"] input[type=checkbox] { border-radius: 6px; border: 1px solid #5d6068; background-color: #1c1d21; }
+html[data-skin="glass"] input[type=checkbox]:checked { background-color: #ff5700; border-color: #ff5700; }
+
+/* Crew cards (one per hiker): raised dark cards that rise in one after another, numbered like the design's stamps */
+html[data-skin="glass"] .screen { counter-reset: rank; }
+html[data-skin="glass"] .plank { background: #1c1e26; border: 1px solid rgba(255,255,255,.09); border-radius: 16px; box-shadow: var(--shadow);
+  padding: 48px 14px 14px; margin-bottom: 14px; animation: glass-rise 520ms cubic-bezier(.22,1,.36,1) both; }
+html[data-skin="glass"] .plank:nth-of-type(2) { animation-delay: 70ms; } html[data-skin="glass"] .plank:nth-of-type(3) { animation-delay: 140ms; }
+html[data-skin="glass"] .plank:nth-of-type(4) { animation-delay: 210ms; } html[data-skin="glass"] .plank:nth-of-type(n+5) { animation-delay: 280ms; }
+/* the stamp in the top-left corner: an orange dot and the hiker's place (01, 02...), or TEAM */
+html[data-skin="glass"] .plank:not(.team) { counter-increment: rank; }
+html[data-skin="glass"] .plank::before { content: counter(rank, decimal-leading-zero); left: 12px; top: 12px; width: auto; height: 28px;
+  padding: 0 10px 0 22px; border-radius: 8px; display: flex; align-items: center;
+  font: 400 12px var(--sign-font); letter-spacing: .4px; color: #fff; box-shadow: none;
+  background: radial-gradient(circle at 11px 50%, #ff5700 3px, transparent 3.5px), rgba(24,26,33,.56);
+  border: var(--glass-edge); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+html[data-skin="glass"] .plank.team::before { content: "TEAM"; }
+html[data-skin="glass"] .plank::after { display: none; }
+html[data-skin="glass"] .plank .nm { font: 300 18px/22px var(--sign-font); letter-spacing: -.2px; text-transform: none; color: #fff; }
+html[data-skin="glass"] .plank .tn { font: 300 12px var(--sign-font); color: rgba(247,247,247,.72); }
+html[data-skin="glass"] .plank .ct { font: 300 18px var(--sign-font); color: #fff; }
+html[data-skin="glass"] .plank .ct small { color: #91949b; }
+html[data-skin="glass"] .plank .sub { font: 300 12px var(--sign-font); letter-spacing: .3px; color: #91949b; }
+html[data-skin="glass"] .pbar { height: 8px; border: 0; border-radius: 4px; background: #303035; }
+html[data-skin="glass"] .pbar.thin { height: 4px; margin-top: 5px; border-radius: 2px; }
+html[data-skin="glass"] .pbar .fill { border-radius: inherit; box-shadow: var(--glow); }
+html[data-skin="glass"] .pbar .ticks { display: none; }
+@keyframes glass-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* Cards, notes, trip rows, stat rows */
+html[data-skin="glass"] .card { background: #1c1e26; border: 1px solid rgba(255,255,255,.09); border-radius: 16px; box-shadow: var(--shadow); padding: 14px; margin-bottom: 12px; }
+html[data-skin="glass"] .note { border: 1px dashed #37373d; border-radius: 12px; background: #1c1d21; font-family: var(--body-font); }
+html[data-skin="glass"] .note b { color: #ff5700; font-family: var(--sign-font); }
+html[data-skin="glass"] .trip-row { border: 1px solid rgba(255,255,255,.09); border-radius: 12px; background: #1c1e26; font: 300 15px/1.3 var(--body-font); margin-bottom: 8px; }
+html[data-skin="glass"] .stat-row { background: rgba(48,49,53,.72); border: 0; border-radius: 8px; min-height: 44px; align-items: center; padding: 0 14px; margin-bottom: 8px; font-size: 14px; }
+html[data-skin="glass"] .stat-row b { color: #91949b; font-weight: 300; }
+html[data-skin="glass"] .big-count { font: 300 30px var(--sign-font); color: #ff5700; text-shadow: 0 0 18px rgba(255,87,0,.45); }
+html[data-skin="glass"] .toast { background: #f7f7f7; color: #111113; border-radius: 12px; }
+
+/* Bottom sheets: frosted glass with a grab handle, over a blurred, darkened screen */
+html[data-skin="glass"] .veil { background: rgba(10,11,15,.68); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+html[data-skin="glass"] .sheet { background: rgba(28,30,38,.86); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  border-top: var(--glass-edge); border-radius: 18px 18px 0 0; padding-top: 12px; animation: glass-up 300ms cubic-bezier(.22,1,.36,1); }
+html[data-skin="glass"] .sheet::before { content: ""; display: block; width: 36px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.2); margin: 0 auto 12px; }
+html[data-skin="glass"] .sheet h2 { font: 300 22px/28px var(--sign-font); letter-spacing: -.4px; color: #fff; margin-top: 6px; }
+/* Peak card: the photo shows through, darkened toward the bottom like the design's vignette */
+html[data-skin="glass"] .sheet.photo-bg { background: linear-gradient(180deg, rgba(17,19,24,.45), rgba(17,19,24,.82) 55%, rgba(17,19,24,.94)),
+  var(--photo) center / cover no-repeat, #111318; }
+html[data-skin="glass"] .sheet.photo-bg .card { background: rgba(33,35,43,.62); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: var(--glass-edge); }
+@keyframes glass-up { from { transform: translateY(100%); } to { transform: none; } }
+
+/* Person page: tabs and the stamps / board / patches switch become rounded segmented controls */
+html[data-skin="glass"] .seg { border: 1px solid #303035; border-radius: 10px; background: #1c1d21; padding: 3px; gap: 3px; }
+html[data-skin="glass"] .seg button { background: transparent; color: #91949b; font: 400 12px var(--sign-font); border-radius: 7px; min-height: 38px; }
+html[data-skin="glass"] .seg button + button { border-left: 0; }
+html[data-skin="glass"] .seg button[aria-pressed=true] { background: #2b2d32; color: #fff; }
+html[data-skin="glass"] .passport { border: 1px solid rgba(255,255,255,.09); border-radius: 16px; }
+html[data-skin="glass"] .stamp { font-family: var(--sign-font); font-weight: 500; }
+html[data-skin="glass"] .stamp.on.c0 { box-shadow: inset 0 0 0 2px var(--stamp-paper), inset 0 0 0 3px currentColor, 0 0 6px rgba(255,87,0,.18); }
+html[data-skin="glass"] .tile { border-radius: 10px; border: 1px solid #303035; }
+html[data-skin="glass"] .tile.on { border-color: rgba(255,255,255,.14); }
+html[data-skin="glass"] .tname { font-weight: 400; }
+html[data-skin="glass"] .ttally, html[data-skin="glass"] .stally { border-radius: 4px; }
+html[data-skin="glass"] .bdg { border: 1px solid #303035; border-radius: 12px; }
+html[data-skin="glass"] .bdg.got { border-color: rgba(255,87,0,.55); box-shadow: inset 0 0 18px rgba(255,87,0,.12); }
+html[data-skin="glass"] .bdg b { font: 400 14px/1.15 var(--sign-font); }
+html[data-skin="glass"] .bar { border: 0; border-radius: 3px; background: #303035; overflow: hidden; }
+html[data-skin="glass"] .flavor { border-bottom-color: #2a2b30; font-weight: 300; }
+html[data-skin="glass"] .flavor .rating { font: 400 12px var(--sign-font); color: #91949b; }
+html[data-skin="glass"] .flavor.unrated .rating { color: var(--danger); }
+html[data-skin="glass"] .skin-card { border-radius: 12px; }
+html[data-skin="glass"] .star.on path { fill: #ff5700; stroke: #ff5700; }
+
+/* Map: glass chips and key over the photo, rounded map buttons */
+html[data-skin="glass"] .map-chips .chip { background: rgba(24,26,33,.56); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border: var(--glass-edge); color: #fff; }
+html[data-skin="glass"] .map-chips .chip[aria-pressed=true] { background: #2b2d32; }
+html[data-skin="glass"] .map-key { background: rgba(24,26,33,.72); color: #f7f7f7; border-radius: 8px; font-weight: 400; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+html[data-skin="glass"] .map-key i { border-color: #fff; }
+html[data-skin="glass"] .leaflet-bar, html[data-skin="glass"] .leaflet-control-layers { border-radius: 8px !important; overflow: hidden; }
+html[data-skin="glass"] .leaflet-bar a { border-radius: 0 !important; }
+html[data-skin="glass"] .pin.on { background: #ff5700; box-shadow: 0 0 0 1.5px #fff, 0 0 12px rgba(255,87,0,.7); }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-skin="glass"] .plank, html[data-skin="glass"] .sheet { animation: none; }
+}

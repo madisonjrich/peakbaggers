@@ -50,7 +50,8 @@ var PeakCard = (function () {
       photoButtons(person, peak, function () { close(); open(person, peak); }),
       credit(person, peak)), ph || mine ? "photo-bg" : "");
     var panel = close.panel;
-    if (ph) panel.style.setProperty("--photo", "url('img/peaks/" + peak.id + ".jpg')");
+    // Full address: a short one would be read relative to the stylesheet's folder (css/...), not the page.
+    if (ph) panel.style.setProperty("--photo", "url('" + new URL("img/peaks/" + peak.id + ".jpg", document.baseURI).href + "')");
     if (mine) {
       Photos.url(mine).then(function (u) { panel.style.setProperty("--photo", "url('" + u + "')"); }) // u: a blob: address made on this phone
         .catch(function () { /* no signal: keep the stock picture */ });
