@@ -1,0 +1,34 @@
+// PEAK ICONS for the map: a small mountain instead of a dot (owner, Dec 8 2026).
+// Bagged = green from the ADK 46-R patch. Winter = the blue from the Winter 46-R patch, in one of four styles
+// (the owner picks one; WINTER sets it). A key event puts a small star on the mountain itself.
+// Colours were sampled from the patch pictures the owner sent: green #007A3D, winter blue #007E90.
+var PeakIcon = (function () {
+  "use strict";
+  var GREEN = "#007A3D", WINTER_BLUE = "#007E90", STAR = "#FFBD0E"; // STAR: the patch's yellow
+  var WINTER = "cap"; // "plain" | "w" | "cap" | "flake": the owner picks one
+  var W = 26, H = 22;
+  var MTN = "M1.5 20.5 9.5 5l3.6 6.2L15.8 8l8.7 12.5z"; // two summits, the left one taller
+  var CAP = "M9.5 5 6.1 11.4l1.5-1 1.3 1.2 1.5-1.4 1.2 1 1.15-.6z M15.8 8 14.55 9.8l.8-.5.6.6.8-.6.35.5z"; // snow on both summits, jagged lower edge
+
+  function star(x, y, r) { // five-pointed star centred on x, y
+    var pts = [];
+    for (var i = 0; i < 10; i++) {
+      var a = Math.PI / 5 * i - Math.PI / 2, rr = i % 2 ? r * 0.45 : r;
+      pts.push((x + rr * Math.cos(a)).toFixed(1) + "," + (y + rr * Math.sin(a)).toFixed(1));
+    }
+    return '<polygon points="' + pts.join(" ") + '" fill="' + STAR + '" stroke="#2B2118" stroke-width="1"/>';
+  }
+
+  // kind: "bagged" or "winter". key: true adds the star. style: a winter style (defaults to WINTER).
+  function svg(kind, key, style) {
+    var winter = kind === "winter", st = style || WINTER;
+    var fill = winter ? WINTER_BLUE : GREEN, extra = "";
+    if (winter && st === "cap") extra = '<path d="' + CAP + '" fill="#fff"/>';
+    if (winter && st === "w") extra = '<text x="13" y="19" text-anchor="middle" font-family="Roboto, Arial, sans-serif" font-weight="700" font-size="8" fill="#fff">W</text>';
+    if (winter && st === "flake") extra = '<g stroke="#fff" stroke-width="1.2" stroke-linecap="round"><path d="M13 11.5v7M10 13.2l6 3.6M16 13.2l-6 3.6"/></g>';
+    return '<svg class="peak-icon" width="' + (key ? W + 6 : W) + '" height="' + (key ? H + 4 : H) + '" viewBox="' + (key ? "0 -4 " + (W + 6) + " " + (H + 4) : "0 0 " + W + " " + H) +
+      (key ? '" style="margin-top:-4px' : "") + '" aria-hidden="true"><path d="' + MTN + '" fill="' + fill + '" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>' + extra +
+      (key ? star(W - 1, 1, 6) : "") + "</svg>";
+  }
+  return { svg: svg, GREEN: GREEN, WINTER_BLUE: WINTER_BLUE, W: W, H: H };
+})();
