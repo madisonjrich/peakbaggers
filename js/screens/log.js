@@ -10,25 +10,28 @@ var Log = (function () {
     var oldClimbs = old ? Rules.live(s.climbs).filter(function (c) { return c.trip === editId; }) : [];
     // Only people on a trip (or logging for someone on it) can change it. Others can join it.
     var canEdit = !old || oldClimbs.some(function (c) { return App.canActFor(c.person); });
-    var tripId = old ? old.id : U.newId(), newIds = {}; // made once, so a double tap can't make two trips
+    // A new trip that was started but not saved comes back (after switching tabs, a call, or iOS reloading the app).
+    var draft = old ? null : loadDraft(s);
+    var tripId = draft ? draft.tripId : old ? old.id : U.newId(), newIds = draft ? draft.newIds : {}; // made once, so a double tap can't make two trips
     var saving = false;
-    var sel = { peaks: [], people: [], skip: {} };
+    var sel = draft ? draft.sel : { peaks: [], people: [], skip: {} };
     if (old) {
       oldClimbs.forEach(function (c) { if (sel.peaks.indexOf(c.peak) < 0) sel.peaks.push(c.peak); if (sel.people.indexOf(c.person) < 0) sel.people.push(c.person); });
       sel.people.forEach(function (p) { sel.peaks.forEach(function (k) {
         if (!oldClimbs.some(function (c) { return c.person === p && c.peak === k; })) sel.skip[p + "|" + k] = true; }); });
-    } else sel.people.push(s.me);
+    } else if (!draft) sel.people.push(s.me);
     var myOldNote = old && Rules.live(s.notes).filter(function (n) { return n.trip === editId && n.person === s.me; })[0];
 
-    var fuzzy = old && Rules.precisionOf(old.start) !== "day";
-    var dateIn = h("input", { type: "date", id: "date", value: old ? (fuzzy ? "" : old.start) : U.today(), max: "2100-12-31" });
-    var fuzzyIn = h("input", { type: "text", id: "fuzzy", placeholder: "2012-08, 2012, or blank if unknown", value: fuzzy ? old.start : "", inputmode: "numeric" });
+    var d = draft || {};
+    var fuzzy = draft ? d.fuzzy : old && Rules.precisionOf(old.start) !== "day";
+    var dateIn = h("input", { type: "date", id: "date", value: draft ? d.date : old ? (fuzzy ? "" : old.start) : U.today(), max: "2100-12-31" });
+    var fuzzyIn = h("input", { type: "text", id: "fuzzy", placeholder: "2012-08, 2012, or blank if unknown", value: draft ? d.fuzzyText : fuzzy ? old.start : "", inputmode: "numeric" });
     var fuzzyBox = h("div", { class: fuzzy ? "" : "hidden" }, h("label", { for: "fuzzy" }, "Month or year (YYYY-MM or YYYY)"), fuzzyIn);
-    var stayed = h("input", { type: "text", id: "stayed", maxlength: "120", value: old ? old.stayed || "" : "" });
-    var note = h("textarea", { id: "note", maxlength: "5000" }, myOldNote ? myOldNote.text : "");
+    var stayed = h("input", { type: "text", id: "stayed", maxlength: "120", value: draft ? d.stayed : old ? old.stayed || "" : "" });
+    var note = h("textarea", { id: "note", maxlength: "5000" }, draft ? d.note : myOldNote ? myOldNote.text : "");
     // Key event: a star button. When it's on, a box for what made the day special appears.
-    var starOn = !!(old && old.key === "Y");
-    var starLabel = h("input", { type: "text", id: "starLabel", maxlength: "200", value: old ? old.keyLabel || "" : "", placeholder: "What made it special",
+    var starOn = draft ? d.starOn : !!(old && old.key === "Y");
+    var starLabel = h("input", { type: "text", id: "starLabel", maxlength: "200", value: draft ? d.starLabel : old ? old.keyLabel || "" : "", placeholder: "What made it special",
       "aria-label": "What made it special", class: starOn ? "" : "hidden" });
     var starBtn = h("button", { type: "button", class: "chip star-btn", "aria-pressed": String(starOn), onclick: function () {
       starOn = !starOn; starBtn.setAttribute("aria-pressed", String(starOn)); U.clear(starBtn).appendChild(U.star(starOn));
@@ -91,9 +94,10 @@ var Log = (function () {
         key: starOn ? "Y" : "", keyLabel: starOn ? starLabel.value.trim() : "" }, climbs: climbs,
         known: oldClimbs.map(function (c) { return c.id; }) };
       if (note.value.trim() || myOldNote) payload.note = { id: myOldNote ? myOldNote.id : U.newId(), person: s.me, text: note.value.trim() };
-      saving = true; e.target.disabled = true;
+      var label = e.target.textContent; saving = true; e.target.disabled = true; e.target.textContent = "SAVING...";
+      if (!old) dropDraft(); // from here the trip is in the phone's outbox, so the draft isn't needed
       Data.send("saveTrip", payload).then(function (r) {
-        if (r && r.ok === false) return; // App shows what went wrong (or offers to join a duplicate)
+        if (r && r.ok === false) { e.target.textContent = label; return; } // App shows what went wrong (or offers to join a duplicate); stays off so it can't be sent twice
         // replace (not a new step) so BACK from the passport doesn't land on this form again
         var who = sel.people.indexOf(s.me) >= 0 ? s.me : (sel.people.filter(App.canActFor)[0] || sel.people[0]);
         location.replace("#person/" + who);
@@ -116,6 +120,22 @@ var Log = (function () {
       Data.send("deleteTrip", { id: old.id }); location.hash = "#crew";
     }
 
+    // Keep the draft up to date after every tap or keystroke (new trips only).
+    function keepDraft() {
+      if (old || saving) return;
+      var blank = !sel.peaks.length && sel.people.length === 1 && sel.people[0] === s.me && !Object.keys(sel.skip).length &&
+        dateIn.value === U.today() && fuzzyBox.classList.contains("hidden") && !fuzzyIn.value.trim() &&
+        !stayed.value.trim() && !note.value.trim() && !starOn && !starLabel.value.trim();
+      if (blank) dropDraft(); else put({ me: s.me, at: Date.now(), tripId: tripId, newIds: newIds, sel: sel, date: dateIn.value,
+        fuzzy: !fuzzyBox.classList.contains("hidden"), fuzzyText: fuzzyIn.value, stayed: stayed.value, note: note.value, starOn: starOn, starLabel: starLabel.value });
+      startOver.classList.toggle("hidden", blank);
+    }
+    var startOver = h("button", { type: "button", class: "btn light wide mt" + (draft ? "" : " hidden"), onclick: function (e) {
+      if (!confirm("Clear this form and start over?")) return;
+      e.stopPropagation(); // so keepDraft below doesn't save the old form again
+      dropDraft(); App.route();
+    } }, "START OVER");
+
     drawPeaks(); drawPeople(); drawGrid();
     var body = h("main", { class: "screen" },
       h("label", { for: "date" }, "Date"), dateIn,
@@ -136,9 +156,23 @@ var Log = (function () {
       msg,
       canEdit ? h("button", { class: "btn wide mt", onclick: save }, old ? "SAVE CHANGES" : "SAVE TRIP")
         : h("button", { class: "btn wide mt", onclick: joinIt }, "I WAS THERE: ADD ME"),
+      old ? null : startOver,
       old && canEdit ? h("button", { class: "btn red wide mt", onclick: del }, "DELETE TRIP") : null);
+    body.addEventListener("input", keepDraft);
+    body.addEventListener("click", keepDraft); // runs after each button's own handler
     return { top: App.top(old ? "EDIT TRIP" : "LOG A HIKE", old ? U.tripTitle(old) : "", !!old), body: body };
   }
+  // The unsaved new trip lives in localStorage ("pb.draft") so it survives iOS closing the app.
+  // It's dropped once saved, after 3 days, if it belongs to someone else, or if its trip already exists.
+  var DRAFT = "pb.draft", DRAFT_DAYS = 3;
+  function put(v) { try { localStorage.setItem(DRAFT, JSON.stringify(v)); } catch (e) { /* storage full: carry on */ } }
+  function dropDraft() { try { localStorage.removeItem(DRAFT); } catch (e) { /* ignore */ } }
+  function loadDraft(s) {
+    var d; try { d = JSON.parse(localStorage.getItem(DRAFT) || "null"); } catch (e) { d = null; }
+    if (!d || d.me !== s.me || Date.now() - d.at > DRAFT_DAYS * 864e5 || s.trips.some(function (t) { return t.id === d.tripId; })) { dropDraft(); return null; }
+    return d;
+  }
+
   function gone() {
     return { top: App.top("TRIP NOT FOUND", "", true), body: h("main", { class: "screen" },
       h("p", null, "That trip isn't here. It may have been deleted, or this phone hasn't caught up yet."),

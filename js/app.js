@@ -44,12 +44,31 @@ var App = (function () {
     U.clear(root);
     var view = screens[name](parts.slice(1));
     root.appendChild(view.top);
+    root.appendChild(unsent = h("button", { type: "button", class: "unsent hidden", onclick: sendNow }));
+    drawUnsent();
     root.appendChild(view.body);
     var tab = TABS.some(function (t) { return t[0] === name; }) ? name : (name === "plan" || name === "person" || name === "team" ? "crew" : "");
     root.appendChild(h("nav", { class: "tabs", "aria-label": "Main" }, TABS.map(function (t) {
       return h("a", { href: "#" + t[0], "aria-current": t[0] === tab ? "page" : null }, icon(t[0]), t[1]);
     })));
     if (view.after) view.after();
+  }
+
+  // A strip under the header on every screen while changes are still on this phone only. Tap to try sending now.
+  var unsent = null;
+  function drawUnsent() {
+    if (!unsent) return;
+    var n = Data.pending().length;
+    unsent.classList.toggle("hidden", !n);
+    U.clear(unsent);
+    if (n) { unsent.appendChild(h("b", null, n + " CHANGE" + (n > 1 ? "S" : "") + " NOT SENT YET")); unsent.appendChild(h("span", null, "SEND NOW")); }
+  }
+  function sendNow() {
+    unsent.disabled = true;
+    Data.flush().then(function () {
+      unsent.disabled = false; drawUnsent();
+      if (Data.pending().length) toast("Still not sent. It will keep trying when there's signal.");
+    });
   }
 
   // Slide-up panel. Returns a close() function; close.panel is the panel itself (for a background picture).
@@ -92,7 +111,7 @@ var App = (function () {
     root = document.getElementById("app");
     screens = { crew: Crew.view, person: Person.view, team: Team.view, log: Log.view, plan: Plan.view, map: MapScreen.view, scoops: Scoops.view, skins: Skins.view };
     Data.load();
-    Data.onChange(function () { showNotices(); });
+    Data.onChange(function () { showNotices(); drawUnsent(); });
     window.addEventListener("hashchange", route);
     route();
     Data.reaskHeld(); // a "join that trip?" question left unanswered last time
