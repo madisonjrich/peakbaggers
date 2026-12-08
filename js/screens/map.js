@@ -84,12 +84,7 @@ var MapScreen = (function () {
     who = who || s.me;
     var holder = h("div", { id: "map", role: "application", "aria-label": "Map of the 46 high peaks" });
     var chips = h("div", { class: "chips map-chips" });
-    function keyIcon(kind, star) { var b = h("b", { class: "key-icon" }); b.innerHTML = PeakIcon.svg(kind, star); return b; } // our own fixed SVG, no typed text
-    var key = h("div", { class: "map-key", "aria-hidden": "true" },
-      h("span", null, keyIcon("bagged"), "bagged"), h("span", null, keyIcon("winter"), "winter"), h("span", null, keyIcon("bagged", true), "key event"),
-      h("span", null, h("i", { style: "background:#D9D9D9;border:0;border-radius:0;height:3px" }), "trail"),
-      h("span", null, h("i", { style: "background:" + STAYED + ";border-radius:0" }), "stayed"));
-    var body = h("main", { class: "screen full" }, holder, chips, key);
+    var body = h("main", { class: "screen full" }, holder, chips); // no map key: the icons explain themselves (owner, Dec 8 2026)
 
     function after() {
       if (typeof L === "undefined") { holder.appendChild(h("p", { class: "note" }, "Map library didn't load.")); return; }
@@ -112,6 +107,8 @@ var MapScreen = (function () {
       map.attributionControl.setPrefix(false).addAttribution("Trails: NYS DEC");
       L.control.zoom({ position: "bottomright" }).addTo(map);
       L.control.scale({ position: "bottomleft", imperial: true, metric: false }).addTo(map);
+      // Not-bagged "ghost" peaks get their own pane, faded as one sheet, so overlapping ghosts don't get darker (owner, Dec 8 2026)
+      map.createPane("ghosts").style.zIndex = 590; // just under the coloured peaks (markerPane is 600)
       var layer = L.layerGroup().addTo(map), labels = [], icons = [];
 
       function draw() {
@@ -133,17 +130,20 @@ var MapScreen = (function () {
         mine.forEach(function (c) { myTrips[c.trip] = true; });
         Rules.live(s.trips).forEach(function (t) { if (myTrips[t.id] && siteKey(t.stayed)) stayed[siteKey(t.stayed)] = true; });
         sites.forEach(function (g) { g.mark(stayed); });
+        var later = [];
         PEAKS.forEach(function (p) {
-          if (!st.done[p.id]) return; // only the peaks this hiker has bagged
-          var W = PeakIcon.W, H = PeakIcon.H;
-          var m = L.marker([p.lat, p.lon], { title: p.name, alt: p.name, icon: L.divIcon({ className: "peak-marker", iconSize: [W, H], iconAnchor: [W / 2, H / 2],
-            tooltipAnchor: [W / 2, 0], html: PeakIcon.svg(st.winter[p.id] ? "winter" : "bagged", !!starred[p.id]) }) });
-          m.bindTooltip(p.short, { permanent: true, direction: "right", offset: [starred[p.id] ? 4 : -3, 0], className: "peak-label" });
+          // Every peak shows: bagged green, winter blue, not bagged yet light grey (owner, Dec 8 2026)
+          var kind = !st.done[p.id] ? "todo" : st.winter[p.id] ? "winter" : "bagged", ghost = kind === "todo";
+          var W = ghost ? PeakIcon.GW : PeakIcon.W, H = ghost ? PeakIcon.GH : PeakIcon.H; // ghosts are a bit smaller
+          var m = L.marker([p.lat, p.lon], { title: p.name, alt: p.name, pane: ghost ? "ghosts" : "markerPane", icon: L.divIcon({ className: "peak-marker", iconSize: [W, H], iconAnchor: [W / 2, H / 2],
+            tooltipAnchor: [W / 2, 0], html: PeakIcon.svg(kind, !!starred[p.id]) }) });
+          m.bindTooltip(p.short, { permanent: true, direction: "right", offset: [-3, 0], className: "peak-label" + (kind === "todo" ? " todo" : "") });
           m.on("click", function () { PeakCard.open(App.person(who), p); });
           m.addTo(layer);
           icons.push(m.getElement());
-          labels.push(m.getTooltip().getElement());
+          (kind === "todo" ? later : labels).push(m.getTooltip().getElement()); // bagged names win a clash
         });
+        labels = labels.concat(later);
         declutter(labels, icons);
       }
       map.on("zoomend moveend", function () { setTimeout(function () { declutter(labels, icons); }, 30); });
