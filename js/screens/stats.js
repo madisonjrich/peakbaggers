@@ -5,6 +5,19 @@ var Stats = (function () {
 
   function row(label, value) { return h("div", { class: "stat-row" }, h("span", null, label), h("b", null, value)); }
 
+  // The couple's shared goal (owner, Dec 8 2026): peaks the two have stood on together, shown on each of their
+  // Stats tabs instead of a page of its own. Who's a couple is set once in the sheet (Roster "team" column).
+  function together(personId) {
+    var teams = Rules.teamMembers(Data.state), out = null;
+    Object.keys(teams).forEach(function (k) {
+      var ids = teams[k];
+      if (ids.length < 2 || ids.indexOf(personId) < 0) return;
+      var t = Rules.teamStats(Data.state, ids), others = ids.filter(function (i) { return i !== personId; }).map(function (i) { return App.person(i).name; });
+      out = [row("Together with " + others.join(" + "), t.count + " / 46"), row("Together in winter", t.winterCount + " / 46")];
+    });
+    return out;
+  }
+
   function view(personId) {
     var s = Data.state, st = Rules.personStats(s, personId), cs = Rules.climbsOf(s, personId);
     var trips = {}, days = {}, years = {}, partners = {};
@@ -29,6 +42,7 @@ var Stats = (function () {
     return h("div", { class: "stats mt" },
       row("Peaks bagged", st.count + " / 46"),
       row("Winter peaks", st.winterCount + " / 46"),
+      together(personId),
       row("Summits stood on", String(st.climbs)),
       row("Trips", String(Object.keys(trips).length)),
       row("Hiking days", String(Object.keys(days).length)),

@@ -131,8 +131,10 @@ a.btn { display: block; text-align: center; text-decoration: none; line-height: 
 
 /* Map. Pins and labels use fixed colors so they read on aerial photos in every skin. */
 #map { position: absolute; inset: 0; background: #2a3324; }
-.map-chips { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 500; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
-.map-chips .chip { flex: none; }
+/* Map name chips: all fit across the top, no sideways scrolling (owner Dec 8 2026). They share the width;
+   a long crew list wraps to a second row rather than cutting a name off. */
+.map-chips { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 500; gap: 4px; }
+.map-chips .chip { flex: 1 1 auto; min-width: 0; padding: 6px 4px; font-size: 13px; white-space: nowrap; }
 .peak-marker svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.6)); }
 .leaflet-container { font-family: var(--body-font); }
 /* Peak names on the map: white letters with a crisp 1px dark edge (no blurry glow; owner Dec 8 2026 found the glow fuzzy) */
@@ -175,3 +177,11 @@ a.btn { display: block; text-align: center; text-decoration: none; line-height: 
 .leaflet-container .leaflet-control-attribution { background: none; font-size: 9px; color: rgba(255,255,255,.8);
   text-shadow: 0 0 1px #000, 0 1px 1px #000; }
 .leaflet-container .leaflet-control-attribution a { color: inherit; }
+
+/* Read by screen readers, not shown (the main screens' titles) */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Main screens: no title in the header (owner Dec 8 2026), just the small line and LOOK if there are any */
+html[data-skin] .top.bare, html .top.bare { padding: env(safe-area-inset-top) 0 0; border: 0; min-height: 0; } /* only clears the phone's status bar */
+/* The orange + in the middle of the bottom row, and its menu */
+.tabs .log-btn { flex: none; align-self: center; margin: 0 6px; width: 48px; height: 48px; }
+.new-menu { display: grid; gap: 10px; margin-top: 12px; }

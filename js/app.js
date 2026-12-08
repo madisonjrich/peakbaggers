@@ -1,5 +1,5 @@
 // APP: start-up, the tab bar, and switching screens. Each screen lives in js/screens/.
-// The address after "#" says which screen is showing: #peaks (home), #crew, #log, #map, #scoops, #plan, #team, #person/ID/tab.
+// The address after "#" says which screen is showing: #peaks (home), #crew, #log, #map, #scoops, #plan, #person/ID/tab.
 var App = (function () {
   "use strict";
   var h = U.h, root, screens = {};
@@ -14,8 +14,10 @@ var App = (function () {
     badges: "M12 4a6 6 0 1 0 0.01 0z M8 15l-2 6 6-3 6 3-2-6",
     scoops: "M7 11a5 5 0 0 1 10 0z M7 11l5 10 5-10"
   };
-  // Juice design (Dec 2026): Map, Peaks, Crew, plus Scoops. LOG moved to the orange + button in the header.
+  // Juice design (Dec 2026): Map, Peaks, Crew, Scoops. The orange + sits in the middle of the bottom row and opens
+  // a menu: Plan a trip, Log a hike, Log some Stewart's Scoops (owner, Dec 8 2026).
   var TABS = [["map", "Map"], ["peaks", "Peaks"], ["crew", "Crew"], ["scoops", "Scoops"]];
+  var NEW = [["plan", "Plan a trip"], ["log", "Log a hike"], ["scoops", "Log some Stewart's Scoops"]];
 
   function icon(name) {
     var s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), p = document.createElementNS(s.namespaceURI, "path");
@@ -26,17 +28,22 @@ var App = (function () {
   }
 
   // Header for a screen. back = true shows a "< BACK" button.
-  // Top right: the LOOK button (DEMO mode only) and the orange + that opens LOG (on every main screen but Log itself).
+  // The four main screens have no visible header at all, so they start at the top of the screen: the highlighted
+  // icon in the bottom row already says where you are (owner, Dec 8 2026). The title stays for screen readers.
+  // The LOOK button is gone (owner happy with the Juice look, Dec 8 2026); the #skins picker is still there by address.
   function top(title, sub, back) {
     var here = location.hash.replace(/^#/, "").split("/")[0] || "peaks";
-    var look = here === "skins" || !Skins.demo ? null :
-      h("button", { class: "skin-btn", "aria-label": "Change the look", onclick: function () { location.hash = "#skins"; } }, "LOOK");
-    var plus = back || here === "log" || here === "skins" ? null :
-      h("a", { class: "log-btn", href: "#log", "aria-label": "Log a hike" }, icon("plus"));
+    if (!back && TABS.some(function (t) { return t[0] === here; })) return h("header", { class: "top bare" }, h("h1", { class: "sr-only" }, title));
     return h("header", { class: "top" },
       back ? h("button", { class: "back", onclick: goBack }, "< Back") : null,
-      h("h1", null, title), sub ? h("p", null, sub) : null,
-      look || plus ? h("div", { class: "top-actions" }, look, plus) : null);
+      h("h1", null, title), sub ? h("p", null, sub) : null);
+  }
+
+  // The orange + in the bottom row: a short menu of things to add.
+  function newMenu() {
+    var close = sheet("Add", h("div", { class: "new-menu" }, NEW.map(function (n) {
+      return h("a", { class: "btn wide", href: "#" + n[0], onclick: function () { close(); } }, n[1]);
+    })), "new-sheet");
   }
 
   // BACK: the previous screen, or home if the app was opened straight onto this one.
@@ -55,10 +62,10 @@ var App = (function () {
     root.appendChild(unsent = h("button", { type: "button", class: "unsent hidden", onclick: sendNow }));
     drawUnsent();
     root.appendChild(view.body);
-    var tab = TABS.some(function (t) { return t[0] === name; }) ? name : (name === "plan" || name === "person" || name === "team" ? "crew" : "");
-    root.appendChild(h("nav", { class: "tabs", "aria-label": "Main" }, TABS.map(function (t) {
-      return h("a", { href: "#" + t[0], "aria-current": t[0] === tab ? "page" : null }, icon(t[0]), t[1]);
-    })));
+    var tab = TABS.some(function (t) { return t[0] === name; }) ? name : (name === "person" ? "crew" : "");
+    var links = TABS.map(function (t) { return h("a", { href: "#" + t[0], "aria-current": t[0] === tab ? "page" : null }, icon(t[0]), t[1]); });
+    links.splice(2, 0, h("button", { type: "button", class: "log-btn", "aria-label": "Add: plan a trip, log a hike, or log Stewart's", onclick: newMenu }, icon("plus")));
+    root.appendChild(h("nav", { class: "tabs", "aria-label": "Main" }, links));
     if (view.after) view.after();
   }
 
@@ -117,7 +124,7 @@ var App = (function () {
 
   function start() {
     root = document.getElementById("app");
-    screens = { peaks: Peaks.view, crew: Crew.view, person: Person.view, team: Team.view, log: Log.view, plan: Plan.view, map: MapScreen.view, scoops: Scoops.view, skins: Skins.view };
+    screens = { peaks: Peaks.view, crew: Crew.view, person: Person.view, log: Log.view, plan: Plan.view, map: MapScreen.view, scoops: Scoops.view, skins: Skins.view };
     Data.load();
     Data.onChange(function () { showNotices(); drawUnsent(); });
     window.addEventListener("hashchange", route);

@@ -74,3 +74,6 @@
 .trip-row .star, .star-gap { flex: none; width: 18px; height: 18px; }
 .trip-title { display: flex; gap: 6px; align-items: flex-start; }
 .trip-title .star { flex: none; margin-top: 1px; }
+
+/* Peak card: the hiker's key event on this peak (the star on the map) */
+.stat-row.key-event span { display: inline-flex; align-items: center; gap: 6px; }
