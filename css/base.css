@@ -41,7 +41,7 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; }
 html, body { overflow-x: hidden; overflow-x: clip; }
 .screen { overflow-x: clip; }
 /* Small print at the very bottom of a screen, for the rare explanation that's still needed */
-.fine { font-size: 12px; line-height: 1.4; opacity: .7; margin-top: 28px; }
+.fine { font-size: 12px; line-height: 1.4; color: var(--quiet); margin-top: 28px; }
 /* SQUARE CORNERS EVERYWHERE (owner's taste: rounded buttons look like an AI-made app).
    iPhone Safari rounds buttons, fields and drop-downs on its own, so its built-in look is switched off.
    Only things that are round by nature (stamps, patches, map pins, dots) are round. */
@@ -56,7 +56,7 @@ select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
 .btn { min-height: 44px; padding: 8px 16px; border-radius: 0; font-weight: 700; }
 .btn.wide { width: 100%; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { min-height: 36px; padding: 6px 10px; border-radius: 0; font-size: 14px; }
+.chip { min-height: 44px; padding: 6px 10px; border-radius: 0; font-size: 14px; }
 .chip[aria-pressed=true] { font-weight: 700; }
 
 /* Bottom sheet: slides up over the screen for details and forms */
