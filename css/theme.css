@@ -110,6 +110,7 @@ a.btn { display: block; text-align: center; text-decoration: none; line-height: 
 .flavor .rating { font: 700 13px var(--sign-font); white-space: nowrap; text-align: right; }
 .flavor.unrated .rating { color: var(--danger); }            /* tried, no rating yet */
 .flavor.untried { filter: grayscale(1); color: var(--quiet); } /* not tried yet */
+.flavor.just-rated { background: var(--accent); color: var(--accent-ink); filter: none; } /* the one you just saved */
 
 /* Skin picker (each card shows the skin's own colors, set in js/skins.js) */
 .skins { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
