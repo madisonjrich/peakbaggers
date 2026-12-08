@@ -119,6 +119,14 @@ a.btn { display: block; text-align: center; text-decoration: none; line-height: 
 .flavor.unrated .rating { color: var(--danger); }            /* tried, no rating yet */
 .flavor.untried { filter: grayscale(1); color: var(--quiet); } /* not tried yet */
 .flavor.just-rated { background: var(--accent); color: var(--accent-ink); filter: none; } /* the one you just saved */
+/* Flavor buttons as cards; ones with a Stewart's picture show it zoomed in as wallpaper (owner, Dec 8 2026) */
+.flavors-list .flavor { min-height: 64px; margin-bottom: 8px; padding: 12px 14px; border: 0; border-radius: var(--radius);
+  background-color: var(--surface); }
+.flavors-list .flavor.pic { background-color: #2a2c33; background-size: 170% auto; background-position: center 45%;
+  background-repeat: no-repeat; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
+.flavors-list .flavor.pic .grow { font-weight: 500; }
+.flavors-list .flavor.pic.unrated .rating { color: #ffb4b4; }
+.flavors-list .flavor.pic.untried { color: rgba(255, 255, 255, .8); }
 
 /* Skin picker (each card shows the skin's own colors, set in js/skins.js) */
 .skins { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

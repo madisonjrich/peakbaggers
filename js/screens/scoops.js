@@ -62,12 +62,18 @@ var Scoops = (function () {
       } }, "Add")));
   }
 
+  // The link to Stewart's picture of a flavor (data/flavor-photos.js), only if it really is on Stewart's image server.
+  function photoOf(id) {
+    var u = typeof FLAVOR_PHOTOS !== "undefined" && Object.prototype.hasOwnProperty.call(FLAVOR_PHOTOS, id) ? FLAVOR_PHOTOS[id] : "";
+    return /^https:\/\/e2rvpv7nqoq\.exactdn\.com\/[^"'()\\\s]+$/.test(u) ? u : "";
+  }
+
   // One line per flavor: its name and your rating. Rated: "Rating: 32/46 Scoops". Tried but not rated yet:
   // "Rating: ?/46 Scoops" in red. Not tried: "Rating: _/46 Scoops" and the whole line in gray.
   function ratingText(mine) { return "Rating: " + (mine ? (mine.score || "?") : "_") + "/46 Scoops"; }
 
   function view(args) {
-    var s = Data.state, list = h("div"), chips = h("div", { class: "chips" });
+    var s = Data.state, list = h("div", { class: "flavors-list" }), chips = h("div", { class: "chips" });
     var flavors = allFlavors();
     var t = args && args[0] ? s.trips.filter(function (x) { return x.id === args[0] && x.deleted !== "Y"; })[0] : null;
     fromTrip = t ? t.id : "";
@@ -93,8 +99,12 @@ var Scoops = (function () {
       if (q) rows = rows.filter(function (r) { return r.f.name.toLowerCase().indexOf(q) >= 0; });
       rows.forEach(function (r) {
         var cls = "flavor" + (r.mine ? (r.mine.score ? "" : " unrated") : " untried") + (r.f.id === justRated ? " just-rated" : "");
-        var row = h("button", { class: cls, onclick: function () { rate(r.f); } },
+        var pic = photoOf(r.f.id);
+        var row = h("button", { class: cls + (pic ? " pic" : ""), onclick: function () { rate(r.f); } },
           h("span", { class: "grow" }, r.f.name), h("span", { class: "rating" }, ratingText(r.mine)));
+        // Stewart's own picture of the flavor, zoomed in as the button's wallpaper. A dark wash on the left keeps the
+        // name readable; if the picture fails to load the button just shows its plain dark colour.
+        if (pic) row.style.backgroundImage = "linear-gradient(90deg, rgba(14,15,19,.84), rgba(14,15,19,.5) 55%, rgba(14,15,19,.2)), url(\"" + pic + "\")";
         list.appendChild(row);
         if (r.f.id === justRated) {
           row.scrollIntoView({ block: "nearest" });
