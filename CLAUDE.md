@@ -9,7 +9,7 @@ A phone-first web app for a crew of 7 friends to share one log of Adirondack 46 
 Stewart's hard ice cream ratings. Replaces/extends the owner's Google Sheet "ADK 46ers".
 - Pages: Progress (fun per-person graphic), Log a hike, Map, Achievements, Ice Cream, Crew/profile.
 - Each person fills in their own trail name (profile field, set by them, not by Claude).
-- "Did you know?" facts about the high peaks and 46er culture, each one sourced.
+- "Did you know?" facts about the high peaks and 46er culture, each one sourced. (Off screen since Dec 8 2026: owner will find a new place for them; data/facts.js is kept.)
 - MUST NOT look AI-generated (one crew member is AI-skeptical): no purple gradients, no sparkle emoji, no generic
   hero copy, no "Elevate your journey" phrasing. Exception (owner, Dec 8 2026): the look is now the owner's Juice
   design as-is (css/skins/juice.css: dark, Roboto, orange, frosted glass, rounded corners), chosen knowing it breaks

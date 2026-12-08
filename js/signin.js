@@ -31,7 +31,7 @@ var SignIn = (function () {
       msg.textContent = "Checking...";
       Data.verifyCode(email.value.trim(), code.value.trim()).then(function (r) {
         if (!r.ok) { msg.textContent = r.error; return; }
-        location.hash = "#peaks";
+        location.hash = "#crew";
         Data.refresh().then(App.route, App.route);
       }, function () { msg.textContent = "No connection. Try again when you have signal."; });
     }
