@@ -147,7 +147,14 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     // Map: one peak marker per bagged peak for the chosen hiker
     await page.goto(base + "#map"); await page.waitForTimeout(500);
     const pins = await page.locator(".leaflet-marker-pane .peak-icon:not(.todo)").count();
-    ok(await page.locator(".leaflet-marker-pane .peak-icon").count() === 46, "map shows all 46 peaks (not bagged ones in grey)");
+    ok(await page.locator(".leaflet-map-pane .peak-icon").count() === 46, "map shows all 46 peaks (not bagged ones as ghosts)");
+    // Key-event stars: only the chosen hiker's own events, and the peak card says what the event was
+    const ev = await page.evaluate(() => { const e = Rules.personKeyEvents(Data.state, Data.state.me, id => id); return { n: new Set(e.map(x => x.peak)).size, peak: e[0] && e[0].peak, what: e[0] && e[0].what }; });
+    const starsShown = await page.locator(".peak-marker svg polygon").count();
+    ok(ev.n > 0 && starsShown === ev.n, `map: stars only on this hiker's key-event peaks (${starsShown} shown, ${ev.n} expected)`);
+    await page.locator(".peak-marker:has(polygon)").first().dispatchEvent("click"); await page.waitForTimeout(300); // markers bunch up at this zoom, so no real tap
+    ok(await page.locator(".sheet .stat-row.key-event").count() > 0, "peak card shows the key event");
+    await page.keyboard.press("Escape"); await page.waitForTimeout(200);
     const cedar = await page.evaluate(() => Rules.personStats(Data.state, Data.state.me).count);
     ok(pins === cedar, `map: one coloured mountain per bagged peak (${pins} markers, ${cedar} bagged)`);
     ok(errors.length === 0, "taste: no script errors " + errors.join(" | "));
@@ -168,7 +175,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const mine = await page.evaluate(() => Rules.personStats(Data.state, Data.state.me).count);
     ok(await page.locator(".peak-tile").count() === mine, `You chip shows only my peaks (${mine})`);
     await page.locator(".peak-tile").first().click(); await page.waitForTimeout(100);
-    ok(await page.locator(".sheet .sheet-stats .stat-row").count() === 5, "peak panel shows its numbers");
+    ok(await page.locator(".sheet .sheet-stats .stat-row:not(.key-event)").count() === 5, "peak panel shows its numbers");
     ok(await page.locator(".sheet .fine", { hasText: "adirondack.net" }).count() === 1, "peak panel names its source");
     await page.locator(".sheet .close").click();
     await page.locator(".top .log-btn").click(); await page.waitForTimeout(200);
