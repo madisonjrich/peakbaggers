@@ -1,6 +1,6 @@
 // SETUP: run setupSheets() once from the Apps Script editor (select it, press Run).
 // It adds the app's tabs to this spreadsheet. The old tabs (List, Summary, Calc, ...) are not touched.
-// Safe to run again: it only adds what is missing.
+// Safe to run again: it only adds what is missing (new tabs, and new columns at the right end of a tab).
 
 function setupSheets() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -10,6 +10,10 @@ function setupSheets() {
     // Every column is plain text, so dates stay "2026-09-12" and notes never turn into formulas.
     sh.getRange(1, 1, sh.getMaxRows(), Math.max(cols, sh.getMaxColumns())).setNumberFormat("@");
     if (sh.getLastRow() === 0) sh.appendRow(TABS[name]);
+    else { // a column added in a later version (e.g. Trips keyFor, Dec 2026) goes on the end; existing columns stay put
+      var have = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+      TABS[name].filter(function (c) { return have.indexOf(c) < 0; }).forEach(function (c) { sh.getRange(1, sh.getLastColumn() + 1).setValue(c); });
+    }
     sh.setFrozenRows(1);
   });
   var props = PropertiesService.getScriptProperties();

@@ -76,6 +76,19 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
   await page.getByRole("button", { name: "SAVE TRIP" }).click(); await page.waitForTimeout(300);
   ok(await page.getByRole("heading", { name: "Already logged" }).isVisible(), "duplicate trip offers to join");
   await page.getByRole("button", { name: /add to my earlier trip|join/i }).click(); await page.waitForTimeout(200);
+  // Key event for one hiker only: Fern and Ash go, the star is Fern's (owner, Dec 8 2026)
+  await page.goto(base + "#log"); await page.waitForTimeout(300);
+  await page.fill("#date", "2026-08-01");
+  await page.fill("#peakFind", "Redfield"); await page.getByRole("button", { name: "Redfield", exact: true }).click();
+  await page.locator(".log .chips button", { hasText: /^Ash$/ }).first().click();
+  await page.locator(".star-btn").click(); await page.fill("#starLabel", "Test star");
+  ok(await page.locator(".key-for .chip[aria-pressed=true]").count() === 2, "key event: everyone who went is picked to start");
+  await page.locator(".key-for .chip", { hasText: "Ash" }).click();
+  await page.getByRole("button", { name: "SAVE TRIP" }).click(); await page.waitForTimeout(300);
+  const kf = await page.evaluate(() => { const t = Data.state.trips.filter(x => x.keyLabel === "Test star")[0];
+    const has = id => Rules.personKeyEvents(Data.state, id, x => x).some(e => e.what === "Test star");
+    return { keyFor: t && t.keyFor, fern: has("d-fern"), ash: has("d-ash") }; });
+  ok(kf.keyFor === "d-fern" && kf.fern && !kf.ash, "key event only for the hiker it names " + JSON.stringify(kf));
   // Rate a flavor
   await page.goto(base + "#scoops"); await page.waitForTimeout(300);
   await page.getByRole("button", { name: /^Mint Chip/ }).click();

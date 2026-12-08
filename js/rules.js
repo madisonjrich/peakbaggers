@@ -148,20 +148,23 @@
       if (w.length === 46) ev.push({ kind: "winter46", person: p.id, peak: w[45].peak, trip: w[45].trip, date: w[45].date, label: p.name + " finished the winter 46" });
     });
     live(state.trips).forEach(function (t) {
-      if (t.key === "Y") ev.push({ kind: "star", trip: t.id, date: t.start, label: t.keyLabel || t.title || "Starred trip" });
+      if (t.key === "Y") ev.push({ kind: "star", trip: t.id, date: t.start, keyFor: String(t.keyFor || "").split(",").filter(Boolean), label: t.keyLabel || t.title || "Starred trip" });
     });
     return ev.sort(function (a, b) { return sortKey(a.date) < sortKey(b.date) ? -1 : 1; });
   }
 
   // One hiker's own key events, each pinned to a peak (owner, Dec 8 2026: the map shows only the chosen hiker's).
   // Their milestones (first peak, 46th, first winter peak, winter 46) sit on that exact peak. what: short wording for
-  // the peak card. Trips starred on the Log are left out: the sheet doesn't say whose event a starred trip is, so
-  // another hiker's (e.g. "Sprout's first peak") would land on everyone who was there. Owner to confirm (Dec 8 2026).
+  // the peak card. A trip starred on the Log counts for the people it names (trip.keyFor, owner's choice Dec 8 2026);
+  // an older starred trip with no names counts for everyone on it. It sits on the first peak they climbed that trip.
   var WHAT = { first: "First high peak", finish: "46th peak: finished the 46", winter: "First winter peak", winter46: "46th winter peak: finished the winter 46" };
   function personKeyEvents(state, personId, peakName) {
-    var out = [];
+    var out = [], mine = climbsOf(state, personId);
     keyEvents(state, peakName).forEach(function (ev) {
-      if (ev.person === personId) {
+      if (ev.kind === "star") {
+        var c = mine.filter(function (x) { return x.trip === ev.trip; })[0];
+        if (c && (!ev.keyFor.length || ev.keyFor.indexOf(personId) >= 0)) out.push({ kind: "star", trip: ev.trip, date: ev.date, peak: c.peak, what: ev.label });
+      } else if (ev.person === personId) {
         out.push({ kind: ev.kind, trip: ev.trip, date: ev.date, peak: ev.peak, what: WHAT[ev.kind] });
       }
     });
