@@ -48,7 +48,7 @@ the repo; js/data.js is the only backend door so Option C stays possible; no pai
   (text-transform on .btn, .seg button, .caps ...); the Juice skin turns that off. New literal labels follow the same pattern.
 - Skins: css/skins/*.css change variables (juice.css also changes shapes); list in js/skins.js (first = default). Everyone gets PB_CONFIG.SKIN ("juice"); the LOOK picker is DEMO-only. Test every skin (tests/ui-test.js does).
 - No explainer notes on screens (owner: design should be obvious). If one must stay, put it in `.fine` small print at the bottom.
-- Map peak icons: js/peakicon.js (green #007A3D from the ADK 46-R patch; winter = lighter blue #3A9FD8 + W, owner Dec 8 2026). One peak card (js/screens/peakcard.js) is used everywhere a peak opens.
+- Map peak icons: js/peakicon.js (green #007A3D from the ADK 46-R patch; winter = lighter blue #3A9FD8 + W; not yet bagged = light grey #C9CCD1; key-event star sits inside the icon at the top right, owner Dec 8 2026). One peak card (js/screens/peakcard.js) is used everywhere a peak opens.
 - Trips are named by their peaks + date (U.tripTitle); no typed titles. Key events get a star.
 - Peak art: js/peakart.js draws from data/profiles.js (USGS 3DEP). Peak photos: data/photos.js + img/peaks/, Wikimedia only, public domain / CC BY / CC BY-SA, credited on the card. Never add a photo without checking its license.
 - Crew photos (js/photos.js + apps-script/Photos.gs) live in the owner's Drive, never in the repo. getPhoto only serves files listed on the Photos tab.
