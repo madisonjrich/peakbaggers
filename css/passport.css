@@ -80,8 +80,10 @@
 
 /* CREW (starting page): one tile per hiker, two columns (owner, Dec 8 2026). The picture is a placeholder (colour +
    initial) until the owner adds profile photos. */
-.crew-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.crew-tile { position: relative; display: block; aspect-ratio: 1 / 1.08; overflow: hidden; border-radius: var(--radius);
+.screen.crew { display: flex; flex-direction: column; }
+.crew-grid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+html .top.crew-top h1.app-name { margin: 0; padding: 4px 20px 14px; } /* font comes from the skin's .top h1 */
+.crew-tile { position: relative; display: block; min-height: 140px; overflow: hidden; border-radius: var(--radius);
   border: 1.5px solid var(--line2); background: var(--surface); color: var(--text); text-decoration: none; }
 .crew-pic { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--line);
   color: rgba(255, 255, 255, .9); font: 300 52px/1 var(--sign-font); letter-spacing: 1px; }
@@ -97,3 +99,4 @@
 .person-subs { position: sticky; bottom: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
   margin: 16px -12px 0; padding: 10px 12px 12px; background: var(--bg); border-top: 1px solid var(--line2); }
 .person-subs .btn { display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; padding-left: 4px; padding-right: 4px; }
+html[data-skin] .screen.crew { padding-bottom: 14px; } /* tiles reach close to the bottom row */
