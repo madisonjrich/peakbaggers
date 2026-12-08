@@ -14,7 +14,7 @@ html[data-skin="juice"] {
   --accent: var(--j-yellow); --accent-ink: #15171c; --danger: #ff7a66; --link: #FFCB45; --focus: #FFCB45;
   --heading: var(--j-ink); --count: var(--j-yellow);
   --sign-bg: var(--j-surface); --sign-fg: var(--j-ink); --sign-sub: var(--j-muted); --sign-edge: var(--j-border); --sign-grain: transparent;
-  --done: var(--j-yellow); --winter: #cfe0f2; --todo: var(--j-control); --bar-track: var(--j-control);
+  --done: var(--adk-green); /* bagged = logo green (owner's colour set, Dec 8 2026) */ --winter: #cfe0f2; --todo: var(--j-control); --bar-track: var(--j-control);
   --stamp-paper: var(--j-surface); --stamp-1: #FFCB45; --stamp-2: var(--j-ink); --stamp-3: #9fc0e0;
   --stamp-empty: #6b6e76; --stamp-empty-line: #3a3b41; --stamp-winter: #22314a;
   --bar-fill: var(--j-yellow); --radius: 12px;
@@ -158,3 +158,5 @@ html[data-skin="juice"] .leaflet-bar { border: 0; box-shadow: none; }
 html[data-skin="juice"] .leaflet-bar a { background: rgba(255, 255, 255, .45); color: #111; border-color: rgba(0, 0, 0, .12);
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 html[data-skin="juice"] .sheet-stats .stat-row.key-event b { color: #fff; font-weight: 400; } /* key event stands out from the plain stats */
+html[data-skin="juice"] .person-subs { margin: 16px -20px 0; padding: 10px 20px 12px; background: rgba(17, 19, 24, .9); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+html[data-skin="juice"] .screen.person { padding-bottom: 0; }
