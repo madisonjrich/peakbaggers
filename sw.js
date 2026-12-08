@@ -1,6 +1,6 @@
 // SERVICE WORKER: keeps a copy of the app's files on the phone so it opens with no signal.
 // When you change ANY file in FILES, bump CACHE (pb-v1 -> pb-v2) or phones keep the old copy.
-var CACHE = "pb-v25";
+var CACHE = "pb-v26";
 var FILES = [
   "./", "index.html", "manifest.json",
   "css/fonts.css", "css/base.css", "css/theme.css", "css/passport.css", "css/peaks.css",
@@ -31,7 +31,7 @@ self.addEventListener("fetch", function (e) {
   var url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
   // Peak photos (img/peaks/) are big, so they aren't copied at install. Each one is kept the first time it's opened.
-  var keep = url.pathname.indexOf("/img/peaks/") >= 0;
+  var keep = url.pathname.indexOf("/img/peaks/") >= 0 || url.pathname.indexOf("/img/crew-demo/") >= 0;
   e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(function (hit) {
     if (hit) return hit;
     return fetch(e.request).then(function (res) {

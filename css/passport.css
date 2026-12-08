@@ -92,6 +92,7 @@ html .top.crew-top h1.app-name { margin: 0; padding: 4px 20px 14px; } /* font co
   -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .crew-foot b { font-weight: 400; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .crew-foot span { font-size: 13px; opacity: .85; }
+.crew-pic.has-photo { background-size: cover; background-position: center; }
 .crew-tile:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 /* A hiker's page: Peaks / Past trips / Badges buttons across the bottom, always in reach while scrolling the stats */
