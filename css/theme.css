@@ -29,6 +29,14 @@ body { background: var(--bg); color: var(--text); }
 .top .back { color: var(--bar-fg); background: none; border: 0; font: 700 15px var(--sign-font); min-height: 44px; padding-right: 10px; }
 .top .skin-btn { position: absolute; right: 12px; top: calc(env(safe-area-inset-top) + 10px); min-height: 44px; min-width: 44px;
   background: none; border: 2px solid var(--bar-sub); color: var(--bar-fg); border-radius: var(--radius); font: 700 11px var(--sign-font); }
+/* "NOT SENT YET" strip under the header (js/app.js), on every screen while the outbox has changes */
+.unsent { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 44px;
+  padding: 8px 16px; background: var(--surface); color: var(--text); border: 0; border-bottom: 2px dashed var(--line);
+  border-radius: var(--radius); font: 700 13px var(--sign-font); letter-spacing: .5px; text-align: left; }
+.unsent b { color: var(--danger); }
+.unsent span { text-decoration: underline; text-underline-offset: 3px; }
+.unsent:disabled { opacity: .6; }
+.unsent:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 .tabs { background: var(--bar-bg); border-top: 3px solid var(--bar-edge); }
 .tabs a { color: var(--bar-sub); font: 700 12px var(--sign-font); letter-spacing: .5px; }
 .tabs a[aria-current=page] { color: var(--bar-fg); }
