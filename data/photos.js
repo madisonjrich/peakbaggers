@@ -242,6 +242,12 @@ var PHOTOS = {
   "license": "CC BY 4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Colvin_Range_and_Dix_Range.jpg"
  },
+ "tabletop": {
+  "what": "Tabletop",
+  "by": "Dclemens1971",
+  "license": "CC BY 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Table_Top_Mountain_NY.jpg"
+ },
  "grace": {
   "what": "East Dix (Grace), Hough and Dix from Bald Peak",
   "by": "John Sweeney",
