@@ -9,7 +9,7 @@ Read CLAUDE.md and README.md first. This file lists where the work stands. Updat
   trips named by peaks + date with SORT / FILTER and key-event stars, map bagged-only + high-peak trails only,
   scoops rating lines.
 - Crew photos (owner chose "shared with the crew"): apps-script/Photos.gs + js/photos.js. Not tested against real Google yet.
-- Repo is public; GitHub Pages is on (branch claude/gracious-galileo-i6r46l, root). Old repo removed by the owner.
+- Repo is public; GitHub Pages is on (branch main, root; renamed from claude/gracious-galileo-i6r46l Dec 2026). Old repo removed by the owner.
 - Cloud environment "peakbaggers" made for this repo (separate from "rep-zone").
 
 ## Waiting on the owner
