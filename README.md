@@ -29,7 +29,7 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | `data/peaks.js` | The 46 peaks: elevation, coordinates, difficulty, ascent, miles, hours, and the sources for those numbers. |
 | `data/groups.js` | Usual day-hike groupings ("Cliff and Redfield"...), used by Log and Plan. A group can carry `miles` (round trip, from AllTrails), shown on Plan. |
 | `data/flavors.js` | Stewart's flavor list (the names as Stewart's writes them), plus older flavors. |
-| `data/facts.js` | "Did you know?" facts, each with its source link. |
+| `data/facts.js` | "Did you know?" facts, each with its source link. Not shown anywhere since Dec 8 2026 (owner will pick a new place). |
 | `data/profiles.js` | Each peak's outline: ground heights along a 5 km line through the summit (USGS 3DEP). Made by `tools/build-profiles.py`. |
 | `data/photos.js`, `img/peaks/` | Peak photos from Wikimedia Commons (public domain or Creative Commons only) and who to credit for each. |
 | `data/trails.js` | Trail lines used to reach a high peak, trailhead parking, lean-tos and backcountry campsites for the map (NY DEC data). Made by `tools/build-trails.py`. |
@@ -43,14 +43,14 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | `js/data.js` | Talks to the server, keeps a copy on the phone, and queues changes made offline (the "outbox"). |
 | `js/demo-data.js` | Made-up hikers for DEMO mode and the tests. |
 | `js/signin.js` | The email-code sign-in screen and the "someone already logged this trip, join it?" panel. |
-| `js/app.js` | Start-up, the bottom row (Map, Peaks, orange +, Crew, Scoops; the + opens Plan / Log / Scoops), the header (no title on the four main screens), switching screens, bottom sheets and toasts. |
+| `js/app.js` | Start-up, the bottom row (Map, Trips, yellow +, Crew, Scoops; the + opens Plan / Log / Scoops), the header (no title on the four main screens), switching screens, bottom sheets and toasts. |
 | `js/start.js` | One line that starts the app. It's a separate file because the security policy blocks inline scripts. |
-| `js/screens/peaks.js` | Home (from the Juice design): a photo card for every peak the crew has bagged, chips to show one hiker's, and a panel with the peak's numbers and who has it. |
-| `js/screens/crew.js` | Crew: a progress bar per hiker (peaks out of 46, plus a thin winter bar), most peaks first. |
-| `js/screens/person.js` | One hiker's page with four tabs: PEAKS (stamps, board tiles or patches), STATS, BADGES, PAST TRIPS. Trail name. |
+| `js/screens/peaks.js` | A hiker's bagged peaks as photo cards (their Peaks page, #person/ID/peaks): last climbed and number of climbs; tap for the peak card. |
+| `js/screens/crew.js` | Crew (the starting page): one tile per hiker, two columns, placeholder picture (colour + initial) until profile photos are added; tap to open their page. |
+| `js/screens/person.js` | A hiker's page: trail name, count and Stats, with Peaks / Past trips / Badges buttons across the bottom (sub-pages; Badges = the board of 46 above the badges). |
 | `js/screens/peakcard.js` | The one peak card, opened from Peaks, the Map and passports: photo filling the card, elevation, ascent, height rank, the hiker's climbs, crew who have it, the trips, add-your-own-photo buttons, credit in small print. |
 | `js/screens/stats.js` | The STATS tab: counts and firsts, all worked out from logged climbs, plus a by-year bar, and the couple's shared goal for its two members. |
-| `js/screens/trips.js` | One trip as a card, and the PAST TRIPS list with its SORT / FILTER panel. Stars mark key events. |
+| `js/screens/trips.js` | The Trips screen (bottom row: every trip as a photo card, newest first), one trip as a card, and a hiker's Past trips list with Sort / filter. |
 | `js/screens/log.js` | Log or edit a trip: peaks A to Z, who did which, star for a key event. The trip is named by its peaks and date. |
 | `js/screens/plan.js` | Planner (button at the bottom of Crew): the best hike groups for whoever's going. |
 | `js/screens/map.js` | The map: aerial photo or topo background, the chosen hiker's bagged peaks, key-event stars; trails, parking, lean-tos and campsites appear when zoomed in. |
@@ -123,6 +123,7 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | 2026-12 | Main screens (Map, Peaks, Crew, Scoops) show no title: the bottom row already says where you are. The orange + moved to the middle of the bottom row and opens a menu: Plan a trip, Log a hike, Log some Stewart's Scoops. Map names share the width across the top (wrap to a second row before scrolling or cutting a name). The couple no longer has a page or a bar on Crew: their shared goal ("Together with ...", summer and winter) shows on each of their Stats tabs; who's a couple stays a one-time setting (Roster "team" column), no way to make couples in the app. Plan a trip left the Crew screen (it's in the + menu) | Owner requests, Dec 8 2026. The crew key-events list that was on the couple's page went with it; stars still show in trips lists, the map and peak cards. |
 | 2026-12 | LOOK button removed (the #skins picker still works by address in DEMO mode). The four main screens have no header at all, just room for the phone's status bar, so each starts at the top. The Peaks name filter fits across like the Map's names (12px, wraps before it would scroll) | Owner, Dec 8 2026: happy with the Juice look and will ask for changes from here. |
 | 2026-12 | ADK 46-R logo colours throughout (yellow #F8BA0F, green #047A3B, red #D21219, sampled from adk46er.org's logo): yellow replaces the Juice orange (dark text on it), green for bagged peaks, red for stayed-at lean-tos and campsites, star in the logo yellow. Peaks cards: dot in the map's green / winter blue, "Last climbed ... · N climbs" instead of names (names stay on the peak card). Main screens start 16px below the status bar to clear iOS's blur there | Owner requests, Dec 8 2026; colours saved as a design preference in PRODUCT.md and CLAUDE.md. Red for stayed sites is Claude's pick (orange was retired); owner to confirm. |
+| 2026-12 | Crew is the starting page: one tile per hiker, two columns (placeholder colour + initial until the owner picks profile photos). Fun facts removed for now. Bottom row: Trips (every trip as a photo card) replaced Peaks. A hiker's page shows Stats, with Peaks / Past trips / Badges buttons across the bottom; Peaks (photo cards) moved there; Badges shows the board of 46 above the badges; stamps and patches views removed. Bagged peaks on the board are the logo green | Owner's layout, Dec 8 2026. The tile grid fits however many hikers are on the Roster (owner said 6 tiles). |
 
 ## Before every push
 ```

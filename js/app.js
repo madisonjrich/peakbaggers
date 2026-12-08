@@ -1,11 +1,12 @@
 // APP: start-up, the tab bar, and switching screens. Each screen lives in js/screens/.
-// The address after "#" says which screen is showing: #peaks (home), #crew, #log, #map, #scoops, #plan, #person/ID/tab.
+// The address after "#" says which screen is showing: #crew (home), #trips, #log, #map, #scoops, #plan, #person/ID[/peaks|trips|badges].
 var App = (function () {
   "use strict";
   var h = U.h, root, screens = {};
 
   var ICONS = { // small hand-drawn icons (SVG paths), no icon library
     peaks: "M4 19 10.5 6 15 14l2.5-3.5L21 19z", // from the Juice design
+    trips: "M5 20c3-1 4-4 6-6s5-2 6-5 1-4 2-5 M4 20h3 M17 4h3", // a winding trail
     crew: "M6 8a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M3 19a6 6 0 0 1 12 0 M14.5 9a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0 M16 19h5a4.5 4.5 0 0 0-4.5-4.5",
     plus: "M12 5v14 M5 12h14",
     close: "M6 6l12 12 M18 6 6 18",
@@ -14,9 +15,10 @@ var App = (function () {
     badges: "M12 4a6 6 0 1 0 0.01 0z M8 15l-2 6 6-3 6 3-2-6",
     scoops: "M7 11a5 5 0 0 1 10 0z M7 11l5 10 5-10"
   };
-  // Juice design (Dec 2026): Map, Peaks, Crew, Scoops. The yellow + sits in the middle of the bottom row and opens
+  // Juice design (Dec 2026): Map, Trips, Crew, Scoops (Trips replaced Peaks, owner Dec 8 2026; Peaks moved to each
+  // hiker's page). Crew is the starting page. The yellow + sits in the middle of the bottom row and opens
   // a menu: Plan a trip, Log a hike, Log some Stewart's Scoops (owner, Dec 8 2026).
-  var TABS = [["map", "Map"], ["peaks", "Peaks"], ["crew", "Crew"], ["scoops", "Scoops"]];
+  var TABS = [["map", "Map"], ["trips", "Trips"], ["crew", "Crew"], ["scoops", "Scoops"]];
   var NEW = [["plan", "Plan a trip"], ["log", "Log a hike"], ["scoops", "Log some Stewart's Scoops"]];
 
   function icon(name) {
@@ -32,7 +34,7 @@ var App = (function () {
   // icon in the bottom row already says where you are (owner, Dec 8 2026). The title stays for screen readers.
   // The LOOK button is gone (owner happy with the Juice look, Dec 8 2026); the #skins picker is still there by address.
   function top(title, sub, back) {
-    var here = location.hash.replace(/^#/, "").split("/")[0] || "peaks";
+    var here = location.hash.replace(/^#/, "").split("/")[0] || "crew";
     if (!back && TABS.some(function (t) { return t[0] === here; })) return h("header", { class: "top bare" }, h("h1", { class: "sr-only" }, title));
     return h("header", { class: "top" },
       back ? h("button", { class: "back", onclick: goBack }, "< Back") : null,
@@ -48,14 +50,14 @@ var App = (function () {
 
   // BACK: the previous screen, or home if the app was opened straight onto this one.
   var depth = 0;
-  function goBack() { if (depth > 1) history.back(); else location.replace("#peaks"); }
+  function goBack() { if (depth > 1) history.back(); else location.replace("#crew"); }
 
   function route() {
     depth++;
-    var hash = location.hash.replace(/^#/, "") || "peaks", parts = hash.split("/"), name = parts[0];
+    var hash = location.hash.replace(/^#/, "") || "crew", parts = hash.split("/"), name = parts[0];
     Array.prototype.forEach.call(document.querySelectorAll(".veil"), function (v) { v.remove(); }); // close open panels
     if (!Data.signedIn()) return SignIn.show(root);
-    if (!Object.prototype.hasOwnProperty.call(screens, name)) name = "peaks";
+    if (!Object.prototype.hasOwnProperty.call(screens, name)) name = "crew";
     U.clear(root);
     var view = screens[name](parts.slice(1));
     root.appendChild(view.top);
@@ -124,7 +126,7 @@ var App = (function () {
 
   function start() {
     root = document.getElementById("app");
-    screens = { peaks: Peaks.view, crew: Crew.view, person: Person.view, log: Log.view, plan: Plan.view, map: MapScreen.view, scoops: Scoops.view, skins: Skins.view };
+    screens = { trips: Trips.view, crew: Crew.view, person: Person.view, log: Log.view, plan: Plan.view, map: MapScreen.view, scoops: Scoops.view, skins: Skins.view };
     Data.load();
     Data.onChange(function () { showNotices(); drawUnsent(); });
     window.addEventListener("hashchange", route);

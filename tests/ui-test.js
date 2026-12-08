@@ -33,7 +33,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const page = await ctx.newPage(), errors = [];
     page.on("pageerror", e => errors.push(String(e)));
     page.on("console", m => { if (m.type() === "error" && !/ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
-    for (const screen of ["peaks", "crew", "person/d-cedar", "person/d-cedar/stats", "person/d-cedar/badges", "person/d-cedar/trips", "log", "plan", "map", "scoops"]) {
+    for (const screen of ["crew", "trips", "person/d-cedar", "person/d-cedar/peaks", "person/d-cedar/badges", "person/d-cedar/trips", "log", "plan", "map", "scoops"]) {
       await page.goto(base + "#" + screen); await page.waitForTimeout(400);
       const wide = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
       ok(wide[0] <= wide[1], `${label} ${screen}: no sideways scrolling (${wide})`);
@@ -131,11 +131,18 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await page.goto(base); await page.evaluate(() => localStorage.clear());
     ok(await page.locator("nav.tabs a").count() === 4 && await page.locator("nav.tabs button.log-btn").count() === 1, "4 bottom tabs (no BADGES) and the + in the middle");
     await page.goto(base + "#person/d-ash"); await page.reload(); await page.waitForTimeout(200);
-    for (const [t, sel] of [["STATS", ".stat-row"], ["BADGES", ".bdg"], ["PAST TRIPS", ".trip-row"], ["PEAKS", ".small-seg"]]) {
-      await page.locator(".tabs4 button", { hasText: t }).click(); await page.waitForTimeout(150);
-      ok(await page.locator(sel).count() > 0, "hiker tab " + t + " shows " + sel);
+    // Hiker page (owner, Dec 8 2026): stats on the main page, three buttons across the bottom open Peaks / Past trips / Badges
+    ok(await page.locator("main .stat-row").count() > 0, "hiker page shows stats");
+    ok(await page.locator(".person-subs a").count() === 3, "hiker page: three buttons across the bottom");
+    for (const [t, sel] of [["Peaks", ".peak-tile"], ["Badges", ".bdg"], ["Past trips", ".trip-row"]]) {
+      await page.goto(base + "#person/d-ash"); await page.waitForTimeout(150);
+      await page.locator(".person-subs a", { hasText: t }).click(); await page.waitForTimeout(200);
+      ok(await page.locator(sel).count() > 0, "hiker " + t + " page shows " + sel);
     }
-    await page.locator(".tabs4 button", { hasText: "PAST TRIPS" }).click(); await page.waitForTimeout(150);
+    await page.goto(base + "#person/d-ash/badges"); await page.waitForTimeout(150);
+    ok(await page.locator(".board .tile").count() === 46 && await page.locator(".stamps, .patches").count() === 0, "badges page: board of 46 above the badges, no stamps or patches");
+    ok(await page.locator(".board").evaluate(b => b.compareDocumentPosition(document.querySelector(".bdg")) & Node.DOCUMENT_POSITION_FOLLOWING), "board sits above the badges");
+    await page.goto(base + "#person/d-ash/trips"); await page.waitForTimeout(150);
     const titles = await page.locator(".trip-row").allInnerTexts();
     const named = await page.evaluate(() => Data.state.trips.map(U.tripTitle));
     ok(titles.length > 0 && titles.every(x => named.indexOf(x.trim()) >= 0) && titles.some(x => / · \w{3} \d{1,2}, \d{4}$/.test(x.trim())), "trip names are peaks + date " + titles.slice(0, 2));
@@ -174,25 +181,45 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await ctx.close();
   }
 
-  // --- Peaks (home, Juice design): one photo card per bagged peak, crew chips filter, + opens Log ---
+  // --- Crew (home, owner's layout Dec 8 2026): tiles two across; Trips tab; peak cards on a hiker's Peaks page; + menu ---
   {
     const ctx = await browser.newContext({ ...devices["iPhone 15"] });
+    await ctx.route(/opentopomap|nationalmap/, r => r.abort());
     const page = await ctx.newPage(), errors = [];
     page.on("pageerror", e => errors.push(String(e)));
     await page.goto(base); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(300);
     ok(await page.evaluate(() => document.documentElement.getAttribute("data-skin")) === "juice", "Juice is the default look");
-    ok(await page.locator(".peak-tile").count() > 0, "home is the Peaks screen");
-    const crewPeaks = await page.evaluate(() => { const d = {}; App.hikers().forEach(p => Object.assign(d, Rules.personStats(Data.state, p.id).done)); return Object.keys(d).length; });
-    ok(await page.locator(".peak-tile").count() === crewPeaks, `one card per peak anyone has bagged (${crewPeaks})`);
-    await page.locator(".filter-row .chip", { hasText: "You" }).click(); await page.waitForTimeout(100);
+    ok(await page.locator(".crew-tile").count() === await page.evaluate(() => App.hikers().length), "home is Crew: one tile per hiker");
+    const cols = await page.locator(".crew-tile").evaluateAll(ts => new Set(ts.map(t => Math.round(t.getBoundingClientRect().left))).size);
+    ok(cols === 2, "crew tiles: two columns (" + cols + ")");
+    ok(await page.locator(".note", { hasText: /trail register/i }).count() === 0, "crew: no fun facts");
+    ok(await page.locator("main button, main a", { hasText: /plan a trip/i }).count() === 0, "crew: no Plan a trip button");
+    ok(await page.locator('nav.tabs a[href="#trips"]').count() === 1 && await page.locator('nav.tabs a[href="#peaks"]').count() === 0, "bottom row: Trips replaces Peaks");
+    await page.locator(".crew-tile").first().click(); await page.waitForTimeout(200);
+    ok(/#person\//.test(page.url()), "a crew tile opens that person's page");
+    // Trips: every trip as a photo card, newest first
+    await page.goto(base + "#trips"); await page.waitForTimeout(300);
+    const nTrips = await page.evaluate(() => { const t = {}; Rules.liveClimbs(Data.state).forEach(c => t[c.trip] = 1); return Data.state.trips.filter(x => t[x.id] && x.deleted !== "Y").length; });
+    ok(await page.locator(".trip-tile").count() === nTrips, `trips: one card per trip (${nTrips})`);
+    await page.locator(".trip-tile").first().click(); await page.waitForTimeout(150);
+    ok(await page.locator(".sheet .trip-title").count() === 1, "trips: a card opens the trip");
+    await page.locator(".sheet .close").click();
+    // A hiker's Peaks page: their photo cards, last climb + count, map colours; the peak card opens with its numbers
+    await page.goto(base + "#person/" + await page.evaluate(() => Data.state.me) + "/peaks"); await page.waitForTimeout(300);
     const mine = await page.evaluate(() => Rules.personStats(Data.state, Data.state.me).count);
-    ok(await page.locator(".peak-tile").count() === mine, `You chip shows only my peaks (${mine})`);
+    ok(await page.locator(".peak-tile").count() === mine, `Peaks page: one card per peak I've bagged (${mine})`);
+    const tile = await page.locator(".peak-tile").first().evaluate(el => ({ who: el.querySelector(".peak-who").textContent,
+      dot: getComputedStyle(el.querySelector(".stamp-dot")).backgroundColor }));
+    ok(/^Last climbed .+ · \d+ climbs?$/.test(tile.who), "peaks: card shows last climb and number of climbs " + tile.who);
+    ok(["rgb(4, 122, 59)", "rgb(58, 159, 216)"].includes(tile.dot), "peaks: dot is the map's green or winter blue " + tile.dot);
     await page.locator(".peak-tile").first().click(); await page.waitForTimeout(100);
     ok(await page.locator(".sheet .sheet-stats .stat-row:not(.key-event)").count() === 5, "peak panel shows its numbers");
     ok(await page.locator(".sheet .fine", { hasText: "adirondack.net" }).count() === 1, "peak panel names its source");
     await page.locator(".sheet .close").click();
     // The + sits in the bottom row and opens a menu: Plan a trip, Log a hike, Log some Stewart's Scoops (owner, Dec 8 2026)
+    await page.goto(base + "#crew"); await page.waitForTimeout(200);
     ok(await page.locator(".top .log-btn").count() === 0 && await page.locator(".top h1:not(.sr-only)").count() === 0, "main screens: no title, no + up top");
+    ok(await page.locator(".top.bare").evaluate(el => el.getBoundingClientRect().height < 24 && el.querySelectorAll(":scope > :not(.sr-only)").length === 0), "main screens: no visible header, just a small top gap");
     await page.locator(".tabs .log-btn").click(); await page.waitForTimeout(200);
     ok(await page.locator(".new-menu a").count() === 3, "+ menu: three choices");
     await page.locator(".new-menu a", { hasText: "Log a hike" }).click(); await page.waitForTimeout(200);
@@ -200,18 +227,6 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     // Map: every hiker's name fits across the top, nothing scrolls sideways
     await page.goto(base + "#map"); await page.waitForTimeout(400);
     ok(await page.locator(".map-chips").evaluate(el => el.scrollWidth <= el.clientWidth + 1), "map: names fit, no sideways scroll");
-    await page.goto(base + "#peaks"); await page.waitForTimeout(300);
-    ok(await page.locator(".filter-row").evaluate(el => el.scrollWidth <= el.clientWidth + 1), "peaks: name filter fits, no sideways scroll");
-    // Peak cards: last climb date and number of climbs, no names; dot in the map's green / winter blue (owner, Dec 8 2026)
-    const tile = await page.locator(".peak-tile").first().evaluate(el => ({ who: el.querySelector(".peak-who").textContent,
-      dot: getComputedStyle(el.querySelector(".stamp-dot")).backgroundColor }));
-    ok(/^Last climbed .+ · \d+ climbs?$/.test(tile.who), "peaks: card shows last climb and number of climbs " + tile.who);
-    ok(["rgb(4, 122, 59)", "rgb(58, 159, 216)"].includes(tile.dot), "peaks: dot is the map's green or winter blue " + tile.dot);
-    ok(await page.locator(".top.bare").evaluate(el => el.getBoundingClientRect().height < 24 && el.querySelectorAll(":scope > :not(.sr-only)").length === 0), "main screens: no visible header, just a small top gap");
-    // Crew: no couple bar or page, no Plan a trip
-    await page.goto(base + "#crew"); await page.waitForTimeout(200);
-    ok(await page.locator("main button", { hasText: /plan a trip/i }).count() === 0, "crew: no Plan a trip button");
-    ok(await page.locator(".plank").count() === await page.evaluate(() => App.hikers().length), "crew: one bar per hiker, no couple bar");
     await page.goto(base + "#person/d-ash/stats"); await page.waitForTimeout(200);
     ok(await page.locator(".stat-row", { hasText: "Together with Birch" }).count() === 1, "couple goal shows on a member's stats");
     ok(errors.length === 0, "peaks: no script errors " + errors.join(" | "));
@@ -243,24 +258,13 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
         ok(round.length === 0, `skin ${skin} ${screen}: square corners (${round.slice(0, 5)})`);
       }
     }
-    // Crew: one progress bar per hiker, most peaks first, bar width = peaks / 46
+    // Crew: one tile per hiker, most peaks first, each showing peaks / 46
     await page.goto(base + "#crew"); await page.waitForTimeout(200);
-    const rows = await page.evaluate(() => [...document.querySelectorAll(".plank")].map(el => ({
-      ct: parseInt(el.querySelector(".ct").textContent, 10),
-      pct: parseFloat(el.querySelector(".pbar .fill").style.width) })));
-    ok(rows.length >= 3 && rows.every(r => Math.abs(r.pct - r.ct / 46 * 100) < 0.01), "crew: each bar is peaks / 46 " + JSON.stringify(rows));
-    const ppl = rows; // one sign per hiker (the couple's goal moved to their Stats tabs)
-    ok(ppl.every((r, i) => i === 0 || ppl[i - 1].ct >= r.ct), "crew: hikers sorted most peaks first");
-    ok(await page.locator(".discs").count() === 0, "crew: no dots any more");
-    // Passport: three views, the choice is remembered, tally shown, a peak opens its card with a picture on top
-    await page.goto(base + "#person/d-cedar"); await page.waitForTimeout(200);
-    for (const [btn, cls] of [["BOARD", ".board .tile"], ["PATCHES", ".patches .patch"], ["STAMPS", ".stamps .stamp"]]) {
-      await page.locator(".small-seg button", { hasText: btn }).click();
-      ok(await page.locator(cls).count() === 46, "passport " + btn + ": 46 peaks");
-    }
-    await page.locator(".small-seg button", { hasText: "BOARD" }).click();
-    await page.reload(); await page.waitForTimeout(200);
-    ok(await page.locator(".board .tile").count() === 46, "passport: view choice remembered after reload");
+    const cts = await page.locator(".crew-foot span").allInnerTexts();
+    ok(cts.length >= 3 && cts.every(t => /^\d+\/46$/.test(t)) && cts.every((t, i) => i === 0 || parseInt(cts[i - 1]) >= parseInt(t)), "crew: tiles show peaks / 46, most first " + cts);
+    // Badges page: the board of all 46, tally shown, a peak opens its card with a picture on top
+    await page.goto(base + "#person/d-cedar/badges"); await page.waitForTimeout(200);
+    ok(await page.locator(".board .tile").count() === 46, "board: 46 peaks");
     ok(await page.locator(".tile .ttally").count() > 0, "passport: tally shown on climbed peaks");
     await page.locator(".tile").first().click();
     ok(await page.locator(".sheet.photo-bg").count() === 1 && /img\/peaks\/marcy/.test(await page.locator(".sheet").evaluate(el => el.style.getPropertyValue("--photo"))), "peak card has the photo as its background");
@@ -276,13 +280,13 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await ctx.route(/opentopomap|nationalmap/, r => r.abort());
     const page = await ctx.newPage(), errors = [];
     page.on("pageerror", e => errors.push(String(e)));
-    await page.goto(base); await page.evaluate(() => { localStorage.clear(); localStorage.setItem("pb.passportView", "board"); });
+    await page.goto(base); await page.evaluate(() => { localStorage.clear(); });
     // Someone you don't log for: no photo buttons
-    await page.goto(base + "#person/d-cedar"); await page.reload(); await page.waitForTimeout(200);
+    await page.goto(base + "#person/d-cedar/badges"); await page.reload(); await page.waitForTimeout(200);
     await page.locator(".tile").first().click();
     ok(await page.locator(".photo-btns").count() === 0, "photo: no add button on someone else's card");
     // Your own card: add, see it, reload, remove
-    await page.goto(base + "#person/d-ash"); await page.reload(); await page.waitForTimeout(200);
+    await page.goto(base + "#person/d-ash/badges"); await page.reload(); await page.waitForTimeout(200);
     await page.locator(".tile").first().click();
     await page.locator(".photo-btns input[type=file]").setInputFiles(path.join(__dirname, "..", "img", "peaks", "gothics.jpg"));
     await page.waitForSelector(".sheet .fine:has-text(\"Photo: Ash\")", { timeout: 5000 }).catch(() => {});
@@ -297,7 +301,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await page.locator(".photo-btns button", { hasText: "REMOVE PHOTO" }).click(); await page.waitForTimeout(300);
     ok(/Wikimedia/.test(await page.locator(".sheet .fine").innerText()), "photo: removed, stock photo back");
     // Someone you log for (Sprout): button names them
-    await page.goto(base + "#person/d-sprout"); await page.waitForTimeout(200);
+    await page.goto(base + "#person/d-sprout/badges"); await page.waitForTimeout(200);
     await page.locator(".tile").first().click();
     ok(await page.locator(".photo-btns button", { hasText: "ADD SPROUT'S PHOTO" }).count() === 1, "photo: can add for someone you log for");
     ok(errors.length === 0, "photo: no script errors " + errors.join(" | "));
