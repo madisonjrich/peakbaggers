@@ -27,18 +27,16 @@ var App = (function () {
     s.appendChild(p); return s;
   }
 
-  // Header for a screen. back = true shows a "< BACK" button. Top right: the LOOK button (DEMO mode only).
-  // The four main screens show no title: the highlighted icon in the bottom row already says where you are
-  // (owner, Dec 8 2026). Their header keeps only its small line (e.g. "12 peaks bagged by the crew"), if any.
+  // Header for a screen. back = true shows a "< BACK" button.
+  // The four main screens have no visible header at all, so they start at the top of the screen: the highlighted
+  // icon in the bottom row already says where you are (owner, Dec 8 2026). The title stays for screen readers.
+  // The LOOK button is gone (owner happy with the Juice look, Dec 8 2026); the #skins picker is still there by address.
   function top(title, sub, back) {
     var here = location.hash.replace(/^#/, "").split("/")[0] || "peaks";
-    var main = !back && TABS.some(function (t) { return t[0] === here; });
-    var look = here === "skins" || !Skins.demo ? null :
-      h("button", { class: "skin-btn", "aria-label": "Change the look", onclick: function () { location.hash = "#skins"; } }, "LOOK");
-    return h("header", { class: "top" + (main ? " bare" : "") },
+    if (!back && TABS.some(function (t) { return t[0] === here; })) return h("header", { class: "top bare" }, h("h1", { class: "sr-only" }, title));
+    return h("header", { class: "top" },
       back ? h("button", { class: "back", onclick: goBack }, "< Back") : null,
-      main ? h("h1", { class: "sr-only" }, title) : h("h1", null, title), sub ? h("p", null, sub) : null,
-      look ? h("div", { class: "top-actions" }, look) : null);
+      h("h1", null, title), sub ? h("p", null, sub) : null);
   }
 
   // The orange + in the bottom row: a short menu of things to add.

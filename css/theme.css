@@ -181,9 +181,7 @@ a.btn { display: block; text-align: center; text-decoration: none; line-height: 
 /* Read by screen readers, not shown (the main screens' titles) */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* Main screens: no title in the header (owner Dec 8 2026), just the small line and LOOK if there are any */
-.top.bare { display: flex; align-items: center; gap: 10px; }
-.top.bare p { margin-top: 0; padding-right: 0; flex: 1; }
-.top.bare .top-actions { position: static; margin-left: auto; } /* LOOK sits in the row, so nothing covers it */
+html[data-skin] .top.bare, html .top.bare { padding: env(safe-area-inset-top) 0 0; border: 0; min-height: 0; } /* only clears the phone's status bar */
 /* The orange + in the middle of the bottom row, and its menu */
 .tabs .log-btn { flex: none; align-self: center; margin: 0 6px; width: 48px; height: 48px; }
 .new-menu { display: grid; gap: 10px; margin-top: 12px; }
