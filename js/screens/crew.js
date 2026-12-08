@@ -7,12 +7,16 @@ var Crew = (function () {
 
   function initials(name) { return String(name || "?").trim().split(/\s+/).map(function (w) { return w.charAt(0); }).join("").slice(0, 2).toUpperCase(); }
 
+  // The demo hikers' placeholder stock photos (img/crew-demo/). Only files from that folder are allowed.
+  function pic(p) { return /^img\/crew-demo\/[a-z0-9-]+\.jpg$/.test(p.pic || "") ? p.pic : ""; }
+
   function tile(p) {
     var s = Rules.personStats(Data.state, p.id);
     return h("a", { class: "crew-tile", href: "#person/" + p.id,
       "aria-label": p.name + ", " + s.count + " of 46 peaks, " + s.winterCount + " in winter. Open their page." },
       // placeholder photo (the person's colour comes from the sheet's Roster; only a colour, so it's set as a style)
-      h("span", { class: "crew-pic", style: /^#[0-9a-fA-F]{3,6}$/.test(p.color || "") ? "background-color:" + p.color : null, "aria-hidden": "true" }, initials(p.name)),
+      h("span", { class: "crew-pic" + (pic(p) ? " has-photo" : ""), style: pic(p) ? "background-image:url(\"" + pic(p) + "\")" :
+        /^#[0-9a-fA-F]{3,6}$/.test(p.color || "") ? "background-color:" + p.color : null, "aria-hidden": "true" }, pic(p) ? null : initials(p.name)),
       h("span", { class: "crew-foot" }, h("b", null, p.name), h("span", null, s.count + "/46")));
   }
 
