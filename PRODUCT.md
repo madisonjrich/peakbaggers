@@ -38,7 +38,8 @@ counted by the 46ers' real rules. It is a private shared logbook, not a social n
 
 ## Capabilities and Constraints
 - Screens: Peaks (home: photo card per bagged peak, crew filter chips), Crew (progress per hiker), hiker page
-  (Peaks, Stats, Badges, Past trips), Log (orange + in the header), Map, Scoops, Planner. Tabs: Map, Peaks, Crew, Scoops.
+  (Peaks, Stats, Badges, Past trips), Log, Map, Scoops, Planner. Bottom row: Map, Peaks, yellow +, Crew, Scoops; the +
+  opens Plan a trip / Log a hike / Log some Stewart's Scoops. Main screens have no header (owner, Dec 8 2026).
 - Winter = Dec 21 through Mar 21 inclusive, fixed dates (adk46er.org/faqs). Winter climbs also count toward the 46.
 - Trips are named by their peaks and date; no typed titles. Key events carry a star.
 - Ice cream scored 1 to 46, or blank to score later. Personal peak ratings are off.
@@ -53,9 +54,15 @@ counted by the 46ers' real rules. It is a private shared logbook, not a social n
 - Must not read as AI-generated (firm rule, confirmed by the owner Dec 2026): one crew member is skeptical of AI.
   Generic marketing copy, "elevate your journey" phrasing, purple gradients, sparkle emoji are out.
 - Exception chosen by the owner (Dec 8 2026): the app now uses the owner's Juice design as-is ("juice" skin): dark
-  ground, Roboto Light, one orange accent, frosted-glass panels and rounded corners (7 to 18 px). The owner was told
+  ground, Roboto Light, one accent colour (now the ADK yellow, see Colours), frosted-glass panels and rounded corners (7 to 18 px). The owner was told
   this goes against the earlier "no frosted glass, no soft rounded corners" line and chose it anyway. Don't remove
   the glass or rounding without the owner's OK; don't add more AI-look features beyond the Juice page either.
+- **Colours (owner's design preference, Dec 8 2026): use the ADK 46-R logo colours throughout.** Sampled from
+  https://adk46er.org/wp-content/uploads/2021/04/logo.png : yellow #F8BA0F, green #047A3B, red #D21219.
+  Yellow is the app's accent (it replaced the Juice orange: + button, bars, counts, selected chips, key-event star);
+  dark text goes on yellow. Green = bagged peak (map mountains, Peaks card dot). Red = a lean-to or campsite the hiker
+  stayed at on the map. Winter keeps the lighter blue #3A9FD8 (owner's pick, from the Winter 46-R patch, lightened).
+  Any new colour should come from this set first.
 - Voice: plain and dry, nothing that sounds like marketing. (Default; the owner has not set a voice.)
 - Current style choices, which the owner says are **not fixed** and can be revisited: the Juice look for everyone
   (Dec 8 2026; sentence-case labels, photo cards on the Peaks home screen), no explainer notes on screens, the seven

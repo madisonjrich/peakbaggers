@@ -202,7 +202,12 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     ok(await page.locator(".map-chips").evaluate(el => el.scrollWidth <= el.clientWidth + 1), "map: names fit, no sideways scroll");
     await page.goto(base + "#peaks"); await page.waitForTimeout(300);
     ok(await page.locator(".filter-row").evaluate(el => el.scrollWidth <= el.clientWidth + 1), "peaks: name filter fits, no sideways scroll");
-    ok(await page.locator(".top.bare").evaluate(el => el.getBoundingClientRect().height < 4), "main screens: no header space at the top");
+    // Peak cards: last climb date and number of climbs, no names; dot in the map's green / winter blue (owner, Dec 8 2026)
+    const tile = await page.locator(".peak-tile").first().evaluate(el => ({ who: el.querySelector(".peak-who").textContent,
+      dot: getComputedStyle(el.querySelector(".stamp-dot")).backgroundColor }));
+    ok(/^Last climbed .+ · \d+ climbs?$/.test(tile.who), "peaks: card shows last climb and number of climbs " + tile.who);
+    ok(["rgb(4, 122, 59)", "rgb(58, 159, 216)"].includes(tile.dot), "peaks: dot is the map's green or winter blue " + tile.dot);
+    ok(await page.locator(".top.bare").evaluate(el => el.getBoundingClientRect().height < 24 && el.querySelectorAll(":scope > :not(.sr-only)").length === 0), "main screens: no visible header, just a small top gap");
     // Crew: no couple bar or page, no Plan a trip
     await page.goto(base + "#crew"); await page.waitForTimeout(200);
     ok(await page.locator("main button", { hasText: /plan a trip/i }).count() === 0, "crew: no Plan a trip button");

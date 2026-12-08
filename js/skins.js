@@ -7,8 +7,8 @@ var Skins = (function () {
   var DEMO = !PB_CONFIG.API_URL || /[?&]demo=1/.test(location.search);
   // sw = colors for the little preview card: [header, page, sign, done dot, winter dot]
   var LIST = [
-    { id: "juice", name: "Juice", about: "Dark, Roboto Light, orange accent, photo cards. From the Juice design.", bar: "#111318",
-      sw: ["#111318", "#111318", "#1c1d21", "#ff5700", "#cfe0f2"] },
+    { id: "juice", name: "Juice", about: "Dark, Roboto Light, ADK yellow accent, photo cards. From the Juice design.", bar: "#111318",
+      sw: ["#111318", "#111318", "#1c1d21", "#F8BA0F", "#cfe0f2"] },
     { id: "trailhead", name: "Trailhead Register", about: "Routed brown signs and yellow letters. The original.", bar: "#4A3421",
       sw: ["#4A3421", "#F4EBD9", "#5A3F28", "#F2C230", "#E9EEF2"] },
     { id: "topo", name: "Topo Quad", about: "An old USGS map: green paper, brown contours, typewriter print.", bar: "#F8F8EC",
