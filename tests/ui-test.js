@@ -58,7 +58,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
   await page.evaluate(() => { const s = JSON.parse(JSON.stringify(DEMO_DATA)); s.me = "d-fern"; localStorage.setItem("pb.demo", JSON.stringify(s)); });
   await page.goto(base + "#log"); await page.reload(); await page.waitForTimeout(300);
   await page.fill("#date", "2026-09-12");
-  await page.getByRole("button", { name: "Cliff", exact: true }).click();
+  await page.fill("#peakFind", "Cliff"); await page.getByRole("button", { name: "Cliff", exact: true }).click();
   await page.fill("#note", "<img src=x onerror=alert(1)> =1+1");
   await page.getByRole("button", { name: "SAVE TRIP" }).click(); await page.waitForTimeout(300);
   ok(await page.getByText("Trip saved.").isVisible(), "trip saved message");
@@ -72,7 +72,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
   // Same date + peak again: duplicate offer
   await page.goto(base + "#log"); await page.waitForTimeout(300);
   await page.fill("#date", "2026-09-12");
-  await page.getByRole("button", { name: "Cliff", exact: true }).click();
+  await page.fill("#peakFind", "Cliff"); await page.getByRole("button", { name: "Cliff", exact: true }).click();
   await page.getByRole("button", { name: "SAVE TRIP" }).click(); await page.waitForTimeout(300);
   ok(await page.getByRole("heading", { name: "Already logged" }).isVisible(), "duplicate trip offers to join");
   await page.getByRole("button", { name: /ADD TO MY EARLIER TRIP|JOIN/ }).click(); await page.waitForTimeout(200);
@@ -267,11 +267,11 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     }
     ok(errors.length === 0, "320px: no script errors " + errors.join(" | "));
     // Double-tapping SAVE TRIP makes one trip
-    await page.evaluate(() => { const s = JSON.parse(JSON.stringify(DEMO_DATA)); localStorage.setItem("pb.demo", JSON.stringify(s)); });
+    await page.evaluate(() => { const s = JSON.parse(JSON.stringify(DEMO_DATA)); localStorage.setItem("pb.demo", JSON.stringify(s)); localStorage.removeItem("pb.draft"); });
     await page.goto(base + "#log"); await page.reload(); await page.waitForTimeout(300);
     await page.getByRole("button", { name: "I only know the month or year" }).click();
     await page.fill("#fuzzy", "");
-    await page.getByRole("button", { name: "Porter", exact: true }).click();
+    await page.fill("#peakFind", "Porter"); await page.getByRole("button", { name: "Porter", exact: true }).click();
     const n0 = await page.evaluate(() => JSON.parse(localStorage.getItem("pb.demo")).trips.length);
     await page.getByRole("button", { name: "SAVE TRIP" }).dblclick(); await page.waitForTimeout(300);
     const n1 = await page.evaluate(() => JSON.parse(localStorage.getItem("pb.demo")).trips.length);

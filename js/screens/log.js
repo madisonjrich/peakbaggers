@@ -37,16 +37,54 @@ var Log = (function () {
       starOn = !starOn; starBtn.setAttribute("aria-pressed", String(starOn)); U.clear(starBtn).appendChild(U.star(starOn));
       starBtn.appendChild(document.createTextNode(" KEY EVENT")); starLabel.classList.toggle("hidden", !starOn);
     } }, U.star(starOn), " KEY EVENT");
-    var peakBox = h("div", { class: "chips" }), peopleBox = h("div", { class: "chips" }), grid = h("div", { class: "mt" });
-    var msg = h("p", { role: "status", class: "small" });
+    var peakBox = h("div", { class: "chips" }), groupBox = h("div", { class: "chips" }), pickedBox = h("div", { class: "picked" }), peopleBox = h("div", { class: "chips" }), grid = h("div", { class: "mt" });
+    var msg = h("p", { role: "status", class: "small save-msg" });
+    // Find a peak: type part of its name (old names work too, e.g. "South Dix"), or open the full A to Z list.
+    var find = h("input", { type: "search", id: "peakFind", placeholder: "Find a peak", "aria-label": "Find a peak", autocomplete: "off", enterkeyhint: "done" });
+    var showAll = false;
+    var allBtn = h("button", { type: "button", class: "chip", "aria-pressed": "false", "aria-controls": "peakList", onclick: function () {
+      showAll = !showAll; find.value = ""; drawPeaks(); } }, "ALL 46 A TO Z");
+    find.addEventListener("input", function () { drawPeaks(); });
 
     function toggle(list, v) { var i = list.indexOf(v); if (i < 0) list.push(v); else list.splice(i, 1); }
     var ABC = PEAKS.slice().sort(function (a, b) { return a.short < b.short ? -1 : 1; }); // A to Z
+    function redraw() { drawPicked(); drawGroups(); drawPeaks(); drawGrid(); }
+    // Picked peaks, A to Z, in one row at the top, so a tired hiker can check the list at a glance. Tap one to take it off.
+    function drawPicked() {
+      U.clear(pickedBox);
+      var picked = ABC.filter(function (k) { return sel.peaks.indexOf(k.id) >= 0; });
+      pickedBox.classList.toggle("hidden", !picked.length);
+      if (!picked.length) return;
+      pickedBox.appendChild(h("p", { class: "picked-count" }, picked.length + (picked.length > 1 ? " PEAKS" : " PEAK")));
+      pickedBox.appendChild(h("div", { class: "chips" }, picked.map(function (k) {
+        return h("button", { type: "button", class: "chip", "aria-pressed": "true", "aria-label": "Remove " + k.short,
+          onclick: function () { toggle(sel.peaks, k.id); redraw(); } }, k.short);
+      })));
+    }
+    // Hike groups. Pressed when all its peaks are picked, half-pressed ("mixed") when some are.
+    // Tap: picks the rest of the group, or, when all are picked, takes the whole group off.
+    function drawGroups() {
+      U.clear(groupBox);
+      GROUPS.forEach(function (g) {
+        var n = g.peaks.filter(function (k) { return sel.peaks.indexOf(k) >= 0; }).length;
+        groupBox.appendChild(h("button", { type: "button", class: "chip", "aria-pressed": n === g.peaks.length ? "true" : n ? "mixed" : "false",
+          onclick: function () {
+            var all = n === g.peaks.length;
+            g.peaks.forEach(function (k) { var i = sel.peaks.indexOf(k); if (all && i >= 0) sel.peaks.splice(i, 1); if (!all && i < 0) sel.peaks.push(k); });
+            redraw(); } }, g.name));
+      });
+    }
+    // Single peaks: the ones matching what's typed, or all 46 when the A to Z list is open.
     function drawPeaks() {
       U.clear(peakBox);
-      ABC.forEach(function (p) {
+      var q = find.value.trim().toLowerCase();
+      allBtn.setAttribute("aria-pressed", String(showAll && !q));
+      var list = q ? ABC.filter(function (p) { return (p.name + " " + p.short).toLowerCase().indexOf(q) >= 0; }) : showAll ? ABC : [];
+      peakBox.classList.toggle("hidden", !list.length && !q);
+      if (q && !list.length) peakBox.appendChild(h("p", { class: "small" }, "No high peak matches “" + find.value.trim() + "”."));
+      list.forEach(function (p) {
           peakBox.appendChild(h("button", { type: "button", class: "chip", "aria-pressed": String(sel.peaks.indexOf(p.id) >= 0),
-            onclick: function () { toggle(sel.peaks, p.id); drawPeaks(); drawGrid(); } }, p.short));
+            onclick: function () { toggle(sel.peaks, p.id); redraw(); } }, p.short));
         });
     }
     function drawPeople() {
@@ -136,30 +174,33 @@ var Log = (function () {
       dropDraft(); App.route();
     } }, "START OVER");
 
-    drawPeaks(); drawPeople(); drawGrid();
-    var body = h("main", { class: "screen" },
+    redraw(); drawPeople();
+    peakBox.id = "peakList";
+    var mainBtn = canEdit ? h("button", { class: "btn wide", onclick: save }, old ? "SAVE CHANGES" : "SAVE TRIP")
+      : h("button", { class: "btn wide", onclick: joinIt }, "I WAS THERE: ADD ME");
+    var body = h("main", { class: "screen log" },
       h("label", { for: "date" }, "Date"), dateIn,
       h("button", { type: "button", class: "chip mt", onclick: function () { fuzzyBox.classList.toggle("hidden"); } }, "I only know the month or year"),
       fuzzyBox,
       h("h2", null, "PEAKS"),
-      h("div", { class: "chips" }, GROUPS.map(function (g) {
-        return h("button", { type: "button", class: "chip", onclick: function () {
-          var all = g.peaks.every(function (k) { return sel.peaks.indexOf(k) >= 0; });
-          g.peaks.forEach(function (k) { var i = sel.peaks.indexOf(k); if (all && i >= 0) sel.peaks.splice(i, 1); if (!all && i < 0) sel.peaks.push(k); });
-          drawPeaks(); drawGrid(); } }, g.name);
-      })),
+      pickedBox,
+      h("h3", { class: "sub" }, "HIKE GROUPS"), groupBox,
+      h("h3", { class: "sub" }, "ONE PEAK"),
+      h("div", { class: "find-row" }, find, allBtn),
       h("div", { class: "mt" }, peakBox),
       h("h2", null, "WHO WENT"), peopleBox, grid,
       h("label", { for: "stayed" }, "Stayed at"), stayed,
       h("label", { for: "note" }, "Your note"), note,
       h("div", { class: "mt" }, starBtn), starLabel,
-      msg,
-      canEdit ? h("button", { class: "btn wide mt", onclick: save }, old ? "SAVE CHANGES" : "SAVE TRIP")
-        : h("button", { class: "btn wide mt", onclick: joinIt }, "I WAS THERE: ADD ME"),
+      // Save stays in reach at the bottom of the screen, with any problem shown right above it.
       old ? null : startOver,
-      old && canEdit ? h("button", { class: "btn red wide mt", onclick: del }, "DELETE TRIP") : null);
+      old && canEdit ? h("button", { class: "btn red wide mt", onclick: del }, "DELETE TRIP") : null,
+      h("div", { class: "save-bar" }, msg, mainBtn));
     body.addEventListener("input", keepDraft);
     body.addEventListener("click", keepDraft); // runs after each button's own handler
+    // A problem message goes away as soon as the person changes something.
+    function clearMsg(e) { if (e.target !== mainBtn) msg.textContent = ""; }
+    body.addEventListener("click", clearMsg); body.addEventListener("input", clearMsg);
     return { top: App.top(old ? "EDIT TRIP" : "LOG A HIKE", old ? U.tripTitle(old) : "", !!old), body: body };
   }
   // The unsaved new trip lives in localStorage ("pb.draft") so it survives iOS closing the app.
