@@ -33,7 +33,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const page = await ctx.newPage(), errors = [];
     page.on("pageerror", e => errors.push(String(e)));
     page.on("console", m => { if (m.type() === "error" && !/ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
-    for (const screen of ["peaks", "crew", "person/d-cedar", "person/d-cedar/stats", "person/d-cedar/badges", "person/d-cedar/trips", "team", "log", "plan", "map", "scoops"]) {
+    for (const screen of ["peaks", "crew", "person/d-cedar", "person/d-cedar/stats", "person/d-cedar/badges", "person/d-cedar/trips", "log", "plan", "map", "scoops"]) {
       await page.goto(base + "#" + screen); await page.waitForTimeout(400);
       const wide = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
       ok(wide[0] <= wide[1], `${label} ${screen}: no sideways scrolling (${wide})`);
@@ -129,7 +129,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const page = await ctx.newPage(), errors = [];
     page.on("pageerror", e => errors.push(String(e)));
     await page.goto(base); await page.evaluate(() => localStorage.clear());
-    ok(await page.locator("nav.tabs a, nav.tabs button").count() === 4, "4 bottom tabs (no BADGES)");
+    ok(await page.locator("nav.tabs a").count() === 4 && await page.locator("nav.tabs button.log-btn").count() === 1, "4 bottom tabs (no BADGES) and the + in the middle");
     await page.goto(base + "#person/d-ash"); await page.reload(); await page.waitForTimeout(200);
     for (const [t, sel] of [["STATS", ".stat-row"], ["BADGES", ".bdg"], ["PAST TRIPS", ".trip-row"], ["PEAKS", ".small-seg"]]) {
       await page.locator(".tabs4 button", { hasText: t }).click(); await page.waitForTimeout(150);
@@ -191,8 +191,21 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     ok(await page.locator(".sheet .sheet-stats .stat-row:not(.key-event)").count() === 5, "peak panel shows its numbers");
     ok(await page.locator(".sheet .fine", { hasText: "adirondack.net" }).count() === 1, "peak panel names its source");
     await page.locator(".sheet .close").click();
-    await page.locator(".top .log-btn").click(); await page.waitForTimeout(200);
-    ok(/#log$/.test(page.url()) && await page.locator("#date").count() === 1, "+ opens Log");
+    // The + sits in the bottom row and opens a menu: Plan a trip, Log a hike, Log some Stewart's Scoops (owner, Dec 8 2026)
+    ok(await page.locator(".top .log-btn").count() === 0 && await page.locator(".top h1:not(.sr-only)").count() === 0, "main screens: no title, no + up top");
+    await page.locator(".tabs .log-btn").click(); await page.waitForTimeout(200);
+    ok(await page.locator(".new-menu a").count() === 3, "+ menu: three choices");
+    await page.locator(".new-menu a", { hasText: "Log a hike" }).click(); await page.waitForTimeout(200);
+    ok(/#log$/.test(page.url()) && await page.locator("#date").count() === 1 && await page.locator(".veil").count() === 0, "+ menu opens Log and closes");
+    // Map: every hiker's name fits across the top, nothing scrolls sideways
+    await page.goto(base + "#map"); await page.waitForTimeout(400);
+    ok(await page.locator(".map-chips").evaluate(el => el.scrollWidth <= el.clientWidth + 1), "map: names fit, no sideways scroll");
+    // Crew: no couple bar or page, no Plan a trip
+    await page.goto(base + "#crew"); await page.waitForTimeout(200);
+    ok(await page.locator("main button", { hasText: /plan a trip/i }).count() === 0, "crew: no Plan a trip button");
+    ok(await page.locator(".plank").count() === await page.evaluate(() => App.hikers().length), "crew: one bar per hiker, no couple bar");
+    await page.goto(base + "#person/d-ash/stats"); await page.waitForTimeout(200);
+    ok(await page.locator(".stat-row", { hasText: "Together with Birch" }).count() === 1, "couple goal shows on a member's stats");
     ok(errors.length === 0, "peaks: no script errors " + errors.join(" | "));
     await ctx.close();
   }
@@ -206,7 +219,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await page.goto(base);
     for (const skin of ["juice", "trailhead", "topo", "poster", "notebook", "night", "lodge", "marker"]) {
       await page.evaluate(k => { localStorage.clear(); localStorage.setItem("pb.skin", k); }, skin);
-      for (const screen of ["peaks", "crew", "person/d-cedar", "person/d-cedar/stats", "person/d-cedar/trips", "team", "log", "map", "scoops", "skins"]) {
+      for (const screen of ["peaks", "crew", "person/d-cedar", "person/d-cedar/stats", "person/d-cedar/trips", "log", "map", "scoops", "skins"]) {
         await page.goto(base + "#" + screen); await page.reload(); await page.waitForTimeout(150);
         const w = await page.evaluate(() => { const m = document.querySelector("main"); return [document.documentElement.scrollWidth, innerWidth, m.scrollWidth, m.clientWidth]; });
         ok(w[0] <= w[1] && w[2] <= w[3], `skin ${skin} ${screen}: fits (${w})`);
@@ -228,7 +241,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       ct: parseInt(el.querySelector(".ct").textContent, 10),
       pct: parseFloat(el.querySelector(".pbar .fill").style.width) })));
     ok(rows.length >= 3 && rows.every(r => Math.abs(r.pct - r.ct / 46 * 100) < 0.01), "crew: each bar is peaks / 46 " + JSON.stringify(rows));
-    const ppl = rows.slice(1); // first sign is the team
+    const ppl = rows; // one sign per hiker (the couple's goal moved to their Stats tabs)
     ok(ppl.every((r, i) => i === 0 || ppl[i - 1].ct >= r.ct), "crew: hikers sorted most peaks first");
     ok(await page.locator(".discs").count() === 0, "crew: no dots any more");
     // Passport: three views, the choice is remembered, tally shown, a peak opens its card with a picture on top
@@ -306,7 +319,10 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const w = await page.evaluate(() => { const m = document.querySelector("main"); return [document.documentElement.scrollWidth, innerWidth, m.scrollWidth, m.clientWidth]; });
     ok(w[0] <= w[1] && w[2] <= w[3], `320px who-did-which grid stays inside (${w})`);
     const chipsH = await page.goto(base + "#map").then(() => page.waitForTimeout(300)).then(() => page.locator(".map-chips").boundingBox());
-    ok(chipsH && chipsH.height < 70, "map name chips stay one row with 20 hikers");
+    // Owner (Dec 8 2026): no sideways scrolling. 20 names can't fit one row on a 320px phone, so they wrap; none is cut off.
+    const fit = await page.evaluate(() => { const b = document.querySelector(".map-chips"); return { box: b.scrollWidth <= b.clientWidth + 1,
+      names: [...b.querySelectorAll(".chip")].every(c => c.scrollWidth <= c.clientWidth + 1) }; });
+    ok(chipsH && fit.box && fit.names, "map name chips: 20 hikers, no sideways scroll, no name cut off " + JSON.stringify(fit));
     await page.screenshot({ path: path.join(OUT, "stress-map-320.png") });
     // Odd addresses never show a blank screen
     for (const r of ["constructor", "__proto__", "toString", "person/nope", "log/nope"]) {

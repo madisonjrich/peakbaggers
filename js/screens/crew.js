@@ -1,5 +1,5 @@
 // CREW (home): a progress bar per hiker so everyone can be compared at a glance, most peaks first.
-// The couple's team gets its own bar on top. Tap a bar to open that person's passport.
+// Tap a bar to open that person's passport. (The couple's shared goal is on each of their Stats tabs.)
 var Crew = (function () {
   "use strict";
   var h = U.h;
@@ -31,24 +31,15 @@ var Crew = (function () {
       go: function () { location.hash = "#person/" + p.id; } });
   }
 
-  function teamSign(name, ids) {
-    var t = Rules.teamStats(Data.state, ids);
-    return sign({ name: name, tn: ids.map(function (i) { return App.person(i).name; }).join(" + "), count: t.count, winter: t.winterCount,
-      sub: "together · " + t.winterCount + " in winter", label: name + " together, " + t.count + " of 46 peaks. Open team page.",
-      go: function () { location.hash = "#team"; } });
-  }
-
   function view() {
-    var s = Data.state, teams = Rules.teamMembers(s);
+    var s = Data.state;
     // Most peaks first; ties broken by winter peaks, then by name so the order never jumps around.
     var people = App.hikers().map(function (p) { return { p: p, st: Rules.personStats(s, p.id) }; })
       .sort(function (a, b) { return b.st.count - a.st.count || b.st.winterCount - a.st.winterCount || (a.p.name < b.p.name ? -1 : 1); });
     var total = people.reduce(function (a, x) { return a + x.st.count; }, 0);
     var fact = FACTS[Math.floor(Math.random() * FACTS.length)];
     var body = h("main", { class: "screen" },
-      Object.keys(teams).map(function (k) { return teams[k].length > 1 ? teamSign(PB_CONFIG.TEAM_NAME, teams[k]) : null; }),
       people.map(function (x) { return personSign(x.p); }),
-      h("button", { class: "btn wide mt", onclick: function () { location.hash = "#plan"; } }, "Plan a trip"),
       h("p", { class: "note" }, h("b", { class: "caps" }, "Trail register: "), fact.text, " ", h("a", { href: fact.src, target: "_blank", rel: "noopener" }, "Source")),
       Data.demo ? h("p", { class: "fine" }, "DEMO: made-up hikers. Nothing here is saved to the sheet.") : null,
       s.asOf ? h("p", { class: "fine" }, "Updated " + s.asOf.slice(0, 16).replace("T", " ") + " UTC") : null);
