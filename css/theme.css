@@ -141,7 +141,7 @@ a.btn { display: block; text-align: center; text-decoration: none; line-height: 
   letter-spacing: .3px; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff; white-space: nowrap; }
 .peak-label.leaflet-tooltip::before { display: none; }
 .peak-label.hide { visibility: hidden; }
-.peak-label.todo { color: #3a3d44; font-weight: 400; } /* peaks not bagged yet: quieter name */
+.peak-icon.todo { opacity: .55; } /* peaks not bagged yet: see-through "ghost" mountains (owner Dec 8 2026); names stay full strength */
 .th-pin { width: 16px; height: 16px; background: #1f4e9c; color: #fff; border: 1.5px solid #fff; border-radius: 0;
   font: 700 11px/13px var(--sign-font); text-align: center; }
 .leaflet-control-layers { font: 14px var(--body-font); }

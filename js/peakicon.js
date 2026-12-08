@@ -29,7 +29,7 @@ var PeakIcon = (function () {
     if (winter && st === "w") extra = '<text x="13" y="19" text-anchor="middle" font-family="Roboto, Arial, sans-serif" font-weight="700" font-size="9" fill="#fff">W</text>';
     if (winter && st === "flake") extra = '<g stroke="#fff" stroke-width="1.2" stroke-linecap="round"><path d="M13 11.5v7M10 13.2l6 3.6M16 13.2l-6 3.6"/></g>';
     return '<svg class="peak-icon ' + kind + '" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H +
-      '" aria-hidden="true"><path d="' + MTN + '" fill="' + fill + '" stroke="' + (kind === "todo" ? "#5b5e66" : "#fff") + '" stroke-width="1.6" stroke-linejoin="round"/>' + extra +
+      '" aria-hidden="true"><path d="' + MTN + '" fill="' + fill + '" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>' + extra +
       (key ? star(19.5, 6.5, 5.5) : "") + "</svg>";
   }
   return { svg: svg, GREEN: GREEN, WINTER_BLUE: WINTER_BLUE, W: W, H: H };
