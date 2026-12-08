@@ -139,3 +139,6 @@ a { color: var(--link); }
 .star-btn { display: inline-flex; align-items: center; gap: 6px; }
 .who-did { margin-bottom: 10px; }
 .who-did > b { display: block; font: 700 14px var(--sign-font); margin-bottom: 4px; color: var(--heading); }
+
+/* Photo credits for screen backgrounds: only shown by skins that show those photos (Glass) */
+.photo-credit { display: none; }

@@ -146,6 +146,17 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const pins = await page.locator(".leaflet-marker-pane .pin").count();
     const cedar = await page.evaluate(() => Rules.personStats(Data.state, Data.state.me).count);
     ok(pins === cedar, `map shows only bagged peaks (${pins} markers, ${cedar} bagged)`);
+    // Glass skin (the default): photos behind screens and on crew cards, always credited; other skins hide the credit
+    await page.goto(base + "#crew"); await page.waitForTimeout(300);
+    ok(await page.evaluate(() => document.documentElement.getAttribute("data-skin")) === "glass", "default look is Glass");
+    ok(/img\/peaks\//.test(await page.locator("#app").evaluate(el => getComputedStyle(el).backgroundImage)), "crew: photo behind the screen");
+    ok(await page.locator(".plank.has-photo").count() > 0 && /img\/peaks\//.test(await page.locator(".plank.has-photo").first().evaluate(el => getComputedStyle(el).backgroundImage)), "crew: cards show a peak photo");
+    ok(await page.locator(".photo-credit").isVisible() && /Wikimedia Commons/.test(await page.locator(".photo-credit").innerText()), "crew: photos credited");
+    await page.goto(base + "#map"); await page.waitForTimeout(300);
+    ok(!/img\/peaks\//.test(await page.locator("#app").evaluate(el => getComputedStyle(el).backgroundImage)), "map: no photo behind the map");
+    await page.evaluate(() => localStorage.setItem("pb.skin", "trailhead")); await page.goto(base + "#crew"); await page.reload(); await page.waitForTimeout(300);
+    ok(!(await page.locator(".photo-credit").isVisible()), "other skins: no photo, no credit");
+    await page.evaluate(() => localStorage.removeItem("pb.skin"));
     ok(errors.length === 0, "taste: no script errors " + errors.join(" | "));
     await ctx.close();
   }

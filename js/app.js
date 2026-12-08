@@ -43,6 +43,11 @@ var App = (function () {
     if (!Object.prototype.hasOwnProperty.call(screens, name)) name = "crew";
     U.clear(root);
     var view = screens[name](parts.slice(1));
+    // Photo behind the screen (Glass skin): the screen's own choice, none (false), or the photo of the day.
+    var photo = view.photo === undefined ? { peak: Backdrop.ofTheDay() } : view.photo;
+    Backdrop.paint(root, "--screen-photo", photo || null);
+    var credit = Backdrop.credit([photo].concat(view.photos || []));
+    if (credit) view.body.appendChild(credit);
     root.appendChild(view.top);
     root.appendChild(view.body);
     var tab = TABS.some(function (t) { return t[0] === name; }) ? name : (name === "plan" || name === "person" || name === "team" ? "crew" : "");

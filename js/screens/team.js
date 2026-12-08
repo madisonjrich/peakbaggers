@@ -20,7 +20,8 @@ var Team = (function () {
           App.sheet(U.niceDate(ev.date), h("div", null, h("p", null, h("b", null, ev.label)), Trips.card(ev.trip))); } },
           U.star(true), h("span", { class: "grow" }, ev.label, h("br"), h("span", { class: "small" }, U.niceDate(ev.date))));
       }));
-    return { top: App.top(PB_CONFIG.TEAM_NAME.toUpperCase(), "", true), body: body };
+    var members = [].concat.apply([], Object.keys(teams).map(function (k) { return teams[k]; }));
+    return { top: App.top(PB_CONFIG.TEAM_NAME.toUpperCase(), "", true), body: body, photo: Backdrop.latest(members) };
   }
   return { view: view };
 })();

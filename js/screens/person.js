@@ -74,7 +74,7 @@ var Person = (function () {
       tabs, content,
       tab === "peaks" && App.canActFor(p.id) ? h("button", { class: "btn light wide mt", onclick: function () { editProfile(p); } }, "EDIT TRAIL NAME") : null,
       tab === "peaks" && p.id === Data.state.me ? h("button", { class: "btn light wide mt", onclick: signOut }, "SIGN OUT OF THIS PHONE") : null);
-    return { top: App.top(p.name.toUpperCase(), "", true), body: body };
+    return { top: App.top(p.name.toUpperCase(), "", true), body: body, photo: Backdrop.latest([p.id]) }; // their newest climb's photo
   }
 
   // PEAKS tab: the 46 peaks as stamps, board tiles or patches (the choice is remembered on this phone).

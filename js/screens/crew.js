@@ -13,33 +13,39 @@ var Crew = (function () {
       h("div", { class: "pbar thin" }, h("div", { class: "fill w", style: "width:" + pct(winter) })));
   }
 
+  // opts.photo: {peak, person} = the photo on the card (Glass skin only); the words sit in a panel over it.
+  var shown = []; // photos on this screen, for the credit line
   function sign(opts) {
-    return h("button", { type: "button", class: "plank" + (opts.team ? " team" : ""), onclick: opts.go, "aria-label": opts.label },
-      h("div", { class: "row between" },
-        h("span", { class: "grow" }, h("span", { class: "nm" }, opts.name), opts.tn ? h("span", { class: "tn" }, opts.tn) : null),
-        h("span", { class: "ct" }, String(opts.count), h("small", null, "/46"))),
-      bars(opts.count, opts.winter),
-      h("div", { class: "sub" }, opts.sub));
+    var b = h("button", { type: "button", class: "plank" + (opts.team ? " team" : "") + (opts.photo ? " has-photo" : ""), onclick: opts.go, "aria-label": opts.label },
+      h("div", { class: "plank-glass" },
+        h("div", { class: "row between" },
+          h("span", { class: "grow" }, h("span", { class: "nm" }, opts.name), opts.tn ? h("span", { class: "tn" }, opts.tn) : null),
+          h("span", { class: "ct" }, String(opts.count), h("small", null, "/46"))),
+        bars(opts.count, opts.winter),
+        h("div", { class: "sub" }, opts.sub)));
+    if (opts.photo) { Backdrop.paint(b, "--card-photo", opts.photo); shown.push(opts.photo); }
+    return b;
   }
 
   function personSign(p) {
     var s = Rules.personStats(Data.state, p.id);
     var sub = (s.count >= 46 ? "46ER" + (p.club_number ? " #" + p.club_number : "") + " · " : (46 - s.count) + " TO GO · ") +
       s.winterCount + " IN WINTER";
-    return sign({ name: p.name, tn: p.trail || "", count: s.count, winter: s.winterCount, sub: sub,
+    return sign({ photo: Backdrop.latest([p.id]), name: p.name, tn: p.trail || "", count: s.count, winter: s.winterCount, sub: sub,
       label: p.name + ", " + s.count + " of 46 peaks, " + s.winterCount + " in winter. Open passport.",
       go: function () { location.hash = "#person/" + p.id; } });
   }
 
   function teamSign(name, ids) {
     var t = Rules.teamStats(Data.state, ids);
-    return sign({ name: name, tn: ids.map(function (i) { return App.person(i).name; }).join(" + "), count: t.count, winter: t.winterCount,
+    return sign({ photo: Backdrop.latest(ids), name: name, tn: ids.map(function (i) { return App.person(i).name; }).join(" + "), count: t.count, winter: t.winterCount,
       team: true, sub: "TOGETHER · " + t.winterCount + " IN WINTER", label: name + " together, " + t.count + " of 46 peaks. Open team page.",
       go: function () { location.hash = "#team"; } });
   }
 
   function view() {
     var s = Data.state, teams = Rules.teamMembers(s);
+    shown = [];
     // Most peaks first; ties broken by winter peaks, then by name so the order never jumps around.
     var people = App.hikers().map(function (p) { return { p: p, st: Rules.personStats(s, p.id) }; })
       .sort(function (a, b) { return b.st.count - a.st.count || b.st.winterCount - a.st.winterCount || (a.p.name < b.p.name ? -1 : 1); });
@@ -54,7 +60,9 @@ var Crew = (function () {
       h("p", { class: "note" }, h("b", null, "TRAIL REGISTER: "), fact.text, " ", h("a", { href: fact.src, target: "_blank", rel: "noopener" }, "Source")),
       Data.demo ? h("p", { class: "fine" }, "DEMO: made-up hikers. Nothing here is saved to the sheet.") : null,
       s.asOf ? h("p", { class: "fine" }, "Updated " + s.asOf.slice(0, 16).replace("T", " ") + " UTC") : null);
-    return { top: App.top("PEAK BAGGERS", total + " PEAKS BAGGED BY THE CREW"), body: body };
+    // Behind the screen: the crew's newest climb with a photo
+    return { top: App.top("PEAK BAGGERS", total + " PEAKS BAGGED BY THE CREW"), body: body,
+      photo: Backdrop.latest(App.hikers().map(function (p) { return p.id; })), photos: shown };
   }
   return { view: view };
 })();

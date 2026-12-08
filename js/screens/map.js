@@ -141,7 +141,7 @@ var MapScreen = (function () {
       draw();
       setTimeout(function () { map.invalidateSize(); declutter(labels); }, 50);
     }
-    return { top: App.top("MAP"), body: body, after: after };
+    return { top: App.top("MAP"), body: body, after: after, photo: false }; // the map is its own picture
   }
   return { view: view };
 })();

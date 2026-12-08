@@ -42,6 +42,8 @@ the repo; js/data.js is the only backend door so Option C stays possible; no pai
 - Map: Leaflet. Default background is USGS aerial imagery (public domain); trails/parking/lean-tos are NY DEC data in data/trails.js (rebuild with tools/build-trails.py). Show attribution.
 - NO ROUNDED CORNERS on buttons, fields, cards, signs or sheets (owner: reads as an AI-made app). Keep --radius: 0.
   One exception the owner chose: the "glass" skin (css/skins/glass.css, their Juice design) is rounded with frosted glass.
+- Glass is the default look (PB_CONFIG.SKIN): real peak photos behind screens and crew cards (js/backdrop.js), frosted panels over them.
+  Any screen showing a stock photo must credit it (Backdrop.credit / the peak card credit).
 - Skins: css/skins/*.css change only variables; list in js/skins.js. Everyone gets PB_CONFIG.SKIN; the LOOK picker is DEMO-only. Test every skin (tests/ui-test.js does).
 - No explainer notes on screens (owner: design should be obvious). If one must stay, put it in `.fine` small print at the bottom.
 - Trips are named by their peaks + date (U.tripTitle); no typed titles. Key events get a star.

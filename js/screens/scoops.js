@@ -58,7 +58,7 @@ var Scoops = (function () {
   function ratingText(mine) { return "Rating: " + (mine ? (mine.score || "?") : "_") + "/46 Scoops"; }
 
   function view() {
-    var s = Data.state, list = h("div"), chips = h("div", { class: "chips" });
+    var s = Data.state, list = h("div", { class: "flavor-list" }), chips = h("div", { class: "chips" });
     var flavors = allFlavors();
     function draw() {
       U.clear(list); U.clear(chips);

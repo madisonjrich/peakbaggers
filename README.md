@@ -22,7 +22,7 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | `css/base.css` | Layout: screens, tab bar, buttons, form fields, bottom sheets. |
 | `css/theme.css` | The shared look. All colors and fonts are variables at the top; the default skin is the trail-sign look. |
 | `css/passport.css` | The passport's view switch, board tiles, round patches, and the photo at the top of a peak card. |
-| `css/skins/*.css` | The other skins (Topo Quad, Park Poster, Field Notebook, Headlamp, Ski Lodge '74, Trail Marker, Glass). Each changes colors, fonts and a few touches. `glass.css` is the owner's Juice design and restyles more than the others (rounded corners, frosted glass). |
+| `css/skins/*.css` | The other skins (Topo Quad, Park Poster, Field Notebook, Headlamp, Ski Lodge '74, Trail Marker, Glass). Each changes colors, fonts and a few touches. `glass.css` is the owner's Juice design and the app's default: real peak photos behind every screen and on the crew cards, frosted-glass panels, rounded corners. |
 | `vendor/leaflet/` | The Leaflet map library (version 1.9.4) with its licence and the layer-button images. |
 | `data/peaks.js` | The 46 peaks: elevation, coordinates, difficulty, ascent, miles, hours, and the sources for those numbers. |
 | `data/groups.js` | Usual day-hike groupings ("Cliff and Redfield"...), used by Log and Plan. A group can carry `miles` (round trip, from AllTrails), shown on Plan. |
@@ -34,6 +34,7 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | `js/config.js` | `API_URL` (the Apps Script address), the team name, and `SKIN` (the look everyone gets). |
 | `js/rules.js` | All the counting rules: winter dates, passports, team 46, badges, key events, planner ranking, flavor scores. Has no screen code, so it can be tested on its own. |
 | `js/photos.js` | The crew's own peak photos: shrinks a photo on the phone, sends it, keeps a copy on the phone, removes it. |
+| `js/backdrop.js` | Picks the real peak photo behind each screen and on each crew card (a hiker's newest climb; otherwise a photo of the day), and writes the small-print credit. Only the Glass skin shows them. |
 | `js/peakart.js` | Draws the little peak pictures (board tiles, round patches, the big outline on a peak card) from `data/profiles.js`. |
 | `js/skins.js` | The skin list and the "Change look" screen. The LOOK button only shows in DEMO mode; the real app uses `PB_CONFIG.SKIN`. |
 | `js/util.js` | Small helpers. `U.h()` builds page elements from text only, so anything a person types can never run as code. `U.tripTitle()` names a trip by its peaks and date. `U.star()` draws the key-event star. |
@@ -103,6 +104,7 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | 2026-12 | Stock photo credit kept in small print at the bottom of the peak card | Creative Commons BY and BY-SA licenses require credit, so it can't be removed. |
 | 2026-12 | tests/ui-test.js checks that every script is valid and that the service worker installs; the service worker downloads fresh files on each update | A typo in sw.js (Dec 2026) stopped phones from getting updates for two releases without any test noticing. |
 | 2026-12 | Glass skin from the owner's Juice design: charcoal, Roboto, glowing orange, frosted glass, rounded corners. Added as a skin to try first (LOOK in demo mode), not the default | Owner's choice, including rounded corners and glass in this skin only. The design's photos (Juice-hosted, Colorado peaks, no license given) were not used; the app's credited Wikimedia photos are. |
+| 2026-12 | Glass is the default look; real peak photos behind every screen (not the map) and on each crew card, under frosted-glass panels | Owner: "glass over real photos is my favorite look". Photo = the hiker's newest climb with a photo (their own photo if they added one), else a photo of the day. Every screen that shows a stock photo credits it in small print. The Scoops list is one glass panel rather than 70 small ones, to go easy on the phone. |
 | 2026-12 | Peak card photo uses a full web address | A short one was read relative to the stylesheet's folder, so the faded photo never showed in any skin. |
 | 2026-12 | Impeccable design skill added to the repo, telemetry off | Owner wanted it in every session (cloud and computer). Telemetry off because the repo is public and the app holds crew data; the project's files are never sent either way, per the author. |
 
