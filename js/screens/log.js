@@ -40,8 +40,22 @@ var Log = (function () {
       "aria-label": "What made it special", class: starOn ? "" : "hidden" });
     var starBtn = h("button", { type: "button", class: "chip star-btn", "aria-pressed": String(starOn), onclick: function () {
       starOn = !starOn; starBtn.setAttribute("aria-pressed", String(starOn)); U.clear(starBtn).appendChild(U.star(starOn));
-      starBtn.appendChild(document.createTextNode(" KEY EVENT")); starLabel.classList.toggle("hidden", !starOn);
-    } }, U.star(starOn), " KEY EVENT");
+      starBtn.appendChild(document.createTextNode(" Key event")); starLabel.classList.toggle("hidden", !starOn); drawFor();
+    } }, U.star(starOn), " Key event");
+    // Whose key event it is (owner, Dec 8 2026): only their maps get the star. null = not picked yet = everyone who went.
+    var keyFor = draft ? d.keyFor || null : old && old.key === "Y" && old.keyFor ? old.keyFor.split(",") : null;
+    var forBox = h("div", { class: "key-for" });
+    function forList() { return sel.people.filter(function (id) { return keyFor === null || keyFor.indexOf(id) >= 0; }); }
+    function drawFor() {
+      U.clear(forBox);
+      forBox.classList.toggle("hidden", !starOn || sel.people.length < 2); // one hiker: it's theirs
+      forBox.appendChild(h("h3", { class: "sub" }, "Whose key event"));
+      forBox.appendChild(h("div", { class: "chips" }, sel.people.map(function (id) {
+        return h("button", { type: "button", class: "chip", "aria-pressed": String(forList().indexOf(id) >= 0), onclick: function () {
+          if (keyFor === null) keyFor = sel.people.slice();
+          toggle(keyFor, id); drawFor(); } }, App.person(id).name);
+      })));
+    }
     var peakBox = h("div", { class: "chips" }), groupBox = h("div", { class: "chips" }), pickedBox = h("div", { class: "picked" }), peopleBox = h("div", { class: "chips" }), grid = h("div", { class: "mt" });
     var msg = h("p", { role: "status", class: "small save-msg" });
     // Find a peak: type part of its name (old names work too, e.g. "South Dix"). The full A to Z list shows
@@ -98,7 +112,7 @@ var Log = (function () {
       U.clear(peopleBox);
       App.hikers().forEach(function (p) {
         peopleBox.appendChild(h("button", { type: "button", class: "chip", "aria-pressed": String(sel.people.indexOf(p.id) >= 0),
-          onclick: function () { toggle(sel.people, p.id); drawPeople(); drawGrid(); } }, p.name));
+          onclick: function () { toggle(sel.people, p.id); drawPeople(); drawGrid(); drawFor(); } }, p.name));
       });
     }
     // Who did which: each person's peaks, all on to start. Tap one off if they skipped it. Wraps; never scrolls sideways.
@@ -134,9 +148,10 @@ var Log = (function () {
         climbs.push({ id: id, person: p, peak: k, date: keepDate });
       }); });
       if (!climbs.length) { msg.textContent = "Every box is unticked."; return; }
+      if (starOn && !forList().length) { msg.textContent = "Pick whose key event it is."; return; }
       // title: trips are named by their peaks and date now; an older trip keeps whatever was stored
       var payload = { trip: { id: tripId, start: date, end: old ? old.end || "" : "", title: old ? old.title || "" : "", stayed: stayed.value.trim(),
-        key: starOn ? "Y" : "", keyLabel: starOn ? starLabel.value.trim() : "" }, climbs: climbs,
+        key: starOn ? "Y" : "", keyLabel: starOn ? starLabel.value.trim() : "", keyFor: starOn ? forList().join(",") : "" }, climbs: climbs,
         known: oldClimbs.map(function (c) { return c.id; }) };
       if (note.value.trim() || myOldNote) payload.note = { id: myOldNote ? myOldNote.id : U.newId(), person: s.me, text: note.value.trim() };
       var label = e.target.textContent; saving = true; e.target.disabled = true; e.target.textContent = "Saving...";
@@ -170,9 +185,9 @@ var Log = (function () {
       if (old || saving) return;
       var blank = !sel.peaks.length && sel.people.length === 1 && sel.people[0] === s.me && !Object.keys(sel.skip).length &&
         dateIn.value === U.today() && fuzzyBox.classList.contains("hidden") && !fuzzyIn.value.trim() &&
-        !stayed.value.trim() && !note.value.trim() && !starOn && !starLabel.value.trim();
+        !stayed.value.trim() && !note.value.trim() && !starOn && !starLabel.value.trim() && keyFor === null;
       if (blank) dropDraft(); else put({ me: s.me, at: Date.now(), tripId: tripId, newIds: newIds, sel: sel, date: dateIn.value,
-        fuzzy: !fuzzyBox.classList.contains("hidden"), fuzzyText: fuzzyIn.value, stayed: stayed.value, note: note.value, starOn: starOn, starLabel: starLabel.value });
+        fuzzy: !fuzzyBox.classList.contains("hidden"), fuzzyText: fuzzyIn.value, stayed: stayed.value, note: note.value, starOn: starOn, starLabel: starLabel.value, keyFor: keyFor });
       startOver.classList.toggle("hidden", blank);
     }
     var startOver = h("button", { type: "button", class: "btn light wide mt" + (draft ? "" : " hidden"), onclick: function (e) {
@@ -181,7 +196,7 @@ var Log = (function () {
       dropDraft(); App.route();
     } }, "Start over");
 
-    redraw(); drawPeople();
+    redraw(); drawPeople(); drawFor();
     peakBox.id = "peakList";
     var mainBtn = canEdit ? h("button", { class: "btn wide", onclick: save }, old ? "Save changes" : "Save trip")
       : h("button", { class: "btn wide", onclick: joinIt }, "I was there: add me");
@@ -198,7 +213,7 @@ var Log = (function () {
       h("h2", { class: "caps" }, "Who went"), peopleBox, grid,
       h("label", { for: "stayed" }, "Stayed at"), stayed, siteList,
       h("label", { for: "note" }, "Your note"), note,
-      h("div", { class: "mt" }, starBtn), starLabel,
+      h("div", { class: "mt" }, starBtn), starLabel, forBox,
       // Save stays in reach at the bottom of the screen, with any problem shown right above it.
       old ? null : startOver,
       old && canEdit ? h("button", { class: "btn red wide mt", onclick: del }, "Delete trip") : null,
