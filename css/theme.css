@@ -18,6 +18,8 @@
   --stamp-paper: #FBF9F2; --stamp-1: var(--lake); --stamp-2: var(--red); --stamp-3: var(--green);
   --stamp-empty: #A99B85; --stamp-empty-line: #CBBDA8; --stamp-winter: #E3ECF0;
   --bar-fill: var(--green); --radius: 0;
+  /* quieter text (small print, not-tried flavors, empty stamps): a solid mix of text and page colors, readable in every skin */
+  --quiet: color-mix(in srgb, var(--text) 76%, var(--bg));
   --sign-font: "National Park", "Arial Narrow", sans-serif;
   --body-font: "Bitter", Georgia, serif;
   --stamp-font: "Courier Prime", "Courier New", monospace;
@@ -52,6 +54,9 @@ h2 { font: 800 19px var(--sign-font); letter-spacing: .5px; margin: 16px 2px 8px
 .sheet { background: var(--bg); border-top: 4px solid var(--bar-bg); }
 .toast { background: var(--text); color: var(--bg); }
 a { color: var(--link); }
+a.btn { display: block; text-align: center; text-decoration: none; line-height: 28px; } /* a link that looks like a button */
+.trail-name { font: 700 18px var(--body-font); color: var(--heading); }
+.leaflet-bar a { width: 44px !important; height: 44px !important; line-height: 44px !important; font-size: 22px !important; } /* map zoom: 44 pt to tap */
 
 /* Crew screen: one routed sign (plank) per person */
 .plank { display: block; width: 100%; text-align: left; background: var(--sign-bg); color: var(--sign-fg);
@@ -71,7 +76,7 @@ a { color: var(--link); }
 .pbar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--done); }
 .pbar .fill.w { background: var(--winter); }
 .pbar .ticks { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 46 * 5 - 1px), var(--sign-bg) 0 calc(100% / 46 * 5)); opacity: .55; }
-.legend { font: 700 11px var(--sign-font); color: var(--line); display: flex; gap: 12px; margin: 0 2px 8px; flex-wrap: wrap; }
+.legend { font: 700 11px var(--sign-font); color: var(--quiet); display: flex; gap: 12px; margin: 0 2px 8px; flex-wrap: wrap; }
 .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; border: 1.5px solid var(--todo); }
 .note { font: 14px/1.4 var(--body-font); border: 2px dashed var(--line); padding: 9px 11px; background: var(--surface); margin-top: 8px; }
 .note b { font-family: var(--sign-font); color: var(--danger); letter-spacing: .5px; }
@@ -84,7 +89,7 @@ a { color: var(--link); }
 .stamps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
 .stamp { aspect-ratio: 1; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-align: center;
   font: 700 7.5px/1.05 var(--stamp-font); padding: 3px; overflow: hidden; word-break: break-word;
-  border: 1.5px dashed var(--stamp-empty-line); color: var(--stamp-empty); background: none; }
+  border: 1.5px dashed var(--stamp-empty-line); color: var(--quiet); background: none; }
 .stamp.on { border: 2px solid currentColor; box-shadow: inset 0 0 0 2px var(--stamp-paper), inset 0 0 0 3px currentColor; text-transform: uppercase; }
 .stamp.c0 { color: var(--stamp-1); } .stamp.c1 { color: var(--stamp-2); } .stamp.c2 { color: var(--stamp-3); }
 .stamp.w { background: var(--stamp-winter); }
@@ -104,7 +109,7 @@ a { color: var(--link); }
   background: none; padding: 10px 2px; min-height: 52px; color: var(--text); }
 .flavor .rating { font: 700 13px var(--sign-font); white-space: nowrap; text-align: right; }
 .flavor.unrated .rating { color: var(--danger); }            /* tried, no rating yet */
-.flavor.untried { filter: grayscale(1); opacity: .55; }      /* not tried yet */
+.flavor.untried { filter: grayscale(1); color: var(--quiet); } /* not tried yet */
 
 /* Skin picker (each card shows the skin's own colors, set in js/skins.js) */
 .skins { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -150,7 +155,6 @@ a { color: var(--link); }
 
 /* Log screen (js/screens/log.js): picked peaks on top, hike groups, find one peak, Save always in reach */
 .screen.log { padding-bottom: 0; } /* the Save bar sits flush on the tab bar */
-.log .chip { min-height: 44px; }
 .chip[aria-pressed=mixed] { background: var(--line2); color: var(--text); border-color: var(--btn-edge); }
 .log h3.sub { font: 700 13px var(--sign-font); letter-spacing: 1px; color: var(--text); margin: 14px 2px 6px; }
 .picked { border: 2px solid var(--btn-edge); background: var(--surface); padding: 8px 8px 10px; border-radius: var(--radius); }

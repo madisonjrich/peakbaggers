@@ -143,7 +143,7 @@ var Log = (function () {
         location.replace("#person/" + who);
         setTimeout(function () { // after the passport screen has drawn
           App.sheet("Saved", h("div", null, h("p", null, Data.pending().length ? "Saved on this phone. It sends when you have signal." : "Trip saved."),
-            h("a", { class: "btn wide mt", style: "display:block;text-align:center;line-height:28px", href: "#scoops" }, "STEWART'S ON THE WAY HOME? RATE IT")));
+            h("a", { class: "btn wide mt", href: "#scoops" }, "STEWART'S ON THE WAY HOME? RATE IT")));
         }, 60);
       });
     }
@@ -219,7 +219,7 @@ var Log = (function () {
   function gone() {
     return { top: App.top("TRIP NOT FOUND", "", true), body: h("main", { class: "screen" },
       h("p", null, "That trip isn't here. It may have been deleted, or this phone hasn't caught up yet."),
-      h("a", { class: "btn wide mt", style: "display:block;text-align:center", href: "#log" }, "LOG A NEW HIKE")) };
+      h("a", { class: "btn wide mt", href: "#log" }, "LOG A NEW HIKE")) };
   }
   return { view: view };
 })();
