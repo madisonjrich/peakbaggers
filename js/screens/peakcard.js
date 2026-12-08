@@ -1,5 +1,5 @@
-// PEAK CARD: what opens when you tap a peak on someone's passport. The peak's photo fills the card as a faded
-// background: the hiker's own photo if they added one, else a free stock photo, else the peak's outline on top.
+// PEAK CARD: what opens when you tap a peak on someone's passport. The peak's photo shows as a band across the
+// top of the card at full strength: the hiker's own photo if they added one, else a free stock photo, else the peak's outline.
 // The photo credit sits in small print at the bottom (the Creative Commons licenses require it).
 var PeakCard = (function () {
   "use strict";
@@ -44,13 +44,14 @@ var PeakCard = (function () {
     var times = st.tally[peak.id] || 0, wt = st.winterTally[peak.id] || 0;
     var mine = Photos.find(person.id, peak.id), ph = stock(peak);
     var close = App.sheet(peak.name + ", " + peak.elev.toLocaleString() + " ft", h("div", null,
-      !mine && !ph ? h("div", { class: "hero no-photo" }, PeakArt.hero(peak)) : null,
+      !mine && !ph ? h("div", { class: "hero no-photo" }, PeakArt.hero(peak)) : h("div", { class: "photo-band", role: "img", "aria-label": "Photo of " + peak.name }),
       h("p", null, h("b", null, person.name + ": "), times ? "climbed " + times + (times > 1 ? " times" : " time") + (wt ? ", " + wt + " in winter" : "") : "not bagged yet"),
       cs.slice().reverse().map(function (c) { return Trips.card(c.trip); }),
       photoButtons(person, peak, function () { close(); open(person, peak); }),
       credit(person, peak)), ph || mine ? "photo-bg" : "");
     var panel = close.panel;
-    if (ph) panel.style.setProperty("--photo", "url('img/peaks/" + peak.id + ".jpg')");
+    // Full address: a relative url() inside a CSS variable is read relative to the stylesheet (css/), so it never loaded.
+    if (ph) panel.style.setProperty("--photo", "url('" + new URL("img/peaks/" + peak.id + ".jpg", location.href).href + "')");
     if (mine) {
       Photos.url(mine).then(function (u) { panel.style.setProperty("--photo", "url('" + u + "')"); }) // u: a blob: address made on this phone
         .catch(function () { /* no signal: keep the stock picture */ });

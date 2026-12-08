@@ -69,7 +69,8 @@ var Person = (function () {
     else content = peaksTab(p, s);
     var body = h("main", { class: "screen" },
       h("div", { class: "row between" },
-        h("div", null, h("h2", { style: "margin:0" }, p.name), p.trail ? h("p", { class: "small" }, "“" + p.trail + "”") : null),
+        // The name is already in the header, so only the trail name shows here (F13 in the Dec 2026 design critique).
+        h("div", { class: "grow" }, p.trail ? h("p", { class: "trail-name" }, "“" + p.trail + "”") : null),
         h("div", { class: "big-count" }, String(s.count), h("span", { class: "small" }, "/46"))),
       tabs, content,
       tab === "peaks" && App.canActFor(p.id) ? h("button", { class: "btn light wide mt", onclick: function () { editProfile(p); } }, "EDIT TRAIL NAME") : null,
