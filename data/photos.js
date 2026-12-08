@@ -205,5 +205,53 @@ var PHOTOS = {
   "by": "",
   "license": "Public domain",
   "page": "https://en.wikipedia.org/wiki/File:Dix_Mountain_(NY).jpg"
+ },
+ "gray": {
+  "what": "Gray from Marcy",
+  "by": "Aepstein607 at English Wikipedia",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Gray_Peak_from_Mount_Marcy.jpg"
+ },
+ "allen": {
+  "what": "Allen summit ridge",
+  "by": "petersent",
+  "license": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Mt_Allen_summit_ridge_NY.JPG"
+ },
+ "emmons": {
+  "what": "Emmons and Donaldson from Seward",
+  "by": "petersent",
+  "license": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Mt_Emmons_and_Mt_Donaldson_NY.jpg"
+ },
+ "donaldson": {
+  "what": "Emmons and Donaldson from Seward",
+  "by": "petersent",
+  "license": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Mt_Emmons_and_Mt_Donaldson_NY.jpg"
+ },
+ "sawteeth": {
+  "what": "Sawteeth, Pyramid and Gothics from Hurricane",
+  "by": "Mwanner",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Ausable_Valley_-_Sawteeth_-_Pyramid_-_Gothics.jpg"
+ },
+ "blake": {
+  "what": "Nippletop and Blake (front), Dix Range behind, from Haystack",
+  "by": "Dclemens1971",
+  "license": "CC BY 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Colvin_Range_and_Dix_Range.jpg"
+ },
+ "tabletop": {
+  "what": "Tabletop",
+  "by": "Dclemens1971",
+  "license": "CC BY 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Table_Top_Mountain_NY.jpg"
+ },
+ "grace": {
+  "what": "East Dix (Grace), Hough and Dix from Bald Peak",
+  "by": "John Sweeney",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:East_Dix,_Hough_and_Dix_from_Bald_Peak_2010.JPG"
  }
 };

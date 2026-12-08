@@ -27,7 +27,12 @@ var Log = (function () {
     var dateIn = h("input", { type: "date", id: "date", value: draft ? d.date : old ? (fuzzy ? "" : old.start) : U.today(), max: "2100-12-31" });
     var fuzzyIn = h("input", { type: "text", id: "fuzzy", placeholder: "2012-08, 2012, or blank if unknown", value: draft ? d.fuzzyText : fuzzy ? old.start : "", inputmode: "numeric" });
     var fuzzyBox = h("div", { class: fuzzy ? "" : "hidden" }, h("label", { for: "fuzzy" }, "Month or year (YYYY-MM or YYYY)"), fuzzyIn);
-    var stayed = h("input", { type: "text", id: "stayed", maxlength: "120", value: draft ? d.stayed : old ? old.stayed || "" : "" });
+    // Stayed at: typing offers the DEC lean-to and campsite names, so the map can colour the ones you stayed at.
+    // Anything else can still be typed (an Airbnb, a town).
+    var stayed = h("input", { type: "text", id: "stayed", maxlength: "120", list: "siteList", autocomplete: "off", value: draft ? d.stayed : old ? old.stayed || "" : "" });
+    var siteList = h("datalist", { id: "siteList" }, (typeof LEANTOS === "undefined" ? [] : LEANTOS.concat(CAMPSITES))
+      .map(function (p) { return p[0]; }).filter(function (n, i, all) { return !/^campsite$/i.test(n) && all.indexOf(n) === i; }).sort()
+      .map(function (n) { return h("option", { value: n }); }));
     var note = h("textarea", { id: "note", maxlength: "5000" }, draft ? d.note : myOldNote ? myOldNote.text : "");
     // Key event: a star button. When it's on, a box for what made the day special appears.
     var starOn = draft ? d.starOn : !!(old && old.key === "Y");
@@ -191,7 +196,7 @@ var Log = (function () {
       h("div", { class: "find-row" }, find, allBtn),
       h("div", { class: "mt" }, peakBox),
       h("h2", { class: "caps" }, "Who went"), peopleBox, grid,
-      h("label", { for: "stayed" }, "Stayed at"), stayed,
+      h("label", { for: "stayed" }, "Stayed at"), stayed, siteList,
       h("label", { for: "note" }, "Your note"), note,
       h("div", { class: "mt" }, starBtn), starLabel,
       // Save stays in reach at the bottom of the screen, with any problem shown right above it.
