@@ -18,8 +18,9 @@ html[data-skin="juice"] .filter-row .chip { padding: 0 2px; font-size: 12px; }
 .peak-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.12), rgba(0,0,0,.06) 45%, rgba(0,0,0,.45)); pointer-events: none; }
 .peak-stamp { position: absolute; top: 10px; left: 10px; height: 28px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px;
   background: var(--bar-bg); color: var(--bar-fg); font: 700 12px var(--sign-font); letter-spacing: .4px; border-radius: var(--radius); }
-.stamp-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--done); flex: none; }
-.stamp-dot.w { background: var(--winter); }
+/* Same colours as the map's mountains (js/peakicon.js): green = bagged, light blue = bagged in winter (owner, Dec 8 2026) */
+.stamp-dot { width: 7px; height: 7px; border-radius: 50%; background: #047A3B; flex: none; box-shadow: 0 0 0 1.5px rgba(255,255,255,.85); }
+.stamp-dot.w { background: #3A9FD8; }
 .peak-foot { position: absolute; left: 8px; right: 8px; bottom: 8px; padding: 10px 12px; display: flex; align-items: flex-end;
   justify-content: space-between; gap: 12px; background: var(--sign-bg); color: var(--sign-fg); border-radius: var(--radius); }
 .peak-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }

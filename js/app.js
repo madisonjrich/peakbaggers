@@ -14,7 +14,7 @@ var App = (function () {
     badges: "M12 4a6 6 0 1 0 0.01 0z M8 15l-2 6 6-3 6 3-2-6",
     scoops: "M7 11a5 5 0 0 1 10 0z M7 11l5 10 5-10"
   };
-  // Juice design (Dec 2026): Map, Peaks, Crew, Scoops. The orange + sits in the middle of the bottom row and opens
+  // Juice design (Dec 2026): Map, Peaks, Crew, Scoops. The yellow + sits in the middle of the bottom row and opens
   // a menu: Plan a trip, Log a hike, Log some Stewart's Scoops (owner, Dec 8 2026).
   var TABS = [["map", "Map"], ["peaks", "Peaks"], ["crew", "Crew"], ["scoops", "Scoops"]];
   var NEW = [["plan", "Plan a trip"], ["log", "Log a hike"], ["scoops", "Log some Stewart's Scoops"]];
@@ -39,7 +39,7 @@ var App = (function () {
       h("h1", null, title), sub ? h("p", null, sub) : null);
   }
 
-  // The orange + in the bottom row: a short menu of things to add.
+  // The yellow + in the bottom row: a short menu of things to add.
   function newMenu() {
     var close = sheet("Add", h("div", { class: "new-menu" }, NEW.map(function (n) {
       return h("a", { class: "btn wide", href: "#" + n[0], onclick: function () { close(); } }, n[1]);

@@ -2,11 +2,11 @@
 // Bagged = green from the ADK 46-R patch. Winter = the blue from the Winter 46-R patch, in one of four styles
 // (the owner picks one; WINTER sets it). Not bagged yet = light grey. A key event puts a star over the
 // mountain's top right, inside the same icon (owner, Dec 8 2026).
-// Green sampled from the ADK 46-R patch picture the owner sent (#007A3D). Winter blue started as the Winter 46-R patch
+// Green and star yellow: the ADK 46-R logo colours (adk46er.org logo, sampled Dec 8 2026; owner asked to use them throughout). Winter blue started as the Winter 46-R patch
 // colour (#007E90); the owner asked for a lighter blue to stand apart from the green (Dec 8 2026).
 var PeakIcon = (function () {
   "use strict";
-  var GREEN = "#007A3D", WINTER_BLUE = "#3A9FD8", TODO_GREY = "#C9CCD1", STAR = "#FFBD0E"; // STAR: the patch's yellow
+  var GREEN = "#047A3B", WINTER_BLUE = "#3A9FD8", TODO_GREY = "#C9CCD1", STAR = "#F8BA0F"; // STAR: the logo's yellow
   var WINTER = "w"; // owner picked "Blue + W" (Dec 8 2026). Other styles kept: "plain" | "cap" | "flake"
   var W = 26, H = 22, GW = 20, GH = 17; // GW/GH: smaller size for not-bagged "ghost" peaks
   var MTN = "M1.5 20.5 9.5 5l3.6 6.2L15.8 8l8.7 12.5z"; // two summits, the left one taller
