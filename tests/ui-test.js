@@ -98,6 +98,9 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       try {
         const reg = await navigator.serviceWorker.register("sw.js");
         await navigator.serviceWorker.ready;
+        // "ready" can resolve while the worker is still "activating": wait for it to finish (avoids a timing failure)
+        const w = reg.active;
+        if (w && w.state !== "activated") await new Promise(r => w.addEventListener("statechange", () => w.state === "activated" && r()));
         const keys = await caches.keys(); const c = await caches.open(keys.filter(k => /^pb-v/.test(k))[0]);
         return { state: (reg.active || {}).state, files: (await c.keys()).length };
       } catch (e) { return { error: String(e) }; }
@@ -143,9 +146,10 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     ok(await page.getByRole("button", { name: "ADD A FLAVOR" }).count() === 1, "scoops: ADD A FLAVOR");
     // Map: one peak marker per bagged peak for the chosen hiker
     await page.goto(base + "#map"); await page.waitForTimeout(500);
-    const pins = await page.locator(".leaflet-marker-pane .peak-icon").count();
+    const pins = await page.locator(".leaflet-marker-pane .peak-icon:not(.todo)").count();
+    ok(await page.locator(".leaflet-marker-pane .peak-icon").count() === 46, "map shows all 46 peaks (not bagged ones in grey)");
     const cedar = await page.evaluate(() => Rules.personStats(Data.state, Data.state.me).count);
-    ok(pins === cedar, `map shows only bagged peaks (${pins} markers, ${cedar} bagged)`);
+    ok(pins === cedar, `map: one coloured mountain per bagged peak (${pins} markers, ${cedar} bagged)`);
     ok(errors.length === 0, "taste: no script errors " + errors.join(" | "));
     await ctx.close();
   }
