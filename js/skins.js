@@ -1,5 +1,5 @@
 // SKINS: the different looks. The chosen one is saved on this phone only (each person picks their own).
-// A skin is a CSS file in css/skins/ that only changes colors and fonts. "trailhead" is the default look.
+// A skin is a CSS file in css/skins/ that changes colors and fonts ("juice" also changes shapes). "juice" is the default look.
 var Skins = (function () {
   "use strict";
   var KEY = "pb.skin";
@@ -7,6 +7,8 @@ var Skins = (function () {
   var DEMO = !PB_CONFIG.API_URL || /[?&]demo=1/.test(location.search);
   // sw = colors for the little preview card: [header, page, sign, done dot, winter dot]
   var LIST = [
+    { id: "juice", name: "Juice", about: "Dark, Roboto Light, orange accent, photo cards. From the Juice design.", bar: "#111318",
+      sw: ["#111318", "#111318", "#1c1d21", "#ff5700", "#cfe0f2"] },
     { id: "trailhead", name: "Trailhead Register", about: "Routed brown signs and yellow letters. The original.", bar: "#4A3421",
       sw: ["#4A3421", "#F4EBD9", "#5A3F28", "#F2C230", "#E9EEF2"] },
     { id: "topo", name: "Topo Quad", about: "An old USGS map: green paper, brown contours, typewriter print.", bar: "#F8F8EC",
@@ -26,10 +28,10 @@ var Skins = (function () {
   function current() {
     var id = PB_CONFIG.SKIN || "";
     if (DEMO) { try { id = localStorage.getItem(KEY) || id; } catch (e) { /* private mode */ } }
-    return LIST.some(function (s) { return s.id === id; }) ? id : "trailhead";
+    return LIST.some(function (s) { return s.id === id; }) ? id : "juice";
   }
   function apply(id) {
-    var s = LIST.filter(function (x) { return x.id === id; })[0] || LIST[0];
+    var s = LIST.filter(function (x) { return x.id === id; })[0] || LIST[0]; // LIST[0] is the default look
     if (s.id === "trailhead") document.documentElement.removeAttribute("data-skin");
     else document.documentElement.setAttribute("data-skin", s.id);
     var meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute("content", s.bar);
@@ -50,7 +52,7 @@ var Skins = (function () {
       });
     }
     draw();
-    return { top: App.top("CHANGE LOOK", "", true), body: h("main", { class: "screen" }, grid) };
+    return { top: App.top("Change look", "", true), body: h("main", { class: "screen" }, grid) };
   }
 
   apply(current()); // as soon as this file loads, so the page never flashes the wrong look

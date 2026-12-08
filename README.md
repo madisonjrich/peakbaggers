@@ -18,11 +18,13 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | `index.html` | The one page. Loads every script in order. It also sets the Content Security Policy, which only allows our own files to run. |
 | `manifest.json`, `icons/` | Home-screen name and icon. |
 | `sw.js` | Service worker: keeps a copy of the files on the phone so the app opens with no signal. **Bump `CACHE` when any file changes.** |
-| `css/fonts.css`, `fonts/` | Fonts stored in the repo (National Park, Bitter, Courier Prime). They're never loaded from Google. |
+| `css/fonts.css`, `fonts/` | Fonts stored in the repo (Roboto, National Park, Bitter, Courier Prime; all SIL Open Font License). They're never loaded from Google. |
 | `css/base.css` | Layout: screens, tab bar, buttons, form fields, bottom sheets. |
-| `css/theme.css` | The shared look. All colors and fonts are variables at the top; the default skin is the trail-sign look. |
+| `css/theme.css` | The shared look. All colors and fonts are variables at the top (the trail-sign look when no skin is set). Capitals for the sign-style skins come from CSS here. |
+| `css/peaks.css` | The Peaks screen's photo cards and the peak panel. |
 | `css/passport.css` | The passport's view switch, board tiles, round patches, and the photo at the top of a peak card. |
-| `css/skins/*.css` | The other skins (Topo Quad, Park Poster, Field Notebook, Headlamp, Ski Lodge '74, Trail Marker). Each only changes colors, fonts and a few touches. |
+| `css/skins/juice.css` | The Juice skin, everyone's look since Dec 8 2026: dark, Roboto Light, orange, frosted panels, rounded corners. Copied from the owner's Juice design. Changes shapes too, not only colours. |
+| `css/skins/*.css` (others) | The older skins for DEMO mode (Topo Quad, Park Poster, Field Notebook, Headlamp, Ski Lodge '74, Trail Marker; Trailhead is theme.css). Each only changes colors, fonts and a few touches. |
 | `vendor/leaflet/` | The Leaflet map library (version 1.9.4) with its licence and the layer-button images. |
 | `data/peaks.js` | The 46 peaks: elevation, coordinates, difficulty, ascent, miles, hours, and the sources for those numbers. |
 | `data/groups.js` | Usual day-hike groupings ("Cliff and Redfield"...), used by Log and Plan. A group can carry `miles` (round trip, from AllTrails), shown on Plan. |
@@ -40,9 +42,10 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | `js/data.js` | Talks to the server, keeps a copy on the phone, and queues changes made offline (the "outbox"). |
 | `js/demo-data.js` | Made-up hikers for DEMO mode and the tests. |
 | `js/signin.js` | The email-code sign-in screen and the "someone already logged this trip, join it?" panel. |
-| `js/app.js` | Start-up, the tab bar, switching screens, bottom sheets and toasts. |
+| `js/app.js` | Start-up, the tab bar (Map, Peaks, Crew, Scoops), the header with its orange + (opens Log), switching screens, bottom sheets and toasts. |
 | `js/start.js` | One line that starts the app. It's a separate file because the security policy blocks inline scripts. |
-| `js/screens/crew.js` | Home: a progress bar per hiker (peaks out of 46, plus a thin winter bar), most peaks first. |
+| `js/screens/peaks.js` | Home (from the Juice design): a photo card for every peak the crew has bagged, chips to show one hiker's, and a panel with the peak's numbers and who has it. |
+| `js/screens/crew.js` | Crew: a progress bar per hiker (peaks out of 46, plus a thin winter bar), most peaks first. |
 | `js/screens/person.js` | One hiker's page with four tabs: PEAKS (stamps, board tiles or patches), STATS, BADGES, PAST TRIPS. Trail name. |
 | `js/screens/peakcard.js` | The panel that opens when you tap a peak: photo as a faded background, times climbed, the trips, add-your-own-photo buttons, credit in small print. |
 | `js/screens/stats.js` | The STATS tab: counts and firsts, all worked out from logged climbs, plus a by-year bar. |
@@ -112,6 +115,7 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | 2026-12 | Polish pass: every button and chip at least 44 px tall (map zoom too); quiet text (small print, not-tried flavors, empty stamps, map legend) uses one solid colour `--quiet` (a mix of text and page colours, at least 5:1 in all 7 skins) instead of see-through text; links styled as buttons have no underline; the person page shows the name once (header) with the trail name below; the peak card photo is a full-strength band at the top | Design critique F7, F13, F16, F24, F25. The peak photos had also never loaded in Chrome: a relative `url()` inside a CSS variable is read relative to `css/`, so peakcard.js now passes the full address. |
 | 2026-12 | Scoops: saving a rating keeps your place in the list, briefly highlights the row and shows a short "Flavor: 41/46" message; "Find a flavor" search; the Stewart's button after saving a trip opens `#scoops/<trip>`, which names the trip in the header and picks it for new ratings (otherwise today's trip if there is one) | Design critique F8, F10, F11. The "Rating: _/46 Scoops" wording (owner's earlier request) is unchanged. |
 | 2026-12 | Default branch renamed to `main` (was `claude/gracious-galileo-i6r46l`); GitHub Pages serves `main`, root | Owner wanted a clearer repo. New work goes on a branch and merges into `main` by PR. |
+| 2026-12 | The look is now the owner's Juice design ("juice" skin, default for everyone): dark, Roboto Light, orange accent, frosted panels, rounded corners. New Peaks home screen with photo cards; tabs are Map, Peaks, Crew, Scoops; Log moved to an orange + in the header; labels in sentence case | Owner chose "build it as-is" on Dec 8 2026 after being told it conflicts with the old no-glass / no-rounded rule. Kept from the app, not the Juice page: real peaks and crew (the page had sample Colorado peaks and made-up names), Wikimedia photos (the page's photos are hosted by Juice, license unknown), Roboto stored in the repo (the page loaded it from Google, which the security policy blocks), no fake phone status bar. Peak panel shows elevation and ascent only: per-peak miles and hours were left off because the owner earlier asked for no difficulty and AllTrails miles only on Plan. |
 
 ## Before every push
 ```

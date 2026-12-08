@@ -38,7 +38,7 @@ var Stats = (function () {
       most && st.tally[most] > 1 ? row("Most climbed", U.peak(most).short + " ×" + st.tally[most]) : null,
       bagged.length ? row("Tallest bagged", bagged[0].short + ", " + bagged[0].elev.toLocaleString() + " ft") : null,
       buddy ? row("Most trips with", App.person(buddy).name + " (" + Object.keys(partners[buddy]).length + ")") : null,
-      yearList.length ? h("h3", { class: "mt" }, "BY YEAR") : null,
+      yearList.length ? h("h3", { class: "mt caps" }, "By year") : null,
       yearList.map(function (y) {
         return h("div", { class: "year-row" }, h("span", null, y),
           h("div", { class: "pbar" }, h("div", { class: "fill", style: "width:" + (years[y].climbs / maxC * 100).toFixed(1) + "%" })),

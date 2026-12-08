@@ -6,6 +6,6 @@ var PB_CONFIG = {
   API_URL: "",
   TEAM_NAME: "The couple",
   // The look everyone gets in the real app (the LOOK button only shows in DEMO mode, for trying skins out).
-  // One of: trailhead, topo, poster, notebook, night, lodge, marker
-  SKIN: "trailhead"
+  // One of: juice, trailhead, topo, poster, notebook, night, lodge, marker
+  SKIN: "juice"
 };

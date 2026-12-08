@@ -9,7 +9,7 @@ var Badges = (function () {
       var pct = Math.round(100 * Math.min(b.have, b.need) / b.need);
       box.appendChild(h("div", { class: "bdg" + (b.got ? " got" : "") },
         h("b", null, b.name), h("span", null, b.hint),
-        b.got ? h("span", { class: "mt" }, "BAGGED") : h("div", { class: "bar", "aria-label": b.have + " of " + b.need }, h("i", { style: "width:" + pct + "%" })),
+        b.got ? h("span", { class: "mt caps" }, "Bagged") : h("div", { class: "bar", "aria-label": b.have + " of " + b.need }, h("i", { style: "width:" + pct + "%" })),
         !b.got && b.need > 1 ? h("span", null, b.have + "/" + b.need) : null));
     });
     return box;

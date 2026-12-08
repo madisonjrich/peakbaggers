@@ -24,8 +24,8 @@ var Crew = (function () {
 
   function personSign(p) {
     var s = Rules.personStats(Data.state, p.id);
-    var sub = (s.count >= 46 ? "46ER" + (p.club_number ? " #" + p.club_number : "") + " · " : (46 - s.count) + " TO GO · ") +
-      s.winterCount + " IN WINTER";
+    var sub = (s.count >= 46 ? "46er" + (p.club_number ? " #" + p.club_number : "") + " · " : (46 - s.count) + " to go · ") +
+      s.winterCount + " in winter";
     return sign({ name: p.name, tn: p.trail || "", count: s.count, winter: s.winterCount, sub: sub,
       label: p.name + ", " + s.count + " of 46 peaks, " + s.winterCount + " in winter. Open passport.",
       go: function () { location.hash = "#person/" + p.id; } });
@@ -34,7 +34,7 @@ var Crew = (function () {
   function teamSign(name, ids) {
     var t = Rules.teamStats(Data.state, ids);
     return sign({ name: name, tn: ids.map(function (i) { return App.person(i).name; }).join(" + "), count: t.count, winter: t.winterCount,
-      sub: "TOGETHER · " + t.winterCount + " IN WINTER", label: name + " together, " + t.count + " of 46 peaks. Open team page.",
+      sub: "together · " + t.winterCount + " in winter", label: name + " together, " + t.count + " of 46 peaks. Open team page.",
       go: function () { location.hash = "#team"; } });
   }
 
@@ -48,11 +48,11 @@ var Crew = (function () {
     var body = h("main", { class: "screen" },
       Object.keys(teams).map(function (k) { return teams[k].length > 1 ? teamSign(PB_CONFIG.TEAM_NAME, teams[k]) : null; }),
       people.map(function (x) { return personSign(x.p); }),
-      h("button", { class: "btn wide mt", onclick: function () { location.hash = "#plan"; } }, "PLAN A TRIP"),
-      h("p", { class: "note" }, h("b", null, "TRAIL REGISTER: "), fact.text, " ", h("a", { href: fact.src, target: "_blank", rel: "noopener" }, "Source")),
+      h("button", { class: "btn wide mt", onclick: function () { location.hash = "#plan"; } }, "Plan a trip"),
+      h("p", { class: "note" }, h("b", { class: "caps" }, "Trail register: "), fact.text, " ", h("a", { href: fact.src, target: "_blank", rel: "noopener" }, "Source")),
       Data.demo ? h("p", { class: "fine" }, "DEMO: made-up hikers. Nothing here is saved to the sheet.") : null,
       s.asOf ? h("p", { class: "fine" }, "Updated " + s.asOf.slice(0, 16).replace("T", " ") + " UTC") : null);
-    return { top: App.top("PEAK BAGGERS", total + " PEAKS BAGGED BY THE CREW"), body: body };
+    return { top: App.top("Crew", h("span", { class: "caps" }, total + " peaks bagged by the crew")), body: body };
   }
   return { view: view };
 })();
