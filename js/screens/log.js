@@ -39,11 +39,12 @@ var Log = (function () {
     } }, U.star(starOn), " KEY EVENT");
     var peakBox = h("div", { class: "chips" }), groupBox = h("div", { class: "chips" }), pickedBox = h("div", { class: "picked" }), peopleBox = h("div", { class: "chips" }), grid = h("div", { class: "mt" });
     var msg = h("p", { role: "status", class: "small save-msg" });
-    // Find a peak: type part of its name (old names work too, e.g. "South Dix"), or open the full A to Z list.
+    // Find a peak: type part of its name (old names work too, e.g. "South Dix"). The full A to Z list shows
+    // by default (owner, Dec 2026) and can be hidden.
     var find = h("input", { type: "search", id: "peakFind", placeholder: "Find a peak", "aria-label": "Find a peak", autocomplete: "off", enterkeyhint: "done" });
-    var showAll = false;
-    var allBtn = h("button", { type: "button", class: "chip", "aria-pressed": "false", "aria-controls": "peakList", onclick: function () {
-      showAll = !showAll; find.value = ""; drawPeaks(); } }, "ALL 46 A TO Z");
+    var showAll = true;
+    var allBtn = h("button", { type: "button", class: "chip", "aria-expanded": "true", "aria-controls": "peakList", onclick: function () {
+      showAll = !showAll; find.value = ""; drawPeaks(); } }, "HIDE A TO Z");
     find.addEventListener("input", function () { drawPeaks(); });
 
     function toggle(list, v) { var i = list.indexOf(v); if (i < 0) list.push(v); else list.splice(i, 1); }
@@ -78,7 +79,8 @@ var Log = (function () {
     function drawPeaks() {
       U.clear(peakBox);
       var q = find.value.trim().toLowerCase();
-      allBtn.setAttribute("aria-pressed", String(showAll && !q));
+      allBtn.setAttribute("aria-expanded", String(showAll || !!q));
+      allBtn.textContent = showAll && !q ? "HIDE A TO Z" : "ALL 46 A TO Z";
       var list = q ? ABC.filter(function (p) { return (p.name + " " + p.short).toLowerCase().indexOf(q) >= 0; }) : showAll ? ABC : [];
       peakBox.classList.toggle("hidden", !list.length && !q);
       if (q && !list.length) peakBox.appendChild(h("p", { class: "small" }, "No high peak matches “" + find.value.trim() + "”."));
