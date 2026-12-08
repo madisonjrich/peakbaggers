@@ -16,18 +16,23 @@ var Peaks = (function () {
     people.forEach(function (p) {
       var st = Rules.personStats(Data.state, p.id);
       Object.keys(st.done).forEach(function (k) {
-        var e = out[k] = out[k] || { who: [], winter: 0, climbs: 0 };
+        var e = out[k] = out[k] || { who: [], winter: 0, climbs: 0, last: "" };
         e.who.push(p); e.climbs += st.tally[k] || 0;
         if (st.winter[k]) e.winter++;
+      });
+      // Date of the latest climb of each peak (a climb with no known date only counts if there's nothing better)
+      Rules.climbsOf(Data.state, p.id).forEach(function (c) {
+        var e = out[c.peak]; if (!e) return;
+        var known = Rules.precisionOf(c.date) !== "unknown", had = e.last && Rules.precisionOf(e.last) !== "unknown";
+        if (!e.last || (known && (!had || Rules.sortKey(c.date) > Rules.sortKey(e.last)))) e.last = c.date || "?";
       });
     });
     return out;
   }
 
-  // "Ash · Birch · Cedar +2": first three names, then how many more.
-  function names(who) {
-    var n = who.map(firstName);
-    return n.length > 3 ? n.slice(0, 3).join(" · ") + " +" + (n.length - 3) : n.join(" · ");
+  // Under the name: when it was last climbed and how many climbs (owner, Dec 8 2026: names only on the peak card)
+  function lastAndCount(e) {
+    return "Last climbed " + U.niceDate(e.last) + " · " + e.climbs + (e.climbs === 1 ? " climb" : " climbs");
   }
 
   function card(peak, e) {
@@ -35,12 +40,12 @@ var Peaks = (function () {
     var pic = ph ? h("img", { class: "peak-photo", src: "img/peaks/" + peak.id + ".jpg", alt: "", loading: "lazy" })
       : h("div", { class: "peak-photo no-photo" }, PeakArt.hero(peak));
     return h("button", { type: "button", class: "peak-tile", onclick: function () { PeakCard.open(App.person(filter === "all" ? Data.state.me : filter), peak); },
-      "aria-label": peak.name + ", " + peak.elev.toLocaleString() + " feet. Bagged by " + e.who.map(firstName).join(", ") + "." },
+      "aria-label": peak.name + ", " + peak.elev.toLocaleString() + " feet. " + lastAndCount(e) + "." },
       pic,
       h("span", { class: "peak-shade" }),
       h("span", { class: "peak-stamp" }, h("i", { class: "stamp-dot" + (e.winter ? " w" : "") }), two(rank(peak)), e.winter ? " · winter" : ""),
       h("span", { class: "peak-foot" },
-        h("span", { class: "peak-info" }, h("b", { class: "peak-name" }, peak.name), h("span", { class: "peak-who" }, names(e.who))),
+        h("span", { class: "peak-info" }, h("b", { class: "peak-name" }, peak.name), h("span", { class: "peak-who" }, lastAndCount(e))),
         h("span", { class: "peak-elev" }, peak.elev.toLocaleString() + " ft")));
   }
 
