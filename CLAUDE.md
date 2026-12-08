@@ -46,7 +46,7 @@ the repo; js/data.js is the only backend door so Option C stays possible; no pai
   and tests/ui-test.js checks them (it skips juice).
 - Labels are written in sentence case ("Save trip"). The older skins show them in capitals with CSS
   (text-transform on .btn, .seg button, .caps ...); the Juice skin turns that off. New literal labels follow the same pattern.
-- Skins: css/skins/*.css change variables (juice.css also changes shapes); list in js/skins.js (first = default). Everyone gets PB_CONFIG.SKIN ("juice"); the LOOK picker is DEMO-only. Test every skin (tests/ui-test.js does).
+- Skins: css/skins/*.css change variables (juice.css also changes shapes); list in js/skins.js (first = default). Everyone gets PB_CONFIG.SKIN ("juice"); the LOOK button was removed Dec 8 2026 (owner is happy with the look); the #skins picker is DEMO-only, by address. Test every skin (tests/ui-test.js does).
 - No explainer notes on screens (owner: design should be obvious). If one must stay, put it in `.fine` small print at the bottom.
 - Map peak icons: js/peakicon.js (green #007A3D from the ADK 46-R patch; winter = lighter blue #3A9FD8 + W; not yet bagged = smaller see-through "ghost" light grey #C9CCD1, faded as one pane (.leaflet-ghosts-pane, 55%) so overlaps don't darken; names full strength, white with a crisp dark edge; no map key; key-event star sits inside the icon at the top right and marks only the chosen hiker's own milestones and the Log-starred trips that name them (trip.keyFor; Rules.personKeyEvents), shown on the peak card too, owner Dec 8 2026). One peak card (js/screens/peakcard.js) is used everywhere a peak opens.
 - Trips are named by their peaks + date (U.tripTitle); no typed titles. Key events get a star.
