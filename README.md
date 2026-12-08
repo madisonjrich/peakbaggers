@@ -105,6 +105,7 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | 2026-12 | tests/ui-test.js checks that every script is valid and that the service worker installs; the service worker downloads fresh files on each update | A typo in sw.js (Dec 2026) stopped phones from getting updates for two releases without any test noticing. |
 | 2026-12 | Square corners softened from a rule to the current choice; the rule is "no rounded AI-app look" | Owner: square edges aren't the goal, avoiding the overused rounded corners of AI apps is. Style choices in PRODUCT.md are open to change. |
 | 2026-12 | Impeccable design skill added to the repo, telemetry off | Owner wanted it in every session (cloud and computer). Telemetry off because the repo is public and the app holds crew data; the project's files are never sent either way, per the author. |
+| 2026-12 | Default branch renamed to `main` (was `claude/gracious-galileo-i6r46l`); GitHub Pages serves `main`, root | Owner wanted a clearer repo. New work goes on a branch and merges into `main` by PR. |
 
 ## Before every push
 ```
