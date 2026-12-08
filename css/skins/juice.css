@@ -149,6 +149,7 @@ html[data-skin="juice"] .leaflet-control-layers { border-radius: 8px !important;
   html[data-skin="juice"] .peak-tile { animation: none; }
 }
 /* Map: name chips sit on the aerial photo, so they get the frosted badge look to stay readable */
+html[data-skin="juice"] .map-chips .chip { padding: 0 4px; font-size: 13px; } /* all names fit across the top */
 html[data-skin="juice"] .map-chips .chip:not([aria-pressed=true]) { background: rgba(24, 26, 33, .72); color: var(--j-ink);
   -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-color: rgba(255, 255, 255, .12); }
 /* Map zoom buttons: see-through frosted glass (owner Dec 8 2026) */
