@@ -54,9 +54,12 @@ var PeakCard = (function () {
     var crew = App.hikers().filter(function (p) { return Rules.personStats(s, p.id).done[peak.id]; });
     var crewClimbs = Rules.liveClimbs(s).filter(function (c) { return c.peak === peak.id; }).length;
     var mine = Photos.find(person.id, peak.id), ph = stock(peak);
+    // This hiker's key events on this peak (the star on the map), shown at the top of the stats (owner, Dec 8 2026)
+    var events = Rules.personKeyEvents(s, person.id, function (id) { return U.peak(id).short; }).filter(function (ev) { return ev.peak === peak.id; });
     var close = App.sheet(peak.name, h("div", null,
       !mine && !ph ? h("div", { class: "hero no-photo" }, PeakArt.hero(peak)) : h("div", { class: "photo-gap", role: "img", "aria-label": "Photo of " + peak.name }),
       h("div", { class: "sheet-stats" },
+        events.map(function (ev) { return h("div", { class: "stat-row key-event" }, h("span", null, U.star(true, 16), " Key event"), h("b", null, ev.what)); }),
         row("Elevation", peak.elev.toLocaleString() + " ft"),
         row("Ascent", peak.ascent ? peak.ascent.toLocaleString() + " ft" : "unknown"),
         row("Height rank", two(PEAKS.indexOf(peak) + 1) + " of 46"),

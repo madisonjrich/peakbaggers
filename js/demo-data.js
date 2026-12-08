@@ -30,12 +30,12 @@ var DEMO_DATA = (function () {
     ["2025-06-28", ["seymour"], ["d-ash", "d-birch", "d-cedar", "d-fern", "d-hemlock"], "Lean-to trip", "Ward Brook", ""],
     ["2025-09-20", ["dix", "macomb", "carson", "hough", "grace"], ["d-ash", "d-cedar", "d-fern"], "", "", ""],
     ["2026-01-10", ["big-slide"], ["d-ash", "d-birch", "d-cedar", "d-fern", "d-hemlock"], "Big Slide", "", ""],
-    ["2026-07-11", ["marcy", "skylight", "gray"], ["d-ash", "d-birch", "d-cedar", "d-fern", "d-hemlock", "d-sprout"], "Feldspar trip", "Feldspar lean-to", "Sprout's first peak"]
+    ["2026-07-11", ["marcy", "skylight", "gray"], ["d-ash", "d-birch", "d-cedar", "d-fern", "d-hemlock", "d-sprout"], "Feldspar trip", "Feldspar lean-to", "Sprout's first peak", "d-sprout"]
   ];
   var all = PEAKS.map(function (p) { return p.id; }), trips = [], climbs = [], notes = [];
   raw.forEach(function (r, i) {
     var id = "demo-trip-" + i;
-    trips.push({ id: id, start: r[0], end: "", title: r[3], stayed: r[4], key: r[5] ? "Y" : "", keyLabel: r[5], created_by: r[2][0], deleted: "" });
+    trips.push({ id: id, start: r[0], end: "", title: r[3], stayed: r[4], key: r[5] ? "Y" : "", keyLabel: r[5], keyFor: r[5] ? r[6] || "" : "", created_by: r[2][0], deleted: "" });
     r[2].forEach(function (who) { r[1].forEach(function (pk) { climbs.push({ id: id + "-" + who + "-" + pk, trip: id, person: who, peak: pk, date: r[0], deleted: "" }); }); });
   });
   // Ash finishes the rest without dates (an old list).

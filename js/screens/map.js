@@ -119,12 +119,9 @@ var MapScreen = (function () {
             onclick: function () { who = p.id; draw(); } }, p.name));
         });
         var st = Rules.personStats(s, who), mine = Rules.climbsOf(s, who);
-        // Key events: the star goes on the first peak this hiker climbed on that trip.
+        // Key events: only this hiker's own (owner, Dec 8 2026), each starred on its peak (see Rules.personKeyEvents)
         var starred = {};
-        Rules.keyEvents(s, function (id) { return U.peak(id).short; }).forEach(function (ev) {
-          var c = mine.filter(function (x) { return x.trip === ev.trip; })[0];
-          if (c) starred[c.peak] = true;
-        });
+        Rules.personKeyEvents(s, who, function (id) { return U.peak(id).short; }).forEach(function (ev) { starred[ev.peak] = true; });
         // Lean-tos and campsites this hiker stayed at
         var stayed = {}, myTrips = {};
         mine.forEach(function (c) { myTrips[c.trip] = true; });

@@ -2,7 +2,7 @@
 // The acting person always comes from the session, never from what the phone says.
 
 // Save a whole trip (new, or an edit by someone on it): shared details + one row per (person, peak).
-// payload: { trip: {id,start,end,title,stayed,key,keyLabel}, climbs: [{id,person,peak,date}],
+// payload: { trip: {id,start,end,title,stayed,key,keyLabel,keyFor}, climbs: [{id,person,peak,date}],
 //            known: [climb ids the phone showed when editing], note: {id,person,text}, force }
 // Only climbs listed in `known` can be removed, so a phone with an old copy can't erase new climbs.
 function saveTrip(me, p) {
@@ -33,7 +33,7 @@ function saveTrip(me, p) {
     }
     var now = nowIso();
     upsert("Trips", { id: t.id, start: t.start || "", end: t.end || "", title: text(t.title, 120), stayed: text(t.stayed, 120),
-      key: t.key === "Y" ? "Y" : "", keyLabel: text(t.keyLabel, 200), created_by: old ? old.created_by : me.id,
+      key: t.key === "Y" ? "Y" : "", keyLabel: text(t.keyLabel, 200), keyFor: t.key === "Y" ? keyFor(t.keyFor, climbs) : "", created_by: old ? old.created_by : me.id,
       updated_by: me.id, updated_at: now, deleted: "" });
     var rows = climbs.map(function (c) { return { id: c.id, trip: t.id, person: c.person, peak: c.peak, date: c.date || "", deleted: "" }; });
     oldClimbs.forEach(function (oc) {
@@ -44,6 +44,13 @@ function saveTrip(me, p) {
     noteWithTrip(me, p.note, t.id, roster, now);
     return { ok: true, updated_at: now };
   });
+}
+
+// Whose key event a starred trip is: person ids, comma separated, kept only if that person is on the trip.
+function keyFor(v, climbs) {
+  var on = climbs.map(function (c) { return c.person; });
+  return String(v || "").split(",").filter(function (id) { return isId(id) && on.indexOf(id) >= 0; })
+    .filter(function (id, i, all) { return all.indexOf(id) === i; }).join(",");
 }
 
 // Join someone's trip: ONLY adds climbs (for you or someone you manage). Never changes the trip's

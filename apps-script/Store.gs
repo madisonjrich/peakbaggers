@@ -5,7 +5,7 @@ var TABS = {
   Roster:   ["id", "email", "name", "trail", "color", "team", "hiker", "managed_by", "role", "finish", "club_number"],
   Sessions: ["id", "person", "token_hash", "created", "last_used", "device"],
   Codes:    ["email", "code_hash", "expires", "tries", "sent", "window_start"],
-  Trips:    ["id", "start", "end", "title", "stayed", "key", "keyLabel", "created_by", "updated_by", "updated_at", "deleted"],
+  Trips:    ["id", "start", "end", "title", "stayed", "key", "keyLabel", "keyFor", "created_by", "updated_by", "updated_at", "deleted"],
   Climbs:   ["id", "trip", "person", "peak", "date", "deleted"],
   Notes:    ["id", "trip", "person", "text", "updated_at", "deleted"],
   Ratings:  ["id", "flavor", "person", "score", "trip", "date", "note", "updated_at", "deleted"],

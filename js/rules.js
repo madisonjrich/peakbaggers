@@ -141,16 +141,34 @@
     people.forEach(function (p) {
       if (p.hiker === "N") return;
       var s = personStats(state, p.id);
-      if (s.order[0]) ev.push({ kind: "first", person: p.id, trip: s.order[0].trip, date: s.order[0].date, label: p.name + "'s first high peak: " + peakName(s.order[0].peak) });
-      if (s.order.length === 46) ev.push({ kind: "finish", person: p.id, trip: s.order[45].trip, date: s.order[45].date, label: p.name + "'s 46th: " + peakName(s.order[45].peak) });
+      if (s.order[0]) ev.push({ kind: "first", person: p.id, peak: s.order[0].peak, trip: s.order[0].trip, date: s.order[0].date, label: p.name + "'s first high peak: " + peakName(s.order[0].peak) });
+      if (s.order.length === 46) ev.push({ kind: "finish", person: p.id, peak: s.order[45].peak, trip: s.order[45].trip, date: s.order[45].date, label: p.name + "'s 46th: " + peakName(s.order[45].peak) });
       var w = Object.keys(s.winter).map(function (k) { return s.winter[k]; }).sort(function (a, b) { return sortKey(a.date) < sortKey(b.date) ? -1 : 1; });
-      if (w[0]) ev.push({ kind: "winter", person: p.id, trip: w[0].trip, date: w[0].date, label: p.name + "'s first winter peak: " + peakName(w[0].peak) });
-      if (w.length === 46) ev.push({ kind: "winter46", person: p.id, trip: w[45].trip, date: w[45].date, label: p.name + " finished the winter 46" });
+      if (w[0]) ev.push({ kind: "winter", person: p.id, peak: w[0].peak, trip: w[0].trip, date: w[0].date, label: p.name + "'s first winter peak: " + peakName(w[0].peak) });
+      if (w.length === 46) ev.push({ kind: "winter46", person: p.id, peak: w[45].peak, trip: w[45].trip, date: w[45].date, label: p.name + " finished the winter 46" });
     });
     live(state.trips).forEach(function (t) {
-      if (t.key === "Y") ev.push({ kind: "star", trip: t.id, date: t.start, label: t.keyLabel || t.title || "Starred trip" });
+      if (t.key === "Y") ev.push({ kind: "star", trip: t.id, date: t.start, keyFor: String(t.keyFor || "").split(",").filter(Boolean), label: t.keyLabel || t.title || "Starred trip" });
     });
     return ev.sort(function (a, b) { return sortKey(a.date) < sortKey(b.date) ? -1 : 1; });
+  }
+
+  // One hiker's own key events, each pinned to a peak (owner, Dec 8 2026: the map shows only the chosen hiker's).
+  // Their milestones (first peak, 46th, first winter peak, winter 46) sit on that exact peak. what: short wording for
+  // the peak card. A trip starred on the Log counts for the people it names (trip.keyFor, owner's choice Dec 8 2026);
+  // an older starred trip with no names counts for everyone on it. It sits on the first peak they climbed that trip.
+  var WHAT = { first: "First high peak", finish: "46th peak: finished the 46", winter: "First winter peak", winter46: "46th winter peak: finished the winter 46" };
+  function personKeyEvents(state, personId, peakName) {
+    var out = [], mine = climbsOf(state, personId);
+    keyEvents(state, peakName).forEach(function (ev) {
+      if (ev.kind === "star") {
+        var c = mine.filter(function (x) { return x.trip === ev.trip; })[0];
+        if (c && (!ev.keyFor.length || ev.keyFor.indexOf(personId) >= 0)) out.push({ kind: "star", trip: ev.trip, date: ev.date, peak: c.peak, what: ev.label });
+      } else if (ev.person === personId) {
+        out.push({ kind: ev.kind, trip: ev.trip, date: ev.date, peak: ev.peak, what: WHAT[ev.kind] });
+      }
+    });
+    return out;
   }
 
   // ---------- Trip planner ----------
@@ -204,6 +222,6 @@
 
   var Rules = { precisionOf: precisionOf, isWinter: isWinter, sortKey: sortKey, live: live, liveClimbs: liveClimbs, climbsOf: climbsOf,
     personStats: personStats, teamStats: teamStats, teamMembers: teamMembers, badgeList: badgeList,
-    keyEvents: keyEvents, plan: plan, flavorScores: flavorScores };
+    keyEvents: keyEvents, personKeyEvents: personKeyEvents, plan: plan, flavorScores: flavorScores };
   if (typeof module !== "undefined" && module.exports) module.exports = Rules; else root.Rules = Rules;
 })(this);

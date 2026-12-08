@@ -1,8 +1,10 @@
 /* PEAKS screen (js/screens/peaks.js): photo cards for the peaks the crew has bagged. From the Juice design (Dec 2026).
    Colors come from the skin variables in theme.css; the Juice skin (css/skins/juice.css) adds its own shapes. */
-.filter-row { flex-wrap: nowrap; overflow-x: auto; margin: 0 -12px 12px; padding: 0 12px 2px; scrollbar-width: none; }
-.filter-row::-webkit-scrollbar { display: none; }
-.filter-row .chip { flex: none; }
+/* Name filter: every name fits across the top, no sideways scrolling (owner, Dec 8 2026), same as the Map's names.
+   They share the width; a long crew list wraps to a second row rather than cutting a name off. */
+.filter-row { flex-wrap: wrap; gap: 3px; margin: 0 0 12px; }
+.filter-row .chip { flex: 1 1 auto; min-width: 0; padding: 6px 2px; font-size: 12px; white-space: nowrap; }
+html[data-skin="juice"] .filter-row .chip { padding: 0 2px; font-size: 12px; }
 .peak-list { display: flex; flex-direction: column; gap: 12px; }
 .peak-list .empty { color: var(--quiet); padding: 24px 2px; }
 
