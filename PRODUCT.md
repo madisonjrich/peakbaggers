@@ -1,0 +1,75 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+Written with `/impeccable init` (Dec 2026) from the owner's answers plus CLAUDE.md, PLAN.md and README.md.
+This repo is public: no crew names, emails, notes or hike dates go in this file.
+
+## Platform
+
+web
+
+## Users
+One private crew of 7 friends working on the Adirondack 46 High Peaks, and only them (confirmed by the owner).
+The app is not meant for other groups, so crew-specific things (Stewart's, the crew's team goals) are core features,
+not options. Each person signs in on their own iPhone, from a home-screen web app.
+
+Jobs: log the hike they just did (for themselves and whoever was with them), see where everyone stands toward the
+46 and the winter 46, look back at past trips, rate the Stewart's hard ice cream they ate on the way home, and pick
+the next hike.
+
+## Product Purpose
+One shared log for the crew that replaces and extends the owner's Google Sheet. Success: every crew member can sign
+in and stay signed in for weeks, logging a trip for several people takes under a minute, it works with no signal,
+and per-person totals match the sheet. The owner can still open the sheet and fix any record by hand.
+
+## Positioning
+Built for this one crew's own record: their climbs, their key events, their trail names, their ice cream scores,
+counted by the 46ers' real rules. It is a private shared logbook, not a social network or a general hiking app.
+
+## Operating Context
+- Used mostly after the trip: in the car or at the rental/Airbnb that evening (owner). Signal can be weak, so
+  changes queue offline and send later.
+- Also used later to look back at trips and compare progress.
+- iPhone screen widths 375 to 430 px; home-screen app (no browser bar).
+- The private Google Sheet is the master record; the app talks to it through an Apps Script web app.
+- Rituals the app follows: the 46er count (a peak counts once; repeats are still climbs), the winter 46,
+  the 46er club number (with "W" for winter finishers), Stewart's on the way home.
+
+## Capabilities and Constraints
+- Screens: Crew (progress per hiker), hiker page (PEAKS, STATS, BADGES, PAST TRIPS), Log, Map, Scoops, Planner.
+- Winter = Dec 21 through Mar 21 inclusive, fixed dates (adk46er.org/faqs). Winter climbs also count toward the 46.
+- Trips are named by their peaks and date; no typed titles. Key events carry a star.
+- Ice cream scored 1 to 46, or blank to score later. Personal peak ratings are off.
+- Sign-in: emailed one-time code, 90-day revocable session, Roster allowlist. Non-members see only sign-in.
+- Plain HTML/CSS/JS, no build step, GitHub Pages, strict Content Security Policy (own files only).
+- Anything a person types is escaped, never inserted as HTML.
+- Facts shown in the app carry a source. Peak photos: Wikimedia public domain / CC BY / CC BY-SA only, credited.
+  Crew photos stay in the owner's Drive, never in the repo.
+- No paid plan required long term.
+
+## Brand Commitments
+- Must not read as AI-generated (firm rule, confirmed by the owner Dec 2026): one crew member is skeptical of AI.
+  Generic marketing copy, "elevate your journey" phrasing, purple gradients, frosted glass, sparkle emoji and the
+  soft, heavily rounded corners seen in AI-made apps are out.
+- Voice: plain and dry, nothing that sounds like marketing. (Default; the owner has not set a voice.)
+- Current style choices, which the owner says are **not fixed** and can be revisited (Dec 2026): Adirondack-inspired
+  look, square corners everywhere (chosen to avoid the rounded AI look; square itself isn't required), no explainer notes on screens, one skin for everyone ("trailhead") with six
+  others for trying in DEMO mode, peak art drawn from USGS elevation data.
+- Each person sets their own trail name.
+
+## Evidence on Hand
+- data/peaks.js (46 peaks, sourced), data/groups.js, data/facts.js (each fact has a source link),
+  data/flavors.js (Stewart's list), data/profiles.js (USGS 3DEP), data/photos.js + img/peaks/ (credited),
+  data/trails.js (NY DEC).
+- js/demo-data.js holds made-up hikers for DEMO mode and tests. Real crew data lives only in the private sheet.
+- Badge names and the key-event list are not yet approved by the owner. Don't invent crew stories or quotes.
+
+## Product Principles
+1. The crew's record has to be right: real 46er rules, sourced facts, nothing invented.
+2. Logging after a long day has to be quick and survive no signal.
+3. Private by default: personal data never leaves the sheet and the owner's Drive.
+4. It should feel made by the crew for the crew, not like an app template.
+
+## Accessibility & Inclusion
+No specific needs known in the crew (owner, Dec 2026). Keep 44 pt touch targets.
