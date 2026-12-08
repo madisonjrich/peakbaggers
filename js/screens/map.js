@@ -1,13 +1,13 @@
 // MAP: aerial photo (or topo) with the trails to the high peaks, trailhead parking, lean-tos and backcountry
 // campsites, and the peaks one hiker has bagged: a small mountain (js/peakicon.js) with its name just to the right.
 // Winter peaks are blue; a key event puts a star on its mountain. Lean-tos and campsites the hiker stayed at (the
-// trip's "Stayed at", matched to the DEC name) turn orange. Tap a peak for the peak card (js/screens/peakcard.js).
+// trip's "Stayed at", matched to the DEC name) turn the logo red. Tap a peak for the peak card (js/screens/peakcard.js).
 var MapScreen = (function () {
   "use strict";
   var h = U.h, who = null;
   var USGS = "https://basemap.nationalmap.gov/arcgis/rest/services/";
   // Map symbols, each its own shape so they can be told apart at a glance (drawn here, no icon library)
-  var STAYED = "#FF5700"; // orange: a lean-to or campsite this hiker stayed at
+  var STAYED = "#D21219"; // ADK 46-R logo red (was orange; owner swapped orange out, Dec 8 2026): a lean-to or campsite this hiker stayed at
   var SYMBOL = {
     parking: function () { return '<div class="th-pin">P</div>'; },
     leanto: function (on) { return '<svg width="16" height="14" viewBox="0 0 16 14"><path d="M1 13V6l14-5v12z" fill="' + (on ? STAYED : "#8a4b16") + '" stroke="#fff" stroke-width="1.5"/></svg>'; },

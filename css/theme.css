@@ -155,7 +155,7 @@ a.btn { display: block; text-align: center; text-decoration: none; line-height: 
 
 /* Stars (key events) and the Log screen's star button */
 .star path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
-.star.on path { fill: #F2C230; stroke: #2B2118; }
+.star.on path { fill: #F8BA0F; stroke: #2B2118; }
 .star-btn { display: inline-flex; align-items: center; gap: 6px; }
 .who-did { margin-bottom: 10px; }
 .who-did > b { display: block; font: 700 14px var(--sign-font); margin-bottom: 4px; color: var(--heading); }
@@ -181,7 +181,9 @@ a.btn { display: block; text-align: center; text-decoration: none; line-height: 
 /* Read by screen readers, not shown (the main screens' titles) */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* Main screens: no title in the header (owner Dec 8 2026), just the small line and LOOK if there are any */
-html[data-skin] .top.bare, html .top.bare { padding: env(safe-area-inset-top) 0 0; border: 0; min-height: 0; } /* only clears the phone's status bar */
-/* The orange + in the middle of the bottom row, and its menu */
+/* Main screens: no header, just room for the phone's status bar. iOS 26 also softens (blurs) a strip just below the
+   status bar of home-screen apps, so content starts 16px lower to stay clear of it (owner's iPhone screenshot, Dec 8 2026). */
+html[data-skin] .top.bare, html .top.bare { padding: calc(env(safe-area-inset-top) + 16px) 0 0; border: 0; min-height: 0; }
+/* The yellow + in the middle of the bottom row, and its menu */
 .tabs .log-btn { flex: none; align-self: center; margin: 0 6px; width: 48px; height: 48px; }
 .new-menu { display: grid; gap: 10px; margin-top: 12px; }
