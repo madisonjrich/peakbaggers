@@ -26,11 +26,19 @@
 }
 body { background: var(--bg); color: var(--text); }
 .top { background: var(--bar-bg); color: var(--bar-fg); border-bottom: 4px solid var(--bar-edge); position: relative; }
-.top h1 { font: 800 26px/1.05 var(--sign-font); letter-spacing: 1px; padding-right: 56px; }
-.top p { font: 700 12px var(--sign-font); color: var(--bar-sub); letter-spacing: .5px; margin-top: 2px; padding-right: 56px; }
+.top h1 { font: 800 26px/1.05 var(--sign-font); letter-spacing: 1px; padding-right: 112px; text-transform: uppercase; }
+.top p { font: 700 12px var(--sign-font); color: var(--bar-sub); letter-spacing: .5px; margin-top: 2px; padding-right: 112px; }
 .top .back { color: var(--bar-fg); background: none; border: 0; font: 700 15px var(--sign-font); min-height: 44px; padding-right: 10px; }
-.top .skin-btn { position: absolute; right: 12px; top: calc(env(safe-area-inset-top) + 10px); min-height: 44px; min-width: 44px;
+/* Top right of the header: LOOK (DEMO only) and the + that opens LOG */
+.top-actions { position: absolute; right: 12px; top: calc(env(safe-area-inset-top) + 10px); display: flex; gap: 8px; }
+.top .skin-btn { min-height: 44px; min-width: 44px;
   background: none; border: 2px solid var(--bar-sub); color: var(--bar-fg); border-radius: var(--radius); font: 700 11px var(--sign-font); }
+.log-btn { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; background: var(--btn-fg);
+  color: var(--btn-bg); border: 2px solid var(--btn-edge); border-radius: var(--radius); }
+.log-btn svg { width: 22px; height: 22px; }
+.log-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* Text written in sentence case (for the Juice look) shows in capitals in the sign-style skins */
+.caps, .plank .sub, .top .back, .btn, .seg button, .unsent, .log h3.sub { text-transform: uppercase; }
 /* "NOT SENT YET" strip under the header (js/app.js), on every screen while the outbox has changes */
 .unsent { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 44px;
   padding: 8px 16px; background: var(--surface); color: var(--text); border: 0; border-bottom: 2px dashed var(--line);
@@ -40,7 +48,7 @@ body { background: var(--bg); color: var(--text); }
 .unsent:disabled { opacity: .6; }
 .unsent:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 .tabs { background: var(--bar-bg); border-top: 3px solid var(--bar-edge); }
-.tabs a { color: var(--bar-sub); font: 700 12px var(--sign-font); letter-spacing: .5px; }
+.tabs a { color: var(--bar-sub); font: 700 12px var(--sign-font); letter-spacing: .5px; text-transform: uppercase; }
 .tabs a[aria-current=page] { color: var(--bar-fg); }
 
 input, select, textarea { border: 2px solid var(--line); background: #fffdf6; color: #222; }

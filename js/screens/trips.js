@@ -30,7 +30,7 @@ var Trips = (function () {
       t.keyLabel ? h("p", { class: "small" }, h("b", null, t.keyLabel)) : null,
       h("p", { class: "small" }, who.map(function (id) { return App.person(id).name; }).join(", ")),
       notes.map(function (n) { return h("p", { class: "note small" }, h("b", null, App.person(n.person).name + ": "), n.text); }),
-      who.some(App.canActFor) ? h("button", { class: "btn light mt", onclick: function () { location.hash = "#log/" + tripId; } }, "EDIT TRIP") : null);
+      who.some(App.canActFor) ? h("button", { class: "btn light mt", onclick: function () { location.hash = "#log/" + tripId; } }, "Edit trip") : null);
   }
 
   function tallest(tripId) { var p = U.tripPeaks(tripId)[0]; return p ? p.elev : 0; }
@@ -72,25 +72,25 @@ var Trips = (function () {
       PEAKS.slice().sort(function (a, b) { return a.short < b.short ? -1 : 1; }).map(function (p) { return h("option", { value: p.id, selected: pick.peak === p.id }, p.short); }));
     peakSel.addEventListener("change", function () { pick.peak = peakSel.value; redraw(); });
     var close = App.sheet("Sort and filter", h("div", null,
-      h("h3", null, "SORT"),
+      h("h3", { class: "caps" }, "Sort"),
       chips([["newest", "Newest"], ["oldest", "Oldest"], ["tallest", "Tallest"], ["az", "A to Z"]], function () { return pick.sort; }, function (v) { pick.sort = v || "newest"; }),
-      h("h3", { class: "mt" }, "WITH"),
+      h("h3", { class: "mt caps" }, "With"),
       chips(App.hikers().filter(function (p) { return p.id !== personId; }).map(function (p) { return [p.id, p.name]; }), function () { return pick.with; }, function (v) { pick.with = v; }),
-      h("h3", { class: "mt" }, "PEAK"), peakSel,
-      h("h3", { class: "mt" }, "YEAR"),
+      h("h3", { class: "mt caps" }, "Peak"), peakSel,
+      h("h3", { class: "mt caps" }, "Year"),
       chips(Object.keys(years).sort().reverse().map(function (y) { return [y, y]; }), function () { return pick.year; }, function (v) { pick.year = v; }),
-      h("h3", { class: "mt" }, "ONLY"),
+      h("h3", { class: "mt caps" }, "Only"),
       chips([["winter", "Winter"], ["key", "Key events"]], function () { return pick.winter ? "winter" : pick.key ? "key" : ""; },
         function (v) { pick.winter = v === "winter"; pick.key = v === "key"; }),
       h("div", { class: "row mt" },
-        h("button", { class: "btn light grow", onclick: function () { pick = { sort: "newest", with: "", peak: "", year: "", winter: false, key: false }; redraw(); close(); } }, "CLEAR"),
-        h("button", { class: "btn grow", onclick: function () { close(); } }, "DONE"))));
+        h("button", { class: "btn light grow", onclick: function () { pick = { sort: "newest", with: "", peak: "", year: "", winter: false, key: false }; redraw(); close(); } }, "Clear"),
+        h("button", { class: "btn grow", onclick: function () { close(); } }, "Done"))));
   }
 
   // The PAST TRIPS tab: heading with the SORT / FILTER button beside it, then one row per trip.
   function list(personId) {
     var box = h("div"), rows = h("div", { class: "trip-list" });
-    var btn = h("button", { type: "button", class: "chip", onclick: function () { chooser(personId, draw); } }, "SORT / FILTER");
+    var btn = h("button", { type: "button", class: "chip caps", onclick: function () { chooser(personId, draw); } }, "Sort / filter");
     var count = h("span", { class: "small" });
     function draw() {
       U.clear(rows);
@@ -105,7 +105,7 @@ var Trips = (function () {
       });
     }
     draw();
-    box.appendChild(h("div", { class: "row between" }, h("h2", null, "TRIPS"), h("span", { class: "row" }, count, btn)));
+    box.appendChild(h("div", { class: "row between" }, h("h2", { class: "caps" }, "Trips"), h("span", { class: "row" }, count, btn)));
     box.appendChild(rows);
     return box;
   }

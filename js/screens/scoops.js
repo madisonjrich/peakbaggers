@@ -44,7 +44,7 @@ var Scoops = (function () {
         close();
         App.toast(f.name + ": " + (v ? v + "/46" : "saved, score it later"));
         if (redraw) redraw(f.id); else App.route();
-      } }, "SAVE")));
+      } }, "Save")));
   }
 
   function addFlavor() {
@@ -59,7 +59,7 @@ var Scoops = (function () {
         var id = "f-crew-" + (slug ? slug + "-" : "") + U.newId().replace(/[^a-z0-9]/g, "").slice(0, 8);
         Data.send("saveFlavor", { flavor: { id: id, name: n } }); close();
         App.toast(n + " added."); if (redraw) redraw(id); else App.route();
-      } }, "ADD")));
+      } }, "Add")));
   }
 
   // One line per flavor: its name and your rating. Rated: "Rating: 32/46 Scoops". Tried but not rated yet:
@@ -106,14 +106,14 @@ var Scoops = (function () {
     redraw = draw;
     draw();
     var body = h("main", { class: "screen" },
-      h("div", { class: "row between" }, h("b", null, "TRIED"), triedCount),
+      h("div", { class: "row between" }, h("b", { class: "caps" }, "Tried"), triedCount),
       bar,
       h("div", { class: "mt" }, find),
       h("div", { class: "mt" }, chips),
       h("div", { class: "mt" }, list),
-      h("button", { class: "btn light wide mt", onclick: addFlavor }, "ADD A FLAVOR"),
+      h("button", { class: "btn light wide mt", onclick: addFlavor }, "Add a flavor"),
       h("p", { class: "fine" }, "Flavor list: ", h("a", { href: FLAVOR_SOURCE, target: "_blank", rel: "noopener" }, "Stewart's"), " (seasonal flavors may be missing)."));
-    return { top: App.top("SCOOPS", t ? U.tripTitle(t) : ""), body: body };
+    return { top: App.top("Scoops", t ? U.tripTitle(t) : ""), body: body };
   }
   return { view: view };
 })();
