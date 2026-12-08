@@ -98,6 +98,9 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       try {
         const reg = await navigator.serviceWorker.register("sw.js");
         await navigator.serviceWorker.ready;
+        // "ready" can resolve while the worker is still "activating": wait for it to finish (avoids a timing failure)
+        const w = reg.active;
+        if (w && w.state !== "activated") await new Promise(r => w.addEventListener("statechange", () => w.state === "activated" && r()));
         const keys = await caches.keys(); const c = await caches.open(keys.filter(k => /^pb-v/.test(k))[0]);
         return { state: (reg.active || {}).state, files: (await c.keys()).length };
       } catch (e) { return { error: String(e) }; }
