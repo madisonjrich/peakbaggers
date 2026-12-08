@@ -8,7 +8,7 @@ var PeakIcon = (function () {
   "use strict";
   var GREEN = "#007A3D", WINTER_BLUE = "#3A9FD8", TODO_GREY = "#C9CCD1", STAR = "#FFBD0E"; // STAR: the patch's yellow
   var WINTER = "w"; // owner picked "Blue + W" (Dec 8 2026). Other styles kept: "plain" | "cap" | "flake"
-  var W = 26, H = 22;
+  var W = 26, H = 22, GW = 20, GH = 17; // GW/GH: smaller size for not-bagged "ghost" peaks
   var MTN = "M1.5 20.5 9.5 5l3.6 6.2L15.8 8l8.7 12.5z"; // two summits, the left one taller
   var CAP = "M9.5 5 6.1 11.4l1.5-1 1.3 1.2 1.5-1.4 1.2 1 1.15-.6z M15.8 8 14.55 9.8l.8-.5.6.6.8-.6.35.5z"; // snow on both summits, jagged lower edge
 
@@ -32,5 +32,5 @@ var PeakIcon = (function () {
       '" aria-hidden="true"><path d="' + MTN + '" fill="' + fill + '" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>' + extra +
       (key ? star(19.5, 6.5, 5.5) : "") + "</svg>";
   }
-  return { svg: svg, GREEN: GREEN, WINTER_BLUE: WINTER_BLUE, W: W, H: H };
+  return { svg: svg, GREEN: GREEN, WINTER_BLUE: WINTER_BLUE, W: W, H: H, GW: GW, GH: GH };
 })();

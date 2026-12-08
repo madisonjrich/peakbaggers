@@ -133,22 +133,19 @@ a.btn { display: block; text-align: center; text-decoration: none; line-height: 
 #map { position: absolute; inset: 0; background: #2a3324; }
 .map-chips { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 500; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
 .map-chips .chip { flex: none; }
-.peak-marker svg { display: block; overflow: visible; filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.6)); }
-.map-key .key-icon svg { width: 16px; height: 13px; vertical-align: -2px; margin-right: 3px; }
+.peak-marker svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.6)); }
 .leaflet-container { font-family: var(--body-font); }
-/* Peak names on the map: dark letters with a white halo */
-.peak-label.leaflet-tooltip { background: none; border: 0; box-shadow: none; padding: 0; color: #111; font: 700 12px var(--sign-font);
-  letter-spacing: .3px; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff; white-space: nowrap; }
+/* Peak names on the map: white letters with a crisp 1px dark edge (no blurry glow; owner Dec 8 2026 found the glow fuzzy) */
+.peak-label.leaflet-tooltip { background: none; border: 0; box-shadow: none; padding: 0; color: #fff; font: 700 12px var(--sign-font);
+  letter-spacing: .3px; --e: rgba(0,0,0,.85); text-shadow: -1px -1px 0 var(--e), 0 -1px 0 var(--e), 1px -1px 0 var(--e), -1px 0 0 var(--e),
+  1px 0 0 var(--e), -1px 1px 0 var(--e), 0 1px 0 var(--e), 1px 1px 0 var(--e); white-space: nowrap; }
 .peak-label.leaflet-tooltip::before { display: none; }
 .peak-label.hide { visibility: hidden; }
-.peak-icon.todo { opacity: .55; } /* peaks not bagged yet: see-through "ghost" mountains (owner Dec 8 2026); names stay full strength */
+.leaflet-ghosts-pane { opacity: .55; } /* not-bagged "ghost" peaks fade as one sheet, so overlaps don't darken (owner Dec 8 2026); names stay full strength */
 .th-pin { width: 16px; height: 16px; background: #1f4e9c; color: #fff; border: 1.5px solid #fff; border-radius: 0;
   font: 700 11px/13px var(--sign-font); text-align: center; }
 .leaflet-control-layers { font: 14px var(--body-font); }
 .leaflet-control-layers label { margin: 0; font-size: 14px; }
-.map-key { position: absolute; left: 8px; bottom: 26px; z-index: 500; background: rgba(255,255,255,.92); color: #111;
-  font: 700 11px var(--sign-font); padding: 4px 6px; border-radius: 0; display: flex; gap: 8px; flex-wrap: wrap; max-width: 70%; }
-.map-key i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #111; margin-right: 3px; vertical-align: -1px; }
 .screen.full .leaflet-top.leaflet-right { top: 56px; } /* layer button sits below the name chips */
 
 /* Map buttons (zoom, layers) square too, like the rest of the app */
@@ -173,3 +170,8 @@ a.btn { display: block; text-align: center; text-decoration: none; line-height: 
 .save-bar { position: sticky; bottom: 0; z-index: 5; margin: 16px -12px 0; padding: 10px 12px 12px; background: var(--bg); border-top: 2px solid var(--line); }
 .save-msg { color: var(--danger); font-weight: 700; margin: 0 2px 8px; }
 .save-msg:empty { display: none; }
+
+/* Map credit line: small, no white box (owner Dec 8 2026). Crisp dark edge so it reads on the photo. */
+.leaflet-container .leaflet-control-attribution { background: none; font-size: 9px; color: rgba(255,255,255,.8);
+  text-shadow: 0 0 1px #000, 0 1px 1px #000; }
+.leaflet-container .leaflet-control-attribution a { color: inherit; }
