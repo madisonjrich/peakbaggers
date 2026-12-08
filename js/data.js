@@ -61,11 +61,16 @@ var Data = (function () {
   }
 
   // ---------- Talking to the server ----------
-  function post(action, payload) {
+  // Gives up after ms (default 30 s), so one stuck request on weak signal can't block the outbox forever.
+  // Giving up is safe: the change stays in the outbox, and each change has its own id, so a resend can't duplicate it.
+  function post(action, payload, ms) {
+    var ctl = typeof AbortController === "function" ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, ms || 30000) : 0;
     // text/plain avoids a "pre-flight" check that Apps Script can't answer.
     return fetch(PB_CONFIG.API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action: action, token: get(K.token, ""), payload: payload || {} }) })
-      .then(function (r) { return r.json(); });
+      body: JSON.stringify({ action: action, token: get(K.token, ""), payload: payload || {} }), signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { clearTimeout(timer); return j; }, function (e) { clearTimeout(timer); throw e; });
   }
 
   // Demo "server": only the duplicate check matters for trying the app out.
@@ -130,7 +135,9 @@ var Data = (function () {
     apply[action](state, payload, state.me);
     var box = get(K.outbox, []); box.push({ id: U.newId(), me: state.me, action: action, payload: payload, at: Date.now() });
     put(K.outbox, box); changed();
-    return flush();
+    // The change is already safe on the phone. Wait up to 8 s for the server; after that, let the screen
+    // move on and keep sending in the background. (A slow connection used to leave SAVE greyed out for ages.)
+    return Promise.race([flush(), new Promise(function (ok) { setTimeout(function () { ok({ ok: true, queued: true }); }, 8000); })]);
   }
 
   // Send what's waiting, oldest first.
@@ -162,7 +169,7 @@ var Data = (function () {
 
   // Photos are too big for the offline outbox, so they go straight to the server (signal needed).
   // Resolves with the server's answer; rejects when there's no signal.
-  function call(action, payload) { return post(action, payload); }
+  function call(action, payload) { return post(action, payload, 120000); } // photos are big: allow 2 minutes
   // Put a saved photo in the local copy (rec), or take one out (removed = true).
   function setPhoto(rec, removed) {
     state.photos = (state.photos || []).filter(function (x) { return x.id !== rec.id; });
@@ -179,7 +186,7 @@ var Data = (function () {
   function signOut() {
     var t = get(K.token, "");
     if (!demo && t) post("signOut").catch(function () {});
-    [K.token, K.me, K.cache, K.outbox, K.demo].forEach(function (k) { localStorage.removeItem(k); });
+    [K.token, K.me, K.cache, K.outbox, K.demo, "pb.draft"].forEach(function (k) { localStorage.removeItem(k); });
     state = empty(); changed();
   }
   function takeNotices() { var n = notices; notices = []; return n; }
