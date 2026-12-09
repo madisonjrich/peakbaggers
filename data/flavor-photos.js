@@ -1,6 +1,6 @@
 // STEWART'S FLAVOR PHOTOS: links to the picture of each flavor on Stewart's own website (owner's choice, Dec 8 2026:
 // linked, not copied into this public repo; shown zoomed in behind each flavor's button on Scoops).
-// Source: https://www.stewartsshops.com/ice-cream/flavors/ (checked 8 Dec 2026). Retired flavors have none.
+// Source: https://www.stewartsshops.com/ice-cream/flavors/ (checked 8 Dec 2026). Retired flavors: see the end of the list.
 // If Stewart's moves its pictures these links break and the buttons fall back to plain ones. The owner keeps a
 // backup copy outside the repo (project files: scoops-photos/).
 var FLAVOR_PHOTOS = {
@@ -61,5 +61,24 @@ var FLAVOR_PHOTOS = {
  "f-vanilla": "https://e2rvpv7nqoq.exactdn.com/wp-content/uploads/2018/08/sm-Vanilla.jpg?strip=all",
  "f-vanilla-chocolate": "https://e2rvpv7nqoq.exactdn.com/wp-content/uploads/2018/08/sm-Vanilla-Chocolate.jpg?strip=all",
  "f-vanilla-chocolate-strawberry": "https://e2rvpv7nqoq.exactdn.com/wp-content/uploads/2018/08/sm-Vanilla-Chocolate-Strawberry.jpg?strip=all",
- "f-vanilla-light": "https://e2rvpv7nqoq.exactdn.com/wp-content/uploads/2018/08/sm-Vanilla-Light.jpg?strip=all"
+ "f-vanilla-light": "https://e2rvpv7nqoq.exactdn.com/wp-content/uploads/2018/08/sm-Vanilla-Light.jpg?strip=all",
+ // Retired flavors (not on the flavor page any more): Stewart's own picture from its media library where one
+ // exists, otherwise the closest current flavor as a stand-in (owner asked for a best guess, Dec 9 2026).
+ "f-after-dinner-mint": "https://e2rvpv7nqoq.exactdn.com/wp-content/uploads/2018/08/sm-Mint-Chip.jpg?strip=all", // stand-in: Mint Chip
+ "f-birthday-cake": "https://e2rvpv7nqoq.exactdn.com/wp-content/uploads/2025/10/Sugar-Cookie-300x233-1.png?strip=all", // stand-in: Sugar Cookie (sprinkles)
+ "f-boston-cream-dream": "https://e2rvpv7nqoq.exactdn.com/wp-content/uploads/2025/04/300-x-233-Boston-Cream-Dream-Scoop.png?strip=all", // Stewart's own scoop picture
+ "f-cherry-loves-chocolate": "https://e2rvpv7nqoq.exactdn.com/wp-content/uploads/2024/01/Cherry-Loves-Chocolate.jpg?strip=all", // Stewart's own promo picture
+ "f-cherry-vanilla": "https://e2rvpv7nqoq.exactdn.com/wp-content/uploads/2018/08/box-cherry-vanilla-1.jpg?strip=all", // Stewart's half-gallon box
+ "f-kaydeross-kreme-light": "https://e2rvpv7nqoq.exactdn.com/wp-content/uploads/2021/09/Kaydeross-Kreme-Light_-CAFELENASaratogaSprings.webp?strip=all", // Stewart's box (left half of a promo)
+ "f-philly-espresso": "https://e2rvpv7nqoq.exactdn.com/wp-content/uploads/2018/08/sm-Espresso-Therapy.jpg?strip=all", // stand-in: Espresso Therapy
+ "f-phillys-apple-pie": "https://e2rvpv7nqoq.exactdn.com/wp-content/uploads/2021/08/Apple-Pie-Ice-Cream.jpg?strip=all", // Stewart's own apple pie scoop
+ "f-pumpkin-pie": "https://e2rvpv7nqoq.exactdn.com/wp-content/uploads/2024/10/HPP-Specials-Img-Pumpkin-Pie.jpg?strip=all", // Stewart's own promo picture
+ "f-sugar-shack-swirl": "https://e2rvpv7nqoq.exactdn.com/wp-content/uploads/2018/08/sm-Maple-Walnut.jpg?strip=all" // stand-in: Maple Walnut (Stewart's only picture is a pint label)
+};
+// Where to centre the zoomed picture, for pictures whose ice cream isn't in the middle (CSS background-position).
+var FLAVOR_PHOTO_POS = {
+ "f-kaydeross-kreme-light": "0% 48%",
+ "f-phillys-apple-pie": "50% 78%",
+ "f-cherry-loves-chocolate": "60% 55%",
+ "f-pumpkin-pie": "50% 38%"
 };

@@ -123,10 +123,10 @@ a.btn { display: block; text-align: center; text-decoration: none; line-height: 
 .flavors-list .flavor { min-height: 64px; margin-bottom: 8px; padding: 12px 14px; border: 0; border-radius: var(--radius);
   background-color: var(--surface); }
 .flavors-list .flavor.pic { background-color: #2a2c33; background-size: 220% auto; background-position: center 40%;
-  background-repeat: no-repeat; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
+  background-repeat: no-repeat; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .9), 0 0 10px rgba(0, 0, 0, .75); }
 .flavors-list .flavor.pic .grow { font-weight: 500; }
 .flavors-list .flavor.pic.unrated .rating { color: #ffb4b4; }
-.flavors-list .flavor.pic.untried { filter: none; color: rgba(255, 255, 255, .85); } /* photos stay in colour (owner); "_/46" marks untried */
+.flavors-list .flavor.pic.untried { filter: none; color: #fff; } /* photos stay in colour (owner); "_/46" marks untried */
 
 /* Skin picker (each card shows the skin's own colors, set in js/skins.js) */
 .skins { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
