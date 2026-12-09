@@ -61,7 +61,7 @@ var Crew = (function () {
     return App.canActFor(p.id) ? holdable(t, p) : t;
   }
 
-  // Fun facts where the logo was (owner, Dec 9 2026, round 16). One sourced fact from data/facts.js; tap it for the
+  // Fun facts (owner, Dec 9 2026: round 16 replaced the logo with them, round 17 moved them under the tiles). One sourced fact from data/facts.js; tap it for the
   // next one. Facts that talk about the app itself are skipped. The source sits under it as a small link.
   var factAt = -1;
   function facts() {
@@ -78,7 +78,7 @@ var Crew = (function () {
     var btn = h("button", { type: "button", class: "fact", "aria-label": "Fun fact. Tap for another.", onclick: function () {
       factAt = (factAt + 1) % list.length; show();
     } }, h("span", { class: "fact-kicker" }, "Did you know?"), text);
-    return h("div", { class: "fact-box" }, h("h1", { class: "sr-only" }, "Peak Baggers"), btn, src);
+    return h("div", { class: "fact-box" }, btn, src);
   }
 
   function view() {
@@ -89,10 +89,11 @@ var Crew = (function () {
     // The tiles stretch to fill the screen down to the bottom row (owner, Dec 8 2026): one grid row per pair.
     var grid = h("div", { class: "crew-grid" }, people.map(function (x) { return tile(x.p); }));
     grid.style.gridTemplateRows = "repeat(" + Math.max(1, Math.ceil(people.length / 2)) + ", minmax(140px, 1fr))";
-    var body = h("main", { class: "screen crew" }, grid);
+    // Round 17 (owner, Dec 9 2026): the fun fact sits under the tiles, full width.
+    var body = h("main", { class: "screen crew" }, grid, facts());
     // The start page carries the app's name at the top (owner, Dec 8 2026); the other main screens have no title.
     // Round 16 (owner, Dec 9 2026): fun facts replaced the "Peak Baggers" logo at the top.
-    var top = h("header", { class: "top bare crew-top" }, facts());
+    var top = h("header", { class: "top bare crew-top" }, h("h1", { class: "sr-only" }, "Peak Baggers"));
     return { top: top, body: body };
   }
   return { view: view };
