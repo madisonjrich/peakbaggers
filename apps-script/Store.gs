@@ -8,7 +8,7 @@ var TABS = {
   Trips:    ["id", "start", "end", "title", "stayed", "key", "keyLabel", "keyFor", "trails", "created_by", "updated_by", "updated_at", "deleted"],
   Climbs:   ["id", "trip", "person", "peak", "date", "deleted"],
   Notes:    ["id", "trip", "person", "text", "updated_at", "deleted"],
-  Ratings:  ["id", "flavor", "person", "score", "trip", "date", "note", "updated_at", "deleted"],
+  Ratings:  ["id", "flavor", "person", "score", "trip", "date", "note", "updated_by", "updated_at", "deleted"],
   Flavors:  ["id", "name", "added_by", "added_at"],
   Photos:   ["id", "person", "peak", "trip", "file", "updated_at", "by", "deleted"]
 };

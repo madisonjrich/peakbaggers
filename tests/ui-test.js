@@ -101,6 +101,11 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
   await page.getByRole("button", { name: "SAVE" }).click(); await page.waitForTimeout(200);
   ok(/^Crew rating: [\d.]+\/46 Scoops/.test(await page.locator(".flavor", { hasText: "Mint Chip" }).locator(".rating").innerText()), "crew rating shown");
   ok(await page.evaluate(() => Rules.flavorScores(Data.state, "f-mint-chip").latest[Data.state.me].score) == 46, "rating saved");
+  // Round 17 (owner): every hiker's review box can be typed in; only your own has the score slider
+  await page.locator(".flavor", { hasText: "Mint Chip" }).click(); await page.waitForTimeout(200);
+  ok(await page.locator(".rate-block textarea.review").count() === await page.evaluate(() => App.hikers().length) &&
+    await page.locator(".rate-block textarea.review[readonly]").count() === 0, "scoop card: a review box for every hiker, all editable");
+  await page.locator(".sheet .close").last().evaluate(b => b.click());
   await page.goto(base + "#person/d-fern/badges"); await page.waitForTimeout(300);
   ok(await page.locator(".bdg.got", { hasText: "46 out of 46" }).count() === 1, "perfect-score badge earned");
   await page.screenshot({ path: path.join(OUT, "badges-after.png") });

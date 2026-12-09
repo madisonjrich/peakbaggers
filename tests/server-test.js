@@ -144,6 +144,15 @@ ok(call("saveRating", { rating: { id: "rate0001", flavor: "f-mint-chip", person:
 ok(call("saveRating", { rating: { id: "rate0090", flavor: "f-mint-chip", person: "p3", score: 0 } }, t3).ok, "score 0 ok (a real, terrible score)");
 ok(call("saveRating", { rating: { id: "rate0091", flavor: "f-mint-chip", person: "p3", score: -1 } }, t3).ok === false, "negative score refused");
 ok(call("saveRating", { rating: { id: "rate0002", flavor: "f-mint-chip", person: "p1", score: 1 } }, t3).code === "forbidden", "can't rate as someone else");
+// Round 17 (owner): anyone may write anyone's review, but not change their score
+ok(call("saveRating", { rating: { id: "rate0002", flavor: "f-mint-chip", person: "p1", score: "", note: "Ash loved it" } }, t3).ok &&
+  W.sheets.Ratings.rows.some(r => r[0] === "rate0002" && r[3] === "" && r[6] === "Ash loved it"), "anyone can write someone else's review (no score)");
+ok(call("saveRating", { rating: { id: "rate0001", flavor: "f-mint-chip", person: "p3", score: 46, note: "p1 left a note" } }, t1).ok, "owner edits a review");
+ok(call("saveRating", { rating: { id: "rate0003", flavor: "f-mint-chip", person: "p1", score: 12, note: "mine" } }, t1).ok, "own score");
+ok(call("saveRating", { rating: { id: "rate0003", flavor: "f-mint-chip", person: "p1", score: 12, note: "Nutner was here" } }, t3).ok &&
+  W.sheets.Ratings.rows.some(r => r[0] === "rate0003" && r[3] === "12" && r[6] === "Nutner was here"), "review edit by someone else keeps the hiker's score");
+ok(call("saveRating", { rating: { id: "rate0003", flavor: "f-mint-chip", person: "p1", score: 2, note: "x" } }, t3).code === "forbidden", "can't change someone else's score");
+ok(call("saveRating", { rating: { id: "rate0003", flavor: "f-mint-chip", person: "p1", score: 12, deleted: "Y" } }, t3).code === "forbidden", "can't delete someone else's rating");
 ok(call("saveProfile", { person: "p3", trail: "Nutner", color: "#aa3322" }, t3).ok, "edit own trail name");
 ok(call("saveProfile", { person: "p1", trail: "x" }, t3).code === "forbidden", "can't edit others' profile");
 // Managed person: p2 manages p4 (a baby)

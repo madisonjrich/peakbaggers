@@ -43,12 +43,13 @@ var Scoops = (function () {
       var line = h("span", null, scoreLine(who, val));
       var box = h("div", { class: "rate-block" });
       if (!can) {
-        // Same review box for everyone (owner, Dec 9 2026, round 17). Only that hiker (or whoever logs for them) can
-        // type in it, so here it's read-only and shows their review, if any.
+        // Anyone can write anyone's review (owner, Dec 9 2026, round 17). The score stays the hiker's own: no slider
+        // here, and the server refuses a score change from someone else.
         box.appendChild(h("div", { class: "rate-line" }, line));
-        box.appendChild(h("textarea", { class: "review", readonly: "", tabindex: "-1", placeholder: "No review yet",
-          "aria-label": (p.trail || p.name) + "'s review" }, prev && prev.note ? prev.note : ""));
+        var other = h("textarea", { class: "review", maxlength: "1000", placeholder: "Review", "aria-label": (p.trail || p.name) + "'s review" }, prev && prev.note ? prev.note : "");
+        box.appendChild(other);
         if (t) box.appendChild(tripLink(t));
+        edits.push({ val: val, p: p, prev: prev, note: other, trip: prev ? prev.trip : "", t: t, reviewOnly: true });
         return box;
       }
       var ed = { val: val };
@@ -76,7 +77,7 @@ var Scoops = (function () {
           var old = e.prev ? { v: e.prev.score || "", n: e.prev.note || "" } : { v: "", n: "" };
           if (v === String(old.v) && n === old.n) return; // nothing changed for this person
           Data.send("saveRating", { rating: { id: e.prev ? e.prev.id : U.newId(), flavor: f.id, person: e.p.id, score: v, trip: e.trip,
-            date: e.t ? e.t.start : (e.prev && e.prev.date) || U.today(), note: n } });
+            date: e.reviewOnly ? (e.prev ? e.prev.date || "" : "") : e.t ? e.t.start : (e.prev && e.prev.date) || U.today(), note: n } });
           saved++;
         });
         close();
