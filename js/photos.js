@@ -1,5 +1,6 @@
 // PHOTOS: a hiker's own picture of a peak (replaces the stock photo on that peak's card), their profile
-// picture (peak "profile", on their Crew tile), and trip photos (any number per trip, on the trip card).
+// picture (peak "profile", on their Crew tile), their head cut-out (peak "head", a see-through PNG used as their
+// little floating head on trips), and trip photos (any number per trip, on the trip card).
 // You can add them for yourself or for anyone you log for.
 // - Before sending, the phone shrinks the photo to about 1000 px and re-saves it as a JPEG.
 //   That also strips the hidden details a phone camera stores in a photo (like the GPS location).
@@ -13,6 +14,30 @@ var Photos = (function () {
 
   function find(personId, peakId) {
     return (Data.state.photos || []).filter(function (x) { return x.person === personId && x.peak === peakId && x.deleted !== "Y"; })[0] || null;
+  }
+
+  // A head cut-out (peak "head", owner's choice Dec 9 2026) keeps its see-through background, so it is saved as a
+  // small PNG (300 px) instead of a JPEG, and refused if it has no see-through pixels at all (not a cut-out).
+  function shrinkHead(file) {
+    return new Promise(function (ok, fail) {
+      var img = new Image(), src = URL.createObjectURL(file);
+      img.onload = function () {
+        URL.revokeObjectURL(src);
+        var k = Math.min(1, 300 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+        var g = c.getContext("2d"); g.drawImage(img, 0, 0, c.width, c.height);
+        var px = g.getImageData(0, 0, c.width, c.height).data, clear = 0;
+        for (var i = 3; i < px.length; i += 4) if (px[i] < 20) clear++;
+        if (clear < px.length / 4 * 0.05) return fail(new Error("That picture has no see-through background. Use the iPhone cut-out (press and hold the person in Photos)."));
+        c.toBlob(function (blob) {
+          if (!blob) return fail(new Error("This phone couldn't read that picture."));
+          if (blob.size > MAX_BYTES) return fail(new Error("That picture is too big."));
+          ok(blob);
+        }, "image/png");
+      };
+      img.onerror = function () { URL.revokeObjectURL(src); fail(new Error("This phone couldn't read that picture.")); };
+      img.src = src;
+    });
   }
 
   // Shrink to LONG_SIDE pixels on the long side and save as JPEG; lower the quality until it's small enough.
@@ -53,7 +78,7 @@ var Photos = (function () {
   function fromBase64(b64) {
     var bin = atob(b64), bytes = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return new Blob([bytes], { type: "image/jpeg" });
+    return new Blob([bytes], { type: bytes[0] === 0x89 ? "image/png" : "image/jpeg" }); // PNG files start with 89 50 4E 47
   }
 
   // The phone's own copy of each picture (browser Cache Storage). If the browser won't allow it, skip quietly.
@@ -88,7 +113,7 @@ var Photos = (function () {
 
   // Shrink, send, and remember. Resolves with the new photo record. tripId: a trip photo (peakId is ignored).
   function save(personId, peakId, file, tripId) {
-    return shrink(file).then(function (blob) {
+    return (peakId === "head" && !tripId ? shrinkHead(file) : shrink(file)).then(function (blob) {
       if (Data.demo) {
         var stamp = Date.now() + "-" + Math.random().toString(36).slice(2, 7);
         var rec = tripId ? { id: "trip--" + tripId + "--" + stamp, person: personId, peak: "", trip: tripId }

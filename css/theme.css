@@ -199,7 +199,6 @@ html[data-skin] .top.bare, html .top.bare { padding: calc(env(safe-area-inset-to
 .site.ghost { opacity: .55; }
 /* Scoops: a little cone beside each rating */
 .flavor .rating { display: inline-flex; align-items: center; gap: 6px; }
-.flavor .rating .cone { flex: none; }
 
 /* PEAKS page rows (js/screens/peaks.js): like the flavor buttons, the peak's photo zoomed in behind; not climbed = grey */
 .pic-rows .pic-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; color: var(--text); }
@@ -233,3 +232,37 @@ html[data-skin] .peak-tile.trip-tile .peak-foot, .peak-tile.trip-tile .peak-foot
 .bdg.got .patch { filter: none; opacity: 1; transform: rotate(var(--tilt, 0deg)); filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .35)); }
 .bdg .patch .progress { filter: none; }
 .bdg-count { font-weight: 500; }
+
+/* SCOOPS (owner, Dec 9 2026): the bottom bar's Scoops icon sits after each rating. */
+.rating svg { width: 18px; height: 18px; flex: none; vertical-align: -4px; }
+/* The scoop card: the flavor's picture behind, one block per crew member. */
+.sheet.scoop-sheet.pic { background-size: cover; background-position: center 40%; color: #f7f7f7; }
+html[data-skin] .sheet.scoop-sheet.pic { background-color: #15171c; }
+.rate-block { margin-top: 14px; }
+.rate-line { display: flex; width: 100%; min-height: 44px; align-items: center; padding: 0; border: 0; background: none; color: inherit;
+  font: inherit; font-size: 16px; text-align: left; }
+.rate-line .rating { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }
+button.rate-line .rating::after { content: "Tap to rate"; margin-left: 8px; font-size: 12px; font-weight: 400; opacity: .6; }
+button.rate-line[aria-expanded="true"] .rating::after { content: "Drag"; }
+.slider-wrap { padding: 4px 0 8px 18px; }
+.scoop-slider { width: 100%; height: 36px; accent-color: var(--accent); }
+.rate-block .review, .rate-block textarea.review { display: block; margin: 4px 0 0 18px; width: calc(100% - 18px); }
+.rate-block textarea.review { min-height: 64px; }
+.rate-block p.review { margin-bottom: 0; }
+.review-trip { margin: 4px 0 0 18px; opacity: .75; }
+/* Trip tiles (owner, Dec 9 2026): date and marks sit straight on the photo, no shaded box; the date is bigger. */
+html[data-skin] .trip-tile .peak-stamp { background: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0;
+  height: auto; font-size: 17px; font-weight: 500; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.85), 0 0 8px rgba(0,0,0,.5); }
+html[data-skin] .trip-marks .mark { width: auto; height: auto; background: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,.8)); }
+.trip-keys { display: block; margin-top: 4px; font-size: 13px; font-weight: 400; color: #fff; }
+.trip-keys span { display: flex; align-items: center; gap: 5px; }
+.trip-keys svg { flex: none; }
+/* The 0-46 slider: a plain track and a big yellow knob (the skins' text-box look turned off). */
+html[data-skin] input.scoop-slider { -webkit-appearance: none; appearance: none; height: 36px; padding: 0; border: 0; background: transparent; box-shadow: none; outline-offset: 4px; }
+html[data-skin] input.scoop-slider::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: rgba(255,255,255,.35); }
+html[data-skin] input.scoop-slider::-moz-range-track { height: 6px; border-radius: 3px; background: rgba(255,255,255,.35); }
+html[data-skin] input.scoop-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -11px; border-radius: 50%;
+  background: var(--accent, #F8BA0F); border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
+html[data-skin] input.scoop-slider::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: var(--accent, #F8BA0F); border: 2px solid #fff; }
+html[data-skin] input.scoop-slider:focus { box-shadow: none; }

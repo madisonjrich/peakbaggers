@@ -213,6 +213,12 @@ ok(JSON.stringify(pk.PEAKS.map(p => p.id).sort()) === JSON.stringify(W.ctx.PEAK_
   const pr = call("savePhoto", { person: "p3", peak: "profile", jpeg: jpeg(5000) }, t3);
   ok(pr.ok && pr.photo.peak === "profile", "member saves own profile picture");
   ok(call("savePhoto", { person: "p4", peak: "profile", jpeg: jpeg(5000) }, t3).code === "forbidden", "can't set someone else's profile picture");
+  // Head cut-outs (peak "head") are PNGs; a JPEG is refused there, and a PNG anywhere else.
+  const png = n => Buffer.concat([Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), Buffer.alloc(n)]).toString("base64");
+  const hd = call("savePhoto", { person: "p3", peak: "head", jpeg: png(3000) }, t3);
+  ok(hd.ok && hd.photo.peak === "head", "member saves own head cut-out (PNG)");
+  ok(!call("savePhoto", { person: "p3", peak: "head", jpeg: jpeg(3000) }, t3).ok, "head cut-out must be a PNG");
+  ok(!call("savePhoto", { person: "p3", peak: "profile", jpeg: png(3000) }, t3).ok, "profile picture must be a JPEG");
   const pt = call("saveTrip", { trip: { id: "trip0077", start: "2026-10-04" }, climbs: [{ id: "c0000199", person: "p3", peak: "cascade", date: "2026-10-04" }] }, t3); ok(pt.ok, "a trip for the photo tests " + JSON.stringify(pt));
   const tp1 = call("savePhoto", { person: "p3", trip: "trip0077", jpeg: jpeg(5000) }, t3);
   const tp2 = call("savePhoto", { person: "p3", trip: "trip0077", jpeg: jpeg(5100) }, t3);

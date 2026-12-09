@@ -55,5 +55,5 @@ the repo; js/data.js is the only backend door so Option C stays possible; no pai
 - Trips show a nickname (Trips `title` column, typed on the Log; owner Dec 9 2026) or else their peaks + date (U.tripTitle). Key events get a star.
 - Peak art: js/peakart.js draws from data/profiles.js (USGS 3DEP). Peak photos: data/photos.js + img/peaks/, Wikimedia only, public domain / CC BY / CC BY-SA, credited on the card. Never add a photo without checking its license.
 - Stewart's flavor pictures (data/flavor-photos.js) are LINKED from Stewart's image server, never copied into the repo (owner, Dec 8 2026).
-- Crew photos (js/photos.js + apps-script/Photos.gs) live in the owner's Drive, never in the repo. getPhoto only serves files listed on the Photos tab.
+- Crew photos (js/photos.js + apps-script/Photos.gs) live in the owner's Drive, never in the repo. Head cut-outs (peak "head") are see-through PNGs made with the iPhone's own cut-out; everything else is JPEG. getPhoto only serves files listed on the Photos tab.
 - Design skill: `/impeccable` lives in .claude/skills/impeccable (third-party; don't edit its files, update by copying a newer release). Keep telemetry off in .impeccable/config.json. Its advice never overrides the owner's rule against an AI-made look. The current style choices (Juice look, no explainers) are open to change, but only with the owner's OK.
