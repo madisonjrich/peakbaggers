@@ -104,6 +104,11 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
   await page.goto(base + "#person/d-fern/badges"); await page.waitForTimeout(300);
   ok(await page.locator(".bdg.got", { hasText: "46 out of 46" }).count() === 1, "perfect-score badge earned");
   await page.screenshot({ path: path.join(OUT, "badges-after.png") });
+  // Trip weather (js/weather.js): asks only for past trips with a full date, for the tallest peak, never for the future.
+  const wq = await page.evaluate(() => { const past = Data.state.trips.filter(t => /^\d{4}-\d{2}-\d{2}$/.test(t.start) && t.start < U.today())[0];
+    const q = Weather.question(past), fut = Weather.question(Object.assign({}, past, { start: "2099-01-01", end: "" }));
+    return { ok: !!q && q.peak.id === U.tripPeaks(past.id)[0].id && q.start === past.start, fut: fut }; });
+  ok(wq.ok && wq.fut === null, "weather: past trips ask for the tallest peak, future trips ask nothing");
   ok(errors.length === 0, "flow: no script errors " + errors.join(" | "));
 
 
@@ -229,9 +234,15 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     // Peaks page (owner, Dec 9 2026): all 46 as slim photo rows like the flavors; not climbed yet = grey; filters
     ok(await page.locator(".pic-row").count() === 46, "Peaks page: all 46 peaks as rows");
     ok(await page.locator(".pic-row.todo").count() === 46 - mine && (46 === mine || await page.locator(".pic-row.todo").first().evaluate(el => /grayscale/.test(getComputedStyle(el).filter))), "peaks not climbed yet are grey");
-    await page.locator(".chip", { hasText: "Bagged" }).click(); await page.waitForTimeout(100);
+    // Same Sort / filter button and panel as Trips (owner, Dec 9 2026)
+    ok(await page.locator(".list-tools .chip", { hasText: /sort \/ filter/i }).count() === 1 && await page.locator("section .chips").count() === 0, "Peaks: Sort / filter button, no chips on the page");
+    await page.locator(".list-tools .chip").click(); await page.waitForTimeout(100);
+    await page.locator(".sheet .chip", { hasText: "Bagged" }).click(); await page.waitForTimeout(100);
+    await page.getByRole("button", { name: "DONE" }).click(); await page.waitForTimeout(100);
     ok(await page.locator(".pic-row").count() === mine, `filter Bagged: ${mine} rows`);
-    await page.locator(".chip", { hasText: "All" }).first().click(); await page.waitForTimeout(100);
+    await page.locator(".list-tools .chip").click(); await page.waitForTimeout(100);
+    await page.getByRole("button", { name: "CLEAR" }).click(); await page.waitForTimeout(100);
+    ok(await page.locator(".pic-row").count() === 46, "Peaks: CLEAR brings all 46 back");
     const dot = await page.locator(".pic-row:not(.todo) .stamp-dot").first().evaluate(el => getComputedStyle(el).backgroundColor);
     ok(["rgb(4, 122, 59)", "rgb(58, 159, 216)"].includes(dot), "peaks: dot is the map's green or winter blue " + dot);
     await page.locator(".pic-row").first().click(); await page.waitForTimeout(100);

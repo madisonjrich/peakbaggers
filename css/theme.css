@@ -277,3 +277,4 @@ html[data-skin] input.scoop-slider:focus { box-shadow: none; }
 .slider-wrap[hidden] { display: none; }
 .slider-wrap .scoop-slider { flex: 1; }
 .slider-clear { flex: none; }
+html[data-skin] .top .back.sr-only { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
