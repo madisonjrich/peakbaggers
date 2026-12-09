@@ -126,7 +126,7 @@ a.btn { display: block; text-align: center; text-decoration: none; line-height: 
   background-repeat: no-repeat; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
 .flavors-list .flavor.pic .grow { font-weight: 500; }
 .flavors-list .flavor.pic.unrated .rating { color: #ffb4b4; }
-.flavors-list .flavor.pic.untried { color: rgba(255, 255, 255, .8); }
+.flavors-list .flavor.pic.untried { filter: none; color: rgba(255, 255, 255, .85); } /* photos stay in colour (owner); "_/46" marks untried */
 
 /* Skin picker (each card shows the skin's own colors, set in js/skins.js) */
 .skins { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
