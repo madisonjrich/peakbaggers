@@ -33,8 +33,8 @@ function text(v, max) {
 
 function score(v) {
   if (v === "" || v === null || v === undefined) return "";
-  if ((typeof v !== "string" && typeof v !== "number") || !/^\d{1,2}$/.test(String(v)) || +v < 1 || +v > 46) {
-    throw userError("Scores are whole numbers from 1 to 46.");
+  if ((typeof v !== "string" && typeof v !== "number") || !/^\d{1,2}$/.test(String(v)) || +v < 0 || +v > 46) {
+    throw userError("Scores are whole numbers from 0 to 46.");
   }
   return String(+v);
 }

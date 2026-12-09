@@ -52,7 +52,7 @@ syncs. So:
 - Reject any request without a token before doing any work (protects quotas from strangers).
 - The acting person comes from the session, never from the request body.
 - Fixed list of allowed actions; setup/import functions are not reachable from the web.
-- Validate: ids exist, score is a whole number 1-46, text length caps, dates are `YYYY`, `YYYY-MM` or
+- Validate: ids exist, score is a whole number 0-46 (0 allowed since Dec 9 2026), text length caps, dates are `YYYY`, `YYYY-MM` or
   `YYYY-MM-DD` strings.
 - Everything written to the sheet is text: data columns formatted as plain text (`@`), and any value starting
   with `= + - @` is prefixed with `'` so a note can never become a formula.
@@ -74,7 +74,7 @@ One climb = one row. Ids are text, made on the phone with `crypto.randomUUID()`,
 | Trips | trip_id, start_date, end_date, date_precision (day/month/year/unknown), title, stayed_at, key_event (Y/N), key_event_label, created_by, updated_by, updated_at, deleted |
 | Climbs | climb_id, trip_id, person_id, peak_id, date, date_precision, deleted |
 | Notes | note_id, trip_id, person_id, text, updated_at, deleted |
-| Ratings | rating_id, flavor_id, person_id, score (1-46 or blank = not scored), trip_id, date, note, updated_at, deleted |
+| Ratings | rating_id, flavor_id, person_id, score (0-46 or blank = not scored), trip_id, date, note, updated_at, deleted |
 | Flavors | flavor_id, name, brand, added_by, added_at (crew additions only; Stewart's list is in the repo) |
 | Meta | schema_version |
 
