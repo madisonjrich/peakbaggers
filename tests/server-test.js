@@ -165,6 +165,20 @@ ok(call("saveProfile", { person: "p1", trail: "x" }, t3).code === "forbidden", "
 // Managed person: p2 manages p4 (a baby)
 W.ctx.upsert("Codes", { email: "birch@x.com", sent: "0", window_start: "0", tries: "0" }, "email");
 const t2 = W.signIn("birch@x.com");
+// Plan page lines (owner, Dec 9 2026): anyone on the crew can add, change or remove; server checks the shape
+ok(call("savePlan", { trip: { id: "plan0010", start: "2027-07-30", end: "2027-08-01", plan: "marcy", going: "p3" } }, t3).ok, "a plan for the plan-page tests");
+ok(call("savePlanItem", { item: { id: "pi000001", trip: "plan0010", kind: "share", time: "food", text: "Hot dogs", who: "p3" } }, t3).ok, "add something to share");
+ok(call("savePlanItem", { item: { id: "pi000001", trip: "plan0010", kind: "share", time: "food", text: "Veggie dogs", who: "p3" } }, t2).ok &&
+  call("readAll", {}, t1).data.planItems.some(x => x.id === "pi000001" && x.text === "Veggie dogs" && x.updated_by === "p2" && x.created_by === "p3"), "anyone on the crew can change a line (and it records who)");
+ok(call("savePlanItem", { item: { id: "pi000002", trip: "plan0010", kind: "bogus", text: "x" } }, t3).ok === false, "unknown kind refused");
+ok(call("savePlanItem", { item: { id: "pi000003", trip: "nope0000", kind: "day", text: "x" } }, t3).ok === false, "line for an unknown trip refused");
+ok(call("savePlanItem", { item: { id: "pi000004", trip: "plan0010", kind: "link", text: "x", url: "javascript:alert(1)" } }, t3).ok === false, "non-https link refused");
+ok(call("savePlanItem", { item: { id: "pi000005", trip: "plan0010", kind: "ride", who: "nobody1" } }, t3).ok === false, "driver not on the Roster refused");
+ok(call("savePlanItem", { item: { id: "pi000001", trip: "plan0010", kind: "day", text: "x" } }, t3).code === "forbidden", "a line can't change kind");
+ok(call("savePlanItem", { item: { id: "pi000006", trip: "plan0010", kind: "meal", day: "2027-07-30", time: "dinner", text: "=HYPERLINK(\"x\")" } }, t3).ok &&
+  call("readAll", {}, t1).data.planItems.some(x => x.id === "pi000006" && x.text === "=HYPERLINK(\"x\")"), "typed text kept as text");
+ok(call("savePlanItem", { item: { id: "pi000001", trip: "plan0010", kind: "share", time: "food", text: "Veggie dogs", deleted: "Y" } }, t2).ok &&
+  !call("readAll", {}, t1).data.planItems.some(x => x.id === "pi000001"), "a removed line is gone from the app");
 ok(call("savePlan", { trip: { id: "plan0007", start: "2026-12-27", plan: "dix", going: "p3" } }, t3).ok && call("deleteTrip", { id: "plan0007" }, t2).code === "forbidden", "someone not going can't delete a plan");
 ok(call("saveProfile", { person: "p4", trail: "Little Bean" }, t2).ok, "parent edits baby's profile");
 ok(call("saveTrip", { trip: { id: "trip0019", start: "2026-10-01" }, climbs: [{ id: "c0000009", person: "p4", peak: "cascade", date: "2026-10-01" }] }, t2).ok, "parent logs a hike for the baby");

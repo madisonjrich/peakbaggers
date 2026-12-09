@@ -101,8 +101,7 @@ var Plan = (function () {
         status: "plan", plan: p.peaks.join(","), going: p.going.join(",") } }).then(function (r) {
         if (r && r.ok === false) { saving = false; e.target.disabled = false; e.target.textContent = "Save plan"; return; }
         cur = null;
-        location.replace("#trips");
-        setTimeout(function () { Trips.open(id); }, 60); // after the trip list has drawn
+        location.replace("#planned/" + id); // the plan's own page: days, meals, what to bring, gear, travel
       });
     }
     function del() {
