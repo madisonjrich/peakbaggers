@@ -142,6 +142,7 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | 2026-12 | 46-R patch replaced with the owner's second drawing (hand-lettered ADK and 46-R), used as-is | Owner request, Dec 9 2026. |
 | 2026-12 | App icon is the owner's 46-R patch on the app's dark background (icons/icon-180/192/512.png rendered from img/badges/patch-46r.svg; icons/icon.svg is the patch itself). Home-screen start address fixed to #crew (was the retired #peaks) | Owner request, Dec 9 2026. Phones that already added the app may keep the old icon until it is removed and added to the home screen again. |
 | 2026-12 | Hiker page: "Tallest bagged" stat removed (the trip card's "Highest" stays, since it changes from trip to trip) | Owner, Dec 9 2026: everyone has done Marcy, so it was always the same. |
+| 2026-12 | App icon (icons/icon-180/192/512.png) is now the owner's text design, "The 46er spreadsheet is now an app.", black on white, redrawn by Claude in Liberation Sans to match it. The owner's original had their name in place of "The"; the owner chose this version to keep names out of the public repo. icons/icon.svg (browser tab icon) stays the 46-R patch | Owner, Dec 9 2026. |
 
 ## Before every push
 ```
