@@ -114,3 +114,6 @@ html[data-skin] .screen.crew { padding-bottom: 14px; } /* tiles reach close to t
 /* Crew tile label: trail name on top, "N/46 Peaks" under it, so long trail names fit (owner, Dec 9 2026) */
 html[data-skin] .crew-foot, .crew-foot { flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 1px; }
 .crew-foot b { max-width: 100%; }
+
+/* The 46-R patch on a finisher's Crew tile (owner's drawing, img/badges/patch-46r.svg). */
+.crew-patch { position: absolute; top: 6px; right: 6px; width: 56px; height: 56px; pointer-events: none; }
