@@ -1,6 +1,6 @@
 // SERVICE WORKER: keeps a copy of the app's files on the phone so it opens with no signal.
 // When you change ANY file in FILES, bump CACHE (pb-v1 -> pb-v2) or phones keep the old copy.
-var CACHE = "pb-v42";
+var CACHE = "pb-v43";
 var FILES = [
   "./", "index.html", "manifest.json",
   "css/fonts.css", "css/base.css", "css/theme.css", "css/passport.css", "css/peaks.css",

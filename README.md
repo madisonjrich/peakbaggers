@@ -38,7 +38,7 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | `data/trails.js` | Trail lines used to reach a high peak, trailhead parking, lean-tos and backcountry campsites for the map (NY DEC data). Made by `tools/build-trails.py`. |
 | `js/config.js` | `API_URL` (the Apps Script address), the team name, and `SKIN` (the look everyone gets). |
 | `js/rules.js` | All the counting rules: winter dates, passports, team 46, badges, key events, planner ranking, flavor scores. Has no screen code, so it can be tested on its own. |
-| `js/swipeback.js` | Swipe right from the left edge to go back (no Back buttons on screen). |
+| `js/swipeback.js` | Swipe right from the left edge to go back, or to close an open card (no Back buttons on screen). |
 | `js/weather.js` | Summit weather on a trip's days from Open-Meteo's historical weather service (model estimate, kept on the phone after the first look). |
 | `js/faces.js` | Little round head icons and the bigger crew-tile pictures: the hiker's profile photo, else a demo stock photo, else colour + initial. |
 | `js/photos.js` | The crew's own peak photos: shrinks a photo on the phone, sends it, keeps a copy on the phone, removes it. |
@@ -144,6 +144,7 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | 2026-12 | Hiker page: "Tallest bagged" stat removed (the trip card's "Highest" stays, since it changes from trip to trip) | Owner, Dec 9 2026: everyone has done Marcy, so it was always the same. |
 | 2026-12 | App icon (icons/icon-180/192/512.png) is now the owner's text design, "The 46er spreadsheet is now an app.", black on white, redrawn by Claude in Liberation Sans to match it. The owner's original had their name in place of "The"; the owner chose this version to keep names out of the public repo. icons/icon.svg (browser tab icon) stays the 46-R patch | Owner, Dec 9 2026. |
 | 2026-12 | Trip buttons: peak names now the heavier text (400), key-event lines lighter (300) | Owner, Dec 9 2026: key events looked bolder than the titles. |
+| 2026-12 | Trip buttons: no star in the key-event lines (the top-right star already says it). Swipe back: edge zone widened from 28 to 44 px and the swipe also closes an open card. Hiker pages: Stats / Peaks / Past trips / Badges across the top (current one in yellow; switching replaces the page, so one swipe back returns to Crew), "Edit trail name" is now "Update profile". Screens with a header start 28 px below the status bar to clear iOS's blur. Crew tile name boxes use the same frosted box as the trip and peak cards | Owner requests, Dec 9 2026. Swipe back worked in simulated touches but not on the owner's iPhone (Badges page); the narrow edge zone is the likely cause but this is unconfirmed until the owner tries it again. |
 
 ## Before every push
 ```
