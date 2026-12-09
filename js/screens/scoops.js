@@ -104,7 +104,8 @@ var Scoops = (function () {
           h("span", { class: "grow" }, r.f.name), h("span", { class: "rating" }, ratingText(r.mine)));
         // Stewart's own picture of the flavor, zoomed in as the button's wallpaper. A dark wash on the left keeps the
         // name readable; if the picture fails to load the button just shows its plain dark colour.
-        if (pic) row.style.backgroundImage = "linear-gradient(90deg, rgba(14,15,19,.84), rgba(14,15,19,.5) 55%, rgba(14,15,19,.2)), url(\"" + pic + "\")";
+        if (pic && typeof FLAVOR_PHOTO_POS !== "undefined" && /^\d{1,3}% \d{1,3}%$/.test(FLAVOR_PHOTO_POS[r.f.id] || "")) row.style.backgroundPosition = FLAVOR_PHOTO_POS[r.f.id];
+        if (pic) row.style.backgroundImage = "linear-gradient(90deg, rgba(14,15,19,.5), rgba(14,15,19,.12) 55%, rgba(14,15,19,.3)), url(\"" + pic + "\")";
         list.appendChild(row);
         if (r.f.id === justRated) {
           row.scrollIntoView({ block: "nearest" });
