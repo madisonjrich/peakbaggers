@@ -34,7 +34,6 @@ var Stats = (function () {
     var buddy = Object.keys(partners).sort(function (a, b) { return Object.keys(partners[b]).length - Object.keys(partners[a]).length; })[0];
     var first = st.order[0], latest = st.order[st.order.length - 1];
     var firstWinter = Object.keys(st.winter).map(function (k) { return st.winter[k]; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; })[0];
-    var bagged = PEAKS.filter(function (p) { return st.done[p.id]; }); // tallest first
     function peakOn(c) { return U.peak(c.peak).short + (c.date ? ", " + U.niceDate(c.date) : ""); }
     var yearList = Object.keys(years).sort();
     var maxC = Math.max.apply(null, yearList.map(function (y) { return years[y].climbs; }).concat([1]));
@@ -50,7 +49,6 @@ var Stats = (function () {
       latest && latest !== first ? row("Newest peak", peakOn(latest)) : null,
       firstWinter ? row("First winter peak", peakOn(firstWinter)) : null,
       most && st.tally[most] > 1 ? row("Most climbed", U.peak(most).short + " ×" + st.tally[most]) : null,
-      bagged.length ? row("Tallest bagged", bagged[0].short + ", " + bagged[0].elev.toLocaleString() + " ft") : null,
       buddy ? row("Most trips with", App.person(buddy).name + " (" + Object.keys(partners[buddy]).length + ")") : null,
       yearList.length ? h("h3", { class: "mt caps" }, "By year") : null,
       yearList.map(function (y) {
