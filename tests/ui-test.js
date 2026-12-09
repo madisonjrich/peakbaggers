@@ -175,7 +175,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     ok(await page.locator(".flavor.untried.pic").first().evaluate(el => getComputedStyle(el).filter === "none"), "scoops: Stewart's pictures stay in colour even when untried");
     ok(await page.getByRole("button", { name: "ADD A FLAVOR" }).count() === 1, "scoops: ADD A FLAVOR");
     // Stewart's own flavor pictures as button wallpaper, linked from their image server only (owner, Dec 8 2026)
-    const pics = await page.locator(".flavor.pic").evaluateAll(els => els.map(el => el.style.backgroundImage));
+    const pics = await page.locator(".flavor.pic").evaluateAll(els => els.map(el => el.style.backgroundImage || el.dataset.bg));
     ok(pics.length > 40, "scoops: flavors with a Stewart's picture show it (" + pics.length + ")");
     ok(pics.every(b => /url\("https:\/\/e2rvpv7nqoq\.exactdn\.com\//.test(b)), "scoops: pictures only come from Stewart's image server");
     ok(await page.locator(".flavor.pic", { hasText: "After Dinner Mint" }).count() === 1, "scoops: retired flavors get a best-guess picture too");

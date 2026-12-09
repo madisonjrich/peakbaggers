@@ -102,6 +102,18 @@ var Scoops = (function () {
   // from the bottom bar (owner, Dec 9 2026). Nobody has scored it yet: "_/46".
   function crewText(sc) { return "Crew rating: " + (sc.n ? String(Math.round(sc.avg * 10) / 10) : "_") + "/46 Scoops "; }
 
+  // Set a row's picture once it is within about two screens of view; the rest wait until you scroll near them.
+  var watcher = typeof IntersectionObserver !== "undefined" ? new IntersectionObserver(function (seen) {
+    seen.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      e.target.style.backgroundImage = e.target.dataset.bg; delete e.target.dataset.bg; watcher.unobserve(e.target);
+    });
+  }, { rootMargin: "800px 0px" }) : null;
+  function later(row, bg) {
+    if (!watcher) { row.style.backgroundImage = bg; return; }
+    row.dataset.bg = bg; watcher.observe(row);
+  }
+
   function view(args) {
     var s = Data.state, list = h("div", { class: "flavors-list" }), chips = h("div", { class: "chips" });
     var flavors = allFlavors();
@@ -131,7 +143,8 @@ var Scoops = (function () {
         // Stewart's own picture of the flavor, zoomed in as the button's wallpaper. A dark wash on the left keeps the
         // name readable; if the picture fails to load the button just shows its plain dark colour.
         if (pic && typeof FLAVOR_PHOTO_POS !== "undefined" && /^\d{1,3}% \d{1,3}%$/.test(FLAVOR_PHOTO_POS[r.f.id] || "")) row.style.backgroundPosition = FLAVOR_PHOTO_POS[r.f.id];
-        if (pic) row.style.backgroundImage = "linear-gradient(90deg, rgba(14,15,19,.5), rgba(14,15,19,.12) 55%, rgba(14,15,19,.3)), url(\"" + pic + "\")";
+        // Loaded only when the row comes near the screen (owner, Dec 9 2026: the page lagged loading all 68 at once).
+        if (pic) later(row, "linear-gradient(90deg, rgba(14,15,19,.5), rgba(14,15,19,.12) 55%, rgba(14,15,19,.3)), url(\"" + pic + "\")");
         list.appendChild(row);
         if (r.f.id === justRated) {
           row.scrollIntoView({ block: "nearest" });
