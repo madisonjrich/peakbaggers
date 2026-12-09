@@ -95,16 +95,18 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
   // Scoop card (owner, Dec 9 2026): one block per crew member, tap your own rating for a 0-46 slider.
   ok(await page.locator(".sheet .rate-block").count() === await page.evaluate(() => App.hikers().length), "scoop card: one block per crew member");
   ok(await page.locator(".sheet #rtrip").count() === 0 && await page.getByText("Which trip").count() === 0, "scoop card: no trip picker");
-  await page.locator(".sheet button.rate-line").first().click();
-  ok(await page.locator(".scoop-slider").first().getAttribute("max") === "46" && await page.locator(".scoop-slider").first().getAttribute("min") === "0", "scoop card: slider 0 to 46");
-  await page.locator(".scoop-slider").first().evaluate(s => { s.value = 46; s.dispatchEvent(new Event("input")); });
+  const meAt = await page.evaluate(() => App.hikers().findIndex(p => p.id === Data.state.me));
+  await page.locator(".sheet button.rate-line").nth(meAt).click();
+  ok(await page.locator(".scoop-slider").nth(meAt).getAttribute("max") === "46" && await page.locator(".scoop-slider").nth(meAt).getAttribute("min") === "0", "scoop card: slider 0 to 46");
+  await page.locator(".scoop-slider").nth(meAt).evaluate(s => { s.value = 46; s.dispatchEvent(new Event("input")); });
   await page.getByRole("button", { name: "SAVE" }).click(); await page.waitForTimeout(200);
   ok(/^Crew rating: [\d.]+\/46 Scoops/.test(await page.locator(".flavor", { hasText: "Mint Chip" }).locator(".rating").innerText()), "crew rating shown");
   ok(await page.evaluate(() => Rules.flavorScores(Data.state, "f-mint-chip").latest[Data.state.me].score) == 46, "rating saved");
   // Round 17 (owner): every hiker's review box can be typed in; only your own has the score slider
   await page.locator(".flavor", { hasText: "Mint Chip" }).click(); await page.waitForTimeout(200);
   ok(await page.locator(".rate-block textarea.review").count() === await page.evaluate(() => App.hikers().length) &&
-    await page.locator(".rate-block textarea.review[readonly]").count() === 0, "scoop card: a review box for every hiker, all editable");
+    await page.locator(".rate-block textarea.review[readonly]").count() === 0 && await page.locator(".rate-block .scoop-slider").count() === await page.evaluate(() => App.hikers().length),
+    "scoop card: everyone can rate and review for everyone");
   await page.locator(".sheet .close").last().evaluate(b => b.click());
   await page.goto(base + "#person/d-fern/badges"); await page.waitForTimeout(300);
   ok(await page.locator(".bdg.got", { hasText: "46 out of 46" }).count() === 1, "perfect-score badge earned");

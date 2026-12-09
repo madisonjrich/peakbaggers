@@ -146,16 +146,11 @@ function saveRating(me, p) {
     var old = readTable("Ratings").filter(function (x) { return x.id === r.id; })[0];
     var who = old ? old.person : r.person;
     var now = nowIso();
-    if (!canActFor(me, who, roster)) {
-      // Anyone on the crew may write anyone's REVIEW (owner, Dec 9 2026, round 17). The score, trip, date and
-      // deleting stay with the hiker (or whoever logs for them): a review-only edit must leave the score as it was.
-      if (!roster.some(function (x) { return x.id === who && x.email; })) throw userError("Bad rating.");
-      if (old ? old.flavor !== r.flavor : r.flavor === undefined) throw userError("Bad rating.");
-      if (String(s) !== String(old ? old.score : "") || r.deleted === "Y") throw userError("You can only change your own scores.", "forbidden");
-      upsert("Ratings", { id: r.id, flavor: r.flavor, person: who, score: old ? old.score : "", trip: old ? old.trip : "", date: old ? old.date : "",
-        note: text(r.note, 1000), updated_by: me.id, updated_at: now, deleted: "" });
-      return { ok: true, updated_at: now };
-    }
+    // Anyone on the crew may rate and review for anyone (owner, Dec 9 2026: "everyone should have the ability to
+    // rate"). The rating must belong to someone on the Roster (managed hikers have no email); only the hiker (or whoever logs for them) can delete it.
+    // updated_by records who made each change.
+    if (!roster.some(function (x) { return x.id === who; })) throw userError("Bad rating.");
+    if (r.deleted === "Y" && !canActFor(me, who, roster)) throw userError("You can only delete your own ratings.", "forbidden");
     upsert("Ratings", { id: r.id, flavor: r.flavor, person: who, score: s, trip: r.trip || "", date: r.date || "",
       note: text(r.note, 1000), updated_by: me.id, updated_at: now, deleted: r.deleted === "Y" ? "Y" : "" });
     return { ok: true, updated_at: now };
