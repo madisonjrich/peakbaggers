@@ -33,7 +33,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const page = await ctx.newPage(), errors = [];
     page.on("pageerror", e => errors.push(String(e)));
     page.on("console", m => { if (m.type() === "error" && !/ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
-    for (const screen of ["crew", "trips", "person/d-cedar", "person/d-cedar/peaks", "person/d-cedar/badges", "person/d-cedar/trips", "log", "plan", "map", "scoops"]) {
+    for (const screen of ["crew", "trips", "person/d-cedar", "person/d-cedar/peaks", "person/d-cedar/badges", "person/d-cedar/trips", "log", "plan", "planned/demo-plan-1", "planned/demo-plan-1/meals", "map", "scoops"]) {
       await page.goto(base + "#" + screen); await page.waitForTimeout(400);
       const wide = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
       ok(wide[0] <= wide[1], `${label} ${screen}: no sideways scrolling (${wide})`);
@@ -66,7 +66,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
   const after = await page.locator(".big-count").innerText();
   ok(parseInt(after) === parseInt(before) + 1, `Fern's count went up by one (${before} -> ${after})`);
   await page.goto(base + "#person/d-fern/trips"); await page.waitForTimeout(300);
-  await page.locator(".trip-tile", { hasText: "Cliff" }).first().click(); await page.waitForTimeout(200);
+  await page.locator(".trip-tile:not(:has(.plan-badge))", { hasText: "Cliff" }).first().click(); await page.waitForTimeout(200);
   ok(await page.getByText("<img src=x onerror=alert(1)> =1+1").first().isVisible(), "a note with HTML in it shows as plain text");
   ok(await page.locator("img[src=x]").count() === 0, "no HTML got injected");
   // Same date + peak again: duplicate offer
@@ -244,9 +244,9 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     ok(/#person\//.test(page.url()), "a crew tile opens that person's page");
     // Trips: every trip as a photo card, newest first
     await page.goto(base + "#trips"); await page.waitForTimeout(300);
-    const nTrips = await page.evaluate(() => { const t = {}; Rules.liveClimbs(Data.state).forEach(c => t[c.trip] = 1); return Data.state.trips.filter(x => t[x.id] && x.deleted !== "Y").length; });
+    const nTrips = await page.evaluate(() => { const t = {}; Rules.liveClimbs(Data.state).forEach(c => t[c.trip] = 1); return Data.state.trips.filter(x => (t[x.id] || x.status === "plan") && x.deleted !== "Y").length; });
     ok(await page.locator(".trip-tile").count() === nTrips, `trips: one card per trip (${nTrips})`);
-    await page.locator(".trip-tile").first().click(); await page.waitForTimeout(150);
+    await page.locator(".trip-tile:not(:has(.plan-badge))").first().click(); await page.waitForTimeout(150);
     ok(await page.locator(".sheet.trip-sheet").count() === 1, "trips: a tile opens the trip card");
     ok(await page.locator(".sheet.trip-sheet h2").innerText() === "\u201C" + await page.evaluate(() => Data.state.trips.filter(t => t.id === "demo-trip-19")[0].title) + "\u201D", "trip card: nickname at the top");
     ok(await page.locator(".sheet.trip-sheet .note").count() >= 1 && await page.getByRole("button", { name: "Add photos" }).count() === 1, "trip card: everyone's notes and an Add photos button");
@@ -315,21 +315,56 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     ok(await page.locator(".plan .picked .chip").count() === groupN + 1, "plan: a single peak adds to the grouping");
     await page.fill("#pnick", "Test plan");
     await page.getByRole("button", { name: "Save plan" }).click(); await page.waitForTimeout(400);
-    ok(/#trips$/.test(page.url()) && await page.locator(".sheet.trip-sheet .plan-badge", { hasText: "Upcoming" }).count() === 1, "plan saved: trip card opens, marked Upcoming");
-    ok(await page.locator(".sheet .trip-date").innerText().then(t => /to/.test(t)), "plan card: several days");
-    await page.locator(".sheet .close").last().evaluate(b => b.click()); await page.waitForTimeout(100);
-    ok(await page.locator(".trip-tile .plan-badge", { hasText: "Upcoming" }).count() === 1, "plan shows in the trip list, marked Upcoming");
-    const id = await page.evaluate(() => Data.state.trips.filter(t => t.status === "plan")[0].id);
+    const id = await page.evaluate(() => Data.state.trips.filter(t => t.status === "plan" && t.title === "Test plan")[0].id);
+    ok(page.url().endsWith("#planned/" + id) && await page.locator(".planned .plan-badge", { hasText: "Upcoming" }).count() === 1, "plan saved: its plan page opens, marked Upcoming");
+    ok(await page.locator(".planned .trip-date").innerText().then(t => /to/.test(t)), "plan page: several days");
+    await page.goto(base + "#trips"); await page.waitForTimeout(200);
+    ok(await page.locator(".trip-tile", { hasText: "Test plan" }).locator(".plan-badge", { hasText: "Upcoming" }).count() === 1, "plan shows in the trip list, marked Upcoming");
     await page.goto(base + "#plan/" + id); await page.waitForTimeout(300);
     ok(await page.locator(".plan .picked .chip").count() === groupN + 1 && await page.inputValue("#pnick") === "Test plan", "Edit plan: comes back filled in");
     await page.goto(base + "#trips"); await page.waitForTimeout(200);
-    await page.locator(".trip-tile", { has: page.locator(".plan-badge") }).click(); await page.waitForTimeout(150);
-    await page.getByRole("button", { name: "Start the trip log" }).click(); await page.waitForTimeout(300);
+    await page.locator(".trip-tile", { hasText: "Test plan" }).click(); await page.waitForTimeout(250);
+    ok(page.url().endsWith("#planned/" + id), "a plan's tile opens its plan page");
+    await page.getByRole("link", { name: "Start the trip log" }).click(); await page.waitForTimeout(300);
     ok(page.url().endsWith("#log/" + id) && await page.locator(".log .picked .chip").count() === groupN + 1 && await page.inputValue("#date") === "2099-07-10", "Start the trip log: Log filled in from the plan");
     await page.getByRole("button", { name: "Save trip" }).click(); await page.waitForTimeout(500);
     const after = await page.evaluate(id => { const t = Data.state.trips.filter(x => x.id === id)[0]; return [t.status, Rules.liveClimbs(Data.state).filter(c => c.trip === id).length]; }, id);
     ok(after[0] === "" && after[1] >= groupN + 1, "logged plan becomes a real trip with climbs (" + after + ")");
     ok(errors.length === 0, "plan: no script errors " + errors.join(" | "));
+    await ctx.close();
+  }
+
+  // --- The plan page (owner, Dec 9 2026: the whole trip doc in the app): six tabs, shared lines, personal packing ticks ---
+  {
+    const ctx = await browser.newContext({ ...devices["iPhone 15"] });
+    await ctx.route(/opentopomap|nationalmap|open-meteo|exactdn/, r => r.abort());
+    const page = await ctx.newPage(), errors = [];
+    page.on("pageerror", e => errors.push(String(e)));
+    await page.goto(base); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(300);
+    for (const t of ["", "/days", "/meals", "/bring", "/gear", "/travel"]) {
+      await page.goto(base + "#planned/demo-plan-1" + t); await page.waitForTimeout(250);
+      ok(await page.locator(".dock .plan-tabs a").count() === 6 && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "plan page " + (t || "/plan") + ": six tabs, fits");
+    }
+    await page.goto(base + "#planned/demo-plan-1/days"); await page.waitForTimeout(250);
+    ok(await page.locator(".plan-day").count() === 4 && /Sunset \d{1,2}:\d{2} PM/.test(await page.locator(".plan-day .sunset").first().innerText()), "Days: the night before + 3 days, each with a sunset time");
+    const times = await page.locator(".plan-day").nth(1).locator(".plan-time").allInnerTexts();
+    ok(times[0] === "5:30 AM" && times[1] === "12:00 PM", "Days: lines in time order " + times);
+    await page.goto(base + "#planned/demo-plan-1/bring"); await page.waitForTimeout(250);
+    const before = await page.locator(".plan-line").count();
+    await page.locator(".add-line", { hasText: "I'm bringing" }).first().click(); await page.waitForTimeout(150);
+    await page.fill("#pf-text", "Hot dogs <b>x</b>");
+    await page.getByRole("button", { name: "Save", exact: true }).click(); await page.waitForTimeout(250);
+    ok(await page.locator(".plan-line").count() === before + 1 && await page.locator(".plan-line", { hasText: "Hot dogs <b>x</b>" }).count() === 1, "Bring: a new shared item shows, typed text escaped");
+    await page.locator(".plan-line", { hasText: "Hot dogs" }).click(); await page.waitForTimeout(150);
+    await page.getByRole("button", { name: "Remove" }).click(); await page.waitForTimeout(250);
+    ok(await page.locator(".plan-line", { hasText: "Hot dogs" }).count() === 0, "Bring: a line can be removed");
+    await page.goto(base + "#planned/demo-plan-1/gear"); await page.waitForTimeout(250);
+    await page.locator(".pack-item").first().click(); await page.waitForTimeout(100);
+    await page.reload(); await page.waitForTimeout(300);
+    ok(await page.locator('.pack-item[aria-checked="true"]').count() === 1 && /^1 of/.test(await page.locator(".pack-count").innerText()), "Gear: your tick stays after reopening");
+    await page.goto(base + "#crew"); await page.waitForTimeout(200);
+    ok(await page.locator(".crew .crew-hint", { hasText: "Select your profile" }).count() === 1, "Crew: 'Select your profile' at the top");
+    ok(errors.length === 0, "plan page: no script errors " + errors.join(" | "));
     await ctx.close();
   }
 

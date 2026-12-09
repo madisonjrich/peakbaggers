@@ -52,5 +52,29 @@ var DEMO_DATA = (function () {
     { id: "demo-r3", flavor: "f-peanut-butter-pandemonium", person: "d-cedar", score: "41", trip: "demo-trip-18", date: "2026-01-10", note: "Candles in it.", updated_at: "1" },
     { id: "demo-r4", flavor: "f-campfire-smores", person: "d-ash", score: "", trip: "", date: "2026-02-15", note: "Turned to soup on the drive.", updated_at: "1" }
   ];
-  return { me: "d-ash", people: people, trips: trips, climbs: climbs, notes: notes, ratings: ratings, flavors: [], asOf: "" };
+  // A planned trip (owner, Dec 9 2026) with a filled-in plan page. All made up.
+  trips.push({ id: "demo-plan-1", start: "2027-07-30", end: "2027-08-01", title: "Redfield Me Softly", status: "plan", plan: "redfield,cliff,marcy,skylight,gray",
+    going: "d-ash,d-cedar,d-fern", created_by: "d-ash", deleted: "" });
+  var P = "demo-plan-1", n = 0, planItems = [];
+  function pi(o) { planItems.push(Object.assign({ id: "demo-pi-" + (n++), trip: P, day: "", time: "", text: "", note: "", who: "", with: "", done: "", url: "", deleted: "" }, o)); }
+  pi({ kind: "day", day: "2027-07-29", time: "7:30 PM", text: "Pack the car" });
+  pi({ kind: "day", day: "2027-07-30", time: "5:30 AM", text: "Leave for Upper Works trailhead" });
+  pi({ kind: "day", day: "2027-07-30", time: "12:00 PM", text: "Hike in to the Uphill lean-to, 7.1 mi" });
+  pi({ kind: "day", day: "2027-07-31", time: "7:00 AM", text: "Marcy, Skylight, Gray, back to the lean-to" });
+  pi({ kind: "day", day: "2027-08-01", time: "6:30 AM", text: "Redfield and Cliff, then out to the car" });
+  pi({ kind: "meal", day: "2027-07-30", time: "lunch", text: "Pasta salad, hummus wraps", who: "d-cedar" });
+  pi({ kind: "meal", day: "2027-07-30", time: "dinner", text: "Backpacker meals, everyone buys one" });
+  pi({ kind: "meal", day: "2027-07-31", time: "dinner", text: "Rice and beans for everyone", who: "d-ash" });
+  pi({ kind: "share", time: "food", text: "Liquid IV, 15 packs", who: "d-fern" });
+  pi({ kind: "share", time: "food", text: "Goldfish and pretzels", who: "d-fern" });
+  pi({ kind: "share", time: "gear", text: "Water filter", who: "d-ash" });
+  pi({ kind: "share", time: "gear", text: "2 stoves and pots", who: "d-ash" });
+  pi({ kind: "share", time: "gear", text: "Bear canisters (2)", who: "d-cedar" });
+  pi({ kind: "lend", text: "20F sleeping bag", who: "d-ash", with: "d-fern" });
+  pi({ kind: "lend", text: "Sleeping pad", who: "d-ash" });
+  pi({ kind: "ride", who: "d-ash", with: "d-cedar,d-fern", day: "2027-07-30", time: "5:30 AM", text: "From Ash's" });
+  pi({ kind: "stay", day: "2027-07-30", text: "Uphill lean-to", time: "First come, first served", done: "" });
+  pi({ kind: "stay", day: "2027-07-31", text: "Uphill lean-to" });
+  pi({ kind: "link", text: "High Peaks conditions report", url: "https://adk.org/high-peaks-conditions-report/" });
+  return { me: "d-ash", people: people, trips: trips, climbs: climbs, notes: notes, ratings: ratings, flavors: [], planItems: planItems, asOf: "" };
 })();

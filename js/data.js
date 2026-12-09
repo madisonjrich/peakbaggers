@@ -10,7 +10,7 @@ var Data = (function () {
   var state = empty(), listeners = [], flushing = false;
   var notices = []; // things to tell the person: duplicates found, refused changes
 
-  function empty() { return { me: "", people: [], trips: [], climbs: [], notes: [], ratings: [], flavors: [], photos: [], asOf: "" }; }
+  function empty() { return { me: "", people: [], trips: [], climbs: [], notes: [], ratings: [], flavors: [], photos: [], planItems: [], asOf: "" }; }
   function get(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
   function put(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage full: keep going */ } }
   function changed() { listeners.forEach(function (f) { f(); }); }
@@ -34,6 +34,11 @@ var Data = (function () {
     savePlan: function (s, p, me) {
       var t = s.trips.filter(function (x) { return x.id === p.trip.id; })[0];
       upsert(s.trips, Object.assign({ created_by: t ? t.created_by : me, deleted: "" }, p.trip, { status: "plan", updated_by: me }));
+    },
+    // A line of a trip plan (js/planitems.js). Anyone on the crew can change it; removing = deleted "Y".
+    savePlanItem: function (s, p, me) {
+      s.planItems = s.planItems || [];
+      upsert(s.planItems, Object.assign({}, p.item, { updated_by: me, updated_at: new Date().toISOString() }));
     },
     // Join: only adds climbs that aren't there yet. Never changes the trip.
     joinTrip: function (s, p) {

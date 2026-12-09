@@ -258,7 +258,7 @@ var Trips = (function () {
   function open(tripId, personId) {
     var s = Data.state, t = tripOf(tripId);
     if (!t) return;
-    if (U.isPlan(t)) return openPlan(t);
+    if (U.isPlan(t)) { location.hash = "#planned/" + t.id; return; } // a plan has its own page (js/screens/planned.js)
     var who = whoOn(tripId), key = keyTrips(personId)[tripId], top = stockOf(t), ph = top && PHOTOS[top.id];
     var notes = Rules.live(s.notes).filter(function (n) { return n.trip === tripId && (!personId || n.person === personId); });
     var days = t.start ? U.niceDate(t.start) + (t.end && t.end !== t.start ? " to " + U.niceDate(t.end) : "") : "Date unknown";
@@ -288,27 +288,6 @@ var Trips = (function () {
     var panel = close.panel;
     if (top) panel.style.setProperty("--photo", "url('" + new URL("img/peaks/" + top.id + ".jpg", location.href).href + "')");
     withTripPhoto(t, function (u) { panel.style.setProperty("--photo", "url('" + u + "')"); });
-  }
-
-  // A planned trip's card: when, peaks, who's going, and the buttons to start its log or change the plan.
-  function openPlan(t) {
-    var who = whoOn(t.id), top = stockOf(t), ph = top && PHOTOS[top.id];
-    var days = t.start ? U.niceDate(t.start) + (t.end && t.end !== t.start ? " to " + U.niceDate(t.end) : "") : "Date not set";
-    var credit = h("p", { class: "fine trip-fine" }, ph ? ["Photo: " + ph.what + ", " + (ph.by || "unknown") + ", " + ph.license + ", ",
-      h("a", { href: ph.page, target: "_blank", rel: "noopener" }, "Wikimedia Commons"), "."] : null);
-    var close = App.sheet(t.title ? nick(t) : peakNames(t), h("div", null,
-      h("p", { class: "trip-date" }, h("span", { class: "plan-badge inline" }, planWord(t)), " ", days,
-        winter(t) ? h("span", { class: "inline-mark" }, " ", snow(14), " winter") : null),
-      h("div", { class: "photo-gap", role: "img", "aria-label": "Peak photo" }),
-      h("div", { class: "sheet-stats" },
-        row("Peaks", U.tripPeaks(t.id).map(function (p) { return p.name; }).join(", ")),
-        h("div", { class: "stat-row" }, h("span", null, "Who's going"), h("b", { class: "who-went" }, Faces.row(who.map(App.person)),
-          " ", who.map(function (id) { return App.person(id).trail || App.person(id).name; }).join(", ")))),
-      h("div", { class: "row photo-btns trip-btns" },
-        h("button", { class: "btn", onclick: function () { close(); location.hash = "#log/" + t.id; } }, "Start the trip log"),
-        h("button", { class: "btn light", onclick: function () { close(); location.hash = "#plan/" + t.id; } }, "Edit plan")),
-      credit), "peak-sheet trip-sheet" + (top ? " photo-bg" : ""));
-    if (top) close.panel.style.setProperty("--photo", "url('" + new URL("img/peaks/" + top.id + ".jpg", location.href).href + "')");
   }
 
   // The short version, inside a peak card: nickname or peaks and date, star, who went, notes.
