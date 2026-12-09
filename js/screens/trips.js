@@ -1,13 +1,23 @@
-// TRIPS: the crew's TRIPS screen (a bottom-row tab since Dec 8 2026: every trip as a photo card, newest first),
-// one trip as a card (used on hiker pages and the map), and a hiker's PAST TRIPS list with a SORT / FILTER button.
-// A trip's name is always its peaks and date. A star marks key events.
+// TRIPS (owner's layout, Dec 9 2026). One list of trip photo cards, used twice: the crew's TRIPS tab (every trip)
+// and a hiker's PAST TRIPS page (only their trips). Both have the same SORT / FILTER panel.
+// A trip tile: photo, date, star and winter mark top right, every peak's name, and the heads of who went.
+// The TRIP CARD (open) is a full panel like the peak card: nickname, peaks, dates, who, where they stayed, notes,
+// a few numbers, trip photos and an Add photos button. Opened from a hiker's page it shows only that hiker's
+// notes and numbers. card() is the short version shown inside a peak card.
 var Trips = (function () {
   "use strict";
   var h = U.h;
-  // Sort and filter choices, kept while the app is open (one set for whoever's list you're looking at)
-  var pick = { sort: "newest", with: "", peak: "", year: "", winter: false, key: false };
+  var BLANK = { sort: "newest", with: "", peak: "", year: "", winter: false, key: false };
+  // Sort and filter choices, kept while the app is open (one set for whichever list you're looking at)
+  var pick = Object.assign({}, BLANK);
 
   function tripOf(id) { return Data.state.trips.filter(function (x) { return x.id === id; })[0]; }
+  function whoOn(tripId) {
+    return Rules.live(Data.state.climbs).filter(function (c) { return c.trip === tripId; }).map(function (c) { return c.person; })
+      .filter(function (v, i, a) { return a.indexOf(v) === i; });
+  }
+  function peakNames(t) { return U.tripPeaks(t.id).map(function (p) { return p.short; }).join(", ") || "Trip"; }
+  function winter(t) { return Rules.isWinter(t.start) === true; }
 
   // Trips that are key events: starred by hand, or found by the rules (first peak, 46th, ...).
   function keyTrips() {
@@ -17,41 +27,40 @@ var Trips = (function () {
     return k;
   }
 
-  // One trip, with everyone's notes.
-  function card(tripId) {
-    var s = Data.state, t = tripOf(tripId);
-    if (!t) return null;
-    var cs = Rules.live(s.climbs).filter(function (c) { return c.trip === tripId; });
-    var who = cs.map(function (c) { return c.person; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
-    var notes = Rules.live(s.notes).filter(function (n) { return n.trip === tripId; });
-    var isKey = keyTrips()[tripId];
-    return h("div", { class: "card mt" },
-      h("h3", { class: "trip-title" }, isKey ? U.star(true) : null, U.tripTitle(t)),
-      Rules.isWinter(t.start) === true || t.stayed ? h("p", { class: "small" }, [Rules.isWinter(t.start) === true ? "Winter" : "", t.stayed ? "Stayed at " + t.stayed : ""].filter(Boolean).join(" · ")) : null,
-      t.keyLabel ? h("p", { class: "small" }, h("b", null, t.keyLabel)) : null,
-      h("p", { class: "small" }, who.map(function (id) { return App.person(id).name; }).join(", ")),
-      notes.map(function (n) { return h("p", { class: "note small" }, h("b", null, App.person(n.person).name + ": "), n.text); }),
-      who.some(App.canActFor) ? h("button", { class: "btn light mt", onclick: function () { location.hash = "#log/" + tripId; } }, "Edit trip") : null);
+  // A snowflake drawn as a picture, in the map's winter blue: marks a winter trip.
+  function snow(size) {
+    var NS = "http://www.w3.org/2000/svg", s = document.createElementNS(NS, "svg"), p = document.createElementNS(NS, "path");
+    s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("width", size || 16); s.setAttribute("height", size || 16);
+    s.setAttribute("class", "snow"); s.setAttribute("aria-hidden", "true");
+    p.setAttribute("d", "M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M12 2l-2.5 2.5M12 2l2.5 2.5M12 22l-2.5-2.5M12 22l2.5-2.5");
+    p.setAttribute("stroke", "#3A9FD8"); p.setAttribute("stroke-width", "2.4"); p.setAttribute("stroke-linecap", "round"); p.setAttribute("fill", "none");
+    s.appendChild(p); return s;
   }
 
-  function tallest(tripId) { var p = U.tripPeaks(tripId)[0]; return p ? p.elev : 0; }
+  // The picture behind a trip: its first trip photo if the crew added one, else its tallest peak's photo.
+  function stockOf(t) { var top = U.tripPeaks(t.id)[0]; return top && typeof PHOTOS !== "undefined" && PHOTOS[top.id] ? top : null; }
+  function withTripPhoto(t, use) {
+    var first = Photos.ofTrip(t.id)[0];
+    if (first) Photos.url(first).then(use).catch(function () { /* no signal: keep the peak photo */ });
+  }
 
-  // A hiker's trips after the sort and filter choices.
+  // ---------- Sort and filter ----------
+  function tallest(tripId) { var p = U.tripPeaks(tripId)[0]; return p ? p.elev : 0; }
   function chosen(personId) {
-    var s = Data.state, key = keyTrips(), mine = {};
-    Rules.climbsOf(s, personId).forEach(function (c) { mine[c.trip] = true; });
-    var list = s.trips.filter(function (t) { return mine[t.id] && t.deleted !== "Y"; });
-    var people = function (id) { return Rules.live(s.climbs).filter(function (c) { return c.trip === id; }).map(function (c) { return c.person; }); };
-    if (pick.with) list = list.filter(function (t) { return people(t.id).indexOf(pick.with) >= 0; });
+    var s = Data.state, key = keyTrips(), on = {};
+    (personId ? Rules.climbsOf(s, personId) : Rules.liveClimbs(s)).forEach(function (c) { on[c.trip] = true; });
+    var list = s.trips.filter(function (t) { return on[t.id] && t.deleted !== "Y"; });
+    if (pick.with) list = list.filter(function (t) { return whoOn(t.id).indexOf(pick.with) >= 0; });
     if (pick.peak) list = list.filter(function (t) { return U.tripPeaks(t.id).some(function (p) { return p.id === pick.peak; }); });
     if (pick.year) list = list.filter(function (t) { return (t.start || "").slice(0, 4) === pick.year; });
-    if (pick.winter) list = list.filter(function (t) { return Rules.isWinter(t.start) === true; });
+    if (pick.winter) list = list.filter(winter);
     if (pick.key) list = list.filter(function (t) { return key[t.id]; });
+    var when = function (t) { return Rules.precisionOf(t.start) === "unknown" ? "" : Rules.sortKey(t.start); };
     var by = {
-      newest: function (a, b) { return (b.start || "") < (a.start || "") ? -1 : (b.start || "") > (a.start || "") ? 1 : 0; },
-      oldest: function (a, b) { return (a.start || "9") < (b.start || "9") ? -1 : (a.start || "9") > (b.start || "9") ? 1 : 0; },
+      newest: function (a, b) { var ka = when(a), kb = when(b); return kb < ka ? -1 : kb > ka ? 1 : 0; }, // undated last
+      oldest: function (a, b) { var ka = when(a) || "~", kb = when(b) || "~"; return ka < kb ? -1 : ka > kb ? 1 : 0; },
       tallest: function (a, b) { return tallest(b.id) - tallest(a.id); },
-      az: function (a, b) { return U.tripTitle(a) < U.tripTitle(b) ? -1 : 1; }
+      az: function (a, b) { return peakNames(a) < peakNames(b) ? -1 : 1; }
     };
     return list.sort(by[pick.sort] || by.newest);
   }
@@ -59,8 +68,8 @@ var Trips = (function () {
 
   // The SORT / FILTER panel. redraw() refreshes the list behind it.
   function chooser(personId, redraw) {
-    var s = Data.state, years = {};
-    Rules.climbsOf(s, personId).forEach(function (c) { if (c.date) years[c.date.slice(0, 4)] = true; });
+    var years = {};
+    chosenYears(personId).forEach(function (y) { years[y] = true; });
     function chips(options, value, set) {
       return h("div", { class: "chips" }, options.map(function (o) {
         return h("button", { type: "button", class: "chip", "aria-pressed": String(value() === o[0]), onclick: function (e) {
@@ -76,7 +85,7 @@ var Trips = (function () {
       h("h3", { class: "caps" }, "Sort"),
       chips([["newest", "Newest"], ["oldest", "Oldest"], ["tallest", "Tallest"], ["az", "A to Z"]], function () { return pick.sort; }, function (v) { pick.sort = v || "newest"; }),
       h("h3", { class: "mt caps" }, "With"),
-      chips(App.hikers().filter(function (p) { return p.id !== personId; }).map(function (p) { return [p.id, p.name]; }), function () { return pick.with; }, function (v) { pick.with = v; }),
+      chips(App.hikers().filter(function (p) { return p.id !== personId; }).map(function (p) { return [p.id, p.trail || p.name]; }), function () { return pick.with; }, function (v) { pick.with = v; }),
       h("h3", { class: "mt caps" }, "Peak"), peakSel,
       h("h3", { class: "mt caps" }, "Year"),
       chips(Object.keys(years).sort().reverse().map(function (y) { return [y, y]; }), function () { return pick.year; }, function (v) { pick.year = v; }),
@@ -84,61 +93,136 @@ var Trips = (function () {
       chips([["winter", "Winter"], ["key", "Key events"]], function () { return pick.winter ? "winter" : pick.key ? "key" : ""; },
         function (v) { pick.winter = v === "winter"; pick.key = v === "key"; }),
       h("div", { class: "row mt" },
-        h("button", { class: "btn light grow", onclick: function () { pick = { sort: "newest", with: "", peak: "", year: "", winter: false, key: false }; redraw(); close(); } }, "Clear"),
+        h("button", { class: "btn light grow", onclick: function () { pick = Object.assign({}, BLANK); redraw(); close(); } }, "Clear"),
         h("button", { class: "btn grow", onclick: function () { close(); } }, "Done"))));
   }
+  function chosenYears(personId) {
+    var y = {};
+    (personId ? Rules.climbsOf(Data.state, personId) : Rules.liveClimbs(Data.state)).forEach(function (c) { if (c.date) y[c.date.slice(0, 4)] = true; });
+    return Object.keys(y);
+  }
 
-  // The PAST TRIPS tab: heading with the SORT / FILTER button beside it, then one row per trip.
+  // ---------- The list ----------
+  function tile(t, personId, key) {
+    var top = stockOf(t), who = whoOn(t.id).map(App.person);
+    var img = top ? h("img", { class: "peak-photo", src: "img/peaks/" + top.id + ".jpg", alt: "", loading: "lazy" })
+      : h("div", { class: "peak-photo no-photo" }, U.tripPeaks(t.id)[0] ? PeakArt.hero(U.tripPeaks(t.id)[0]) : null);
+    withTripPhoto(t, function (u) { if (img.tagName === "IMG") img.src = u; });
+    return h("button", { type: "button", class: "peak-tile trip-tile",
+      "aria-label": (t.title ? t.title + ". " : "") + U.tripTitle(t) + ". " + who.map(function (p) { return p.trail || p.name; }).join(", ") + "." + (key[t.id] ? " Key event." : "") + (winter(t) ? " Winter." : ""),
+      onclick: function () { open(t.id, personId); } },
+      img, h("span", { class: "peak-shade" }),
+      h("span", { class: "peak-stamp" }, t.start ? U.niceDate(t.start) : "Date unknown"),
+      key[t.id] || winter(t) ? h("span", { class: "trip-marks" }, key[t.id] ? h("span", { class: "mark" }, U.star(true, 16)) : null, winter(t) ? h("span", { class: "mark" }, snow(16)) : null) : null,
+      h("span", { class: "peak-foot" },
+        h("span", { class: "peak-info" }, h("b", { class: "peak-name wrap" }, peakNames(t)), who.length ? Faces.row(who) : null)));
+  }
+
+  // personId: only that hiker's trips (their PAST TRIPS page); none: every trip (the TRIPS tab).
   function list(personId) {
-    var box = h("div"), rows = h("div", { class: "trip-list" });
-    var btn = h("button", { type: "button", class: "chip caps", onclick: function () { chooser(personId, draw); } }, "Sort / filter");
+    var box = h("div"), rows = h("section", { class: "peak-list", "aria-label": "Trips" });
+    var btn = h("button", { type: "button", class: "chip", onclick: function () { chooser(personId, draw); } }, "Sort / filter");
     var count = h("span", { class: "small" });
     function draw() {
       U.clear(rows);
       var trips = chosen(personId), key = keyTrips();
       btn.setAttribute("aria-pressed", String(filtering() || pick.sort !== "newest"));
-      count.textContent = filtering() ? trips.length + " shown" : "";
-      if (!trips.length) rows.appendChild(h("p", { class: "mt" }, filtering() ? "No trips match." : "No trips logged yet."));
-      trips.forEach(function (t) {
-        rows.appendChild(h("button", { type: "button", class: "trip-row", onclick: function () { App.sheet(U.tripTitle(t), card(t.id)); } },
-          key[t.id] ? U.star(true) : h("span", { class: "star-gap" }),
-          h("span", { class: "grow" }, U.tripTitle(t))));
-      });
+      count.textContent = filtering() ? trips.length + " shown" : trips.length + (trips.length === 1 ? " trip" : " trips");
+      if (!trips.length) rows.appendChild(h("p", { class: "empty" }, filtering() ? "No trips match." : "No trips logged yet."));
+      trips.forEach(function (t) { rows.appendChild(tile(t, personId, key)); });
     }
     draw();
-    box.appendChild(h("div", { class: "row between" }, h("h2", { class: "caps" }, "Trips"), h("span", { class: "row" }, count, btn)));
+    box.appendChild(h("div", { class: "row between list-tools" }, count, btn));
     box.appendChild(rows);
     return box;
   }
 
-  // The TRIPS screen: every trip the crew has logged, newest first, as a photo card (photo of its tallest peak).
-  // Tap one for the trip card with who went and their notes.
-  function view() {
-    var s = Data.state, key = keyTrips(), all = {};
-    Rules.liveClimbs(s).forEach(function (c) { all[c.trip] = true; });
-    var trips = s.trips.filter(function (t) { return all[t.id] && t.deleted !== "Y"; })
-      .sort(function (a, b) { // newest first; trips with no known date go last
-        var ka = Rules.precisionOf(a.start) === "unknown" ? "" : Rules.sortKey(a.start), kb = Rules.precisionOf(b.start) === "unknown" ? "" : Rules.sortKey(b.start);
-        return kb < ka ? -1 : kb > ka ? 1 : 0; });
-    var list = h("section", { class: "peak-list", "aria-label": "Trips" }, trips.map(function (t) {
-      var top = U.tripPeaks(t.id)[0], ph = top && typeof PHOTOS !== "undefined" && PHOTOS[top.id];
-      var who = Rules.live(s.climbs).filter(function (c) { return c.trip === t.id; }).map(function (c) { return c.person; })
-        .filter(function (v, i, a) { return a.indexOf(v) === i; }).map(function (id) { return App.person(id).name; });
-      var names = U.tripPeaks(t.id).map(function (p) { return p.short; }).join(", ") || "Trip";
-      return h("button", { type: "button", class: "peak-tile trip-tile", "aria-label": U.tripTitle(t) + ". " + who.join(", ") + ".",
-        onclick: function () { App.sheet(U.tripTitle(t), card(t.id)); } },
-        ph ? h("img", { class: "peak-photo", src: "img/peaks/" + top.id + ".jpg", alt: "", loading: "lazy" })
-          : h("div", { class: "peak-photo no-photo" }, top ? PeakArt.hero(top) : null),
-        h("span", { class: "peak-shade" }),
-        h("span", { class: "peak-stamp" }, key[t.id] ? U.star(true, 14) : null, t.start ? U.niceDate(t.start) : "Date unknown",
-          Rules.isWinter(t.start) === true ? " · winter" : ""),
-        h("span", { class: "peak-foot" },
-          h("span", { class: "peak-info" }, h("b", { class: "peak-name" }, names), h("span", { class: "peak-who" }, who.join(" · ")))));
-    }));
-    if (!trips.length) list.appendChild(h("p", { class: "empty" }, "No trips logged yet."));
-    return { top: App.top("Trips"), body: h("main", { class: "screen peaks" }, list,
-      Data.demo ? h("p", { class: "fine" }, "DEMO: made-up hikers. Nothing here is saved to the sheet.") : null) };
+  function view() { return { top: App.top("Trips"), body: h("main", { class: "screen peaks" }, list()) }; }
+
+  // ---------- The trip card ----------
+  function row(label, value) { return h("div", { class: "stat-row" }, h("span", null, label), h("b", null, value)); }
+
+  // A few numbers. For one hiker: the peaks that were new for them. For the crew: first-time bags added up.
+  function numbers(t, personId, who) {
+    var pk = U.tripPeaks(t.id), s = Data.state, out = [];
+    out.push(row("Peak count", String(pk.length)));
+    if (pk[0]) out.push(row("Highest", pk[0].short + ", " + pk[0].elev.toLocaleString() + " ft"));
+    var firsts = function (id) { var f = Rules.personStats(s, id).first; return pk.filter(function (p) { return f[p.id] && f[p.id].trip === t.id; }).length; };
+    if (personId) {
+      var n = firsts(personId);
+      out.push(row("New for " + (App.person(personId).trail || App.person(personId).name), n ? n + (n === 1 ? " peak" : " peaks") : "none (repeats)"));
+    } else {
+      var total = who.reduce(function (a, id) { return a + firsts(id); }, 0);
+      out.push(row("First-time bags", String(total)));
+    }
+    return out;
   }
 
-  return { card: card, list: list, view: view };
+  function photoStrip(t) {
+    var strip = h("div", { class: "trip-photos" });
+    Photos.ofTrip(t.id).forEach(function (rec) {
+      var im = h("img", { alt: "Trip photo from " + App.person(rec.person).name, loading: "lazy" });
+      Photos.url(rec).then(function (u) { im.src = u; }).catch(function () { im.alt = "Photo not loaded (no signal)"; });
+      strip.appendChild(im);
+    });
+    return strip.children.length ? strip : null;
+  }
+
+  function addPhotos(t, reopen) {
+    var me = Data.state.me;
+    if (!me) return null;
+    var pick = h("input", { type: "file", accept: "image/*", multiple: "multiple", "aria-hidden": "true", tabindex: "-1" });
+    var btn = h("button", { type: "button", class: "btn light", onclick: function () { pick.click(); } }, "Add photos");
+    pick.addEventListener("change", function () {
+      if (!pick.files || !pick.files.length) return;
+      btn.disabled = true; btn.textContent = "Sending " + pick.files.length + "...";
+      Photos.saveTrip(me, t.id, pick.files).then(reopen, function (e) {
+        btn.disabled = false; btn.textContent = "Add photos";
+        App.toast(e && e.name === "TypeError" ? "No signal. Try again when you have signal." : (e && e.message) || "That didn't work.");
+      });
+    });
+    return h("span", null, pick, btn);
+  }
+
+  // personId: opened from that hiker's page, so only their notes and numbers.
+  function open(tripId, personId) {
+    var s = Data.state, t = tripOf(tripId);
+    if (!t) return;
+    var who = whoOn(tripId), key = keyTrips()[tripId], top = stockOf(t), ph = top && PHOTOS[top.id];
+    var notes = Rules.live(s.notes).filter(function (n) { return n.trip === tripId && (!personId || n.person === personId); });
+    var days = t.start ? U.niceDate(t.start) + (t.end && t.end !== t.start ? " to " + U.niceDate(t.end) : "") : "Date unknown";
+    var close = App.sheet(t.title || peakNames(t), h("div", null,
+      h("div", { class: "photo-gap", role: "img", "aria-label": "Trip photo" }),
+      h("div", { class: "sheet-stats" },
+        key ? h("div", { class: "stat-row key-event" }, h("span", null, U.star(true, 16), " Key event"), h("b", null, t.keyLabel || "Milestone")) : null,
+        row("Peaks", U.tripPeaks(t.id).map(function (p) { return p.name; }).join(", ")),
+        h("div", { class: "stat-row" }, h("span", null, "When"), h("b", null, days, winter(t) ? h("span", { class: "inline-mark" }, " ", snow(14), " winter") : null)),
+        h("div", { class: "stat-row" }, h("span", null, "Who went"), h("b", { class: "who-went" }, Faces.row(who.map(App.person)),
+          " ", who.map(function (id) { return App.person(id).trail || App.person(id).name; }).join(", "))),
+        t.stayed ? row("Stayed at", t.stayed) : null,
+        numbers(t, personId, who)),
+      notes.length ? h("h3", { class: "mt caps" }, personId ? "Notes" : "Everyone's notes") : null,
+      notes.map(function (n) { return h("p", { class: "note small" }, h("b", null, (App.person(n.person).trail || App.person(n.person).name) + ": "), n.text); }),
+      photoStrip(t),
+      h("div", { class: "row photo-btns mt" }, addPhotos(t, function () { close(); open(tripId, personId); }),
+        who.some(App.canActFor) ? h("button", { class: "btn light", onclick: function () { close(); location.hash = "#log/" + tripId; } }, "Edit trip") : null),
+      ph && !Photos.ofTrip(t.id).length ? h("p", { class: "fine" }, "Photo: " + ph.what + ", " + (ph.by || "unknown") + ", " + ph.license + ", ",
+        h("a", { href: ph.page, target: "_blank", rel: "noopener" }, "Wikimedia Commons")) : null), "peak-sheet trip-sheet" + (top || Photos.ofTrip(t.id).length ? " photo-bg" : ""));
+    var panel = close.panel;
+    if (top) panel.style.setProperty("--photo", "url('" + new URL("img/peaks/" + top.id + ".jpg", location.href).href + "')");
+    withTripPhoto(t, function (u) { panel.style.setProperty("--photo", "url('" + u + "')"); });
+  }
+
+  // The short version, inside a peak card: nickname or peaks and date, star, who went, notes.
+  function card(tripId, personId) {
+    var s = Data.state, t = tripOf(tripId);
+    if (!t) return null;
+    var who = whoOn(tripId), notes = Rules.live(s.notes).filter(function (n) { return n.trip === tripId && (!personId || n.person === personId); });
+    return h("button", { type: "button", class: "card mt trip-mini", onclick: function () { open(tripId, personId); } },
+      h("h3", { class: "trip-title" }, keyTrips()[tripId] ? U.star(true) : null, t.title ? t.title + " · " + U.tripTitle(t) : U.tripTitle(t)),
+      h("p", { class: "small" }, Faces.row(who.map(App.person)), " ", who.map(function (id) { return App.person(id).trail || App.person(id).name; }).join(", ")),
+      notes.map(function (n) { return h("p", { class: "note small" }, h("b", null, (App.person(n.person).trail || App.person(n.person).name) + ": "), n.text); }));
+  }
+
+  return { card: card, list: list, view: view, open: open };
 })();

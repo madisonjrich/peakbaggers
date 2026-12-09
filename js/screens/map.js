@@ -7,11 +7,13 @@ var MapScreen = (function () {
   var h = U.h, who = null;
   var USGS = "https://basemap.nationalmap.gov/arcgis/rest/services/";
   // Map symbols, each its own shape so they can be told apart at a glance (drawn here, no icon library)
-  var STAYED = "#D21219"; // ADK 46-R logo red (was orange; owner swapped orange out, Dec 8 2026): a lean-to or campsite this hiker stayed at
+  // Lean-tos and campsites (owner, Dec 9 2026): the ones this hiker stayed at in the original lean-to brown; the rest
+  // in the see-through "ghost" grey of the not-yet-bagged peaks (css: .site.ghost).
+  var STAYED = "#8a4b16", GHOST = "#C9CCD1";
   var SYMBOL = {
     parking: function () { return '<div class="th-pin">P</div>'; },
-    leanto: function (on) { return '<svg width="16" height="14" viewBox="0 0 16 14"><path d="M1 13V6l14-5v12z" fill="' + (on ? STAYED : "#8a4b16") + '" stroke="#fff" stroke-width="1.5"/></svg>'; },
-    camp: function (on) { return '<svg width="16" height="14" viewBox="0 0 16 14"><path d="M1 13L8 1l7 12z" fill="' + (on ? STAYED : "#2f6b2f") + '" stroke="#fff" stroke-width="1.5"/><path d="M8 13V8" stroke="#fff" stroke-width="1.5"/></svg>'; }
+    leanto: function (on) { return '<svg class="' + (on ? "site on" : "site ghost") + '" width="16" height="14" viewBox="0 0 16 14"><path d="M1 13V6l14-5v12z" fill="' + (on ? STAYED : GHOST) + '" stroke="#fff" stroke-width="1.5"/></svg>'; },
+    camp: function (on) { return '<svg class="' + (on ? "site on" : "site ghost") + '" width="16" height="14" viewBox="0 0 16 14"><path d="M1 13L8 1l7 12z" fill="' + (on ? STAYED : GHOST) + '" stroke="#fff" stroke-width="1.5"/><path d="M8 13V8" stroke="#fff" stroke-width="1.5"/></svg>'; }
   };
   // "Duck Hole #2 Lean-To" and "duck hole 2 lean-to" match; generic names like "Campsite" never match anything.
   function siteKey(name) {

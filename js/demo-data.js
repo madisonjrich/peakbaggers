@@ -10,28 +10,28 @@ var DEMO_DATA = (function () {
     { id: "d-hemlock", pic: "img/crew-demo/hiker-rocky-trail.jpg", name: "Hemlock", trail: "", color: "#6B4C8A", hiker: "Y" },
     { id: "d-sprout", pic: "img/crew-demo/hiker-teal-pack.jpg", name: "Sprout", trail: "Little Bean", color: "#D9932B", hiker: "Y", managed_by: "d-ash" }
   ];
-  // [date, peaks, people, title, stayed, star label]
+  // [date, peaks, people, nickname (made-up puns, owner Dec 9 2026), stayed, star label]
   var raw = [
-    ["2011-05", ["wright"], ["d-ash"], "First one", "", ""],
-    ["2014-09-06", ["dix", "macomb", "carson", "hough", "grace"], ["d-ash", "d-birch"], "Dix Range backpack", "Slide Brook lean-to", "First trip together"],
-    ["2015-12-28", ["tabletop"], ["d-ash", "d-birch"], "Holiday week", "Marcy Dam", ""],
-    ["2016-08-13", ["basin", "saddleback", "gothics", "armstrong", "sawteeth"], ["d-ash", "d-birch"], "Johns Brook loop", "Johns Brook", ""],
-    ["2016-09-24", ["esther", "whiteface"], ["d-ash", "d-birch"], "", "", ""],
-    ["2018-01-27", ["blake", "colvin"], ["d-ash", "d-birch"], "Colvin and Blake", "", "Coldest day on record"],
-    ["2019-06-15", ["nippletop", "dial"], ["d-ash", "d-birch"], "", "", ""],
-    ["2020-02-08", ["street", "nye"], ["d-ash", "d-birch"], "Snowshoe day", "", ""],
-    ["2020-09-12", ["couchsachraga", "santanoni", "panther"], ["d-ash", "d-birch", "d-cedar"], "Santanoni range", "", ""],
-    ["2021-06-19", ["cliff", "gray"], ["d-ash", "d-birch"], "", "", ""],
-    ["2021-06-20", ["marshall", "redfield"], ["d-ash", "d-birch"], "", "", ""],
-    ["2022-07-16", ["seward", "donaldson", "emmons"], ["d-ash", "d-birch"], "Seward range", "Blueberry lean-to", ""],
-    ["2022-09-03", ["allen"], ["d-ash", "d-birch"], "Allen", "", ""],
-    ["2023-05-27", ["phelps", "tabletop"], ["d-ash", "d-birch", "d-cedar"], "", "", ""],
-    ["2024-02-10", ["cascade", "porter"], ["d-ash", "d-birch", "d-cedar"], "", "", ""],
-    ["2025-02-15", ["algonquin", "iroquois"], ["d-ash", "d-birch"], "Windy one", "", ""],
-    ["2025-06-28", ["seymour"], ["d-ash", "d-birch", "d-cedar", "d-fern", "d-hemlock"], "Lean-to trip", "Ward Brook", ""],
-    ["2025-09-20", ["dix", "macomb", "carson", "hough", "grace"], ["d-ash", "d-cedar", "d-fern"], "", "", ""],
-    ["2026-01-10", ["big-slide"], ["d-ash", "d-birch", "d-cedar", "d-fern", "d-hemlock"], "Big Slide", "", ""],
-    ["2026-07-11", ["marcy", "skylight", "gray"], ["d-ash", "d-birch", "d-cedar", "d-fern", "d-hemlock", "d-sprout"], "Feldspar trip", "Feldspar lean-to", "Sprout's first peak", "d-sprout"]
+    ["2011-05", ["wright"], ["d-ash"], "Mr. Wright Now", "", ""],
+    ["2014-09-06", ["dix", "macomb", "carson", "hough", "grace"], ["d-ash", "d-birch"], "Five Dix in One Weekend", "Slide Brook lean-to", "First trip together"],
+    ["2015-12-28", ["tabletop"], ["d-ash", "d-birch"], "Dancing on the Tabletop", "Marcy Dam", ""],
+    ["2016-08-13", ["basin", "saddleback", "gothics", "armstrong", "sawteeth"], ["d-ash", "d-birch"], "Saddle Up and Show Some Teeth", "Johns Brook", ""],
+    ["2016-09-24", ["esther", "whiteface"], ["d-ash", "d-birch"], "Whiteface, Red Face", "", ""],
+    ["2018-01-27", ["blake", "colvin"], ["d-ash", "d-birch"], "Blake It Till You Make It", "", "Coldest day on record"],
+    ["2019-06-15", ["nippletop", "dial"], ["d-ash", "d-birch"], "Nipple Dialing", "", ""],
+    ["2020-02-08", ["street", "nye"], ["d-ash", "d-birch"], "Nye on Easy Street", "", ""],
+    ["2020-09-12", ["couchsachraga", "santanoni", "panther"], ["d-ash", "d-birch", "d-cedar"], "Couch Potato Panthers", "", ""],
+    ["2021-06-19", ["cliff", "gray"], ["d-ash", "d-birch"], "Fifty Shades of Gray", "", ""],
+    ["2021-06-20", ["marshall", "redfield"], ["d-ash", "d-birch"], "Marshall Law", "", ""],
+    ["2022-07-16", ["seward", "donaldson", "emmons"], ["d-ash", "d-birch"], "Seward Backup", "Blueberry lean-to", ""],
+    ["2022-09-03", ["allen"], ["d-ash", "d-birch"], "Allen-tirely Too Long", "", ""],
+    ["2023-05-27", ["phelps", "tabletop"], ["d-ash", "d-birch", "d-cedar"], "Phelps, I Need Somebody", "", ""],
+    ["2024-02-10", ["cascade", "porter"], ["d-ash", "d-birch", "d-cedar"], "Porter Potty Break", "", ""],
+    ["2025-02-15", ["algonquin", "iroquois"], ["d-ash", "d-birch"], "Algon-quitting Time", "", ""],
+    ["2025-06-28", ["seymour"], ["d-ash", "d-birch", "d-cedar", "d-fern", "d-hemlock"], "Seymour Butts", "Ward Brook", ""],
+    ["2025-09-20", ["dix", "macomb", "carson", "hough", "grace"], ["d-ash", "d-cedar", "d-fern"], "Return of the Dix", "", ""],
+    ["2026-01-10", ["big-slide"], ["d-ash", "d-birch", "d-cedar", "d-fern", "d-hemlock"], "Big Slide Energy", "", ""],
+    ["2026-07-11", ["marcy", "skylight", "gray"], ["d-ash", "d-birch", "d-cedar", "d-fern", "d-hemlock", "d-sprout"], "Marcy Me", "Feldspar lean-to", "Sprout's first peak", "d-sprout"]
   ];
   var all = PEAKS.map(function (p) { return p.id; }), trips = [], climbs = [], notes = [];
   raw.forEach(function (r, i) {

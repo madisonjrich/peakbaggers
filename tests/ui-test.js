@@ -66,7 +66,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
   const after = await page.locator(".big-count").innerText();
   ok(parseInt(after) === parseInt(before) + 1, `Fern's count went up by one (${before} -> ${after})`);
   await page.goto(base + "#person/d-fern/trips"); await page.waitForTimeout(300);
-  await page.locator(".trip-row", { hasText: "Cliff" }).first().click(); await page.waitForTimeout(200);
+  await page.locator(".trip-tile", { hasText: "Cliff" }).first().click(); await page.waitForTimeout(200);
   ok(await page.getByText("<img src=x onerror=alert(1)> =1+1").first().isVisible(), "a note with HTML in it shows as plain text");
   ok(await page.locator("img[src=x]").count() === 0, "no HTML got injected");
   // Same date + peak again: duplicate offer
@@ -134,7 +134,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     // Hiker page (owner, Dec 8 2026): stats on the main page, three buttons across the bottom open Peaks / Past trips / Badges
     ok(await page.locator("main .stat-row").count() > 0, "hiker page shows stats");
     ok(await page.locator(".person-subs a").count() === 3, "hiker page: three buttons across the bottom");
-    for (const [t, sel] of [["Peaks", ".peak-tile"], ["Badges", ".bdg"], ["Past trips", ".trip-row"]]) {
+    for (const [t, sel] of [["Peaks", ".pic-row"], ["Badges", ".bdg"], ["Past trips", ".trip-tile"]]) {
       await page.goto(base + "#person/d-ash"); await page.waitForTimeout(150);
       await page.locator(".person-subs a", { hasText: t }).click(); await page.waitForTimeout(200);
       ok(await page.locator(sel).count() > 0, "hiker " + t + " page shows " + sel);
@@ -143,32 +143,35 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     ok(await page.locator(".board .tile").count() === 46 && await page.locator(".stamps, .patches").count() === 0, "badges page: board of 46 above the badges, no stamps or patches");
     ok(await page.locator(".board").evaluate(b => b.compareDocumentPosition(document.querySelector(".bdg")) & Node.DOCUMENT_POSITION_FOLLOWING), "board sits above the badges");
     await page.goto(base + "#person/d-ash/trips"); await page.waitForTimeout(150);
-    const titles = await page.locator(".trip-row").allInnerTexts();
-    const named = await page.evaluate(() => Data.state.trips.map(U.tripTitle));
-    ok(titles.length > 0 && titles.every(x => named.indexOf(x.trim()) >= 0) && titles.some(x => / · \w{3} \d{1,2}, \d{4}$/.test(x.trim())), "trip names are peaks + date " + titles.slice(0, 2));
-    ok(await page.locator(".trip-row .star.on").count() > 0, "key events have a star");
+    // Past trips looks like the Trips tab (owner, Dec 9 2026): photo tiles with every peak's name, date chip, heads of who went
+    const titles = await page.locator(".trip-tile .peak-name").allInnerTexts();
+    const named = await page.evaluate(() => Data.state.trips.map(t => U.tripPeaks(t.id).map(p => p.short).join(", ")));
+    ok(titles.length > 0 && titles.every(x => named.indexOf(x.trim()) >= 0), "trip tiles list every peak " + titles.slice(0, 2));
+    ok(await page.locator(".trip-tile .faces .face").count() > 0 && await page.locator(".trip-tile .peak-who").count() === 0, "trip tiles show heads, not names");
+    ok(await page.locator(".trip-tile .trip-marks .star.on").count() > 0, "key events have a star, top right");
+    ok(await page.locator(".trip-tile .trip-marks .snow").count() > 0, "winter trips have a snowflake, top right");
     const all = titles.length;
     await page.getByRole("button", { name: "SORT / FILTER" }).click();
     await page.locator(".sheet .chip", { hasText: "Key events" }).click();
     await page.getByRole("button", { name: "DONE" }).click(); await page.waitForTimeout(150);
-    const keyRows = await page.locator(".trip-row").count();
-    ok(keyRows > 0 && keyRows < all && keyRows === await page.locator(".trip-row .star.on").count(), `filter Key events: ${all} -> ${keyRows}, all starred`);
+    const keyRows = await page.locator(".trip-tile").count();
+    ok(keyRows > 0 && keyRows < all && keyRows === await page.locator(".trip-tile .star.on").count(), `filter Key events: ${all} -> ${keyRows}, all starred`);
     await page.getByRole("button", { name: "SORT / FILTER" }).click();
     await page.getByRole("button", { name: "CLEAR" }).click(); await page.waitForTimeout(150);
-    ok(await page.locator(".trip-row").count() === all, "CLEAR brings every trip back");
+    ok(await page.locator(".trip-tile").count() === all, "CLEAR brings every trip back");
     // Scoops: progress bar on top, untried rows grey with "_", rows show only the flavor and rating
     await page.goto(base + "#scoops"); await page.waitForTimeout(200);
     ok(await page.locator(".pbar").count() === 1, "scoops: progress bar");
     ok(await page.getByText(/rate later/i).count() === 0, "scoops: no RATE LATER");
     const untried = page.locator(".flavor.untried").first();
     ok(await untried.locator(".rating").innerText() === "Rating: _/46 Scoops", "scoops: untried shows _/46");
-    ok(await untried.evaluate(el => /grayscale/.test(getComputedStyle(el).filter)), "scoops: untried rows are greyscale");
+    ok(await page.locator(".flavor.untried.pic").first().evaluate(el => getComputedStyle(el).filter === "none"), "scoops: Stewart's pictures stay in colour even when untried");
     ok(await page.getByRole("button", { name: "ADD A FLAVOR" }).count() === 1, "scoops: ADD A FLAVOR");
     // Stewart's own flavor pictures as button wallpaper, linked from their image server only (owner, Dec 8 2026)
     const pics = await page.locator(".flavor.pic").evaluateAll(els => els.map(el => el.style.backgroundImage));
     ok(pics.length > 40, "scoops: flavors with a Stewart's picture show it (" + pics.length + ")");
     ok(pics.every(b => /url\("https:\/\/e2rvpv7nqoq\.exactdn\.com\//.test(b)), "scoops: pictures only come from Stewart's image server");
-    ok(await page.locator(".flavor:not(.pic)", { hasText: "After Dinner Mint" }).count() === 1, "scoops: a retired flavor with no picture keeps the plain button");
+    ok(await page.locator(".flavor.pic", { hasText: "After Dinner Mint" }).count() === 1, "scoops: retired flavors get a best-guess picture too");
     // Map: one peak marker per bagged peak for the chosen hiker
     await page.goto(base + "#map"); await page.waitForTimeout(500);
     const pins = await page.locator(".leaflet-marker-pane .peak-icon:not(.todo)").count();
@@ -207,17 +210,23 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const nTrips = await page.evaluate(() => { const t = {}; Rules.liveClimbs(Data.state).forEach(c => t[c.trip] = 1); return Data.state.trips.filter(x => t[x.id] && x.deleted !== "Y").length; });
     ok(await page.locator(".trip-tile").count() === nTrips, `trips: one card per trip (${nTrips})`);
     await page.locator(".trip-tile").first().click(); await page.waitForTimeout(150);
-    ok(await page.locator(".sheet .trip-title").count() === 1, "trips: a card opens the trip");
+    ok(await page.locator(".sheet.trip-sheet").count() === 1, "trips: a tile opens the trip card");
+    ok(await page.locator(".sheet.trip-sheet h2").innerText() === await page.evaluate(() => Data.state.trips.filter(t => t.id === "demo-trip-19")[0].title), "trip card: nickname at the top");
+    ok(await page.locator(".sheet.trip-sheet .note").count() >= 1 && await page.getByRole("button", { name: "Add photos" }).count() === 1, "trip card: everyone's notes and an Add photos button");
+    ok(await page.locator(".list-tools .chip", { hasText: "Sort / filter" }).count() === 1, "trips tab has the same sort / filter");
     await page.locator(".sheet .close").click();
     // A hiker's Peaks page: their photo cards, last climb + count, map colours; the peak card opens with its numbers
     await page.goto(base + "#person/" + await page.evaluate(() => Data.state.me) + "/peaks"); await page.waitForTimeout(300);
     const mine = await page.evaluate(() => Rules.personStats(Data.state, Data.state.me).count);
-    ok(await page.locator(".peak-tile").count() === mine, `Peaks page: one card per peak I've bagged (${mine})`);
-    const tile = await page.locator(".peak-tile").first().evaluate(el => ({ who: el.querySelector(".peak-who").textContent,
-      dot: getComputedStyle(el.querySelector(".stamp-dot")).backgroundColor }));
-    ok(/^Last climbed .+ · \d+ climbs?$/.test(tile.who), "peaks: card shows last climb and number of climbs " + tile.who);
-    ok(["rgb(4, 122, 59)", "rgb(58, 159, 216)"].includes(tile.dot), "peaks: dot is the map's green or winter blue " + tile.dot);
-    await page.locator(".peak-tile").first().click(); await page.waitForTimeout(100);
+    // Peaks page (owner, Dec 9 2026): all 46 as slim photo rows like the flavors; not climbed yet = grey; filters
+    ok(await page.locator(".pic-row").count() === 46, "Peaks page: all 46 peaks as rows");
+    ok(await page.locator(".pic-row.todo").count() === 46 - mine && (46 === mine || await page.locator(".pic-row.todo").first().evaluate(el => /grayscale/.test(getComputedStyle(el).filter))), "peaks not climbed yet are grey");
+    await page.locator(".chip", { hasText: "Bagged" }).click(); await page.waitForTimeout(100);
+    ok(await page.locator(".pic-row").count() === mine, `filter Bagged: ${mine} rows`);
+    await page.locator(".chip", { hasText: "All" }).first().click(); await page.waitForTimeout(100);
+    const dot = await page.locator(".pic-row:not(.todo) .stamp-dot").first().evaluate(el => getComputedStyle(el).backgroundColor);
+    ok(["rgb(4, 122, 59)", "rgb(58, 159, 216)"].includes(dot), "peaks: dot is the map's green or winter blue " + dot);
+    await page.locator(".pic-row").first().click(); await page.waitForTimeout(100);
     ok(await page.locator(".sheet .sheet-stats .stat-row:not(.key-event)").count() === 5, "peak panel shows its numbers");
     ok(await page.locator(".sheet .fine", { hasText: "adirondack.net" }).count() === 1, "peak panel names its source");
     await page.locator(".sheet .close").click();
@@ -270,7 +279,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     // Crew: one tile per hiker, most peaks first, each showing peaks / 46
     await page.goto(base + "#crew"); await page.waitForTimeout(200);
     const cts = await page.locator(".crew-foot span").allInnerTexts();
-    ok(cts.length >= 3 && cts.every(t => /^\d+\/46$/.test(t)) && cts.every((t, i) => i === 0 || parseInt(cts[i - 1]) >= parseInt(t)), "crew: tiles show peaks / 46, most first " + cts);
+    ok(cts.length >= 3 && cts.every(t => /^\d+\/46 Peaks$/.test(t)) && cts.every((t, i) => i === 0 || parseInt(cts[i - 1]) >= parseInt(t)), "crew: tiles show peaks / 46, most first " + cts);
     // Badges page: the board of all 46, tally shown, a peak opens its card with a picture on top
     await page.goto(base + "#person/d-cedar/badges"); await page.waitForTimeout(200);
     ok(await page.locator(".board .tile").count() === 46, "board: 46 peaks");
