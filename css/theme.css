@@ -266,3 +266,14 @@ html[data-skin] input.scoop-slider::-webkit-slider-thumb { -webkit-appearance: n
   background: var(--accent, #F8BA0F); border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
 html[data-skin] input.scoop-slider::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: var(--accent, #F8BA0F); border: 2px solid #fff; }
 html[data-skin] input.scoop-slider:focus { box-shadow: none; }
+/* A flavor picture that arrives after the list is drawn fades in over its average colour instead of popping in. */
+.flavors-list .flavor.pic { position: relative; }
+.flavors-list .flavor.pic > * { position: relative; z-index: 1; }
+.flavors-list .flavor.fade-in::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background-color: inherit; animation: pb-fade-out .35s ease-out forwards; }
+@keyframes pb-fade-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .flavors-list .flavor.fade-in::after { animation-duration: .01s; } }
+.slider-wrap { display: flex; align-items: center; gap: 10px; }
+.slider-wrap[hidden] { display: none; }
+.slider-wrap .scoop-slider { flex: 1; }
+.slider-clear { flex: none; }

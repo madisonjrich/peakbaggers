@@ -141,6 +141,8 @@ ok(call("saveNote", { note: { id: "note0001", trip: "trip0001", person: "p1", te
 ok(call("saveNote", { note: { id: "note0001", trip: "trip0001", person: "p3", text: "changed" } }, t3).code === "forbidden", "can't edit someone else's note");
 ok(call("saveRating", { rating: { id: "rate0001", flavor: "f-mint-chip", person: "p3", score: 47 } }, t3).ok === false, "score over 46 refused");
 ok(call("saveRating", { rating: { id: "rate0001", flavor: "f-mint-chip", person: "p3", score: 46 } }, t3).ok, "score 46 ok");
+ok(call("saveRating", { rating: { id: "rate0090", flavor: "f-mint-chip", person: "p3", score: 0 } }, t3).ok, "score 0 ok (a real, terrible score)");
+ok(call("saveRating", { rating: { id: "rate0091", flavor: "f-mint-chip", person: "p3", score: -1 } }, t3).ok === false, "negative score refused");
 ok(call("saveRating", { rating: { id: "rate0002", flavor: "f-mint-chip", person: "p1", score: 1 } }, t3).code === "forbidden", "can't rate as someone else");
 ok(call("saveProfile", { person: "p3", trail: "Nutner", color: "#aa3322" }, t3).ok, "edit own trail name");
 ok(call("saveProfile", { person: "p1", trail: "x" }, t3).code === "forbidden", "can't edit others' profile");
@@ -161,7 +163,7 @@ ok(call("signOut", {}, t2).ok && call("readAll", {}, t2).code === "signin", "sig
 W.sheets.Roster.rows[3][1] = "cedar@x.com"; // put Cedar back on the list
 ok(!W.ctx.isDateText("2026-02-30") && !W.ctx.isDateText("2026-04-31") && W.ctx.isDateText("2028-02-29"), "real calendar days only");
 ok(call("saveTrip", { trip: { id: "trip0200", start: "2026-09-05", end: "2026-09-01" }, climbs: [{ id: "c0000200", person: "p3", peak: "nye" }] }, t3).ok === false, "end before start refused");
-[true, [5], "0x10", "1e1", "46 ", 0, 47, 1.5, -1].forEach(v => {
+[true, [5], "0x10", "1e1", "46 ", 47, 1.5, -1].forEach(v => {
   let threw = false; try { W.ctx.score(v); } catch (e) { threw = true; } ok(threw, "score " + JSON.stringify(v) + " refused");
 });
 ["=1", " =1", "\t=1", "\uFEFF=1", "\uFF1D1", "'Twas", "@x", "-1", "+1"].forEach(v => ok(W.ctx.safeCell(v)[0] === "'", "guarded: " + JSON.stringify(v)));

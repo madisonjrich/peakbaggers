@@ -16,7 +16,8 @@ var Scoops = (function () {
 
   // The scoop card (owner's layout, Dec 9 2026): the flavor's own picture as wallpaper, then one block per crew member:
   // "Ash's rating: 32/46 Scoops", their review tucked in under it, and the trip it was tried on (only if there is one).
-  // Tap your own rating to get a slider from 0 to 46. 0 means "no score yet" (the sheet only takes 1 to 46).
+  // Tap your own rating to get a slider from 0 to 46. 0 is a real (terrible) score; "_" means not scored yet, and
+  // "Clear" sets it back to "_" (owner, Dec 9 2026).
   function tripOf(id) { return Data.state.trips.filter(function (x) { return x.id === id && x.deleted !== "Y"; })[0]; }
   function autoTrip(personId) {
     // A new rating goes with the trip you came from, else a trip you were on today.
@@ -25,7 +26,7 @@ var Scoops = (function () {
     return mine.filter(function (id) { var t = tripOf(id); return t && t.start === U.today(); })[0] || "";
   }
   function scoreLine(label, val) {
-    return h("span", { class: "rating" }, label + ": " + (val || "_") + "/46 Scoops ", App.icon("scoops"));
+    return h("span", { class: "rating" }, label + ": " + (val === null ? "_" : val) + "/46 Scoops ", App.icon("scoops"));
   }
 
   function rate(f) {
@@ -33,7 +34,7 @@ var Scoops = (function () {
     var blocks = App.hikers().map(function (p) {
       var prev = latest[p.id], who = (p.trail || p.name) + "'s rating", can = App.canActFor(p.id);
       var tripId = prev ? prev.trip : can ? autoTrip(p.id) : "", t = tripId ? tripOf(tripId) : null;
-      var val = prev && prev.score ? +prev.score : 0;
+      var val = prev && prev.score !== "" && prev.score != null ? +prev.score : null;
       var line = h("span", null, scoreLine(who, val));
       var box = h("div", { class: "rate-block" });
       if (!can) {
@@ -42,9 +43,12 @@ var Scoops = (function () {
         if (t) box.appendChild(h("p", { class: "review-trip small" }, U.tripTitle(t)));
         return box;
       }
-      var slider = h("input", { type: "range", min: "0", max: "46", step: "1", value: String(val), class: "scoop-slider", "aria-label": who + ", 0 to 46" });
-      var wrap = h("div", { class: "slider-wrap", hidden: "" }, slider);
-      slider.addEventListener("input", function () { U.clear(line); line.appendChild(scoreLine(who, +slider.value)); });
+      var ed = { val: val };
+      var slider = h("input", { type: "range", min: "0", max: "46", step: "1", value: String(val === null ? 23 : val), class: "scoop-slider", "aria-label": who + ", 0 to 46" });
+      function show() { U.clear(line); line.appendChild(scoreLine(who, ed.val)); }
+      var clear = h("button", { type: "button", class: "chip slider-clear", onclick: function () { ed.val = null; show(); } }, "Clear");
+      var wrap = h("div", { class: "slider-wrap", hidden: "" }, slider, clear);
+      slider.addEventListener("input", function () { ed.val = +slider.value; show(); });
       var note = h("textarea", { class: "review", maxlength: "1000", placeholder: "Review", "aria-label": (p.trail || p.name) + "'s review" }, prev ? prev.note : "");
       box.appendChild(h("button", { type: "button", class: "rate-line", "aria-expanded": "false", onclick: function () {
         wrap.hidden = !wrap.hidden; this.setAttribute("aria-expanded", String(!wrap.hidden)); if (!wrap.hidden) slider.focus();
@@ -52,14 +56,15 @@ var Scoops = (function () {
       box.appendChild(wrap);
       box.appendChild(note);
       if (t) box.appendChild(h("p", { class: "review-trip small" }, U.tripTitle(t)));
-      edits.push({ p: p, prev: prev, slider: slider, note: note, trip: tripId, t: t });
+      ed.p = p; ed.prev = prev; ed.note = note; ed.trip = tripId; ed.t = t;
+      edits.push(ed);
       return box;
     });
     var close = App.sheet(f.name, h("div", null, blocks,
       edits.length ? h("button", { class: "btn wide mt", onclick: function () {
         var saved = 0;
         edits.forEach(function (e) {
-          var v = +e.slider.value ? String(+e.slider.value) : "", n = e.note.value.trim();
+          var v = e.val === null ? "" : String(e.val), n = e.note.value.trim();
           var old = e.prev ? { v: e.prev.score || "", n: e.prev.note || "" } : { v: "", n: "" };
           if (v === String(old.v) && n === old.n) return; // nothing changed for this person
           Data.send("saveRating", { rating: { id: e.prev ? e.prev.id : U.newId(), flavor: f.id, person: e.p.id, score: v, trip: e.trip,
@@ -102,16 +107,33 @@ var Scoops = (function () {
   // from the bottom bar (owner, Dec 9 2026). Nobody has scored it yet: "_/46".
   function crewText(sc) { return "Crew rating: " + (sc.n ? String(Math.round(sc.avg * 10) / 10) : "_") + "/46 Scoops "; }
 
-  // Set a row's picture once it is within about two screens of view; the rest wait until you scroll near them.
-  var watcher = typeof IntersectionObserver !== "undefined" ? new IntersectionObserver(function (seen) {
-    seen.forEach(function (e) {
-      if (!e.isIntersecting) return;
-      e.target.style.backgroundImage = e.target.dataset.bg; delete e.target.dataset.bg; watcher.unobserve(e.target);
+  // Pictures load in the background a moment after the app opens (owner, Dec 9 2026: on first open the buttons were
+  // black and the pictures popped in one by one). Each button shows its picture's average colour until the picture is
+  // ready, then the picture fades in over it; once loaded they come straight from the phone's cache.
+  var loaded = {}, warming = null;
+  function warm() {
+    if (warming || typeof FLAVOR_PHOTOS === "undefined") return;
+    warming = {};
+    Object.keys(FLAVOR_PHOTOS).forEach(function (id) {
+      var u = photoOf(id); if (!u) return;
+      var img = new Image(); img.decoding = "async";
+      img.onload = function () { loaded[u] = true; }; img.src = u; warming[u] = img;
     });
-  }, { rootMargin: "800px 0px" }) : null;
-  function later(row, bg) {
-    if (!watcher) { row.style.backgroundImage = bg; return; }
-    row.dataset.bg = bg; watcher.observe(row);
+  }
+  function colourOf(id) {
+    var c = typeof FLAVOR_COLORS !== "undefined" && Object.prototype.hasOwnProperty.call(FLAVOR_COLORS, id) ? FLAVOR_COLORS[id] : "";
+    return /^#[0-9a-f]{6}$/i.test(c) ? c : "";
+  }
+  function paintRow(row, id, pic, wash) {
+    var bg = wash + ", url(\"" + pic + "\")";
+    row.dataset.pic = pic;
+    if (colourOf(id)) row.style.backgroundColor = colourOf(id);
+    if (loaded[pic]) { row.style.backgroundImage = bg; return; }
+    // Not ready yet: show the colour under the wash, then fade the picture in.
+    row.style.backgroundImage = wash;
+    var img = (warming && warming[pic]) || new Image();
+    function show() { loaded[pic] = true; row.classList.add("fade-in"); row.style.backgroundImage = bg; }
+    if (img.complete && img.naturalWidth) show(); else { img.addEventListener("load", show); if (!img.src) img.src = pic; }
   }
 
   function view(args) {
@@ -143,8 +165,8 @@ var Scoops = (function () {
         // Stewart's own picture of the flavor, zoomed in as the button's wallpaper. A dark wash on the left keeps the
         // name readable; if the picture fails to load the button just shows its plain dark colour.
         if (pic && typeof FLAVOR_PHOTO_POS !== "undefined" && /^\d{1,3}% \d{1,3}%$/.test(FLAVOR_PHOTO_POS[r.f.id] || "")) row.style.backgroundPosition = FLAVOR_PHOTO_POS[r.f.id];
-        // Loaded only when the row comes near the screen (owner, Dec 9 2026: the page lagged loading all 68 at once).
-        if (pic) later(row, "linear-gradient(90deg, rgba(14,15,19,.5), rgba(14,15,19,.12) 55%, rgba(14,15,19,.3)), url(\"" + pic + "\")");
+        // Average colour first, then the picture (already loading in the background since the app opened).
+        if (pic) paintRow(row, r.f.id, pic, "linear-gradient(90deg, rgba(14,15,19,.5), rgba(14,15,19,.12) 55%, rgba(14,15,19,.3))");
         list.appendChild(row);
         if (r.f.id === justRated) {
           row.scrollIntoView({ block: "nearest" });
@@ -164,5 +186,5 @@ var Scoops = (function () {
       h("p", { class: "fine" }, "Flavor list: ", h("a", { href: FLAVOR_SOURCE, target: "_blank", rel: "noopener" }, "Stewart's"), " (seasonal flavors may be missing)."));
     return { top: App.top("Scoops", t ? U.tripTitle(t) : ""), body: body };
   }
-  return { view: view };
+  return { view: view, warm: warm };
 })();
