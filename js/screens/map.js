@@ -104,7 +104,8 @@ var MapScreen = (function () {
             links.push(U.h("button", { type: "button", class: "toast-link", onclick: function () { App.clearToasts(); Trips.open(t.id); } },
               t.start ? U.niceDate(t.start) : "an unknown date"));
           });
-          App.toast([word + ": " + p[0] + ". Stayed here on "].concat(links, "."), 6000);
+          // Two lines, no full stops (owner, Dec 9 2026).
+          App.toast([U.h("span", { class: "toast-line" }, word + ": " + p[0]), U.h("span", { class: "toast-line" }, ["Stayed here on "].concat(links))], 6000);
         }).addTo(group);
       m.key = siteKey(p[0]); markers.push(m);
     });
