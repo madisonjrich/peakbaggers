@@ -127,3 +127,13 @@ html[data-skin] .top.crew-top h1.app-name.logo { display: flex; flex-direction: 
   font-family: 'National Park', var(--sign-font), sans-serif; font-weight: 800; font-size: 34px; line-height: 1; letter-spacing: .02em;
   text-transform: uppercase; text-align: center; color: #fff; }
 .logo-ridge { width: 92px; height: 23px; }
+/* Crew tile name box: the same frosted box as the trip and peak cards (owner, Dec 9 2026). */
+html[data-skin="juice"] .crew-foot { left: 10px; right: 10px; bottom: 10px; padding: 12px 14px; border-radius: 12px;
+  background: rgba(33, 35, 43, .62); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, .12); }
+/* Hiker pages: Stats / Peaks / Past trips / Badges across the top (owner, Dec 9 2026). */
+html[data-skin] .person-tabs { position: static; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0 0 14px; padding: 0; background: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none; }
+.person-tabs .btn { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 4px; text-align: center; text-decoration: none; font-size: 14px; white-space: nowrap; }
+html[data-skin] .person-tabs .btn[aria-current="page"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+/* Screens with a header start a little lower, clear of the iPhone's blur under the status bar (owner, Dec 9 2026). */
+html[data-skin] .top:not(.bare) { padding-top: calc(env(safe-area-inset-top) + 28px); }

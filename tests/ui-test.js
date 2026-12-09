@@ -143,7 +143,9 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await page.goto(base + "#person/d-ash"); await page.reload(); await page.waitForTimeout(200);
     // Hiker page (owner, Dec 8 2026): stats on the main page, three buttons across the bottom open Peaks / Past trips / Badges
     ok(await page.locator("main .stat-row").count() > 0, "hiker page shows stats");
-    ok(await page.locator(".person-subs a").count() === 3, "hiker page: three buttons across the bottom");
+    // Dec 9 2026: Stats / Peaks / Past trips / Badges across the top, the current one marked
+    ok(await page.locator(".person-tabs a").count() === 4 && await page.locator('.person-tabs a[aria-current="page"]').innerText() === "Stats", "hiker page: four tabs across the top, Stats marked");
+    ok(await page.getByRole("button", { name: /update profile/i }).count() === 1, "hiker page: Update profile button");
     for (const [t, sel] of [["Peaks", ".pic-row"], ["Badges", ".bdg"], ["Past trips", ".trip-tile"]]) {
       await page.goto(base + "#person/d-ash"); await page.waitForTimeout(150);
       await page.locator(".person-subs a", { hasText: t }).click(); await page.waitForTimeout(200);

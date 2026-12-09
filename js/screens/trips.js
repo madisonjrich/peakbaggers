@@ -136,7 +136,7 @@ var Trips = (function () {
       var who = ev.person ? App.person(ev.person) : null, label = ev.kind === "star" ? (t.keyLabel || "Key event") : ev.label;
       // keyEvents words them with the real name; the app shows trail names wherever it can.
       if (who && who.trail && label.indexOf(who.name) === 0) label = who.trail + label.slice(who.name.length);
-      return h("span", null, U.star(true, 12), label);
+      return h("span", null, label); // no star here: the one at the top right already says it (owner, Dec 9 2026)
     }));
   }
 
