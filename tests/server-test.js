@@ -148,7 +148,7 @@ ok(call("saveProfile", { person: "p1", trail: "x" }, t3).code === "forbidden", "
 W.ctx.upsert("Codes", { email: "birch@x.com", sent: "0", window_start: "0", tries: "0" }, "email");
 const t2 = W.signIn("birch@x.com");
 ok(call("saveProfile", { person: "p4", trail: "Little Bean" }, t2).ok, "parent edits baby's profile");
-ok(call("saveTrip", { trip: { id: "trip0009", start: "2026-10-01" }, climbs: [{ id: "c0000009", person: "p4", peak: "cascade", date: "2026-10-01" }] }, t2).ok, "parent logs a hike for the baby");
+ok(call("saveTrip", { trip: { id: "trip0019", start: "2026-10-01" }, climbs: [{ id: "c0000009", person: "p4", peak: "cascade", date: "2026-10-01" }] }, t2).ok, "parent logs a hike for the baby");
 ok(call("bogus", {}, t2).ok === false, "unknown action refused");
 ok(call("setupSheets", {}, t2).ok === false, "setup can't be called from the web");
 // Removing someone from the Roster locks them out at once
@@ -209,6 +209,20 @@ ok(JSON.stringify(pk.PEAKS.map(p => p.id).sort()) === JSON.stringify(W.ctx.PEAK_
   ok(!call("readAll", {}, t1).data.photos.some(x => x.person === "p3" && x.peak === "marcy") && W.drive[s2.photo.file].trashed, "removed photo is gone and trashed");
   ok(call("getPhoto", { file: s2.photo.file }, t1).ok === false, "removed photo can't be loaded");
   ok(call("deletePhoto", { person: "p4", peak: "marcy" }, t3).code === "forbidden", "can't remove someone else's photo");
+  // Profile pictures (peak "profile") and trip photos (owner, Dec 9 2026)
+  const pr = call("savePhoto", { person: "p3", peak: "profile", jpeg: jpeg(5000) }, t3);
+  ok(pr.ok && pr.photo.peak === "profile", "member saves own profile picture");
+  ok(call("savePhoto", { person: "p4", peak: "profile", jpeg: jpeg(5000) }, t3).code === "forbidden", "can't set someone else's profile picture");
+  const pt = call("saveTrip", { trip: { id: "trip0077", start: "2026-10-04" }, climbs: [{ id: "c0000199", person: "p3", peak: "cascade", date: "2026-10-04" }] }, t3); ok(pt.ok, "a trip for the photo tests " + JSON.stringify(pt));
+  const tp1 = call("savePhoto", { person: "p3", trip: "trip0077", jpeg: jpeg(5000) }, t3);
+  const tp2 = call("savePhoto", { person: "p3", trip: "trip0077", jpeg: jpeg(5100) }, t3);
+  ok(tp1.ok && tp2.ok && tp1.photo.id !== tp2.photo.id && tp1.photo.trip === "trip0077", "trip photos: each one is kept (no replacing)");
+  ok(call("readAll", {}, t1).data.photos.filter(x => x.trip === "trip0077").length === 2, "trip photos are listed for the crew");
+  ok(call("savePhoto", { person: "p3", trip: "no-such-trip", jpeg: jpeg(5000) }, t3).ok === false, "photo for an unknown trip refused");
+  ok(call("deletePhoto", { id: tp1.photo.id }, t3).ok && W.drive[tp1.photo.file].trashed, "uploader can remove their trip photo");
+  ok(call("readAll", {}, t1).data.photos.filter(x => x.trip === "trip0077").length === 1, "the other trip photo stays");
+  const tp3 = call("savePhoto", { person: "p4", trip: "trip0077", jpeg: jpeg(5000) }, t1);
+  ok(call("deletePhoto", { id: tp3.photo.id }, t3).code === "forbidden", "can't remove someone else's trip photo");
 }
 
 console.log(fails ? fails + " FAILED" : "ALL GOOD");

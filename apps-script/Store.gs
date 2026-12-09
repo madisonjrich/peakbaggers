@@ -10,7 +10,7 @@ var TABS = {
   Notes:    ["id", "trip", "person", "text", "updated_at", "deleted"],
   Ratings:  ["id", "flavor", "person", "score", "trip", "date", "note", "updated_at", "deleted"],
   Flavors:  ["id", "name", "added_by", "added_at"],
-  Photos:   ["id", "person", "peak", "file", "updated_at", "by", "deleted"]
+  Photos:   ["id", "person", "peak", "trip", "file", "updated_at", "by", "deleted"]
 };
 
 function tab(name) {
