@@ -29,6 +29,8 @@ var Log = (function () {
     var fuzzyBox = h("div", { class: fuzzy ? "" : "hidden" }, h("label", { for: "fuzzy" }, "Month or year (YYYY-MM or YYYY)"), fuzzyIn);
     // Stayed at: typing offers the DEC lean-to and campsite names, so the map can colour the ones you stayed at.
     // Anything else can still be typed (an Airbnb, a town).
+    // Trip nickname (owner, Dec 9 2026): shown at the top of the trip card. Stored in the Trips tab's title column.
+    var nick = h("input", { type: "text", id: "nick", maxlength: "80", autocomplete: "off", value: draft ? d.nick || "" : old ? old.title || "" : "" });
     var stayed = h("input", { type: "text", id: "stayed", maxlength: "120", list: "siteList", autocomplete: "off", value: draft ? d.stayed : old ? old.stayed || "" : "" });
     var siteList = h("datalist", { id: "siteList" }, (typeof LEANTOS === "undefined" ? [] : LEANTOS.concat(CAMPSITES))
       .map(function (p) { return p[0]; }).filter(function (n, i, all) { return !/^campsite$/i.test(n) && all.indexOf(n) === i; }).sort()
@@ -149,8 +151,8 @@ var Log = (function () {
       }); });
       if (!climbs.length) { msg.textContent = "Every box is unticked."; return; }
       if (starOn && !forList().length) { msg.textContent = "Pick whose key event it is."; return; }
-      // title: trips are named by their peaks and date now; an older trip keeps whatever was stored
-      var payload = { trip: { id: tripId, start: date, end: old ? old.end || "" : "", title: old ? old.title || "" : "", stayed: stayed.value.trim(),
+      // title: the trip's nickname (the trip is still listed by its peaks and date)
+      var payload = { trip: { id: tripId, start: date, end: old ? old.end || "" : "", title: nick.value.trim(), stayed: stayed.value.trim(),
         key: starOn ? "Y" : "", keyLabel: starOn ? starLabel.value.trim() : "", keyFor: starOn ? forList().join(",") : "" }, climbs: climbs,
         known: oldClimbs.map(function (c) { return c.id; }) };
       if (note.value.trim() || myOldNote) payload.note = { id: myOldNote ? myOldNote.id : U.newId(), person: s.me, text: note.value.trim() };
@@ -187,7 +189,7 @@ var Log = (function () {
         dateIn.value === U.today() && fuzzyBox.classList.contains("hidden") && !fuzzyIn.value.trim() &&
         !stayed.value.trim() && !note.value.trim() && !starOn && !starLabel.value.trim() && keyFor === null;
       if (blank) dropDraft(); else put({ me: s.me, at: Date.now(), tripId: tripId, newIds: newIds, sel: sel, date: dateIn.value,
-        fuzzy: !fuzzyBox.classList.contains("hidden"), fuzzyText: fuzzyIn.value, stayed: stayed.value, note: note.value, starOn: starOn, starLabel: starLabel.value, keyFor: keyFor });
+        fuzzy: !fuzzyBox.classList.contains("hidden"), fuzzyText: fuzzyIn.value, stayed: stayed.value, nick: nick.value, note: note.value, starOn: starOn, starLabel: starLabel.value, keyFor: keyFor });
       startOver.classList.toggle("hidden", blank);
     }
     var startOver = h("button", { type: "button", class: "btn light wide mt" + (draft ? "" : " hidden"), onclick: function (e) {
@@ -211,6 +213,7 @@ var Log = (function () {
       h("div", { class: "find-row" }, find, allBtn),
       h("div", { class: "mt" }, peakBox),
       h("h2", { class: "caps" }, "Who went"), peopleBox, grid,
+      h("label", { for: "nick" }, "Trip nickname"), nick,
       h("label", { for: "stayed" }, "Stayed at"), stayed, siteList,
       h("label", { for: "note" }, "Your note"), note,
       h("div", { class: "mt" }, starBtn), starLabel, forBox,

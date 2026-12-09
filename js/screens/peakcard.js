@@ -66,7 +66,7 @@ var PeakCard = (function () {
         row(nameOf(person) === "You" ? "You" : person.name, times ? "climbed " + times + (times > 1 ? " times" : " time") + (wt ? ", " + wt + " in winter" : "") : "not bagged yet"),
         row("Crew who have it", crew.length + " of " + App.hikers().length + (crewClimbs ? " · " + crewClimbs + (crewClimbs > 1 ? " climbs" : " climb") : ""))),
       crew.length ? h("p", { class: "small peak-names" }, crew.map(nameOf).join(" · ")) : null,
-      cs.slice().reverse().map(function (c) { return Trips.card(c.trip); }),
+      cs.slice().reverse().map(function (c) { return Trips.card(c.trip, person.id); }),
       h("a", { class: "btn wide sheet-action", href: "#log" }, "Log a hike"),
       photoButtons(person, peak, function () { close(); open(person, peak); }),
       credit(person, peak)), "peak-sheet" + (ph || mine ? " photo-bg" : ""));

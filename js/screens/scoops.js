@@ -62,6 +62,20 @@ var Scoops = (function () {
       } }, "Add")));
   }
 
+  // A little ice cream cone drawn as a picture, beside each rating (owner, Dec 9 2026).
+  function cone() {
+    var NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 16 22"); svg.setAttribute("width", "13"); svg.setAttribute("height", "18");
+    svg.setAttribute("class", "cone"); svg.setAttribute("aria-hidden", "true");
+    [["path", { d: "M3 9.5 8 21l5-11.5z", fill: "#D9A35B", stroke: "#8a4b16", "stroke-width": "1" }],
+     ["path", { d: "M5 12l5 3M4.5 10.5l7 4.5M6.5 17l3-2", stroke: "#8a4b16", "stroke-width": ".8", fill: "none" }],
+     ["circle", { cx: "8", cy: "6.5", r: "5", fill: "#F7EEDD", stroke: "#fff", "stroke-width": ".6" }],
+     ["circle", { cx: "10", cy: "4.6", r: "1.3", fill: "#D21219" }]].forEach(function (d) {
+      var el = document.createElementNS(NS, d[0]); Object.keys(d[1]).forEach(function (k) { el.setAttribute(k, d[1][k]); }); svg.appendChild(el);
+    });
+    return svg;
+  }
+
   // The link to Stewart's picture of a flavor (data/flavor-photos.js), only if it really is on Stewart's image server.
   function photoOf(id) {
     var u = typeof FLAVOR_PHOTOS !== "undefined" && Object.prototype.hasOwnProperty.call(FLAVOR_PHOTOS, id) ? FLAVOR_PHOTOS[id] : "";
@@ -101,7 +115,7 @@ var Scoops = (function () {
         var cls = "flavor" + (r.mine ? (r.mine.score ? "" : " unrated") : " untried") + (r.f.id === justRated ? " just-rated" : "");
         var pic = photoOf(r.f.id);
         var row = h("button", { class: cls + (pic ? " pic" : ""), onclick: function () { rate(r.f); } },
-          h("span", { class: "grow" }, r.f.name), h("span", { class: "rating" }, ratingText(r.mine)));
+          h("span", { class: "grow" }, r.f.name), h("span", { class: "rating" }, cone(), ratingText(r.mine)));
         // Stewart's own picture of the flavor, zoomed in as the button's wallpaper. A dark wash on the left keeps the
         // name readable; if the picture fails to load the button just shows its plain dark colour.
         if (pic && typeof FLAVOR_PHOTO_POS !== "undefined" && /^\d{1,3}% \d{1,3}%$/.test(FLAVOR_PHOTO_POS[r.f.id] || "")) row.style.backgroundPosition = FLAVOR_PHOTO_POS[r.f.id];

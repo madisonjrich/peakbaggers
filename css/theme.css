@@ -120,11 +120,11 @@ a.btn { display: block; text-align: center; text-decoration: none; line-height: 
 .flavor.untried { filter: grayscale(1); color: var(--quiet); } /* not tried yet */
 .flavor.just-rated { background: var(--accent); color: var(--accent-ink); filter: none; } /* the one you just saved */
 /* Flavor buttons as cards; ones with a Stewart's picture show it zoomed in as wallpaper (owner, Dec 8 2026) */
-.flavors-list .flavor { min-height: 64px; margin-bottom: 8px; padding: 12px 14px; border: 0; border-radius: var(--radius);
+.flavors-list .flavor, .pic-rows .pic-row { min-height: 64px; margin-bottom: 8px; padding: 12px 14px; border: 0; border-radius: var(--radius);
   background-color: var(--surface); }
-.flavors-list .flavor.pic { background-color: #2a2c33; background-size: 220% auto; background-position: center 40%;
+.flavors-list .flavor.pic, .pic-rows .pic-row.pic { background-color: #2a2c33; background-size: 220% auto; background-position: center 40%;
   background-repeat: no-repeat; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .9), 0 0 10px rgba(0, 0, 0, .75); }
-.flavors-list .flavor.pic .grow { font-weight: 500; }
+.flavors-list .flavor.pic .grow, .pic-rows .pic-row.pic .grow { font-weight: 500; }
 .flavors-list .flavor.pic.unrated .rating { color: #ffb4b4; }
 .flavors-list .flavor.pic.untried { filter: none; color: #fff; } /* photos stay in colour (owner); "_/46" marks untried */
 
@@ -195,3 +195,41 @@ html[data-skin] .top.bare, html .top.bare { padding: calc(env(safe-area-inset-to
 /* The yellow + in the middle of the bottom row, and its menu */
 .tabs .log-btn { flex: none; align-self: center; margin: 0 6px; width: 48px; height: 48px; }
 .new-menu { display: grid; gap: 10px; margin-top: 12px; }
+/* Map: lean-tos and campsites not stayed at are see-through ghosts, like the not-yet-bagged peaks (owner, Dec 9 2026) */
+.site.ghost { opacity: .55; }
+/* Scoops: a little cone beside each rating */
+.flavor .rating { display: inline-flex; align-items: center; gap: 6px; }
+.flavor .rating .cone { flex: none; }
+
+/* PEAKS page rows (js/screens/peaks.js): like the flavor buttons, the peak's photo zoomed in behind; not climbed = grey */
+.pic-rows .pic-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; color: var(--text); }
+.pic-rows .pic-row.pic { background-size: cover; background-position: center 40%; color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .9), 0 0 10px rgba(0, 0, 0, .75); }
+.pic-rows .pic-row.todo { filter: grayscale(1); }
+.pic-rows .pic-row .rating { font-size: 13px; white-space: nowrap; }
+.pic-rows .rank { opacity: .75; font-size: 13px; }
+.pic-rows .stamp-dot.off { background: #C9CCD1; }
+.list-tools { margin: 10px 2px 8px; min-height: 28px; }
+
+/* TRIP tiles: star and winter mark at the top right; every peak name shown (wraps); heads of who went */
+html[data-skin] .peak-tile.trip-tile, .peak-tile.trip-tile { height: auto; min-height: 176px; }
+.trip-marks { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; }
+.trip-marks .mark { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(24, 26, 33, .62); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+html[data-skin] .peak-tile.trip-tile .peak-foot, .peak-tile.trip-tile .peak-foot { position: relative; margin: 120px 10px 10px; left: auto; right: auto; bottom: auto; }
+.trip-tile .peak-name.wrap { white-space: normal; overflow: visible; text-overflow: clip; }
+.trip-tile .faces { margin-top: 6px; }
+.inline-mark { display: inline-flex; align-items: center; gap: 4px; font-weight: 400; }
+.who-went { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; text-align: right; }
+.trip-photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; }
+.trip-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: rgba(255, 255, 255, .08); }
+.trip-mini { display: block; width: 100%; text-align: left; color: inherit; font: inherit; }
+.trip-sheet .stat-row b { text-align: right; }
+
+/* BADGES (js/screens/badges.js): round trail patches */
+.badges { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.bdg { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px 12px; }
+.bdg .patch { width: 76px; height: 76px; margin-bottom: 6px; filter: grayscale(1); opacity: .55; }
+.bdg.got .patch { filter: none; opacity: 1; transform: rotate(var(--tilt, 0deg)); filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .35)); }
+.bdg .patch .progress { filter: none; }
+.bdg-count { font-weight: 500; }

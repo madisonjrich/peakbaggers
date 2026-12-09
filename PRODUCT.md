@@ -60,8 +60,8 @@ counted by the 46ers' real rules. It is a private shared logbook, not a social n
 - **Colours (owner's design preference, Dec 8 2026): use the ADK 46-R logo colours throughout.** Sampled from
   https://adk46er.org/wp-content/uploads/2021/04/logo.png : yellow #F8BA0F, green #047A3B, red #D21219.
   Yellow is the app's accent (it replaced the Juice orange: + button, bars, counts, selected chips, key-event star);
-  dark text goes on yellow. Green = bagged peak (map mountains, Peaks card dot). Red = a lean-to or campsite the hiker
-  stayed at on the map. Winter keeps the lighter blue #3A9FD8 (owner's pick, from the Winter 46-R patch, lightened).
+  dark text goes on yellow. Green = bagged peak (map mountains, Peaks card dot). Lean-tos and campsites the hiker stayed at
+  are brown #8a4b16 on the map and the rest ghost grey (owner, Dec 9 2026; red #D21219 is no longer used for them). Winter keeps the lighter blue #3A9FD8 (owner's pick, from the Winter 46-R patch, lightened).
   Any new colour should come from this set first.
 - Voice: plain and dry, nothing that sounds like marketing. (Default; the owner has not set a voice.)
 - Current style choices, which the owner says are **not fixed** and can be revisited: the Juice look for everyone
