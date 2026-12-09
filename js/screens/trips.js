@@ -206,6 +206,25 @@ var Trips = (function () {
     return h("span", null, pick, btn);
   }
 
+  // The summit weather on the trip's days (js/weather.js), filled in when the answer comes back. Nothing shows if
+  // there's no full date, no signal, or the trip is still to come.
+  function weatherBox(t) {
+    var q = Weather.question(t);
+    if (!q) return null;
+    var box = h("div", { class: "sheet-stats weather mt", hidden: "" });
+    Weather.forTrip(t).then(function (w) {
+      var many = w.days.length > 1;
+      box.appendChild(h("h3", { class: "caps" }, "Weather on " + q.peak.name));
+      w.days.forEach(function (d) {
+        box.appendChild(row(many ? U.niceDate(d.date) : "Summit", Weather.line(d)));
+      });
+      box.appendChild(h("p", { class: "fine" }, "Model estimate for the summit, not a station reading. ",
+        h("a", { href: "https://open-meteo.com/", target: "_blank", rel: "noopener" }, "Weather data by Open-Meteo.com")));
+      box.hidden = false;
+    }).catch(function () { /* no signal or no data: leave it out */ });
+    return box;
+  }
+
   // personId: opened from that hiker's page, so only their notes and numbers.
   function open(tripId, personId) {
     var s = Data.state, t = tripOf(tripId);
@@ -223,6 +242,7 @@ var Trips = (function () {
           " ", who.map(function (id) { return App.person(id).trail || App.person(id).name; }).join(", "))),
         t.stayed ? row("Stayed at", t.stayed) : null,
         numbers(t, personId, who)),
+      weatherBox(t),
       notes.length ? h("h3", { class: "mt caps" }, personId ? "Notes" : "Everyone's notes") : null,
       notes.map(function (n) { return h("p", { class: "note small" }, h("b", null, (App.person(n.person).trail || App.person(n.person).name) + ": "), n.text); }),
       photoStrip(t),

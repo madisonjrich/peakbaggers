@@ -104,6 +104,11 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
   await page.goto(base + "#person/d-fern/badges"); await page.waitForTimeout(300);
   ok(await page.locator(".bdg.got", { hasText: "46 out of 46" }).count() === 1, "perfect-score badge earned");
   await page.screenshot({ path: path.join(OUT, "badges-after.png") });
+  // Trip weather (js/weather.js): asks only for past trips with a full date, for the tallest peak, never for the future.
+  const wq = await page.evaluate(() => { const past = Data.state.trips.filter(t => /^\d{4}-\d{2}-\d{2}$/.test(t.start) && t.start < U.today())[0];
+    const q = Weather.question(past), fut = Weather.question(Object.assign({}, past, { start: "2099-01-01", end: "" }));
+    return { ok: !!q && q.peak.id === U.tripPeaks(past.id)[0].id && q.start === past.start, fut: fut }; });
+  ok(wq.ok && wq.fut === null, "weather: past trips ask for the tallest peak, future trips ask nothing");
   ok(errors.length === 0, "flow: no script errors " + errors.join(" | "));
 
 
