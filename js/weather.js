@@ -5,9 +5,12 @@
 //   peak. We pass the summit's elevation so Open-Meteo adjusts the temperature for height.
 // - The phone asks for the trip's tallest peak and its dates only: no names, nothing personal is sent.
 // - Past weather never changes, so each answer is kept on the phone (localStorage) and asked for only once.
+// - Round 16 (owner, Dec 9 2026): temperatures lead, summit first, then the trailhead (the DEC parking lot nearest the
+//   summit, data/trails.js TRAILHEADS; Open-Meteo uses the ground height at that spot) for contrast, like the summit /
+//   base split on mountain-forecast.com. Each day gets a standard weather symbol (icon()).
 var Weather = (function () {
   "use strict";
-  var API = "https://archive-api.open-meteo.com/v1/archive", KEEP = "pb.weather.", MAX_DAYS = 7;
+  var API = "https://archive-api.open-meteo.com/v1/archive", KEEP = "pb.wx2.", MAX_DAYS = 7;
   var WHAT = { 0: "Clear", 1: "Mainly clear", 2: "Partly cloudy", 3: "Overcast", 45: "Fog", 48: "Rime fog",
     51: "Light drizzle", 53: "Drizzle", 55: "Heavy drizzle", 56: "Freezing drizzle", 57: "Freezing drizzle",
     61: "Light rain", 63: "Rain", 65: "Heavy rain", 66: "Freezing rain", 67: "Freezing rain",
@@ -17,6 +20,34 @@ var Weather = (function () {
 
   function isDay(s) { return /^\d{4}-\d{2}-\d{2}$/.test(s || ""); }
   function addDays(s, n) { var d = new Date(s + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+
+  // The DEC trailhead parking lot nearest the summit in a straight line (not always the one the crew used).
+  function nearestTrailhead(peak) {
+    if (typeof TRAILHEADS === "undefined") return null;
+    var best = null, bd = Infinity, k = Math.cos(peak.lat * Math.PI / 180);
+    TRAILHEADS.forEach(function (t) {
+      var dy = t[1] - peak.lat, dx = (t[2] - peak.lon) * k, d = dx * dx + dy * dy;
+      if (d < bd) { bd = d; best = t; }
+    });
+    return best;
+  }
+
+  function ask(lat, lon, elevM, q) {
+    var url = API + "?latitude=" + lat + "&longitude=" + lon + (elevM != null ? "&elevation=" + elevM : "") +
+      "&start_date=" + q.start + "&end_date=" + q.end +
+      "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_speed_10m_max,wind_gusts_10m_max" +
+      "&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=America%2FNew_York";
+    return fetch(url).then(function (r) { if (!r.ok) throw new Error("weather " + r.status); return r.json(); }).then(function (j) {
+      var d = j && j.daily;
+      if (!d || !Array.isArray(d.time)) throw new Error("weather: no data");
+      var days = d.time.map(function (date, i) {
+        return { date: String(date), code: d.weather_code[i], what: WHAT[d.weather_code[i]] || "", hi: d.temperature_2m_max[i], lo: d.temperature_2m_min[i],
+          rain: d.precipitation_sum[i], snow: d.snowfall_sum[i], wind: d.wind_speed_10m_max[i], gust: d.wind_gusts_10m_max[i] };
+      }).filter(function (x) { return typeof x.hi === "number" && typeof x.lo === "number"; });
+      if (!days.length) throw new Error("weather: no data");
+      return days;
+    });
+  }
 
   // Which summit and days to ask for, or null (no full date, no peak, or the trip hasn't happened yet).
   function question(t) {
@@ -28,38 +59,77 @@ var Weather = (function () {
     return { peak: top, start: t.start, end: end };
   }
 
-  // Resolves with { peak, days: [{ date, what, hi, lo, rain, snow, wind, gust }] } (°F, inches, mph), or rejects.
+  // Resolves with { peak, days: [{ date, code, what, hi, lo, rain, snow, wind, gust }], base: { name, days } or null }
+  // (°F, inches, mph), or rejects. If only the trailhead question fails, base is null and the summit still shows.
   function forTrip(t) {
     var q = question(t);
     if (!q) return Promise.reject(new Error("no weather for this trip"));
     var key = KEEP + q.peak.id + "." + q.start + "." + q.end;
     try { var kept = JSON.parse(localStorage.getItem(key) || "null"); if (kept && kept.days) return Promise.resolve(kept); } catch (e) { /* ask again */ }
-    var url = API + "?latitude=" + q.peak.lat + "&longitude=" + q.peak.lon + "&elevation=" + Math.round(q.peak.elev * 0.3048) +
-      "&start_date=" + q.start + "&end_date=" + q.end +
-      "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_speed_10m_max,wind_gusts_10m_max" +
-      "&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=America%2FNew_York";
-    return fetch(url).then(function (r) { if (!r.ok) throw new Error("weather " + r.status); return r.json(); }).then(function (j) {
-      var d = j && j.daily;
-      if (!d || !Array.isArray(d.time)) throw new Error("weather: no data");
-      var days = d.time.map(function (date, i) {
-        return { date: String(date), what: WHAT[d.weather_code[i]] || "", hi: d.temperature_2m_max[i], lo: d.temperature_2m_min[i],
-          rain: d.precipitation_sum[i], snow: d.snowfall_sum[i], wind: d.wind_speed_10m_max[i], gust: d.wind_gusts_10m_max[i] };
-      }).filter(function (x) { return typeof x.hi === "number" && typeof x.lo === "number"; });
-      if (!days.length) throw new Error("weather: no data");
-      var out = { peak: q.peak.id, days: days };
-      try { localStorage.setItem(key, JSON.stringify(out)); } catch (e) { /* phone storage full: fine, ask next time */ }
+    var th = nearestTrailhead(q.peak);
+    var top = ask(q.peak.lat, q.peak.lon, Math.round(q.peak.elev * 0.3048), q);
+    var base = th ? ask(th[1], th[2], null, q).then(function (days) { return { name: th[0], days: days }; }, function () { return null; }) : Promise.resolve(null);
+    return Promise.all([top, base]).then(function (r) {
+      var out = { peak: q.peak.id, days: r[0], base: r[1] };
+      if (r[1]) { try { localStorage.setItem(key, JSON.stringify(out)); } catch (e) { /* phone storage full: fine, ask next time */ } }
       return out;
     });
   }
 
-  // One line per day, e.g. "Partly cloudy · 68° / 55°F · 0.2 in rain · wind 8 mph, gusts 23".
+  function temps(x) { return Math.round(x.hi) + "° / " + Math.round(x.lo) + "°"; }
+
+  // The rest of the day after the temperatures, e.g. "Partly cloudy · 0.20 in rain · wind 8 mph, gusts 23".
   function line(x) {
-    var parts = [x.what, Math.round(x.hi) + "° / " + Math.round(x.lo) + "°F"];
+    var parts = [x.what];
     if (x.snow >= 0.1) parts.push(x.snow.toFixed(1) + " in snow");
     else if (x.rain >= 0.01) parts.push(x.rain.toFixed(2) + " in rain");
     if (typeof x.wind === "number") parts.push("wind " + Math.round(x.wind) + " mph" + (typeof x.gust === "number" ? ", gusts " + Math.round(x.gust) : ""));
     return parts.filter(Boolean).join(" · ");
   }
 
-  return { forTrip: forTrip, line: line, question: question };
+  // Standard weather symbols, drawn here (no icon font, nothing fetched). WMO code -> sun, sun and cloud, cloud, fog,
+  // drizzle, rain, freezing rain, snow, thunderstorm.
+  var NS = "http://www.w3.org/2000/svg";
+  function el(tag, at) { var e = document.createElementNS(NS, tag); for (var k in at) e.setAttribute(k, at[k]); return e; }
+  var CLOUD = "M14 34 h22 a8 8 0 0 0 0 -16 a11 11 0 0 0 -21 -2 a7.5 7.5 0 0 0 -1 18 z";
+  function sun(g, cx, cy, r) {
+    g.appendChild(el("circle", { cx: cx, cy: cy, r: r, class: "wx-sun" }));
+    for (var i = 0; i < 8; i++) {
+      var a = i * Math.PI / 4, c = Math.cos(a), s2 = Math.sin(a);
+      g.appendChild(el("line", { x1: cx + c * (r + 3), y1: cy + s2 * (r + 3), x2: cx + c * (r + 7), y2: cy + s2 * (r + 7), class: "wx-ray" }));
+    }
+  }
+  function kind(code) {
+    if (code === 0 || code === 1) return "sun";
+    if (code === 2) return "part";
+    if (code === 3) return "cloud";
+    if (code === 45 || code === 48) return "fog";
+    if (code >= 51 && code <= 55) return "drizzle";
+    if (code === 56 || code === 57 || code === 66 || code === 67) return "freeze";
+    if ((code >= 61 && code <= 65) || (code >= 80 && code <= 82)) return "rain";
+    if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "snow";
+    if (code >= 95) return "storm";
+    return "cloud";
+  }
+  function icon(code) {
+    var k = kind(code), svg = el("svg", { viewBox: "0 0 48 48", class: "wx-icon wx-" + k, "aria-hidden": "true" });
+    if (k === "sun") { sun(svg, 24, 24, 8); return svg; }
+    if (k === "part") sun(svg, 31, 15, 6);
+    svg.appendChild(el("path", { d: CLOUD, class: "wx-cloud" }));
+    function drops(n, len) { for (var i = 0; i < n; i++) svg.appendChild(el("line", { x1: 16 + i * 8, y1: 38, x2: 14 + i * 8, y2: 38 + len, class: "wx-drop" })); }
+    function flake(x, y) { // three crossing strokes, like the snowflake on trip tiles but tiny
+      for (var i = 0; i < 3; i++) { var a = i * Math.PI / 3, c = Math.cos(a) * 3.2, s2 = Math.sin(a) * 3.2;
+        svg.appendChild(el("line", { x1: x - c, y1: y - s2, x2: x + c, y2: y + s2, class: "wx-flake" })); }
+    }
+    function flakes() { flake(16, 41); flake(24, 44); flake(32, 41); }
+    if (k === "fog") { [38, 43].forEach(function (y) { svg.appendChild(el("line", { x1: 10, y1: y, x2: 38, y2: y, class: "wx-fog" })); }); }
+    if (k === "drizzle") drops(3, 3);
+    if (k === "rain") drops(3, 7);
+    if (k === "freeze") { drops(2, 6); flake(34, 42); }
+    if (k === "snow") flakes();
+    if (k === "storm") svg.appendChild(el("path", { d: "M25 33 l-5 8 h5 l-3 7 l9 -10 h-5 l3 -5 z", class: "wx-bolt" }));
+    return svg;
+  }
+
+  return { forTrip: forTrip, line: line, temps: temps, icon: icon, question: question, nearestTrailhead: nearestTrailhead };
 })();

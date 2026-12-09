@@ -38,8 +38,9 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | `data/trails.js` | Trail lines used to reach a high peak, trailhead parking, lean-tos and backcountry campsites for the map (NY DEC data). Made by `tools/build-trails.py`. |
 | `js/config.js` | `API_URL` (the Apps Script address), the team name, and `SKIN` (the look everyone gets). |
 | `js/rules.js` | All the counting rules: winter dates, passports, team 46, badges, key events, planner ranking, flavor scores. Has no screen code, so it can be tested on its own. |
-| `js/swipeback.js` | Swipe right from the left edge to go back, or to close an open card (no Back buttons on screen). |
-| `js/weather.js` | Summit weather on a trip's days from Open-Meteo's historical weather service (model estimate, kept on the phone after the first look). |
+| `js/swipeback.js` | Swipe right from anywhere on the page to go back, or to close an open card (no Back buttons on screen). Text boxes and the map keep their own dragging. |
+| `js/trailuse.js` | Which DEC trails a hiker has used, for the map: a trip's saved "Trails taken" list, else a guess (named trails within 250 m of a summit it bagged). |
+| `js/weather.js` | Summit and trailhead weather on a trip's days from Open-Meteo's historical weather service (model estimates, kept on the phone after the first look), and the weather symbols. |
 | `js/faces.js` | Little round head icons and the bigger crew-tile pictures: the hiker's profile photo, else a demo stock photo, else colour + initial. |
 | `js/photos.js` | The crew's own peak photos: shrinks a photo on the phone, sends it, keeps a copy on the phone, removes it. |
 | `js/peakicon.js` | The map's peak icons: green mountain (bagged), blue mountain with a W (winter), smaller see-through light grey "ghost" mountain (not yet bagged), star overlapping the top right of a key-event mountain. |
@@ -51,13 +52,13 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | `js/signin.js` | The email-code sign-in screen and the "someone already logged this trip, join it?" panel. |
 | `js/app.js` | Start-up, the bottom row (Map, Trips, yellow +, Crew, Scoops; the + opens Plan / Log / Scoops), the header (no title on the four main screens), switching screens, bottom sheets and toasts. |
 | `js/start.js` | One line that starts the app. It's a separate file because the security policy blocks inline scripts. |
-| `js/screens/peaks.js` | A hiker's bagged peaks as photo cards (their Peaks page, #person/ID/peaks): last climbed and number of climbs; tap for the peak card. |
-| `js/screens/crew.js` | Crew (the starting page): one tile per hiker, two columns, placeholder picture (colour + initial) until profile photos are added; tap to open their page. |
+| `js/screens/peaks.js` | A hiker's Peaks page (#person/ID/peaks): the board of all 46 elevation-outline tiles, bagged ones filled in, with Sort / filter; tap for the peak card. |
+| `js/screens/crew.js` | Crew (the starting page): a sourced fun fact at the top (tap for another), then one photo tile per hiker, two columns; 46-R patch on finishers; long press to change a picture. |
 | `js/screens/person.js` | A hiker's page: trail name, count and Stats, with Peaks / Past trips / Badges buttons across the bottom (sub-pages; Badges = the board of 46 above the badges). |
-| `js/screens/peakcard.js` | The one peak card, opened from Peaks, the Map and passports: photo filling the card, elevation, ascent, height rank, the hiker's climbs, crew who have it, the trips, add-your-own-photo buttons, credit in small print. |
+| `js/screens/peakcard.js` | The one peak card, opened from Peaks, the Map and trip cards: the peak's elevation outline (filled in once bagged), elevation, ascent, height rank, the hiker's climbs, crew who have it, the trips. No photos (photos are for trips). |
 | `js/screens/stats.js` | The STATS tab: counts and firsts, all worked out from logged climbs, plus a by-year bar, and the couple's shared goal for its two members. |
 | `js/screens/trips.js` | The Trips screen (bottom row: every trip as a photo card, newest first), one trip as a card, and a hiker's Past trips list with Sort / filter. |
-| `js/screens/log.js` | Log or edit a trip: peaks A to Z, who did which, star for a key event. The trip is named by its peaks and date. |
+| `js/screens/log.js` | Log or edit a trip: peaks A to Z, trails taken, who did which, star for a key event. The trip is named by its peaks and date. |
 | `js/screens/plan.js` | Planner (button at the bottom of Crew): the best hike groups for whoever's going. |
 | `js/screens/map.js` | The map: aerial photo or topo background, the chosen hiker's bagged peaks, key-event stars; trails, parking, lean-tos and campsites appear when zoomed in. |
 | `js/screens/badges.js` | The BADGES tab on a hiker's page. |
@@ -145,6 +146,7 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | 2026-12 | App icon (icons/icon-180/192/512.png) is now the owner's text design, "The 46er spreadsheet is now an app.", black on white, redrawn by Claude in Liberation Sans to match it. The owner's original had their name in place of "The"; the owner chose this version to keep names out of the public repo. icons/icon.svg (browser tab icon) stays the 46-R patch | Owner, Dec 9 2026. |
 | 2026-12 | Trip buttons: peak names now the heavier text (400), key-event lines lighter (300) | Owner, Dec 9 2026: key events looked bolder than the titles. |
 | 2026-12 | Trip buttons: no star in the key-event lines (the top-right star already says it). Swipe back: edge zone widened from 28 to 44 px and the swipe also closes an open card. Hiker pages: Stats / Peaks / Past trips / Badges across the top (current one in yellow; switching replaces the page, so one swipe back returns to Crew), "Edit trail name" is now "Update profile". Screens with a header start 28 px below the status bar to clear iOS's blur. Crew tile name boxes use the same frosted box as the trip and peak cards | Owner requests, Dec 9 2026. Swipe back worked in simulated touches but not on the owner's iPhone (Badges page); the narrow edge zone is the likely cause but this is unconfirmed until the owner tries it again. |
+| 2026-12 | Round 16: swipe back from anywhere on the page; real 46-R patch photo on finisher tiles; Scoops icon inline with the rating and a scoop as the slider knob; Peaks page = board of elevation outlines (moved from Badges, which now shows only achievement badges); peak card shows the outline, no photos or Add photo; Crew top = a sourced fun fact instead of the logo; trip weather with weather symbols, summit temps first and the nearest DEC trailhead's under them; map trails light green #8EE0A8 once used, ghost grey otherwise (guess from bagged summits, corrected by the Log's "Trails taken", Trips `trails` column); USGS place and road names on the map from zoom 13 | Owner's requests, Dec 9 2026. Owner chose "guess, then correct" for trails and "use the real patch photo" (published in the public repo, owner accepted). The light green shade is Claude's pick. mountain-forecast.com has no public API or history that could be found, so Open-Meteo stays; the trailhead row gives the summit vs base contrast. |
 
 ## Before every push
 ```

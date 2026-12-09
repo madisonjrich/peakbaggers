@@ -1,5 +1,5 @@
-// PEAKS: one hiker's page of all 46 peaks (#person/ID/peaks). Owner's layout, Dec 9 2026: built like the Scoops
-// flavor list, one slim button per peak with its photo zoomed in behind it; peaks not climbed yet are grey.
+// PEAKS: one hiker's page of all 46 peaks (#person/ID/peaks). Owner's overhaul, Dec 9 2026 (round 16): the board of
+// elevation-outline tiles that used to sit on Badges (js/peakart.js tile), bagged ones filled in. Replaced the photo rows.
 // Sort (Tallest / A to Z / Last climbed / Most climbs) and Show (All / Bagged / Not yet / Winter) are in the same
 // Sort / filter button and panel as Trips (owner, Dec 9 2026).
 // Tap a peak for the peak card (js/screens/peakcard.js).
@@ -8,8 +8,6 @@ var Peaks = (function () {
   var h = U.h;
   var pick = { show: "all", sort: "tallest" }; // kept while the app is open
 
-  function photo(peak) { return typeof PHOTOS !== "undefined" && PHOTOS[peak.id]; }
-  function two(n) { return (n < 10 ? "0" : "") + n; }
 
   // When this hiker last climbed each peak (a climb with no known date only counts if there's nothing better).
   function lastClimb(personId) {
@@ -43,22 +41,17 @@ var Peaks = (function () {
         h("button", { class: "btn grow", onclick: function () { close(); } }, "Done"))));
   }
 
-  function rowFor(peak, st, last, person) {
-    var times = st.tally[peak.id] || 0, w = !!st.winter[peak.id], ph = photo(peak);
-    var right = times ? (last[peak.id] && last[peak.id] !== "?" ? U.niceDate(last[peak.id]) + " · " : "") + times + "×" : "Not yet";
-    var b = h("button", { type: "button", class: "pic-row" + (ph ? " pic" : "") + (times ? "" : " todo"),
-      "aria-label": peak.name + ", " + peak.elev.toLocaleString() + " feet. " + (times ? "Climbed " + times + (times > 1 ? " times" : " time") + (w ? ", in winter too" : "") : "Not climbed yet") + ".",
-      onclick: function () { PeakCard.open(person, peak); } },
-      h("i", { class: "stamp-dot" + (w ? " w" : "") + (times ? "" : " off"), "aria-hidden": "true" }),
-      h("span", { class: "grow" }, h("span", { class: "rank" }, two(PEAKS.indexOf(peak) + 1)), " ", peak.name),
-      h("span", { class: "rating" }, right));
-    if (ph) b.style.backgroundImage = "linear-gradient(90deg, rgba(14,15,19,.55), rgba(14,15,19,.15) 55%, rgba(14,15,19,.35)), url(\"" + new URL("img/peaks/" + peak.id + ".jpg", location.href).href + "\")";
-    return b;
+  // One board tile: the peak's outline, name and elevation, filled in once bagged (was on Badges until Dec 9 2026).
+  function tileFor(peak, st, person) {
+    var c = st.first[peak.id], info = { bagged: !!c, winter: !!st.winter[peak.id], times: st.tally[peak.id] || 0, winterTimes: st.winterTally[peak.id] || 0 };
+    var label = peak.name + ", " + peak.elev.toLocaleString() + " feet" + (c ? ", climbed " + info.times + (info.times > 1 ? " times" : " time") + (c.date ? ", first " + U.niceDate(c.date) : "") : ", not yet");
+    return h("button", { type: "button", class: "tile" + (c ? " on" : "") + (info.winter ? " w" : ""), "aria-label": label,
+      onclick: function () { PeakCard.open(person, peak); } }, PeakArt.tile(peak, info));
   }
 
   function list(person) {
     var st = Rules.personStats(Data.state, person.id), last = lastClimb(person.id);
-    var rows = h("div", { class: "pic-rows" }), count = h("span", { class: "small" });
+    var rows = h("div", { class: "board" }), count = h("span", { class: "small" });
     var btn = h("button", { type: "button", class: "chip", onclick: function () { chooser(draw); } }, "Sort / filter");
     function draw() {
       U.clear(rows);
@@ -74,8 +67,8 @@ var Peaks = (function () {
       };
       got.sort(by[pick.sort]);
       count.textContent = pick.show === "all" ? "46 peaks" : got.length + " shown";
-      if (!got.length) rows.appendChild(h("p", { class: "empty" }, pick.show === "winter" ? "No winter peaks yet." : "Nothing here yet."));
-      got.forEach(function (p) { rows.appendChild(rowFor(p, st, last, person)); });
+      if (!got.length) rows.appendChild(h("p", { class: "empty board-empty" }, pick.show === "winter" ? "No winter peaks yet." : "Nothing here yet."));
+      got.forEach(function (p) { rows.appendChild(tileFor(p, st, person)); });
     }
     draw();
     return h("section", { "aria-label": person.name + "'s peaks" },

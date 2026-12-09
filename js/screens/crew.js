@@ -61,13 +61,24 @@ var Crew = (function () {
     return App.canActFor(p.id) ? holdable(t, p) : t;
   }
 
-  function ridge() {
-    var NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"), p = document.createElementNS(NS, "path");
-    svg.setAttribute("viewBox", "0 0 120 30"); svg.setAttribute("class", "logo-ridge"); svg.setAttribute("aria-hidden", "true");
-    p.setAttribute("d", "M2 28 L30 12 L40 18 L60 3 L76 16 L86 10 L118 28");
-    p.setAttribute("fill", "none"); p.setAttribute("stroke", "#F8BA0F"); p.setAttribute("stroke-width", "3");
-    p.setAttribute("stroke-linejoin", "round"); p.setAttribute("stroke-linecap", "round");
-    svg.appendChild(p); return svg;
+  // Fun facts where the logo was (owner, Dec 9 2026, round 16). One sourced fact from data/facts.js; tap it for the
+  // next one. Facts that talk about the app itself are skipped. The source sits under it as a small link.
+  var factAt = -1;
+  function facts() {
+    var list = (typeof FACTS !== "undefined" ? FACTS : []).filter(function (f) { return !/this app/i.test(f.text); });
+    if (!list.length) return h("h1", { class: "app-name" }, "Peak Baggers");
+    if (factAt < 0) factAt = Math.floor(Math.random() * list.length);
+    var text = h("p", { class: "fact-text", "aria-live": "polite" }), src = h("a", { class: "fact-src", target: "_blank", rel: "noopener" });
+    function show() {
+      var f = list[factAt % list.length];
+      text.textContent = f.text;
+      src.href = f.src; src.textContent = "Source: " + new URL(f.src).hostname.replace(/^www\./, "");
+    }
+    show();
+    var btn = h("button", { type: "button", class: "fact", "aria-label": "Fun fact. Tap for another.", onclick: function () {
+      factAt = (factAt + 1) % list.length; show();
+    } }, h("span", { class: "fact-kicker" }, "Did you know?"), text);
+    return h("div", { class: "fact-box" }, h("h1", { class: "sr-only" }, "Peak Baggers"), btn, src);
   }
 
   function view() {
@@ -80,9 +91,8 @@ var Crew = (function () {
     grid.style.gridTemplateRows = "repeat(" + Math.max(1, Math.ceil(people.length / 2)) + ", minmax(140px, 1fr))";
     var body = h("main", { class: "screen crew" }, grid);
     // The start page carries the app's name at the top (owner, Dec 8 2026); the other main screens have no title.
-    // The logo (owner, Dec 9 2026): "Peak Baggers" in the retro National Park letters, centred, under a line drawing
-    // of a ridge in the logo yellow.
-    var top = h("header", { class: "top bare crew-top" }, h("h1", { class: "app-name logo" }, ridge(), h("span", null, "Peak Baggers")));
+    // Round 16 (owner, Dec 9 2026): fun facts replaced the "Peak Baggers" logo at the top.
+    var top = h("header", { class: "top bare crew-top" }, facts());
     return { top: top, body: body };
   }
   return { view: view };
