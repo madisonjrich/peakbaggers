@@ -141,6 +141,8 @@ ok(call("saveNote", { note: { id: "note0001", trip: "trip0001", person: "p1", te
 ok(call("saveNote", { note: { id: "note0001", trip: "trip0001", person: "p3", text: "changed" } }, t3).code === "forbidden", "can't edit someone else's note");
 ok(call("saveRating", { rating: { id: "rate0001", flavor: "f-mint-chip", person: "p3", score: 47 } }, t3).ok === false, "score over 46 refused");
 ok(call("saveRating", { rating: { id: "rate0001", flavor: "f-mint-chip", person: "p3", score: 46 } }, t3).ok, "score 46 ok");
+ok(call("saveRating", { rating: { id: "rate0090", flavor: "f-mint-chip", person: "p3", score: 0 } }, t3).ok, "score 0 ok (a real, terrible score)");
+ok(call("saveRating", { rating: { id: "rate0091", flavor: "f-mint-chip", person: "p3", score: -1 } }, t3).ok === false, "negative score refused");
 ok(call("saveRating", { rating: { id: "rate0002", flavor: "f-mint-chip", person: "p1", score: 1 } }, t3).code === "forbidden", "can't rate as someone else");
 ok(call("saveProfile", { person: "p3", trail: "Nutner", color: "#aa3322" }, t3).ok, "edit own trail name");
 ok(call("saveProfile", { person: "p1", trail: "x" }, t3).code === "forbidden", "can't edit others' profile");
@@ -161,7 +163,7 @@ ok(call("signOut", {}, t2).ok && call("readAll", {}, t2).code === "signin", "sig
 W.sheets.Roster.rows[3][1] = "cedar@x.com"; // put Cedar back on the list
 ok(!W.ctx.isDateText("2026-02-30") && !W.ctx.isDateText("2026-04-31") && W.ctx.isDateText("2028-02-29"), "real calendar days only");
 ok(call("saveTrip", { trip: { id: "trip0200", start: "2026-09-05", end: "2026-09-01" }, climbs: [{ id: "c0000200", person: "p3", peak: "nye" }] }, t3).ok === false, "end before start refused");
-[true, [5], "0x10", "1e1", "46 ", 0, 47, 1.5, -1].forEach(v => {
+[true, [5], "0x10", "1e1", "46 ", 47, 1.5, -1].forEach(v => {
   let threw = false; try { W.ctx.score(v); } catch (e) { threw = true; } ok(threw, "score " + JSON.stringify(v) + " refused");
 });
 ["=1", " =1", "\t=1", "\uFEFF=1", "\uFF1D1", "'Twas", "@x", "-1", "+1"].forEach(v => ok(W.ctx.safeCell(v)[0] === "'", "guarded: " + JSON.stringify(v)));
@@ -213,6 +215,12 @@ ok(JSON.stringify(pk.PEAKS.map(p => p.id).sort()) === JSON.stringify(W.ctx.PEAK_
   const pr = call("savePhoto", { person: "p3", peak: "profile", jpeg: jpeg(5000) }, t3);
   ok(pr.ok && pr.photo.peak === "profile", "member saves own profile picture");
   ok(call("savePhoto", { person: "p4", peak: "profile", jpeg: jpeg(5000) }, t3).code === "forbidden", "can't set someone else's profile picture");
+  // Head cut-outs (peak "head") are PNGs; a JPEG is refused there, and a PNG anywhere else.
+  const png = n => Buffer.concat([Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), Buffer.alloc(n)]).toString("base64");
+  const hd = call("savePhoto", { person: "p3", peak: "head", jpeg: png(3000) }, t3);
+  ok(hd.ok && hd.photo.peak === "head", "member saves own head cut-out (PNG)");
+  ok(!call("savePhoto", { person: "p3", peak: "head", jpeg: jpeg(3000) }, t3).ok, "head cut-out must be a PNG");
+  ok(!call("savePhoto", { person: "p3", peak: "profile", jpeg: png(3000) }, t3).ok, "profile picture must be a JPEG");
   const pt = call("saveTrip", { trip: { id: "trip0077", start: "2026-10-04" }, climbs: [{ id: "c0000199", person: "p3", peak: "cascade", date: "2026-10-04" }] }, t3); ok(pt.ok, "a trip for the photo tests " + JSON.stringify(pt));
   const tp1 = call("savePhoto", { person: "p3", trip: "trip0077", jpeg: jpeg(5000) }, t3);
   const tp2 = call("savePhoto", { person: "p3", trip: "trip0077", jpeg: jpeg(5100) }, t3);

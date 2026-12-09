@@ -32,8 +32,16 @@ var Trips = (function () {
     var NS = "http://www.w3.org/2000/svg", s = document.createElementNS(NS, "svg"), p = document.createElementNS(NS, "path");
     s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("width", size || 16); s.setAttribute("height", size || 16);
     s.setAttribute("class", "snow"); s.setAttribute("aria-hidden", "true");
-    p.setAttribute("d", "M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M12 2l-2.5 2.5M12 2l2.5 2.5M12 22l-2.5-2.5M12 22l2.5-2.5");
-    p.setAttribute("stroke", "#3A9FD8"); p.setAttribute("stroke-width", "2.4"); p.setAttribute("stroke-linecap", "round"); p.setAttribute("fill", "none");
+    // Six arms, each with two pairs of branches (round 2, owner Dec 9 2026: the first try didn't read as a snowflake).
+    var d = "";
+    for (var i = 0; i < 6; i++) {
+      var a = i * Math.PI / 3, c = Math.cos(a), s2 = Math.sin(a);
+      var pt = function (x, y) { return (12 + x * c - y * s2).toFixed(2) + " " + (12 + x * s2 + y * c).toFixed(2); };
+      d += "M12 12L" + pt(0, -10.5) + "M" + pt(0, -5) + "L" + pt(-3, -7.8) + "M" + pt(0, -5) + "L" + pt(3, -7.8) +
+        "M" + pt(0, -8) + "L" + pt(-2, -9.8) + "M" + pt(0, -8) + "L" + pt(2, -9.8);
+    }
+    p.setAttribute("d", d);
+    p.setAttribute("stroke", "#3A9FD8"); p.setAttribute("stroke-width", "1.7"); p.setAttribute("stroke-linejoin", "round"); p.setAttribute("stroke-linecap", "round"); p.setAttribute("fill", "none");
     s.appendChild(p); return s;
   }
 
@@ -115,7 +123,21 @@ var Trips = (function () {
       h("span", { class: "peak-stamp" }, t.start ? U.niceDate(t.start) : "Date unknown"),
       key[t.id] || winter(t) ? h("span", { class: "trip-marks" }, key[t.id] ? h("span", { class: "mark" }, U.star(true, 16)) : null, winter(t) ? h("span", { class: "mark" }, snow(16)) : null) : null,
       h("span", { class: "peak-foot" },
-        h("span", { class: "peak-info" }, h("b", { class: "peak-name wrap" }, peakNames(t)), who.length ? Faces.row(who) : null)));
+        h("span", { class: "peak-info" }, h("b", { class: "peak-name wrap" }, peakNames(t)), keyLines(t, personId), who.length ? Faces.row(who) : null)));
+  }
+
+  // The key events of a trip, one line each, on its button (owner, Dec 9 2026): "Birch's first high peak: Cascade".
+  // On a hiker's Past trips only their own.
+  function keyLines(t, personId) {
+    var evs = Rules.keyEvents(Data.state, function (id) { return U.peak(id).short; })
+      .filter(function (ev) { return ev.trip === t.id && (!personId || ev.person === personId || (ev.kind === "star" && (!ev.keyFor.length || ev.keyFor.indexOf(personId) >= 0))); });
+    if (!evs.length) return null;
+    return h("span", { class: "trip-keys" }, evs.map(function (ev) {
+      var who = ev.person ? App.person(ev.person) : null, label = ev.kind === "star" ? (t.keyLabel || "Key event") : ev.label;
+      // keyEvents words them with the real name; the app shows trail names wherever it can.
+      if (who && who.trail && label.indexOf(who.name) === 0) label = who.trail + label.slice(who.name.length);
+      return h("span", null, U.star(true, 12), label);
+    }));
   }
 
   // personId: only that hiker's trips (their PAST TRIPS page); none: every trip (the TRIPS tab).
