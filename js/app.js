@@ -58,6 +58,7 @@ var App = (function () {
     depth++;
     var hash = location.hash.replace(/^#/, "") || "crew", parts = hash.split("/"), name = parts[0];
     Array.prototype.forEach.call(document.querySelectorAll(".veil"), function (v) { v.remove(); }); // close open panels
+    clearToasts(); // a map pop-up doesn't linger on the next screen
     if (!Data.signedIn()) return SignIn.show(root);
     if (!Object.prototype.hasOwnProperty.call(screens, name)) name = "crew";
     U.clear(root);
@@ -106,11 +107,13 @@ var App = (function () {
     return close;
   }
 
-  function toast(msg) {
+  // ms: how long it stays (default 3.5 s). Gone at once when the screen changes (owner, Dec 9 2026).
+  function toast(msg, ms) {
     var t = h("div", { class: "toast", role: "status" }, msg);
     document.body.appendChild(t);
-    setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 3500);
+    setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, ms || 3500);
   }
+  function clearToasts() { Array.prototype.forEach.call(document.querySelectorAll(".toast"), function (t) { t.remove(); }); }
 
   function person(id) { return Data.state.people.filter(function (p) { return p.id === id; })[0] || { id: id, name: "Someone" }; }
   function hikers() { return Data.state.people.filter(function (p) { return p.hiker !== "N"; }); }
@@ -140,5 +143,5 @@ var App = (function () {
     if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");
   }
 
-  return { start: start, route: route, top: top, sheet: sheet, toast: toast, person: person, hikers: hikers, canActFor: canActFor, icon: icon };
+  return { start: start, route: route, top: top, sheet: sheet, toast: toast, clearToasts: clearToasts, person: person, hikers: hikers, canActFor: canActFor, icon: icon };
 })();
