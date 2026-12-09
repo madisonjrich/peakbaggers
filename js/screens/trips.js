@@ -123,7 +123,9 @@ var Trips = (function () {
       h("span", { class: "peak-stamp" }, t.start ? U.niceDate(t.start) : "Date unknown"),
       key[t.id] || winter(t) ? h("span", { class: "trip-marks" }, key[t.id] ? h("span", { class: "mark" }, U.star(true, 16)) : null, winter(t) ? h("span", { class: "mark" }, snow(16)) : null) : null,
       h("span", { class: "peak-foot" },
-        h("span", { class: "peak-info" }, h("b", { class: "peak-name wrap" }, peakNames(t)), keyLines(t, personId), who.length ? Faces.row(who) : null)));
+        // Nickname first, the peaks climbed underneath (owner, Dec 9 2026, round 17); no nickname = just the peaks.
+        h("span", { class: "peak-info" }, t.title ? h("b", { class: "trip-nick wrap" }, t.title) : null,
+          h("span", { class: "peak-name wrap" + (t.title ? " under" : "") }, peakNames(t)), keyLines(t, personId), who.length ? Faces.row(who) : null)));
   }
 
   // The key events of a trip, one line each, on its button (owner, Dec 9 2026): "Birch's first high peak: Cascade".
@@ -208,27 +210,29 @@ var Trips = (function () {
 
   // The summit weather on the trip's days (js/weather.js), filled in when the answer comes back. Nothing shows if
   // there's no full date, no signal, or the trip is still to come.
-  // Weather (owner, Dec 9 2026; round 16 layout): one block per day with a standard weather symbol, the summit's
-  // high / low first and biggest, the trailhead's under it, then sky, rain or snow and wind on one line.
-  function weatherBox(t) {
+  // Round 17 layout (owner, Dec 9 2026): compact, in the card's top right corner where the x used to be. Per day a
+  // weather symbol and the summit high / low, with the trailhead and wind in small print under it. The source line
+  // goes in the small print at the bottom of the card (credit).
+  function weatherBox(t, credit) {
     var q = Weather.question(t);
     if (!q) return null;
-    var box = h("div", { class: "weather mt", hidden: "" });
+    var box = h("div", { class: "wx-corner", hidden: "", "aria-label": "Weather on " + q.peak.name });
     Weather.forTrip(t).then(function (w) {
       var many = w.days.length > 1;
-      box.appendChild(h("h3", { class: "caps" }, "Weather on " + q.peak.name));
       w.days.forEach(function (d, i) {
         var b = w.base && w.base.days[i] && w.base.days[i].date === d.date ? w.base.days[i] : null;
         box.appendChild(h("div", { class: "wx-day" }, Weather.icon(d.code),
           h("div", { class: "wx-text" },
-            many ? h("div", { class: "wx-date" }, U.niceDate(d.date)) : null,
-            h("div", { class: "wx-temps" }, h("b", null, Weather.temps(d) + "F"), h("span", null, " summit")),
-            b ? h("div", { class: "wx-base" }, Weather.temps(b) + "F trailhead") : null,
-            h("div", { class: "wx-line" }, Weather.line(d)))));
+            h("div", { class: "wx-temps" }, many ? h("span", { class: "wx-date" }, U.niceDate(d.date).replace(/,? \d{4}$/, "") + " ") : null,
+              h("b", null, Weather.temps(d)), h("span", null, " summit")),
+            h("div", { class: "wx-line" }, (b ? Weather.temps(b) + " trailhead · " : "") + Weather.line(d)))));
       });
-      box.appendChild(h("p", { class: "fine" }, "Model estimates, not station readings. Trailhead: " + (w.base ? w.base.name : "not available") + " (nearest DEC parking to the summit). ",
+      credit.appendChild(h("span", null, " Weather on " + q.peak.name + ": model estimates (°F), not station readings; trailhead = " +
+        (w.base ? w.base.name : "not available") + ", the nearest DEC parking. ",
         h("a", { href: "https://open-meteo.com/", target: "_blank", rel: "noopener" }, "Weather data by Open-Meteo.com")));
       box.hidden = false;
+      var sheet = box.closest(".sheet");
+      if (sheet) sheet.classList.add("has-wx");
     }).catch(function () { /* no signal or no data: leave it out */ });
     return box;
   }
@@ -240,24 +244,29 @@ var Trips = (function () {
     var who = whoOn(tripId), key = keyTrips()[tripId], top = stockOf(t), ph = top && PHOTOS[top.id];
     var notes = Rules.live(s.notes).filter(function (n) { return n.trip === tripId && (!personId || n.person === personId); });
     var days = t.start ? U.niceDate(t.start) + (t.end && t.end !== t.start ? " to " + U.niceDate(t.end) : "") : "Date unknown";
+    // Small print at the bottom: the photo credit and the weather source (round 17: smaller text).
+    var credit = h("p", { class: "fine trip-fine" }, ph && !Photos.ofTrip(t.id).length ? ["Photo: " + ph.what + ", " + (ph.by || "unknown") + ", " + ph.license + ", ",
+      h("a", { href: ph.page, target: "_blank", rel: "noopener" }, "Wikimedia Commons"), "."] : null);
     var close = App.sheet(t.title || peakNames(t), h("div", null,
+      // Round 17 (owner, Dec 9 2026): the date right under the title; weather in the top right corner.
+      h("p", { class: "trip-date" }, days, winter(t) ? h("span", { class: "inline-mark" }, " ", snow(14), " winter") : null),
+      weatherBox(t, credit),
       h("div", { class: "photo-gap", role: "img", "aria-label": "Trip photo" }),
       h("div", { class: "sheet-stats" },
         key ? h("div", { class: "stat-row key-event" }, h("span", null, U.star(true, 16), " Key event"), h("b", null, t.keyLabel || "Milestone")) : null,
         row("Peaks", U.tripPeaks(t.id).map(function (p) { return p.name; }).join(", ")),
-        h("div", { class: "stat-row" }, h("span", null, "When"), h("b", null, days, winter(t) ? h("span", { class: "inline-mark" }, " ", snow(14), " winter") : null)),
         h("div", { class: "stat-row" }, h("span", null, "Who went"), h("b", { class: "who-went" }, Faces.row(who.map(App.person)),
           " ", who.map(function (id) { return App.person(id).trail || App.person(id).name; }).join(", "))),
         t.stayed ? row("Stayed at", t.stayed) : null,
         numbers(t, personId, who)),
-      weatherBox(t),
-      notes.length ? h("h3", { class: "mt caps" }, personId ? "Notes" : "Everyone's notes") : null,
-      notes.map(function (n) { return h("p", { class: "note small" }, h("b", null, (App.person(n.person).trail || App.person(n.person).name) + ": "), n.text); }),
+      // Notes on trail-journal paper (round 17).
+      notes.length ? h("div", { class: "journal mt" }, h("h3", { class: "journal-head" }, personId ? "Notes" : "Everyone's notes"),
+        notes.map(function (n) { return h("p", { class: "note" }, h("b", null, (App.person(n.person).trail || App.person(n.person).name) + ": "), n.text); })) : null,
       photoStrip(t),
-      h("div", { class: "row photo-btns mt" }, addPhotos(t, function () { close(); open(tripId, personId); }),
+      // Set apart from the notes and centred (round 17).
+      h("div", { class: "row photo-btns trip-btns" }, addPhotos(t, function () { close(); open(tripId, personId); }),
         who.some(App.canActFor) ? h("button", { class: "btn light", onclick: function () { close(); location.hash = "#log/" + tripId; } }, "Edit trip") : null),
-      ph && !Photos.ofTrip(t.id).length ? h("p", { class: "fine" }, "Photo: " + ph.what + ", " + (ph.by || "unknown") + ", " + ph.license + ", ",
-        h("a", { href: ph.page, target: "_blank", rel: "noopener" }, "Wikimedia Commons")) : null), "peak-sheet trip-sheet" + (top || Photos.ofTrip(t.id).length ? " photo-bg" : ""));
+      credit), "peak-sheet trip-sheet" + (top || Photos.ofTrip(t.id).length ? " photo-bg" : ""));
     var panel = close.panel;
     if (top) panel.style.setProperty("--photo", "url('" + new URL("img/peaks/" + top.id + ".jpg", location.href).href + "')");
     withTripPhoto(t, function (u) { panel.style.setProperty("--photo", "url('" + u + "')"); });

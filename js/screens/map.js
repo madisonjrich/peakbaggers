@@ -60,19 +60,30 @@ var MapScreen = (function () {
     return group;
   }
 
-  // Place names (owner, Dec 9 2026, round 16): towns, ponds and lakes, waterfalls, historic spots, roads and the like
-  // from the USGS National Map's GNIS names service (public domain), drawn as see-through map images once zoomed in.
-  // WMS layer numbers (read from the service's GetCapabilities, Dec 9 2026): 1-3 historical points, 5 crossings,
-  // 8 other water (lakes, ponds, falls), 9 streams, 12-14 towns and places. 10 Landforms is left out: it repeats the
-  // peak names the app already draws. Road names: transportation service, 19-23 local, highway, state and US route labels.
+  // Place names and roads (owner, Dec 9 2026, rounds 16-17): towns, ponds and lakes, brooks, historic spots, and road
+  // lines with their names, from the USGS National Map (public domain), drawn as see-through images once zoomed in.
+  // Round 17: the images are drawn at the phone's own sharpness (the ArcGIS "export" request with a matching dpi), so
+  // the text is no longer pixelated, and the round route-number signs ("73" every few hundred feet) are left out.
+  // ArcGIS REST layer ids (read from the services' ?f=json, Dec 9 2026):
+  //   geonames: 1-3 towns and places, 6 streams, 7 other water (lakes, ponds, falls), 10 crossings, 12-14 historical
+  //   points. 5 Landforms is left out: it repeats the peak names the app already draws.
+  //   transportation: 29-32 highways, secondary, connecting and local road lines; 19-21 their full names.
+  //   16-18 (interstate, US and state route number signs) are left out.
+  var CARTO = "https://carto.nationalmap.gov/arcgis/rest/services/";
+  var SharpTiles = L.TileLayer.extend({
+    getTileUrl: function (c) {
+      var R = 20037508.342789244, size = 2 * R / Math.pow(2, c.z), r = Math.min(3, Math.max(1, Math.round(window.devicePixelRatio || 1)));
+      var minx = -R + c.x * size, maxy = R - c.y * size;
+      return this._url + "/export?f=image&format=png32&transparent=true&bboxSR=3857&imageSR=3857" +
+        "&bbox=" + [minx, maxy - size, minx + size, maxy].map(function (v) { return v.toFixed(1); }).join(",") +
+        "&size=" + 256 * r + "," + 256 * r + "&dpi=" + 96 * r + "&layers=show:" + this.options.show;
+    }
+  });
   function placeLayer() {
-    // className "place-names" lets css/theme.css lift the small grey-on-clear text off the aerial photo.
-    var names = L.tileLayer.wms("https://carto.nationalmap.gov/arcgis/services/geonames/MapServer/WMSServer", {
-      layers: "1,2,3,5,8,9,12,13,14", format: "image/png", transparent: true, version: "1.3.0",
-      attribution: "Place names: USGS GNIS", maxZoom: 17, className: "place-names" });
-    var roads = L.tileLayer.wms("https://carto.nationalmap.gov/arcgis/services/transportation/MapServer/WMSServer", {
-      layers: "19,20,21,22,23", format: "image/png", transparent: true, version: "1.3.0",
+    var roads = new SharpTiles(CARTO + "transportation/MapServer", { show: "29,30,31,32,19,20,21",
       attribution: "Roads: USGS", maxZoom: 17, className: "place-roads" });
+    var names = new SharpTiles(CARTO + "geonames/MapServer", { show: "1,2,3,6,7,10,12,13,14",
+      attribution: "Place names: USGS GNIS", maxZoom: 17, className: "place-names" });
     return L.layerGroup([roads, names]);
   }
 
@@ -119,7 +130,9 @@ var MapScreen = (function () {
     who = who || s.me;
     var holder = h("div", { id: "map", role: "application", "aria-label": "Map of the 46 high peaks" });
     var chips = h("div", { class: "chips map-chips" });
-    var body = h("main", { class: "screen full" }, holder, chips); // no map key: the icons explain themselves (owner, Dec 8 2026)
+    // no map key: the icons explain themselves (owner, Dec 8 2026). The hiker chips sit in the dock above the menu,
+    // in thumb reach (owner, Dec 9 2026, round 17; were across the top of the map).
+    var body = h("main", { class: "screen full" }, holder);
 
     function after() {
       if (typeof L === "undefined") { holder.appendChild(h("p", { class: "note" }, "Map library didn't load.")); return; }
@@ -184,7 +197,7 @@ var MapScreen = (function () {
       draw();
       setTimeout(function () { map.invalidateSize(); declutter(labels, icons); }, 50);
     }
-    return { top: App.top("Map"), body: body, after: after };
+    return { top: App.top("Map"), body: body, dock: chips, after: after };
   }
   return { view: view };
 })();

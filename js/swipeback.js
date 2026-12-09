@@ -3,6 +3,8 @@
 // interactiveContentPopGestureRecognizer, alongside the older edge-only one). On an open card the same swipe
 // closes the card. Sliders, text boxes and the map keep their own dragging. The page follows the
 // finger; let go past a third of the way (or with a quick flick) to go back, otherwise it slides home again.
+// Round 17 (owner, Dec 9 2026): cards have no x any more; swipe DOWN on a card (from its top, when it isn't scrolled)
+// to close it, like iPhone sheets. The card follows the finger; past 120 px or a quick flick it closes.
 // Home-screen web apps don't get this gesture from iOS, so the app does it itself. The Back button is still in the
 // page for screen readers and keyboards, just not drawn.
 (function () {
@@ -16,8 +18,9 @@
     var c = openCard();
     return c ? [c.querySelector(".sheet")].filter(Boolean) : Array.prototype.slice.call(document.querySelectorAll("#app > .top, #app > main"));
   }
-  function place(x, slow) {
-    moving.forEach(function (el) { el.style.transition = slow ? "transform .2s ease-out" : "none"; el.style.transform = x ? "translateX(" + x + "px)" : ""; });
+  function place(x, slow, down) {
+    moving.forEach(function (el) { el.style.transition = slow ? "transform .2s ease-out" : "none";
+      el.style.transform = x ? (down ? "translateY(" : "translateX(") + x + "px)" : ""; });
   }
 
   document.addEventListener("touchstart", function (e) {
@@ -25,26 +28,31 @@
     if (e.touches.length !== 1 || !backBtn()) return;
     var t = e.touches[0], el = e.target;
     if (el && el.closest && el.closest("input, textarea, select, .leaflet-container, .no-swipe")) return;
-    start = { x: t.clientX, y: t.clientY, time: Date.now(), sideways: null }; dx = 0; moving = parts();
+    var card = openCard(), sheet = card && card.querySelector(".sheet");
+    start = { x: t.clientX, y: t.clientY, time: Date.now(), sideways: null, down: false, top: !sheet || sheet.scrollTop <= 0, card: !!card };
+    dx = 0; moving = parts();
   }, { passive: true });
 
   document.addEventListener("touchmove", function (e) {
     if (!start) return;
     var t = e.touches[0], mx = t.clientX - start.x, my = t.clientY - start.y;
     // Decide once, after 10 px: a rightward, mostly sideways move is a swipe back; anything else is a scroll or a tap.
-    if (start.sideways === null && Math.abs(mx) + Math.abs(my) > 10) start.sideways = mx > 0 && Math.abs(mx) > Math.abs(my) * 1.3;
-    if (!start.sideways) { if (start.sideways === false) start = null; return; }
-    if (e.cancelable) e.preventDefault(); // don't scroll the page while swiping back
-    dx = Math.max(0, mx); place(dx);
+    if (start.sideways === null && Math.abs(mx) + Math.abs(my) > 10) {
+      start.sideways = mx > 0 && Math.abs(mx) > Math.abs(my) * 1.3;
+      start.down = !start.sideways && start.card && start.top && my > 0 && Math.abs(my) > Math.abs(mx) * 1.3;
+    }
+    if (!start.sideways && !start.down) { if (start.sideways === false) start = null; return; }
+    if (e.cancelable) e.preventDefault(); // don't scroll the page while swiping
+    dx = Math.max(0, start.down ? my : mx); place(dx, false, start.down);
   }, { passive: false });
 
   document.addEventListener("touchend", function () {
     if (!start) return;
-    var fast = dx > 40 && dx / Math.max(1, Date.now() - start.time) > 0.5, far = dx > window.innerWidth / 3;
+    var down = start.down, fast = dx > 40 && dx / Math.max(1, Date.now() - start.time) > 0.5, far = down ? dx > 120 : dx > window.innerWidth / 3;
     var btn = backBtn();
     start = null;
-    if ((fast || far) && btn) { place(window.innerWidth, true); setTimeout(function () { btn.click(); }, 180); }
-    else place(0, true);
+    if ((fast || far) && btn) { place(down ? window.innerHeight : window.innerWidth, true, down); setTimeout(function () { btn.click(); }, 180); }
+    else place(0, true, down);
   });
-  document.addEventListener("touchcancel", function () { if (start) { start = null; place(0, true); } });
+  document.addEventListener("touchcancel", function () { if (start) { var d = start.down; start = null; place(0, true, d); } });
 })();

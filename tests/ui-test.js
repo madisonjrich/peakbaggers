@@ -116,9 +116,10 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       precipitation_sum: [0.3], snowfall_sum: [2.1], wind_speed_10m_max: [20], wind_gusts_10m_max: [40] } }) }); });
   await page.evaluate(() => { const t = Data.state.trips.filter(t => Weather.question(t))[0]; Trips.open(t.id); });
   await page.waitForSelector(".wx-day", { timeout: 5000 }).catch(() => {});
-  ok(await page.locator(".wx-day .wx-icon.wx-snow").count() >= 1 && /20° \/ 5°F/.test(await page.locator(".wx-temps").first().innerText()) &&
-    /33° \/ 18°F trailhead/.test(await page.locator(".wx-base").first().innerText()), "weather: snow symbol, summit temps first, trailhead under");
-  await page.locator(".sheet .close").click();
+  ok(await page.locator(".wx-corner .wx-day .wx-icon.wx-snow").count() >= 1 && /20° \/ 5°/.test(await page.locator(".wx-temps").first().innerText()) &&
+    /33° \/ 18° trailhead/.test(await page.locator(".wx-line").first().innerText()) && /Open-Meteo/.test(await page.locator(".trip-fine").innerText()),
+    "weather (round 17): in the card's corner, snow symbol, summit temps first, trailhead under, credit in the small print");
+  await page.locator(".sheet .close").last().evaluate(b => b.click());
   // Round 16: trails reaching a bagged summit are guessed as used; a saved list on the trip wins
   const tg = await page.evaluate(() => ({ g: TrailUse.guess(["marcy"]), s: TrailUse.forTrip({ id: "x", trails: "Phelps Trail | Klondike Notch Trail" }) }));
   ok(tg.g.indexOf("Van Hoevenberg Trail To Marcy") >= 0 && tg.s.join() === "Phelps Trail,Klondike Notch Trail", "trails: guess from summits, saved list wins");
@@ -242,37 +243,35 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     ok(await page.locator(".sheet.trip-sheet h2").innerText() === await page.evaluate(() => Data.state.trips.filter(t => t.id === "demo-trip-19")[0].title), "trip card: nickname at the top");
     ok(await page.locator(".sheet.trip-sheet .note").count() >= 1 && await page.getByRole("button", { name: "Add photos" }).count() === 1, "trip card: everyone's notes and an Add photos button");
     ok(await page.locator(".list-tools .chip", { hasText: "Sort / filter" }).count() === 1, "trips tab has the same sort / filter");
-    await page.locator(".sheet .close").click();
+    await page.locator(".sheet .close").last().evaluate(b => b.click());
     // A hiker's Peaks page: their photo cards, last climb + count, map colours; the peak card opens with its numbers
     await page.goto(base + "#person/" + await page.evaluate(() => Data.state.me) + "/peaks"); await page.waitForTimeout(300);
     const mine = await page.evaluate(() => Rules.personStats(Data.state, Data.state.me).count);
     // Peaks page (owner, Dec 9 2026, round 16): the board of 46 elevation outlines, bagged ones filled in
     ok(await page.locator(".board .tile").count() === 46 && await page.locator(".pic-row").count() === 0, "Peaks page: all 46 peaks as outline tiles");
     ok(await page.locator(".board .tile.on").count() === mine, "Peaks: bagged tiles filled in");
-    // Same Sort / filter button and panel as Trips (owner, Dec 9 2026)
-    ok(await page.locator(".list-tools .chip", { hasText: /sort \/ filter/i }).count() === 1 && await page.locator("section .chips").count() === 0, "Peaks: Sort / filter button, no chips on the page");
-    await page.locator(".list-tools .chip").click(); await page.waitForTimeout(100);
-    await page.locator(".sheet .chip", { hasText: "Bagged" }).click(); await page.waitForTimeout(100);
-    await page.getByRole("button", { name: "DONE" }).click(); await page.waitForTimeout(100);
-    ok(await page.locator(".board .tile").count() === mine, `filter Bagged: ${mine} tiles`);
-    await page.locator(".list-tools .chip").click(); await page.waitForTimeout(100);
-    await page.getByRole("button", { name: "CLEAR" }).click(); await page.waitForTimeout(100);
-    ok(await page.locator(".board .tile").count() === 46, "Peaks: CLEAR brings all 46 back");
+    // Round 17 (owner, Dec 9 2026): no Sort / filter; winter tiles on light blue; hiker tabs frozen above the menu
+    ok(await page.locator(".list-tools").count() === 0, "Peaks: no Sort / filter");
+    ok(await page.locator(".dock .person-tabs a").count() === 4 && await page.evaluate(() => { const d = document.querySelector(".dock").getBoundingClientRect(), t = document.querySelector(".tabs").getBoundingClientRect(); return Math.abs(d.bottom - t.top) < 2; }), "hiker tabs sit in the dock right above the menu");
+    const wt = await page.locator(".board .tile.w").count();
+    ok(wt === 0 || await page.locator(".board .tile.w").first().evaluate(el => getComputedStyle(el).backgroundColor) === "rgb(169, 214, 240)", "Peaks: winter tiles light blue");
     await page.locator(".board .tile").first().click(); await page.waitForTimeout(100);
     ok(await page.locator(".sheet .sheet-stats .stat-row:not(.key-event)").count() === 5, "peak panel shows its numbers");
     ok(await page.locator(".sheet .fine", { hasText: "adirondack.net" }).count() === 1, "peak panel names its source");
     // Peak card (round 16): the elevation outline on top, no photo background, no Add photo buttons
     ok(await page.locator(".sheet .peak-hero .hero-art").count() === 1 && await page.locator(".sheet.photo-bg, .sheet .photo-btns").count() === 0, "peak card: outline graphic, no photos");
-    await page.locator(".sheet .close").click();
+    await page.locator(".sheet .close").last().evaluate(b => b.click());
     // The + sits in the bottom row and opens a menu: Plan a trip, Log a hike, Log some Stewart's Scoops (owner, Dec 8 2026)
     await page.goto(base + "#crew"); await page.waitForTimeout(200);
     // Round 16 (owner, Dec 9 2026): a sourced fun fact replaced the logo; tap for the next one
-    const f1 = await page.locator(".crew-top .fact-text").innerText();
-    ok(f1.length > 10 && await page.locator(".crew-top .fact-src").getAttribute("href") && await page.locator(".top .log-btn").count() === 0, "crew (start page): fun fact with source up top, no + up top");
-    await page.locator(".crew-top .fact").click();
-    ok(await page.locator(".crew-top .fact-text").innerText() !== f1, "crew: tapping the fact shows another");
+    const f1 = await page.locator(".crew .fact-text").innerText();
+    ok(f1.length > 10 && await page.locator(".crew .fact-src").getAttribute("href") && await page.locator(".top .log-btn").count() === 0, "crew (start page): fun fact with source up top, no + up top");
+    await page.locator(".crew .fact").click();
+    ok(await page.locator(".crew .fact-text").innerText() !== f1, "crew: tapping the fact shows another");
     ok(await page.locator(".crew .fine").count() === 0, "crew: no demo note");
-    ok(await page.evaluate(() => { var g = document.querySelector(".crew-grid").getBoundingClientRect(), t = document.querySelector(".tabs").getBoundingClientRect(); return t.top - g.bottom < 24; }), "crew: tiles stretch down to the bottom row");
+    // Round 17: the fun fact sits under the tiles; together they reach down to the menu
+    ok(await page.evaluate(() => { var f = document.querySelector(".crew .fact-box").getBoundingClientRect(), g = document.querySelector(".crew-grid").getBoundingClientRect(), t = document.querySelector(".tabs").getBoundingClientRect();
+      return f.top >= g.bottom - 1 && t.top - f.bottom < 40 && f.width >= innerWidth - 48; }), "crew: tiles, then the full-width fun fact, down to the bottom row");
     await page.goto(base + "#trips"); await page.waitForTimeout(200);
     ok(await page.locator(".top .log-btn").count() === 0 && await page.locator(".top h1:not(.sr-only)").count() === 0, "main screens: no title, no + up top");
     ok(await page.locator(".top.bare").evaluate(el => el.getBoundingClientRect().height < 24 && el.querySelectorAll(":scope > :not(.sr-only)").length === 0), "main screens: no visible header, just a small top gap");
