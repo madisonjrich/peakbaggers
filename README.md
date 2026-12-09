@@ -140,6 +140,7 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | 2026-12 | No Back buttons on screen: swipe right from the left edge to go back, the page following the finger (past a third of the screen or a quick flick goes back, otherwise it slides home). The Back button stays in the page, hidden, for screen readers and keyboards. Panels (cards) still close with their X | Owner request, Dec 9 2026 ("use left swipe instead of back buttons"); read as the iPhone edge swipe. iOS doesn't give home-screen web apps this gesture, so the app does it. |
 | 2026-12 | Peaks page: the show and sort chips moved into the same Sort / filter button and panel as Trips (count on the left, button on the right; Clear and Done in the panel) | Owner request, Dec 9 2026. |
 | 2026-12 | 46-R patch replaced with the owner's second drawing (hand-lettered ADK and 46-R), used as-is | Owner request, Dec 9 2026. |
+| 2026-12 | App icon is the owner's 46-R patch on the app's dark background (icons/icon-180/192/512.png rendered from img/badges/patch-46r.svg; icons/icon.svg is the patch itself). Home-screen start address fixed to #crew (was the retired #peaks) | Owner request, Dec 9 2026. Phones that already added the app may keep the old icon until it is removed and added to the home screen again. |
 
 ## Before every push
 ```
