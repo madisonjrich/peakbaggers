@@ -24,8 +24,18 @@ var Faces = (function () {
     return el;
   }
 
-  // A small round head for lists of who went. title: their name, for anyone who long-presses or hovers.
-  function head(p) { return paint(h("span", { class: "face", title: p.name, "aria-hidden": "true" }), p); }
+  // A small head for lists of who went. title: their name. If they added a head cut-out (a see-through PNG made
+  // with the iPhone's own cut-out, owner's choice Dec 9 2026) it floats with no circle; otherwise a round face.
+  function head(p) {
+    var cut = typeof Photos !== "undefined" && Photos.find(p.id, "head");
+    var el = paint(h("span", { class: "face", title: p.name, "aria-hidden": "true" }), p);
+    if (cut) {
+      Photos.url(cut).then(function (u) {
+        el.textContent = ""; el.className = "face floating"; el.style.backgroundColor = ""; el.style.backgroundImage = "url(\"" + u + "\")";
+      }).catch(function () { /* no signal: keep the round face */ });
+    }
+    return el;
+  }
 
   // A row of heads, overlapping a little.
   function row(people, label) {

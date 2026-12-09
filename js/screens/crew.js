@@ -1,31 +1,39 @@
 // CREW (the starting page, owner's layout Dec 8 2026): one tile per hiker, two columns. Each person taps their own
 // tile to open their page. The tile shows their profile picture (js/faces.js), their trail name (owner, Dec 9 2026:
 // the photo already shows who it is; real name if they have no trail name yet) and peaks bagged out of 46.
-// Press and hold a tile to change that hiker's profile picture (yourself or anyone you log for).
+// Press and hold a tile to change that hiker's profile picture or head cut-out (yourself or anyone you log for).
 var Crew = (function () {
   "use strict";
   var h = U.h, HOLD_MS = 550;
 
-  // The profile picture panel: add / change / remove.
-  function pictureSheet(p) {
-    var mine = Photos.find(p.id, "profile");
-    var pick = h("input", { type: "file", accept: "image/*", "aria-hidden": "true", tabindex: "-1" });
-    var add = h("button", { type: "button", class: "btn wide", onclick: function () { pick.click(); } }, mine ? "Choose a new picture" : "Choose a picture");
-    var close = App.sheet((p.trail || p.name) + "'s picture", h("div", null,
-      h("div", { class: "row center mt" }, Faces.paint(h("span", { class: "face big", "aria-hidden": "true" }), p)),
-      pick, add,
-      mine ? h("button", { type: "button", class: "btn light wide mt", onclick: function () {
-        Photos.remove(p.id, "profile").then(function () { close(); App.route(); }, function (e) { App.toast((e && e.message) || "That didn't work."); });
-      } }, "Remove picture") : null));
+  // One "choose / remove" pair for a picture slot: "profile" (the tile photo) or "head" (the cut-out head that floats on
+  // trips; made with the iPhone's own cut-out: press and hold the person in Photos, then Share > Save Image).
+  function slot(p, peak, labels, done) {
+    var mine = Photos.find(p.id, peak);
+    var pick = h("input", { type: "file", accept: peak === "head" ? "image/png,image/*" : "image/*", "aria-hidden": "true", tabindex: "-1" });
+    var add = h("button", { type: "button", class: "btn wide mt", onclick: function () { pick.click(); } }, mine ? labels[1] : labels[0]);
     pick.addEventListener("change", function () {
       var f = pick.files && pick.files[0];
       if (!f) return;
       add.disabled = true; add.textContent = "Sending...";
-      Photos.save(p.id, "profile", f).then(function () { close(); App.route(); }, function (e) {
-        add.disabled = false; add.textContent = "Choose a picture";
+      Photos.save(p.id, peak, f).then(done, function (e) {
+        add.disabled = false; add.textContent = mine ? labels[1] : labels[0]; pick.value = "";
         App.toast(e && e.name === "TypeError" ? "No signal. Try again when you have signal." : (e && e.message) || "That didn't work.");
       });
     });
+    return h("div", null, pick, add, mine ? h("button", { type: "button", class: "btn light wide mt", onclick: function () {
+      Photos.remove(p.id, peak).then(done, function (e) { App.toast((e && e.message) || "That didn't work."); });
+    } }, labels[2]) : null);
+  }
+
+  // The picture panel (press and hold a tile): the tile photo and the head cut-out.
+  function pictureSheet(p) {
+    var close = App.sheet((p.trail || p.name) + "'s picture", h("div", null,
+      h("div", { class: "row center mt" }, Faces.paint(h("span", { class: "face big", "aria-hidden": "true" }), p),
+        Photos.find(p.id, "head") ? h("span", { class: "face-big-gap" }, Faces.head(p)) : null),
+      slot(p, "profile", ["Choose a picture", "Choose a new picture", "Remove picture"], again),
+      slot(p, "head", ["Add a head cut-out", "Change head cut-out", "Remove head cut-out"], again)));
+    function again() { close(); App.route(); }
   }
 
   // Press and hold: open the picture panel instead of the hiker's page.
@@ -53,6 +61,15 @@ var Crew = (function () {
     return App.canActFor(p.id) ? holdable(t, p) : t;
   }
 
+  function ridge() {
+    var NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"), p = document.createElementNS(NS, "path");
+    svg.setAttribute("viewBox", "0 0 120 30"); svg.setAttribute("class", "logo-ridge"); svg.setAttribute("aria-hidden", "true");
+    p.setAttribute("d", "M2 28 L30 12 L40 18 L60 3 L76 16 L86 10 L118 28");
+    p.setAttribute("fill", "none"); p.setAttribute("stroke", "#F8BA0F"); p.setAttribute("stroke-width", "3");
+    p.setAttribute("stroke-linejoin", "round"); p.setAttribute("stroke-linecap", "round");
+    svg.appendChild(p); return svg;
+  }
+
   function view() {
     var s = Data.state;
     // Most peaks first; ties by winter peaks, then by name so the order never jumps around.
@@ -63,7 +80,9 @@ var Crew = (function () {
     grid.style.gridTemplateRows = "repeat(" + Math.max(1, Math.ceil(people.length / 2)) + ", minmax(140px, 1fr))";
     var body = h("main", { class: "screen crew" }, grid);
     // The start page carries the app's name at the top (owner, Dec 8 2026); the other main screens have no title.
-    var top = h("header", { class: "top bare crew-top" }, h("h1", { class: "app-name" }, "Peak Baggers"));
+    // The logo (owner, Dec 9 2026): "Peak Baggers" in the retro National Park letters, centred, under a line drawing
+    // of a ridge in the logo yellow.
+    var top = h("header", { class: "top bare crew-top" }, h("h1", { class: "app-name logo" }, ridge(), h("span", null, "Peak Baggers")));
     return { top: top, body: body };
   }
   return { view: view };

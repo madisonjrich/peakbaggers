@@ -1,8 +1,8 @@
-// SCOOPS: Stewart's hard ice cream. Rate each flavor from 1 to 46, tie it to a trip, add flavors.
+// SCOOPS: Stewart's hard ice cream. Each flavor shows the crew's average; its card shows everyone's rating and review.
 // #scoops/<tripId> (the button after saving a trip) picks that trip for new ratings.
 var Scoops = (function () {
   "use strict";
-  var h = U.h, filter = "all", query = "";
+  var h = U.h, filter = "all";
   var fromTrip = "";    // trip picked by the address, if any
   var redraw = null;    // redraws the list in place (keeps your scroll spot); set by view()
 
@@ -14,37 +14,67 @@ var Scoops = (function () {
     return Rules.flavorScores(Data.state, fid).latest[Data.state.me];
   }
 
-  function rate(f, forPerson) {
-    var s = Data.state, me = forPerson || s.me, prev = Rules.flavorScores(s, f.id).latest[me];
-    var score = h("input", { type: "number", id: "score", min: "1", max: "46", step: "1", inputmode: "numeric", value: prev ? prev.score : "" });
-    var myTrips = Rules.climbsOf(s, me).map(function (c) { return c.trip; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).reverse().slice(0, 15);
-    // Which trip to pick: the one it was rated on before, else the trip you came from, else today's trip.
-    var today = myTrips.filter(function (id) { var t = s.trips.filter(function (x) { return x.id === id; })[0]; return t && t.start === U.today(); })[0];
-    var pick = prev ? prev.trip : myTrips.indexOf(fromTrip) >= 0 ? fromTrip : today || "";
-    var trip = h("select", { id: "rtrip" }, h("option", { value: "" }, "Not tied to a trip"), myTrips.map(function (id) {
-      var t = s.trips.filter(function (x) { return x.id === id; })[0];
-      return t ? h("option", { value: id, selected: pick === id }, U.tripTitle(t)) : null;
-    }));
-    var note = h("textarea", { id: "rnote", maxlength: "1000" }, prev ? prev.note : "");
-    var msg = h("p", { class: "small", role: "status" });
-    var others = Rules.flavorScores(s, f.id).latest;
-    var close = App.sheet(f.name, h("div", null,
-      Object.keys(others).length ? h("div", { class: "small" }, Object.keys(others).map(function (id) {
-        var r = others[id]; return h("p", null, h("b", null, App.person(id).name + ": "), (r.score ? r.score + "/46" : "not scored yet") + (r.note ? " · " + r.note : ""));
-      })) : null,
-      h("label", { for: "score" }, App.person(me).name + "'s score, 1 to 46"), score,
-      h("label", { for: "rtrip" }, "Which trip?"), trip,
-      h("label", { for: "rnote" }, "Note"), note, msg,
-      h("button", { class: "btn wide mt", onclick: function () {
-        var v = score.value.trim();
-        if (v && !(/^\d+$/.test(v) && +v >= 1 && +v <= 46)) { msg.textContent = "Whole number from 1 to 46, or leave it blank to score later."; return; }
-        var t = s.trips.filter(function (x) { return x.id === trip.value; })[0];
-        Data.send("saveRating", { rating: { id: prev ? prev.id : U.newId(), flavor: f.id, person: me, score: v, trip: trip.value,
-          date: t ? t.start : U.today(), note: note.value.trim() } });
+  // The scoop card (owner's layout, Dec 9 2026): the flavor's own picture as wallpaper, then one block per crew member:
+  // "Ash's rating: 32/46 Scoops", their review tucked in under it, and the trip it was tried on (only if there is one).
+  // Tap your own rating to get a slider from 0 to 46. 0 means "no score yet" (the sheet only takes 1 to 46).
+  function tripOf(id) { return Data.state.trips.filter(function (x) { return x.id === id && x.deleted !== "Y"; })[0]; }
+  function autoTrip(personId) {
+    // A new rating goes with the trip you came from, else a trip you were on today.
+    var s = Data.state, mine = Rules.climbsOf(s, personId).map(function (c) { return c.trip; });
+    if (fromTrip && mine.indexOf(fromTrip) >= 0) return fromTrip;
+    return mine.filter(function (id) { var t = tripOf(id); return t && t.start === U.today(); })[0] || "";
+  }
+  function scoreLine(label, val) {
+    return h("span", { class: "rating" }, label + ": " + (val || "_") + "/46 Scoops ", App.icon("scoops"));
+  }
+
+  function rate(f) {
+    var s = Data.state, latest = Rules.flavorScores(s, f.id).latest, edits = [];
+    var blocks = App.hikers().map(function (p) {
+      var prev = latest[p.id], who = (p.trail || p.name) + "'s rating", can = App.canActFor(p.id);
+      var tripId = prev ? prev.trip : can ? autoTrip(p.id) : "", t = tripId ? tripOf(tripId) : null;
+      var val = prev && prev.score ? +prev.score : 0;
+      var line = h("span", null, scoreLine(who, val));
+      var box = h("div", { class: "rate-block" });
+      if (!can) {
+        box.appendChild(h("div", { class: "rate-line" }, line));
+        if (prev && prev.note) box.appendChild(h("p", { class: "review small" }, prev.note));
+        if (t) box.appendChild(h("p", { class: "review-trip small" }, U.tripTitle(t)));
+        return box;
+      }
+      var slider = h("input", { type: "range", min: "0", max: "46", step: "1", value: String(val), class: "scoop-slider", "aria-label": who + ", 0 to 46" });
+      var wrap = h("div", { class: "slider-wrap", hidden: "" }, slider);
+      slider.addEventListener("input", function () { U.clear(line); line.appendChild(scoreLine(who, +slider.value)); });
+      var note = h("textarea", { class: "review", maxlength: "1000", placeholder: "Review", "aria-label": (p.trail || p.name) + "'s review" }, prev ? prev.note : "");
+      box.appendChild(h("button", { type: "button", class: "rate-line", "aria-expanded": "false", onclick: function () {
+        wrap.hidden = !wrap.hidden; this.setAttribute("aria-expanded", String(!wrap.hidden)); if (!wrap.hidden) slider.focus();
+      } }, line));
+      box.appendChild(wrap);
+      box.appendChild(note);
+      if (t) box.appendChild(h("p", { class: "review-trip small" }, U.tripTitle(t)));
+      edits.push({ p: p, prev: prev, slider: slider, note: note, trip: tripId, t: t });
+      return box;
+    });
+    var close = App.sheet(f.name, h("div", null, blocks,
+      edits.length ? h("button", { class: "btn wide mt", onclick: function () {
+        var saved = 0;
+        edits.forEach(function (e) {
+          var v = +e.slider.value ? String(+e.slider.value) : "", n = e.note.value.trim();
+          var old = e.prev ? { v: e.prev.score || "", n: e.prev.note || "" } : { v: "", n: "" };
+          if (v === String(old.v) && n === old.n) return; // nothing changed for this person
+          Data.send("saveRating", { rating: { id: e.prev ? e.prev.id : U.newId(), flavor: f.id, person: e.p.id, score: v, trip: e.trip,
+            date: e.t ? e.t.start : (e.prev && e.prev.date) || U.today(), note: n } });
+          saved++;
+        });
         close();
-        App.toast(f.name + ": " + (v ? v + "/46" : "saved, score it later"));
-        if (redraw) redraw(f.id); else App.route();
-      } }, "Save")));
+        if (saved) { App.toast(f.name + " saved."); if (redraw) redraw(f.id); else App.route(); }
+      } }, "Save") : null), "scoop-sheet");
+    var pic = photoOf(f.id);
+    if (pic) {
+      close.panel.classList.add("pic");
+      close.panel.style.backgroundImage = "linear-gradient(180deg, rgba(14,15,19,.55), rgba(14,15,19,.82) 40%, rgba(14,15,19,.92)), url(\"" + pic + "\")";
+      if (typeof FLAVOR_PHOTO_POS !== "undefined" && /^\d{1,3}% \d{1,3}%$/.test(FLAVOR_PHOTO_POS[f.id] || "")) close.panel.style.backgroundPosition = FLAVOR_PHOTO_POS[f.id];
+    }
   }
 
   function addFlavor() {
@@ -62,29 +92,15 @@ var Scoops = (function () {
       } }, "Add")));
   }
 
-  // A little ice cream cone drawn as a picture, beside each rating (owner, Dec 9 2026).
-  function cone() {
-    var NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
-    svg.setAttribute("viewBox", "0 0 16 22"); svg.setAttribute("width", "13"); svg.setAttribute("height", "18");
-    svg.setAttribute("class", "cone"); svg.setAttribute("aria-hidden", "true");
-    [["path", { d: "M3 9.5 8 21l5-11.5z", fill: "#D9A35B", stroke: "#8a4b16", "stroke-width": "1" }],
-     ["path", { d: "M5 12l5 3M4.5 10.5l7 4.5M6.5 17l3-2", stroke: "#8a4b16", "stroke-width": ".8", fill: "none" }],
-     ["circle", { cx: "8", cy: "6.5", r: "5", fill: "#F7EEDD", stroke: "#fff", "stroke-width": ".6" }],
-     ["circle", { cx: "10", cy: "4.6", r: "1.3", fill: "#D21219" }]].forEach(function (d) {
-      var el = document.createElementNS(NS, d[0]); Object.keys(d[1]).forEach(function (k) { el.setAttribute(k, d[1][k]); }); svg.appendChild(el);
-    });
-    return svg;
-  }
-
   // The link to Stewart's picture of a flavor (data/flavor-photos.js), only if it really is on Stewart's image server.
   function photoOf(id) {
     var u = typeof FLAVOR_PHOTOS !== "undefined" && Object.prototype.hasOwnProperty.call(FLAVOR_PHOTOS, id) ? FLAVOR_PHOTOS[id] : "";
     return /^https:\/\/e2rvpv7nqoq\.exactdn\.com\/[^"'()\\\s]+$/.test(u) ? u : "";
   }
 
-  // One line per flavor: its name and your rating. Rated: "Rating: 32/46 Scoops". Tried but not rated yet:
-  // "Rating: ?/46 Scoops" in red. Not tried: "Rating: _/46 Scoops" and the whole line in gray.
-  function ratingText(mine) { return "Rating: " + (mine ? (mine.score || "?") : "_") + "/46 Scoops"; }
+  // One line per flavor: its name and the crew's average rating, "Crew rating: 32/46 Scoops" plus the Scoops icon
+  // from the bottom bar (owner, Dec 9 2026). Nobody has scored it yet: "_/46".
+  function crewText(sc) { return "Crew rating: " + (sc.n ? String(Math.round(sc.avg * 10) / 10) : "_") + "/46 Scoops "; }
 
   function view(args) {
     var s = Data.state, list = h("div", { class: "flavors-list" }), chips = h("div", { class: "chips" });
@@ -92,8 +108,6 @@ var Scoops = (function () {
     var t = args && args[0] ? s.trips.filter(function (x) { return x.id === args[0] && x.deleted !== "Y"; })[0] : null;
     fromTrip = t ? t.id : "";
     var triedCount = h("b"), fill = h("div", { class: "fill" }), bar = h("div", { class: "pbar", role: "img" }, fill);
-    var find = h("input", { type: "search", id: "flavorFind", placeholder: "Find a flavor", "aria-label": "Find a flavor", autocomplete: "off", enterkeyhint: "done", value: query });
-    find.addEventListener("input", function () { query = find.value; draw(); });
     // justRated: the flavor just saved, briefly marked so you can see it took.
     function draw(justRated) {
       flavors = allFlavors();
@@ -109,13 +123,11 @@ var Scoops = (function () {
       if (filter === "untried") rows = rows.filter(function (r) { return !r.mine; });
       if (filter === "mine") rows = rows.filter(function (r) { return r.mine; });
       if (filter === "top") rows = rows.filter(function (r) { return r.sc.n; }).sort(function (a, b) { return b.sc.avg - a.sc.avg; });
-      var q = query.trim().toLowerCase();
-      if (q) rows = rows.filter(function (r) { return r.f.name.toLowerCase().indexOf(q) >= 0; });
       rows.forEach(function (r) {
-        var cls = "flavor" + (r.mine ? (r.mine.score ? "" : " unrated") : " untried") + (r.f.id === justRated ? " just-rated" : "");
+        var cls = "flavor" + (r.mine ? "" : " untried") + (r.f.id === justRated ? " just-rated" : "");
         var pic = photoOf(r.f.id);
         var row = h("button", { class: cls + (pic ? " pic" : ""), onclick: function () { rate(r.f); } },
-          h("span", { class: "grow" }, r.f.name), h("span", { class: "rating" }, cone(), ratingText(r.mine)));
+          h("span", { class: "grow" }, r.f.name), h("span", { class: "rating" }, crewText(r.sc), App.icon("scoops")));
         // Stewart's own picture of the flavor, zoomed in as the button's wallpaper. A dark wash on the left keeps the
         // name readable; if the picture fails to load the button just shows its plain dark colour.
         if (pic && typeof FLAVOR_PHOTO_POS !== "undefined" && /^\d{1,3}% \d{1,3}%$/.test(FLAVOR_PHOTO_POS[r.f.id] || "")) row.style.backgroundPosition = FLAVOR_PHOTO_POS[r.f.id];
@@ -126,14 +138,13 @@ var Scoops = (function () {
           setTimeout(function () { row.classList.remove("just-rated"); }, 2500);
         }
       });
-      if (!rows.length) list.appendChild(h("p", { class: "mt" }, q ? "No flavor matches \u201c" + query.trim() + "\u201d." : "Nothing here yet."));
+      if (!rows.length) list.appendChild(h("p", { class: "mt" }, "Nothing here yet."));
     }
     redraw = draw;
     draw();
     var body = h("main", { class: "screen" },
       h("div", { class: "row between" }, h("b", { class: "caps" }, "Tried"), triedCount),
       bar,
-      h("div", { class: "mt" }, find),
       h("div", { class: "mt" }, chips),
       h("div", { class: "mt" }, list),
       h("button", { class: "btn light wide mt", onclick: addFlavor }, "Add a flavor"),
