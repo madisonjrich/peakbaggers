@@ -2,7 +2,7 @@
 // The acting person always comes from the session, never from what the phone says.
 
 // Save a whole trip (new, or an edit by someone on it): shared details + one row per (person, peak).
-// payload: { trip: {id,start,end,title,stayed,key,keyLabel,keyFor}, climbs: [{id,person,peak,date}],
+// payload: { trip: {id,start,end,title,stayed,key,keyLabel,keyFor,trails}, climbs: [{id,person,peak,date}],
 //            known: [climb ids the phone showed when editing], note: {id,person,text}, force }
 // Only climbs listed in `known` can be removed, so a phone with an old copy can't erase new climbs.
 function saveTrip(me, p) {
@@ -33,7 +33,7 @@ function saveTrip(me, p) {
     }
     var now = nowIso();
     upsert("Trips", { id: t.id, start: t.start || "", end: t.end || "", title: text(t.title, 120), stayed: text(t.stayed, 120),
-      key: t.key === "Y" ? "Y" : "", keyLabel: text(t.keyLabel, 200), keyFor: t.key === "Y" ? keyFor(t.keyFor, climbs) : "", created_by: old ? old.created_by : me.id,
+      key: t.key === "Y" ? "Y" : "", keyLabel: text(t.keyLabel, 200), keyFor: t.key === "Y" ? keyFor(t.keyFor, climbs) : "", trails: text(t.trails, 1000), created_by: old ? old.created_by : me.id,
       updated_by: me.id, updated_at: now, deleted: "" });
     var rows = climbs.map(function (c) { return { id: c.id, trip: t.id, person: c.person, peak: c.peak, date: c.date || "", deleted: "" }; });
     oldClimbs.forEach(function (oc) {
