@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <!-- ADK 46-R style patch, drawn and supplied by the owner (Dec 9 2026). Shown on the Crew tile of anyone with all 46. -->
+  <defs>
+    <filter id="patchShadow" x="-15%" y="-15%" width="135%" height="135%">
+      <feDropShadow dx="2" dy="4" stdDeviation="4" flood-color="#000000" flood-opacity="0.45" />
+    </filter>
+    <clipPath id="innerCircleClip">
+      <circle cx="200" cy="200" r="164" />
+    </clipPath>
+    <path id="adkArchPath" d="M 66 195 A 134 134 0 0 1 334 195" fill="none" />
+  </defs>
+  <g filter="url(#patchShadow)">
+    <circle cx="200" cy="200" r="184" fill="#d91616" />
+    <g clip-path="url(#innerCircleClip)">
+      <rect x="30" y="30" width="340" height="340" fill="#ffc414" />
+      <path d="M 30 250 L 176 135 Q 200 118 224 135 L 370 250 L 370 370 L 30 370 Z" fill="#007a3d" />
+      <text fill="#007a3d" font-family="'Trebuchet MS', 'Arial Black', Impact, sans-serif" font-weight="900"
+            font-size="96" letter-spacing="4" textLength="242" lengthAdjust="spacingAndGlyphs">
+        <textPath href="#adkArchPath" startOffset="50%" text-anchor="middle">ADK</textPath>
+      </text>
+      <text x="200" y="296" fill="#ffc414" font-family="'Trebuchet MS', 'Arial Black', Impact, sans-serif"
+            font-weight="900" font-size="86" letter-spacing="2" text-anchor="middle">46-R</text>
+    </g>
+  </g>
+</svg>

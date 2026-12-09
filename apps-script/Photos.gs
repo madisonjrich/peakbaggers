@@ -1,4 +1,4 @@
-// PHOTOS: a hiker's own photo of a peak (shown on that peak's card), their profile picture (peak "profile",
+// PHOTOS: a hiker's own photo of a peak (shown on that peak's card), their profile picture (peak "profile", head cut-out PNG (peak "head"),
 // shown on their Crew tile), and trip photos (any number per trip, shown on the trip card; owner Dec 9 2026).
 // The pictures are saved in a folder in the sheet owner's Google Drive ("Peak Baggers photos").
 // The folder is NOT shared: the only way to see a photo is through this server, as a signed-in crew member.
@@ -27,15 +27,18 @@ function savePhoto(me, p) {
   if (p.trip) {
     trip = String(p.trip);
     if (!readTable("Trips").some(function (t) { return t.id === trip && t.deleted !== "Y"; })) throw userError("That trip isn't in the log.");
-  } else if (p.peak !== "profile" && !isPeak(p.peak)) throw userError("Bad peak.");
+  } else if (p.peak !== "profile" && p.peak !== "head" && !isPeak(p.peak)) throw userError("Bad peak.");
   if (typeof p.jpeg !== "string" || !/^[A-Za-z0-9+\/]+=*$/.test(p.jpeg)) throw userError("That photo couldn't be read.");
   var bytes = Utilities.base64Decode(p.jpeg);
   if (bytes.length > PHOTO_MAX_BYTES) throw userError("That photo is too big.");
-  // Every JPEG file starts with the bytes FF D8 FF. Anything else is refused.
-  if (bytes.length < 100 || (bytes[0] & 255) !== 0xFF || (bytes[1] & 255) !== 0xD8 || (bytes[2] & 255) !== 0xFF) {
-    throw userError("That photo couldn't be read.");
-  }
-  var file = photoFolder().createFile(Utilities.newBlob(bytes, "image/jpeg", p.person + "-" + (trip ? "trip-" + trip : p.peak) + ".jpg"));
+  // Every JPEG file starts with the bytes FF D8 FF; a head cut-out (peak "head") is a PNG instead, which starts
+  // with 89 50 4E 47. Anything else is refused.
+  var png = !trip && p.peak === "head";
+  var okStart = png ? ((bytes[0] & 255) === 0x89 && (bytes[1] & 255) === 0x50 && (bytes[2] & 255) === 0x4E && (bytes[3] & 255) === 0x47)
+    : ((bytes[0] & 255) === 0xFF && (bytes[1] & 255) === 0xD8 && (bytes[2] & 255) === 0xFF);
+  if (bytes.length < 60 || !okStart) throw userError("That photo couldn't be read.");
+  var file = photoFolder().createFile(Utilities.newBlob(bytes, png ? "image/png" : "image/jpeg",
+    p.person + "-" + (trip ? "trip-" + trip : p.peak) + (png ? ".png" : ".jpg")));
   if (trip) {
     // Trip photos never replace each other: each one gets its own row.
     return withLock(function () {

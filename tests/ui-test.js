@@ -92,10 +92,15 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
   // Rate a flavor
   await page.goto(base + "#scoops"); await page.waitForTimeout(300);
   await page.getByRole("button", { name: /^Mint Chip/ }).click();
-  await page.fill("#score", "47"); await page.getByRole("button", { name: "SAVE" }).click();
-  ok(await page.getByText("Whole number from 1 to 46").isVisible(), "score 47 refused");
-  await page.fill("#score", "46"); await page.getByRole("button", { name: "SAVE" }).click(); await page.waitForTimeout(200);
-  ok(await page.locator(".flavor", { hasText: "Mint Chip" }).locator(".rating").innerText() === "Rating: 46/46 Scoops", "rating saved");
+  // Scoop card (owner, Dec 9 2026): one block per crew member, tap your own rating for a 0-46 slider.
+  ok(await page.locator(".sheet .rate-block").count() === await page.evaluate(() => App.hikers().length), "scoop card: one block per crew member");
+  ok(await page.locator(".sheet #rtrip").count() === 0 && await page.getByText("Which trip").count() === 0, "scoop card: no trip picker");
+  await page.locator(".sheet button.rate-line").first().click();
+  ok(await page.locator(".scoop-slider").first().getAttribute("max") === "46" && await page.locator(".scoop-slider").first().getAttribute("min") === "0", "scoop card: slider 0 to 46");
+  await page.locator(".scoop-slider").first().evaluate(s => { s.value = 46; s.dispatchEvent(new Event("input")); });
+  await page.getByRole("button", { name: "SAVE" }).click(); await page.waitForTimeout(200);
+  ok(/^Crew rating: [\d.]+\/46 Scoops/.test(await page.locator(".flavor", { hasText: "Mint Chip" }).locator(".rating").innerText()), "crew rating shown");
+  ok(await page.evaluate(() => Rules.flavorScores(Data.state, "f-mint-chip").latest[Data.state.me].score) == 46, "rating saved");
   await page.goto(base + "#person/d-fern/badges"); await page.waitForTimeout(300);
   ok(await page.locator(".bdg.got", { hasText: "46 out of 46" }).count() === 1, "perfect-score badge earned");
   await page.screenshot({ path: path.join(OUT, "badges-after.png") });
@@ -155,7 +160,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await page.locator(".sheet .chip", { hasText: "Key events" }).click();
     await page.getByRole("button", { name: "DONE" }).click(); await page.waitForTimeout(150);
     const keyRows = await page.locator(".trip-tile").count();
-    ok(keyRows > 0 && keyRows < all && keyRows === await page.locator(".trip-tile .star.on").count(), `filter Key events: ${all} -> ${keyRows}, all starred`);
+    ok(keyRows > 0 && keyRows < all && keyRows === await page.locator(".trip-tile .trip-marks .star.on").count(), `filter Key events: ${all} -> ${keyRows}, all starred`);
     await page.getByRole("button", { name: "SORT / FILTER" }).click();
     await page.getByRole("button", { name: "CLEAR" }).click(); await page.waitForTimeout(150);
     ok(await page.locator(".trip-tile").count() === all, "CLEAR brings every trip back");
@@ -164,13 +169,16 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     ok(await page.locator(".pbar").count() === 1, "scoops: progress bar");
     ok(await page.getByText(/rate later/i).count() === 0, "scoops: no RATE LATER");
     const untried = page.locator(".flavor.untried").first();
-    ok(await untried.locator(".rating").innerText() === "Rating: _/46 Scoops", "scoops: untried shows _/46");
+    ok(/^Crew rating: ([\d.]+|_)\/46 Scoops$/.test((await untried.locator(".rating").innerText()).trim()), "scoops: rows show the crew rating");
+    ok(await untried.locator(".rating svg").count() === 1, "scoops: Scoops icon after the rating");
+    ok(await page.locator("#flavorFind").count() === 0, "scoops: no search bar");
     ok(await page.locator(".flavor.untried.pic").first().evaluate(el => getComputedStyle(el).filter === "none"), "scoops: Stewart's pictures stay in colour even when untried");
     ok(await page.getByRole("button", { name: "ADD A FLAVOR" }).count() === 1, "scoops: ADD A FLAVOR");
     // Stewart's own flavor pictures as button wallpaper, linked from their image server only (owner, Dec 8 2026)
-    const pics = await page.locator(".flavor.pic").evaluateAll(els => els.map(el => el.style.backgroundImage));
+    const pics = await page.locator(".flavor.pic").evaluateAll(els => els.map(el => 'url("' + el.dataset.pic + '")'));
     ok(pics.length > 40, "scoops: flavors with a Stewart's picture show it (" + pics.length + ")");
     ok(pics.every(b => /url\("https:\/\/e2rvpv7nqoq\.exactdn\.com\//.test(b)), "scoops: pictures only come from Stewart's image server");
+    ok(await page.locator(".flavor.pic").first().evaluate(el => getComputedStyle(el).backgroundColor !== "rgba(0, 0, 0, 0)" && !/rgb\(42, 44, 51\)/.test(getComputedStyle(el).backgroundColor)), "scoops: buttons show the picture's colour while it loads");
     ok(await page.locator(".flavor.pic", { hasText: "After Dinner Mint" }).count() === 1, "scoops: retired flavors get a best-guess picture too");
     // Map: one peak marker per bagged peak for the chosen hiker
     await page.goto(base + "#map"); await page.waitForTimeout(500);
