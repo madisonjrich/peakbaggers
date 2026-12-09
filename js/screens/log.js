@@ -58,6 +58,22 @@ var Log = (function () {
           toggle(keyFor, id); drawFor(); } }, App.person(id).name);
       })));
     }
+    // Trails taken (owner, Dec 9 2026, round 16: "guess, then correct"). Chips for the named DEC trails near the picked
+    // peaks; the map's guess (js/trailuse.js) starts pressed. Untouched = save nothing and keep guessing; a tap saves the list.
+    var trailPick = draft ? d.trails || null : old && TrailUse.saved(old).length ? TrailUse.saved(old) : null;
+    var trailBox = h("div", { class: "trail-pick" });
+    function drawTrails() {
+      U.clear(trailBox);
+      var on = trailPick || TrailUse.guess(sel.peaks), names = TrailUse.near(sel.peaks).slice(0, 16);
+      on.forEach(function (n) { if (names.indexOf(n) < 0) names.push(n); });
+      trailBox.classList.toggle("hidden", !names.length);
+      trailBox.appendChild(h("h3", { class: "sub" }, "Trails taken"));
+      trailBox.appendChild(h("div", { class: "chips" }, names.map(function (n) {
+        return h("button", { type: "button", class: "chip", "aria-pressed": String(on.indexOf(n) >= 0), onclick: function () {
+          if (trailPick === null) trailPick = on.slice();
+          toggle(trailPick, n); drawTrails(); } }, n);
+      })));
+    }
     var peakBox = h("div", { class: "chips" }), groupBox = h("div", { class: "chips" }), pickedBox = h("div", { class: "picked" }), peopleBox = h("div", { class: "chips" }), grid = h("div", { class: "mt" });
     var msg = h("p", { role: "status", class: "small save-msg" });
     // Find a peak: type part of its name (old names work too, e.g. "South Dix"). The full A to Z list shows
@@ -70,7 +86,7 @@ var Log = (function () {
 
     function toggle(list, v) { var i = list.indexOf(v); if (i < 0) list.push(v); else list.splice(i, 1); }
     var ABC = PEAKS.slice().sort(function (a, b) { return a.short < b.short ? -1 : 1; }); // A to Z
-    function redraw() { drawPicked(); drawGroups(); drawPeaks(); drawGrid(); }
+    function redraw() { drawPicked(); drawGroups(); drawPeaks(); drawGrid(); drawTrails(); }
     // Picked peaks, A to Z, in one row at the top, so a tired hiker can check the list at a glance. Tap one to take it off.
     function drawPicked() {
       U.clear(pickedBox);
@@ -153,7 +169,8 @@ var Log = (function () {
       if (starOn && !forList().length) { msg.textContent = "Pick whose key event it is."; return; }
       // title: the trip's nickname (the trip is still listed by its peaks and date)
       var payload = { trip: { id: tripId, start: date, end: old ? old.end || "" : "", title: nick.value.trim(), stayed: stayed.value.trim(),
-        key: starOn ? "Y" : "", keyLabel: starOn ? starLabel.value.trim() : "", keyFor: starOn ? forList().join(",") : "" }, climbs: climbs,
+        key: starOn ? "Y" : "", keyLabel: starOn ? starLabel.value.trim() : "", keyFor: starOn ? forList().join(",") : "",
+        trails: trailPick ? TrailUse.join(trailPick) : "" }, climbs: climbs,
         known: oldClimbs.map(function (c) { return c.id; }) };
       if (note.value.trim() || myOldNote) payload.note = { id: myOldNote ? myOldNote.id : U.newId(), person: s.me, text: note.value.trim() };
       var label = e.target.textContent; saving = true; e.target.disabled = true; e.target.textContent = "Saving...";
@@ -187,9 +204,9 @@ var Log = (function () {
       if (old || saving) return;
       var blank = !sel.peaks.length && sel.people.length === 1 && sel.people[0] === s.me && !Object.keys(sel.skip).length &&
         dateIn.value === U.today() && fuzzyBox.classList.contains("hidden") && !fuzzyIn.value.trim() &&
-        !stayed.value.trim() && !note.value.trim() && !starOn && !starLabel.value.trim() && keyFor === null;
+        !stayed.value.trim() && !note.value.trim() && !starOn && !starLabel.value.trim() && keyFor === null && trailPick === null;
       if (blank) dropDraft(); else put({ me: s.me, at: Date.now(), tripId: tripId, newIds: newIds, sel: sel, date: dateIn.value,
-        fuzzy: !fuzzyBox.classList.contains("hidden"), fuzzyText: fuzzyIn.value, stayed: stayed.value, nick: nick.value, note: note.value, starOn: starOn, starLabel: starLabel.value, keyFor: keyFor });
+        fuzzy: !fuzzyBox.classList.contains("hidden"), fuzzyText: fuzzyIn.value, stayed: stayed.value, nick: nick.value, note: note.value, starOn: starOn, starLabel: starLabel.value, keyFor: keyFor, trails: trailPick });
       startOver.classList.toggle("hidden", blank);
     }
     var startOver = h("button", { type: "button", class: "btn light wide mt" + (draft ? "" : " hidden"), onclick: function (e) {
@@ -212,6 +229,7 @@ var Log = (function () {
       h("h3", { class: "sub" }, "One peak"),
       h("div", { class: "find-row" }, find, allBtn),
       h("div", { class: "mt" }, peakBox),
+      trailBox,
       h("h2", { class: "caps" }, "Who went"), peopleBox, grid,
       h("label", { for: "nick" }, "Trip nickname"), nick,
       h("label", { for: "stayed" }, "Stayed at"), stayed, siteList,

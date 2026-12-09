@@ -208,17 +208,25 @@ var Trips = (function () {
 
   // The summit weather on the trip's days (js/weather.js), filled in when the answer comes back. Nothing shows if
   // there's no full date, no signal, or the trip is still to come.
+  // Weather (owner, Dec 9 2026; round 16 layout): one block per day with a standard weather symbol, the summit's
+  // high / low first and biggest, the trailhead's under it, then sky, rain or snow and wind on one line.
   function weatherBox(t) {
     var q = Weather.question(t);
     if (!q) return null;
-    var box = h("div", { class: "sheet-stats weather mt", hidden: "" });
+    var box = h("div", { class: "weather mt", hidden: "" });
     Weather.forTrip(t).then(function (w) {
       var many = w.days.length > 1;
       box.appendChild(h("h3", { class: "caps" }, "Weather on " + q.peak.name));
-      w.days.forEach(function (d) {
-        box.appendChild(row(many ? U.niceDate(d.date) : "Summit", Weather.line(d)));
+      w.days.forEach(function (d, i) {
+        var b = w.base && w.base.days[i] && w.base.days[i].date === d.date ? w.base.days[i] : null;
+        box.appendChild(h("div", { class: "wx-day" }, Weather.icon(d.code),
+          h("div", { class: "wx-text" },
+            many ? h("div", { class: "wx-date" }, U.niceDate(d.date)) : null,
+            h("div", { class: "wx-temps" }, h("b", null, Weather.temps(d) + "F"), h("span", null, " summit")),
+            b ? h("div", { class: "wx-base" }, Weather.temps(b) + "F trailhead") : null,
+            h("div", { class: "wx-line" }, Weather.line(d)))));
       });
-      box.appendChild(h("p", { class: "fine" }, "Model estimate for the summit, not a station reading. ",
+      box.appendChild(h("p", { class: "fine" }, "Model estimates, not station readings. Trailhead: " + (w.base ? w.base.name : "not available") + " (nearest DEC parking to the summit). ",
         h("a", { href: "https://open-meteo.com/", target: "_blank", rel: "noopener" }, "Weather data by Open-Meteo.com")));
       box.hidden = false;
     }).catch(function () { /* no signal or no data: leave it out */ });

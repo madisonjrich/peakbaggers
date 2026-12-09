@@ -1,20 +1,10 @@
 // PERSON: one hiker's page (owner's layout, Dec 8 2026). The main page shows their trail name, count and STATS,
-// with Stats / Peaks / Past trips / Badges across the top (owner, Dec 9 2026; were three buttons at the bottom) for sub-pages: PEAKS (their bagged peaks as photo cards),
-// PAST TRIPS, and BADGES (the board of all 46 above the badges). Also the trail-name editor and sign-out.
+// with Stats / Peaks / Past trips / Badges across the top (owner, Dec 9 2026; were three buttons at the bottom) for sub-pages: PEAKS (board of all 46 outlines),
+// PAST TRIPS, and BADGES (achievement badges only; the board of 46 moved to Peaks, Dec 9 2026). Also the trail-name editor and sign-out.
 // Addresses: #person/ID (main), #person/ID/peaks, #person/ID/trips, #person/ID/badges.
 var Person = (function () {
   "use strict";
   var h = U.h;
-
-  // The board: all 46 peaks as tiles, bagged ones filled in. Each opens the peak card.
-  function board(p, s) {
-    return h("div", { class: "board mt" }, PEAKS.map(function (pk) {
-      var c = s.first[pk.id], info = { bagged: !!c, winter: !!s.winter[pk.id], times: s.tally[pk.id] || 0, winterTimes: s.winterTally[pk.id] || 0 };
-      var label = pk.name + (c ? ", climbed " + info.times + (info.times > 1 ? " times" : " time") + ", first " + U.niceDate(c.date) : ", not yet");
-      return h("button", { type: "button", class: "tile" + (c ? " on" : "") + (info.winter ? " w" : ""), "aria-label": label,
-        onclick: function () { PeakCard.open(p, pk); } }, PeakArt.tile(pk, info));
-    }));
-  }
 
   function editProfile(p) {
     var trail = h("input", { type: "text", id: "trail", maxlength: "40", value: p.trail || "" });
@@ -57,7 +47,7 @@ var Person = (function () {
     var sub = SUBS.filter(function (t) { return t[0] === args[1]; })[0];
     if (sub) {
       var content = sub[0] === "peaks" ? Peaks.list(p) : sub[0] === "trips" ? Trips.list(p.id) :
-        h("div", null, board(p, s), h("h2", { class: "caps mt" }, "Badges"), Badges.grid(p.id));
+        Badges.grid(p.id);
       return { top: App.top(p.name, "", true), body: h("main", { class: "screen person-sub" }, tabs(p, sub[0]), content) };
     }
     var body = h("main", { class: "screen person" },
