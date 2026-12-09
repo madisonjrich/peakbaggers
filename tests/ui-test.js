@@ -164,6 +164,11 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     ok(await untried.locator(".rating").innerText() === "Rating: _/46 Scoops", "scoops: untried shows _/46");
     ok(await untried.evaluate(el => /grayscale/.test(getComputedStyle(el).filter)), "scoops: untried rows are greyscale");
     ok(await page.getByRole("button", { name: "ADD A FLAVOR" }).count() === 1, "scoops: ADD A FLAVOR");
+    // Stewart's own flavor pictures as button wallpaper, linked from their image server only (owner, Dec 8 2026)
+    const pics = await page.locator(".flavor.pic").evaluateAll(els => els.map(el => el.style.backgroundImage));
+    ok(pics.length > 40, "scoops: flavors with a Stewart's picture show it (" + pics.length + ")");
+    ok(pics.every(b => /url\("https:\/\/e2rvpv7nqoq\.exactdn\.com\//.test(b)), "scoops: pictures only come from Stewart's image server");
+    ok(await page.locator(".flavor:not(.pic)", { hasText: "After Dinner Mint" }).count() === 1, "scoops: a retired flavor with no picture keeps the plain button");
     // Map: one peak marker per bagged peak for the chosen hiker
     await page.goto(base + "#map"); await page.waitForTimeout(500);
     const pins = await page.locator(".leaflet-marker-pane .peak-icon:not(.todo)").count();
@@ -218,6 +223,10 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await page.locator(".sheet .close").click();
     // The + sits in the bottom row and opens a menu: Plan a trip, Log a hike, Log some Stewart's Scoops (owner, Dec 8 2026)
     await page.goto(base + "#crew"); await page.waitForTimeout(200);
+    ok(await page.locator(".top h1.app-name").textContent() === "Peak Baggers" && await page.locator(".top .log-btn").count() === 0, "crew (start page): app name up top, no + up top");
+    ok(await page.locator(".crew .fine").count() === 0, "crew: no demo note");
+    ok(await page.evaluate(() => { var g = document.querySelector(".crew-grid").getBoundingClientRect(), t = document.querySelector(".tabs").getBoundingClientRect(); return t.top - g.bottom < 24; }), "crew: tiles stretch down to the bottom row");
+    await page.goto(base + "#trips"); await page.waitForTimeout(200);
     ok(await page.locator(".top .log-btn").count() === 0 && await page.locator(".top h1:not(.sr-only)").count() === 0, "main screens: no title, no + up top");
     ok(await page.locator(".top.bare").evaluate(el => el.getBoundingClientRect().height < 24 && el.querySelectorAll(":scope > :not(.sr-only)").length === 0), "main screens: no visible header, just a small top gap");
     await page.locator(".tabs .log-btn").click(); await page.waitForTimeout(200);
