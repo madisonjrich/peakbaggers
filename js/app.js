@@ -69,6 +69,8 @@ var App = (function () {
     var tab = TABS.some(function (t) { return t[0] === name; }) ? name : (name === "person" ? "crew" : "");
     var links = TABS.map(function (t) { return h("a", { href: "#" + t[0], "aria-current": t[0] === tab ? "page" : null }, icon(t[0]), t[1]); });
     links.splice(2, 0, h("button", { type: "button", class: "log-btn", "aria-label": "Add: plan a trip, log a hike, or log Stewart's", onclick: newMenu }, icon("plus")));
+    // dock: a screen's own buttons, frozen just above the menu where a thumb reaches them (owner, Dec 9 2026, round 17).
+    if (view.dock) root.appendChild(h("div", { class: "dock" }, view.dock));
     root.appendChild(h("nav", { class: "tabs", "aria-label": "Main" }, links));
     if (view.after) view.after();
   }
