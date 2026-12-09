@@ -33,7 +33,7 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | `data/flavor-photos.js` | Links to Stewart's own picture of each flavor (shown behind its Scoops button), stand-ins for retired flavors, and where to centre a few. Linked, not copied. |
 | `data/facts.js` | "Did you know?" facts, each with its source link. Not shown anywhere since Dec 8 2026 (owner will pick a new place). |
 | `data/profiles.js` | Each peak's outline: ground heights along a 5 km line through the summit (USGS 3DEP). Made by `tools/build-profiles.py`. |
-| `img/badges/patch-46r.svg` | The owner's 46-R patch drawing, shown on the Crew tile of anyone who has all 46. |
+| `img/badges/patch-46r.png` | Photo of the real 46-R patch (owner's choice, Dec 9 2026), shown on the Crew tile of anyone who has all 46. |
 | `data/photos.js`, `img/peaks/` | Peak photos from Wikimedia Commons (public domain or Creative Commons only) and who to credit for each. |
 | `data/trails.js` | Trail lines used to reach a high peak, trailhead parking, lean-tos and backcountry campsites for the map (NY DEC data). Made by `tools/build-trails.py`. |
 | `js/config.js` | `API_URL` (the Apps Script address), the team name, and `SKIN` (the look everyone gets). |
