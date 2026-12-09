@@ -1,58 +1,73 @@
-// PEAKS (from the Juice design, Dec 2026): a hiker's bagged peaks as photo cards. Was the home screen; since Dec 8 2026
-// it lives on each hiker's page (#person/ID/peaks). Tap a card for the peak card (js/screens/peakcard.js).
-// Numbers on the cards ("01") are the peak's height rank among the 46 (data/peaks.js is in height order).
+// PEAKS: one hiker's page of all 46 peaks (#person/ID/peaks). Owner's layout, Dec 9 2026: built like the Scoops
+// flavor list, one slim button per peak with its photo zoomed in behind it; peaks not climbed yet are grey.
+// Filter (All / Bagged / Not yet / Winter) and sort (Tallest / A to Z / Last climbed / Most climbs) sit at the top.
+// Tap a peak for the peak card (js/screens/peakcard.js).
 var Peaks = (function () {
   "use strict";
   var h = U.h;
+  var pick = { show: "all", sort: "tallest" }; // kept while the app is open
 
-  function rank(peak) { return PEAKS.indexOf(peak) + 1; }
-  function two(n) { return (n < 10 ? "0" : "") + n; }
   function photo(peak) { return typeof PHOTOS !== "undefined" && PHOTOS[peak.id]; }
+  function two(n) { return (n < 10 ? "0" : "") + n; }
 
-  // Who has bagged each peak (and who did it in winter), for the hikers in view.
-  function tally(people) {
-    var out = {};
-    people.forEach(function (p) {
-      var st = Rules.personStats(Data.state, p.id);
-      Object.keys(st.done).forEach(function (k) {
-        var e = out[k] = out[k] || { who: [], winter: 0, climbs: 0, last: "" };
-        e.who.push(p); e.climbs += st.tally[k] || 0;
-        if (st.winter[k]) e.winter++;
-      });
-      // Date of the latest climb of each peak (a climb with no known date only counts if there's nothing better)
-      Rules.climbsOf(Data.state, p.id).forEach(function (c) {
-        var e = out[c.peak]; if (!e) return;
-        var known = Rules.precisionOf(c.date) !== "unknown", had = e.last && Rules.precisionOf(e.last) !== "unknown";
-        if (!e.last || (known && (!had || Rules.sortKey(c.date) > Rules.sortKey(e.last)))) e.last = c.date || "?";
-      });
+  // When this hiker last climbed each peak (a climb with no known date only counts if there's nothing better).
+  function lastClimb(personId) {
+    var last = {};
+    Rules.climbsOf(Data.state, personId).forEach(function (c) {
+      var known = Rules.precisionOf(c.date) !== "unknown", had = last[c.peak] && Rules.precisionOf(last[c.peak]) !== "unknown";
+      if (!last[c.peak] || (known && (!had || Rules.sortKey(c.date) > Rules.sortKey(last[c.peak])))) last[c.peak] = c.date || "?";
     });
-    return out;
+    return last;
   }
 
-  // Under the name: when it was last climbed and how many climbs (owner, Dec 8 2026: names only on the peak card)
-  function lastAndCount(e) {
-    return "Last climbed " + U.niceDate(e.last) + " · " + e.climbs + (e.climbs === 1 ? " climb" : " climbs");
+  function chips(options, key, draw) {
+    return h("div", { class: "chips" }, options.map(function (o) {
+      return h("button", { type: "button", class: "chip", "aria-pressed": String(pick[key] === o[0]), onclick: function (e) {
+        pick[key] = o[0];
+        Array.prototype.forEach.call(e.currentTarget.parentNode.children, function (b, i) { b.setAttribute("aria-pressed", String(pick[key] === options[i][0])); });
+        draw();
+      } }, o[1]);
+    }));
   }
 
-  function card(peak, e, person) {
-    var ph = photo(peak);
-    var pic = ph ? h("img", { class: "peak-photo", src: "img/peaks/" + peak.id + ".jpg", alt: "", loading: "lazy" })
-      : h("div", { class: "peak-photo no-photo" }, PeakArt.hero(peak));
-    return h("button", { type: "button", class: "peak-tile", onclick: function () { PeakCard.open(person, peak); },
-      "aria-label": peak.name + ", " + peak.elev.toLocaleString() + " feet. " + lastAndCount(e) + "." },
-      pic,
-      h("span", { class: "peak-shade" }),
-      h("span", { class: "peak-stamp" }, h("i", { class: "stamp-dot" + (e.winter ? " w" : "") }), two(rank(peak)), e.winter ? " · winter" : ""),
-      h("span", { class: "peak-foot" },
-        h("span", { class: "peak-info" }, h("b", { class: "peak-name" }, peak.name), h("span", { class: "peak-who" }, lastAndCount(e))),
-        h("span", { class: "peak-elev" }, peak.elev.toLocaleString() + " ft")));
+  function rowFor(peak, st, last, person) {
+    var times = st.tally[peak.id] || 0, w = !!st.winter[peak.id], ph = photo(peak);
+    var right = times ? (last[peak.id] && last[peak.id] !== "?" ? U.niceDate(last[peak.id]) + " · " : "") + times + "×" : "Not yet";
+    var b = h("button", { type: "button", class: "pic-row" + (ph ? " pic" : "") + (times ? "" : " todo"),
+      "aria-label": peak.name + ", " + peak.elev.toLocaleString() + " feet. " + (times ? "Climbed " + times + (times > 1 ? " times" : " time") + (w ? ", in winter too" : "") : "Not climbed yet") + ".",
+      onclick: function () { PeakCard.open(person, peak); } },
+      h("i", { class: "stamp-dot" + (w ? " w" : "") + (times ? "" : " off"), "aria-hidden": "true" }),
+      h("span", { class: "grow" }, h("span", { class: "rank" }, two(PEAKS.indexOf(peak) + 1)), " ", peak.name),
+      h("span", { class: "rating" }, right));
+    if (ph) b.style.backgroundImage = "linear-gradient(90deg, rgba(14,15,19,.55), rgba(14,15,19,.15) 55%, rgba(14,15,19,.35)), url(\"" + new URL("img/peaks/" + peak.id + ".jpg", location.href).href + "\")";
+    return b;
   }
 
-  // One hiker's bagged peaks as photo cards, tallest first (their PEAKS page, owner Dec 8 2026).
   function list(person) {
-    var t = tally([person]), got = PEAKS.filter(function (k) { return t[k.id]; });
-    return h("section", { class: "peak-list", "aria-label": person.name + "'s peaks" },
-      got.length ? got.map(function (k) { return card(k, t[k.id], person); }) : h("p", { class: "empty" }, "No peaks yet."));
+    var st = Rules.personStats(Data.state, person.id), last = lastClimb(person.id);
+    var rows = h("div", { class: "pic-rows" }), count = h("span", { class: "small" });
+    function draw() {
+      U.clear(rows);
+      var got = PEAKS.filter(function (p) {
+        return pick.show === "bagged" ? st.done[p.id] : pick.show === "todo" ? !st.done[p.id] : pick.show === "winter" ? st.winter[p.id] : true;
+      });
+      var by = {
+        tallest: function (a, b) { return PEAKS.indexOf(a) - PEAKS.indexOf(b); },
+        az: function (a, b) { return a.name < b.name ? -1 : 1; },
+        last: function (a, b) { var ka = last[a.id] && last[a.id] !== "?" ? Rules.sortKey(last[a.id]) : "", kb = last[b.id] && last[b.id] !== "?" ? Rules.sortKey(last[b.id]) : ""; return kb < ka ? -1 : kb > ka ? 1 : PEAKS.indexOf(a) - PEAKS.indexOf(b); },
+        most: function (a, b) { return (st.tally[b.id] || 0) - (st.tally[a.id] || 0) || PEAKS.indexOf(a) - PEAKS.indexOf(b); }
+      };
+      got.sort(by[pick.sort]);
+      count.textContent = got.length + " of 46";
+      if (!got.length) rows.appendChild(h("p", { class: "empty" }, pick.show === "winter" ? "No winter peaks yet." : "Nothing here yet."));
+      got.forEach(function (p) { rows.appendChild(rowFor(p, st, last, person)); });
+    }
+    draw();
+    return h("section", { "aria-label": person.name + "'s peaks" },
+      chips([["all", "All"], ["bagged", "Bagged"], ["todo", "Not yet"], ["winter", "Winter"]], "show", draw),
+      chips([["tallest", "Tallest"], ["az", "A to Z"], ["last", "Last climbed"], ["most", "Most climbs"]], "sort", draw),
+      h("div", { class: "row between list-tools" }, count),
+      rows);
   }
   return { list: list };
 })();

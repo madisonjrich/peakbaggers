@@ -1,5 +1,6 @@
-// PHOTOS: a hiker's own picture of a peak, which replaces the stock photo on that peak's card
-// on their passport. You can add one for yourself or for anyone you log for.
+// PHOTOS: a hiker's own picture of a peak (replaces the stock photo on that peak's card), their profile
+// picture (peak "profile", on their Crew tile), and trip photos (any number per trip, on the trip card).
+// You can add them for yourself or for anyone you log for.
 // - Before sending, the phone shrinks the photo to about 1000 px and re-saves it as a JPEG.
 //   That also strips the hidden details a phone camera stores in a photo (like the GPS location).
 // - The picture is kept on the server (the sheet owner's Google Drive) and, once seen, on this phone
@@ -80,15 +81,23 @@ var Photos = (function () {
     }).then(function (blob) { urls[rec.file] = URL.createObjectURL(blob); return urls[rec.file]; });
   }
 
-  // Shrink, send, and remember. Resolves with the new photo record.
-  function save(personId, peakId, file) {
+  // A trip's photos, oldest first.
+  function ofTrip(tripId) {
+    return (Data.state.photos || []).filter(function (x) { return x.trip === tripId && x.deleted !== "Y"; });
+  }
+
+  // Shrink, send, and remember. Resolves with the new photo record. tripId: a trip photo (peakId is ignored).
+  function save(personId, peakId, file, tripId) {
     return shrink(file).then(function (blob) {
       if (Data.demo) {
-        var rec = { id: personId + "--" + peakId, person: personId, peak: peakId, file: "demo-" + Date.now(), updated_at: new Date().toISOString(), by: Data.state.me };
+        var stamp = Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+        var rec = tripId ? { id: "trip--" + tripId + "--" + stamp, person: personId, peak: "", trip: tripId }
+          : { id: personId + "--" + peakId, person: personId, peak: peakId };
+        rec.file = "demo-" + stamp; rec.updated_at = new Date().toISOString(); rec.by = Data.state.me;
         return keep(rec.file, blob).then(function () { urls[rec.file] = URL.createObjectURL(blob); Data.setPhoto(rec); return rec; });
       }
       return toBase64(blob).then(function (b64) {
-        return Data.call("savePhoto", { person: personId, peak: peakId, jpeg: b64 });
+        return Data.call("savePhoto", tripId ? { person: personId, trip: tripId, jpeg: b64 } : { person: personId, peak: peakId, jpeg: b64 });
       }).then(function (r) {
         if (!r.ok) throw new Error(r.error || "Couldn't save the photo.");
         return keep(r.photo.file, blob).then(function () { urls[r.photo.file] = URL.createObjectURL(blob); Data.setPhoto(r.photo); return r.photo; });
@@ -96,15 +105,21 @@ var Photos = (function () {
     });
   }
 
+  // Several trip photos at once (the phone's picker allows choosing many). Resolves when all are done.
+  function saveTrip(personId, tripId, files) {
+    return Array.prototype.reduce.call(files, function (p, f) { return p.then(function () { return save(personId, "", f, tripId); }); }, Promise.resolve());
+  }
+
+  // remove(personId, peakId), or remove(record) for a trip photo.
   function remove(personId, peakId) {
-    var rec = find(personId, peakId);
+    var rec = typeof personId === "object" ? personId : find(personId, peakId);
     if (!rec) return Promise.resolve();
     var done = function () { Data.setPhoto(rec, true); };
     if (Data.demo) { done(); return Promise.resolve(); }
-    return Data.call("deletePhoto", { person: personId, peak: peakId }).then(function (r) {
+    return Data.call("deletePhoto", rec.trip ? { id: rec.id } : { person: rec.person, peak: rec.peak }).then(function (r) {
       if (!r.ok) throw new Error(r.error || "Couldn't remove the photo."); done();
     });
   }
 
-  return { find: find, url: url, save: save, remove: remove };
+  return { find: find, ofTrip: ofTrip, url: url, save: save, saveTrip: saveTrip, remove: remove };
 })();

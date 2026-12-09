@@ -49,10 +49,10 @@ the repo; js/data.js is the only backend door so Option C stays possible; no pai
 - Skins: css/skins/*.css change variables (juice.css also changes shapes); list in js/skins.js (first = default). Everyone gets PB_CONFIG.SKIN ("juice"); the LOOK button was removed Dec 8 2026 (owner is happy with the look); the #skins picker is DEMO-only, by address. Test every skin (tests/ui-test.js does).
 - No explainer notes on screens (owner: design should be obvious). If one must stay, put it in `.fine` small print at the bottom.
 - Colours: the ADK 46-R logo set (owner's design preference, Dec 8 2026; details in PRODUCT.md "Colours"):
-  yellow #F8BA0F = accent (replaced orange; dark text on it), green #047A3B = bagged, red #D21219 = stayed-at sites,
+  yellow #F8BA0F = accent (replaced orange; dark text on it), green #047A3B = bagged, stayed-at lean-tos/campsites brown #8a4b16 (others ghost grey; red #D21219 spare),
   winter blue #3A9FD8. Pick new colours from this set first.
 - Map peak icons: js/peakicon.js (green #047A3B from the ADK 46-R logo; winter = lighter blue #3A9FD8 + W; not yet bagged = smaller see-through "ghost" light grey #C9CCD1, faded as one pane (.leaflet-ghosts-pane, 55%) so overlaps don't darken; names full strength, white with a crisp dark edge; no map key; key-event star sits inside the icon at the top right and marks only the chosen hiker's own milestones and the Log-starred trips that name them (trip.keyFor; Rules.personKeyEvents), shown on the peak card too, owner Dec 8 2026). One peak card (js/screens/peakcard.js) is used everywhere a peak opens.
-- Trips are named by their peaks + date (U.tripTitle); no typed titles. Key events get a star.
+- Trips show a nickname (Trips `title` column, typed on the Log; owner Dec 9 2026) or else their peaks + date (U.tripTitle). Key events get a star.
 - Peak art: js/peakart.js draws from data/profiles.js (USGS 3DEP). Peak photos: data/photos.js + img/peaks/, Wikimedia only, public domain / CC BY / CC BY-SA, credited on the card. Never add a photo without checking its license.
 - Stewart's flavor pictures (data/flavor-photos.js) are LINKED from Stewart's image server, never copied into the repo (owner, Dec 8 2026).
 - Crew photos (js/photos.js + apps-script/Photos.gs) live in the owner's Drive, never in the repo. getPhoto only serves files listed on the Photos tab.

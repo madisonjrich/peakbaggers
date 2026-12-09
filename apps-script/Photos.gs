@@ -1,4 +1,5 @@
-// PHOTOS: a hiker's own photo of a peak, shown at the top of that peak's card on their passport.
+// PHOTOS: a hiker's own photo of a peak (shown on that peak's card), their profile picture (peak "profile",
+// shown on their Crew tile), and trip photos (any number per trip, shown on the trip card; owner Dec 9 2026).
 // The pictures are saved in a folder in the sheet owner's Google Drive ("Peak Baggers photos").
 // The folder is NOT shared: the only way to see a photo is through this server, as a signed-in crew member.
 // The Photos tab lists who has a photo of which peak, and the Drive file id.
@@ -22,7 +23,11 @@ function savePhoto(me, p) {
   if (!roster.some(function (r) { return r.id === p.person; }) || !canActFor(me, p.person, roster)) {
     throw userError("You can only add photos for yourself or someone you log for.", "forbidden");
   }
-  if (!isPeak(p.peak)) throw userError("Bad peak.");
+  var trip = "";
+  if (p.trip) {
+    trip = String(p.trip);
+    if (!readTable("Trips").some(function (t) { return t.id === trip && t.deleted !== "Y"; })) throw userError("That trip isn't in the log.");
+  } else if (p.peak !== "profile" && !isPeak(p.peak)) throw userError("Bad peak.");
   if (typeof p.jpeg !== "string" || !/^[A-Za-z0-9+\/]+=*$/.test(p.jpeg)) throw userError("That photo couldn't be read.");
   var bytes = Utilities.base64Decode(p.jpeg);
   if (bytes.length > PHOTO_MAX_BYTES) throw userError("That photo is too big.");
@@ -30,7 +35,16 @@ function savePhoto(me, p) {
   if (bytes.length < 100 || (bytes[0] & 255) !== 0xFF || (bytes[1] & 255) !== 0xD8 || (bytes[2] & 255) !== 0xFF) {
     throw userError("That photo couldn't be read.");
   }
-  var file = photoFolder().createFile(Utilities.newBlob(bytes, "image/jpeg", p.person + "-" + p.peak + ".jpg"));
+  var file = photoFolder().createFile(Utilities.newBlob(bytes, "image/jpeg", p.person + "-" + (trip ? "trip-" + trip : p.peak) + ".jpg"));
+  if (trip) {
+    // Trip photos never replace each other: each one gets its own row.
+    return withLock(function () {
+      var rec = { id: "trip--" + trip + "--" + Utilities.getUuid().slice(0, 8), person: p.person, peak: "", trip: trip,
+        file: file.getId(), updated_at: nowIso(), by: me.id, deleted: "" };
+      upsert("Photos", rec);
+      return { ok: true, photo: rec };
+    });
+  }
   return withLock(function () {
     var id = photoId(p.person, p.peak);
     var old = readTable("Photos").filter(function (r) { return r.id === id; })[0];
@@ -41,12 +55,15 @@ function savePhoto(me, p) {
   });
 }
 
-// payload: {person, peak}. The peak card goes back to the stock photo.
+// payload: {person, peak}, or {id} for a trip photo. The card goes back to the stock photo.
 function deletePhoto(me, p) {
   var roster = readTable("Roster");
-  if (!canActFor(me, p.person, roster)) throw userError("You can only remove your own photos.", "forbidden");
+  var rowId = p.id ? String(p.id) : photoId(p.person, p.peak);
+  var found = readTable("Photos").filter(function (r) { return r.id === rowId; })[0];
+  var owner = found ? found.person : p.person;
+  if (!canActFor(me, owner, roster)) throw userError("You can only remove your own photos.", "forbidden");
   return withLock(function () {
-    var old = readTable("Photos").filter(function (r) { return r.id === photoId(p.person, p.peak); })[0];
+    var old = readTable("Photos").filter(function (r) { return r.id === rowId; })[0];
     if (old && old.deleted !== "Y") {
       upsert("Photos", { id: old.id, deleted: "Y", updated_at: nowIso(), by: me.id });
       trashPhotoFile(old.file);
