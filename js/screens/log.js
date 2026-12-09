@@ -8,14 +8,19 @@ var Log = (function () {
     var s = Data.state, editId = args[0], old = editId && s.trips.filter(function (t) { return t.id === editId; })[0];
     if (editId && (!old || old.deleted === "Y")) return gone();
     var oldClimbs = old ? Rules.live(s.climbs).filter(function (c) { return c.trip === editId; }) : [];
-    // Only people on a trip (or logging for someone on it) can change it. Others can join it.
-    var canEdit = !old || oldClimbs.some(function (c) { return App.canActFor(c.person); });
+    // A planned trip (owner, Dec 9 2026): "Start the trip log" opens it here, filled in from the plan.
+    var plan = U.isPlan(old);
+    // Only people on a trip (or logging for someone on it) can change it. Others can join it. A plan has no climbs yet: anyone can log it.
+    var canEdit = !old || plan || oldClimbs.some(function (c) { return App.canActFor(c.person); });
     // A new trip that was started but not saved comes back (after switching tabs, a call, or iOS reloading the app).
     var draft = old ? null : loadDraft(s);
     var tripId = draft ? draft.tripId : old ? old.id : U.newId(), newIds = draft ? draft.newIds : {}; // made once, so a double tap can't make two trips
     var saving = false;
     var sel = draft ? draft.sel : { peaks: [], people: [], skip: {} };
-    if (old) {
+    if (plan) {
+      sel.peaks = String(old.plan || "").split(",").filter(Boolean);
+      sel.people = String(old.going || "").split(",").filter(Boolean);
+    } else if (old) {
       oldClimbs.forEach(function (c) { if (sel.peaks.indexOf(c.peak) < 0) sel.peaks.push(c.peak); if (sel.people.indexOf(c.person) < 0) sel.people.push(c.person); });
       sel.people.forEach(function (p) { sel.peaks.forEach(function (k) {
         if (!oldClimbs.some(function (c) { return c.person === p && c.peak === k; })) sel.skip[p + "|" + k] = true; }); });
@@ -23,8 +28,8 @@ var Log = (function () {
     var myOldNote = old && Rules.live(s.notes).filter(function (n) { return n.trip === editId && n.person === s.me; })[0];
 
     var d = draft || {};
-    var fuzzy = draft ? d.fuzzy : old && Rules.precisionOf(old.start) !== "day";
-    var dateIn = h("input", { type: "date", id: "date", value: draft ? d.date : old ? (fuzzy ? "" : old.start) : U.today(), max: "2100-12-31" });
+    var fuzzy = draft ? d.fuzzy : old && !plan && Rules.precisionOf(old.start) !== "day";
+    var dateIn = h("input", { type: "date", id: "date", value: draft ? d.date : old ? (fuzzy ? "" : old.start || U.today()) : U.today(), max: "2100-12-31" });
     var fuzzyIn = h("input", { type: "text", id: "fuzzy", placeholder: "2012-08, 2012, or blank if unknown", value: draft ? d.fuzzyText : fuzzy ? old.start : "", inputmode: "numeric" });
     var fuzzyBox = h("div", { class: fuzzy ? "" : "hidden" }, h("label", { for: "fuzzy" }, "Month or year (YYYY-MM or YYYY)"), fuzzyIn);
     // Stayed at: typing offers the DEC lean-to and campsite names, so the map can colour the ones you stayed at.
@@ -156,7 +161,7 @@ var Log = (function () {
       if (date && Rules.precisionOf(date) === "unknown") { msg.textContent = "Date must look like 2026-09-12, 2026-08 or 2026."; return; }
       if (!sel.peaks.length) { msg.textContent = "Pick at least one peak."; return; }
       if (!sel.people.length) { msg.textContent = "Pick who went."; return; }
-      if (!sel.people.some(App.canActFor) && !old) { msg.textContent = "Include yourself (or someone you log for)."; return; }
+      if (!sel.people.some(App.canActFor) && (!old || plan)) { msg.textContent = "Include yourself (or someone you log for)."; return; }
       var climbs = [];
       sel.people.forEach(function (p) { sel.peaks.forEach(function (k) {
         if (sel.skip[p + "|" + k]) return;
@@ -168,9 +173,9 @@ var Log = (function () {
       if (!climbs.length) { msg.textContent = "Every box is unticked."; return; }
       if (starOn && !forList().length) { msg.textContent = "Pick whose key event it is."; return; }
       // title: the trip's nickname (the trip is still listed by its peaks and date)
-      var payload = { trip: { id: tripId, start: date, end: old ? old.end || "" : "", title: nick.value.trim(), stayed: stayed.value.trim(),
+      var payload = { trip: { id: tripId, start: date, end: old && old.end && (!date || old.end >= date) ? old.end : "", title: nick.value.trim(), stayed: stayed.value.trim(),
         key: starOn ? "Y" : "", keyLabel: starOn ? starLabel.value.trim() : "", keyFor: starOn ? forList().join(",") : "",
-        trails: trailPick ? TrailUse.join(trailPick) : "" }, climbs: climbs,
+        trails: trailPick ? TrailUse.join(trailPick) : "", status: "" }, climbs: climbs,
         known: oldClimbs.map(function (c) { return c.id; }) };
       if (note.value.trim() || myOldNote) payload.note = { id: myOldNote ? myOldNote.id : U.newId(), person: s.me, text: note.value.trim() };
       var label = e.target.textContent; saving = true; e.target.disabled = true; e.target.textContent = "Saving...";
@@ -195,7 +200,7 @@ var Log = (function () {
       location.replace("#person/" + s.me);
     }
     function del() {
-      if (!confirm("Delete this trip for everyone on it? It can be restored from the sheet.")) return;
+      if (!confirm(plan ? "Delete this plan for everyone going? It can be restored from the sheet." : "Delete this trip for everyone on it? It can be restored from the sheet.")) return;
       Data.send("deleteTrip", { id: old.id }); location.hash = "#crew";
     }
 
@@ -217,7 +222,7 @@ var Log = (function () {
 
     redraw(); drawPeople(); drawFor();
     peakBox.id = "peakList";
-    var mainBtn = canEdit ? h("button", { class: "btn wide", onclick: save }, old ? "Save changes" : "Save trip")
+    var mainBtn = canEdit ? h("button", { class: "btn wide", onclick: save }, old && !plan ? "Save changes" : "Save trip")
       : h("button", { class: "btn wide", onclick: joinIt }, "I was there: add me");
     var body = h("main", { class: "screen log" },
       h("label", { for: "date" }, "Date"), dateIn,
@@ -237,14 +242,14 @@ var Log = (function () {
       h("div", { class: "mt" }, starBtn), starLabel, forBox,
       // Save stays in reach at the bottom of the screen, with any problem shown right above it.
       old ? null : startOver,
-      old && canEdit ? h("button", { class: "btn red wide mt", onclick: del }, "Delete trip") : null,
+      old && canEdit && !plan ? h("button", { class: "btn red wide mt", onclick: del }, "Delete trip") : null,
       h("div", { class: "save-bar" }, msg, mainBtn));
     body.addEventListener("input", keepDraft);
     body.addEventListener("click", keepDraft); // runs after each button's own handler
     // A problem message goes away as soon as the person changes something.
     function clearMsg(e) { if (e.target !== mainBtn) msg.textContent = ""; }
     body.addEventListener("click", clearMsg); body.addEventListener("input", clearMsg);
-    return { top: App.top(old ? "Edit trip" : "Log a hike", old ? U.tripTitle(old) : "", !!old), body: body };
+    return { top: App.top(plan ? "Log the trip" : old ? "Edit trip" : "Log a hike", old ? U.tripTitle(old) : "", !!old), body: body };
   }
   // The unsaved new trip lives in localStorage ("pb.draft") so it survives iOS closing the app.
   // It's dropped once saved, after 3 days, if it belongs to someone else, or if its trip already exists.

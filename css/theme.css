@@ -363,3 +363,14 @@ html[data-skin] .board .tile.w { background-image: url("data:image/svg+xml,%3Csv
 /* Map pop-ups sit above the dock; a stay's date is a link to its trip card (owner, Dec 9 2026). */
 html[data-skin] .toast { bottom: calc(env(safe-area-inset-bottom) + 140px); }
 .toast-link { background: none; border: 0; padding: 0; font: inherit; color: #F8BA0F; text-decoration: underline; cursor: pointer; }
+.toast-line { display: block; }
+html[data-skin] .stamp-snow { display: inline-flex; margin-left: 6px; }
+
+/* Round 19 (owner, Dec 9 2026): planned trips. Yellow tag top right of the tile ("Upcoming" / "Planned"),
+   the same tag inline on the plan card. Plan screen: first and last day side by side. */
+.plan-badge { position: absolute; top: 10px; right: 10px; padding: 3px 9px; border-radius: 999px; background: #F8BA0F; color: #1b1b1b;
+  font: 700 12px/1.4 var(--body-font, inherit); letter-spacing: .3px; }
+.plan-badge.inline { position: static; display: inline-block; vertical-align: 1px; margin-right: 4px; }
+.date-pair { gap: 10px; align-items: flex-end; }
+.date-pair .grow { flex: 1; min-width: 0; }
+.date-pair input { width: 100%; }

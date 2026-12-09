@@ -33,7 +33,7 @@ function doGet() {
 function publicActions() { return { requestCode: requestCode, verifyCode: verifyCode }; }
 // Actions that need a signed-in crew member. Anything not listed here is refused.
 function crewActions() {
-  return { readAll: readAll, saveTrip: saveTrip, joinTrip: joinTrip, deleteTrip: deleteTrip, saveNote: saveNote,
+  return { readAll: readAll, saveTrip: saveTrip, savePlan: savePlan, joinTrip: joinTrip, deleteTrip: deleteTrip, saveNote: saveNote,
     saveRating: saveRating, saveFlavor: saveFlavor, saveProfile: saveProfile, signOut: signOut,
     savePhoto: savePhoto, deletePhoto: deletePhoto, getPhoto: getPhoto };
 }

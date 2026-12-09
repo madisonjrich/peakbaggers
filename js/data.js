@@ -30,6 +30,11 @@ var Data = (function () {
       p.climbs.forEach(function (c) { upsert(s.climbs, Object.assign({ deleted: "" }, c, { trip: p.trip.id })); });
       applyNote(s, p.note, p.trip.id);
     },
+    // A planned trip (owner, Dec 9 2026): no climbs, just the plan's peaks and who's going.
+    savePlan: function (s, p, me) {
+      var t = s.trips.filter(function (x) { return x.id === p.trip.id; })[0];
+      upsert(s.trips, Object.assign({ created_by: t ? t.created_by : me, deleted: "" }, p.trip, { status: "plan", updated_by: me }));
+    },
     // Join: only adds climbs that aren't there yet. Never changes the trip.
     joinTrip: function (s, p) {
       var t = s.trips.filter(function (x) { return x.id === p.trip; })[0];
