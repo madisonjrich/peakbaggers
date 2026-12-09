@@ -1,7 +1,7 @@
 {
   "name": "Peak Baggers",
   "short_name": "Peak Baggers",
-  "start_url": "./#peaks",
+  "start_url": "./#crew",
   "scope": "./",
   "display": "standalone",
   "background_color": "#111318",
