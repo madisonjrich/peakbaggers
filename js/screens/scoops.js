@@ -29,6 +29,11 @@ var Scoops = (function () {
     return h("span", { class: "rating" }, label + ": " + (val === null ? "_" : val) + "/46 Scoops ", App.icon("scoops"));
   }
 
+  // The trip a rating came from, as a link to its trip card (owner, Dec 9 2026, round 17).
+  function tripLink(t) {
+    return h("button", { type: "button", class: "review-trip small link", onclick: function () { Trips.open(t.id); } }, U.tripTitle(t));
+  }
+
   function rate(f) {
     var s = Data.state, latest = Rules.flavorScores(s, f.id).latest, edits = [];
     var blocks = App.hikers().map(function (p) {
@@ -38,9 +43,12 @@ var Scoops = (function () {
       var line = h("span", null, scoreLine(who, val));
       var box = h("div", { class: "rate-block" });
       if (!can) {
+        // Same review box for everyone (owner, Dec 9 2026, round 17). Only that hiker (or whoever logs for them) can
+        // type in it, so here it's read-only and shows their review, if any.
         box.appendChild(h("div", { class: "rate-line" }, line));
-        if (prev && prev.note) box.appendChild(h("p", { class: "review small" }, prev.note));
-        if (t) box.appendChild(h("p", { class: "review-trip small" }, U.tripTitle(t)));
+        box.appendChild(h("textarea", { class: "review", readonly: "", tabindex: "-1", placeholder: "No review yet",
+          "aria-label": (p.trail || p.name) + "'s review" }, prev && prev.note ? prev.note : ""));
+        if (t) box.appendChild(tripLink(t));
         return box;
       }
       var ed = { val: val };
@@ -55,7 +63,7 @@ var Scoops = (function () {
       } }, line));
       box.appendChild(wrap);
       box.appendChild(note);
-      if (t) box.appendChild(h("p", { class: "review-trip small" }, U.tripTitle(t)));
+      if (t) box.appendChild(tripLink(t));
       ed.p = p; ed.prev = prev; ed.note = note; ed.trip = tripId; ed.t = t;
       edits.push(ed);
       return box;
@@ -77,7 +85,10 @@ var Scoops = (function () {
     var pic = photoOf(f.id);
     if (pic) {
       close.panel.classList.add("pic");
-      close.panel.style.backgroundImage = "linear-gradient(180deg, rgba(14,15,19,.55), rgba(14,15,19,.82) 40%, rgba(14,15,19,.92)), url(\"" + pic + "\")";
+      // As bright as the flavor's button (owner, Dec 9 2026, round 17): the same light wash, the average colour
+      // underneath while the picture loads. Each hiker's block has its own dark glass so the text stays readable.
+      if (typeof FLAVOR_COLORS !== "undefined" && /^#[0-9a-f]{6}$/i.test(FLAVOR_COLORS[f.id] || "")) close.panel.style.backgroundColor = FLAVOR_COLORS[f.id];
+      close.panel.style.backgroundImage = "linear-gradient(180deg, rgba(14,15,19,.3), rgba(14,15,19,.12) 50%, rgba(14,15,19,.3)), url(\"" + pic + "\")";
       if (typeof FLAVOR_PHOTO_POS !== "undefined" && /^\d{1,3}% \d{1,3}%$/.test(FLAVOR_PHOTO_POS[f.id] || "")) close.panel.style.backgroundPosition = FLAVOR_PHOTO_POS[f.id];
     }
   }
@@ -180,11 +191,11 @@ var Scoops = (function () {
     var body = h("main", { class: "screen" },
       h("div", { class: "row between" }, h("b", { class: "caps" }, "Tried"), triedCount),
       bar,
-      h("div", { class: "mt" }, chips),
       h("div", { class: "mt" }, list),
       h("button", { class: "btn light wide mt", onclick: addFlavor }, "Add a flavor"),
       h("p", { class: "fine" }, "Flavor list: ", h("a", { href: FLAVOR_SOURCE, target: "_blank", rel: "noopener" }, "Stewart's"), " (seasonal flavors may be missing)."));
-    return { top: App.top("Scoops", t ? U.tripTitle(t) : ""), body: body };
+    // Filters sit in the dock above the menu, in thumb reach (owner, Dec 9 2026, round 17).
+    return { top: App.top("Scoops", t ? U.tripTitle(t) : ""), body: body, dock: chips };
   }
   return { view: view, warm: warm };
 })();

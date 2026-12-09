@@ -1,5 +1,5 @@
 // PERSON: one hiker's page (owner's layout, Dec 8 2026). The main page shows their trail name, count and STATS,
-// with Stats / Peaks / Past trips / Badges across the top (owner, Dec 9 2026; were three buttons at the bottom) for sub-pages: PEAKS (board of all 46 outlines),
+// with Stats / Peaks / Past trips / Badges frozen above the menu (owner, Dec 9 2026, round 17) for sub-pages: PEAKS (board of all 46 outlines),
 // PAST TRIPS, and BADGES (achievement badges only; the board of 46 moved to Peaks, Dec 9 2026). Also the trail-name editor and sign-out.
 // Addresses: #person/ID (main), #person/ID/peaks, #person/ID/trips, #person/ID/badges.
 var Person = (function () {
@@ -48,10 +48,10 @@ var Person = (function () {
     if (sub) {
       var content = sub[0] === "peaks" ? Peaks.list(p) : sub[0] === "trips" ? Trips.list(p.id) :
         Badges.grid(p.id);
-      return { top: App.top(p.name, "", true), body: h("main", { class: "screen person-sub" }, tabs(p, sub[0]), content) };
+      // The tabs sit in the dock above the menu, in thumb reach (owner, Dec 9 2026, round 17).
+      return { top: App.top(p.name, "", true), body: h("main", { class: "screen person-sub" }, content), dock: tabs(p, sub[0]) };
     }
     var body = h("main", { class: "screen person" },
-      tabs(p, ""),
       h("div", { class: "row between" },
         // The name is already in the header, so only the trail name shows here (F13 in the Dec 2026 design critique).
         h("div", { class: "grow" }, p.trail ? h("p", { class: "trail-name" }, "“" + p.trail + "”") : null),
@@ -59,7 +59,7 @@ var Person = (function () {
       Stats.view(p.id),
       App.canActFor(p.id) ? h("button", { class: "btn light wide mt", onclick: function () { editProfile(p); } }, "Update profile") : null,
       p.id === Data.state.me ? h("button", { class: "btn light wide mt", onclick: signOut }, "Sign out of this phone") : null);
-    return { top: App.top(p.name, "", true), body: body };
+    return { top: App.top(p.name, "", true), body: body, dock: tabs(p, "") };
   }
   return { view: view };
 })();
