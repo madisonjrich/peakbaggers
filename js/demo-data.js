@@ -1,13 +1,14 @@
 // DEMO DATA: made-up hikers and trips, used when js/config.js has no API_URL (and by the tests).
 // Nothing here is real. Real crew data lives only in the private Google Sheet.
 var DEMO_DATA = (function () {
+  // pic: placeholder stock photos (CC0, see img/crew-demo/CREDITS.md), demo only.
   var people = [
-    { id: "d-ash", name: "Ash", trail: "Switchback", color: "#B3362B", team: "couple", hiker: "Y" },
-    { id: "d-birch", name: "Birch", trail: "", color: "#2E5A87", team: "couple", hiker: "Y" },
-    { id: "d-cedar", name: "Cedar", trail: "Nine Lives", color: "#2F5D3A", hiker: "Y", finish: "allen" },
-    { id: "d-fern", name: "Fern", trail: "", color: "#8A6A4F", hiker: "Y" },
-    { id: "d-hemlock", name: "Hemlock", trail: "", color: "#6B4C8A", hiker: "Y" },
-    { id: "d-sprout", name: "Sprout", trail: "Little Bean", color: "#D9932B", hiker: "Y", managed_by: "d-ash" }
+    { id: "d-ash", pic: "img/crew-demo/hiker-dolomites.jpg", name: "Ash", trail: "Switchback", color: "#B3362B", team: "couple", hiker: "Y" },
+    { id: "d-birch", pic: "img/crew-demo/hiker-steel-bridge.jpg", name: "Birch", trail: "", color: "#2E5A87", team: "couple", hiker: "Y" },
+    { id: "d-cedar", pic: "img/crew-demo/hiker-red-pack.jpg", name: "Cedar", trail: "Nine Lives", color: "#2F5D3A", hiker: "Y", finish: "allen" },
+    { id: "d-fern", pic: "img/crew-demo/hiker-forest-backpack.jpg", name: "Fern", trail: "", color: "#8A6A4F", hiker: "Y" },
+    { id: "d-hemlock", pic: "img/crew-demo/hiker-rocky-trail.jpg", name: "Hemlock", trail: "", color: "#6B4C8A", hiker: "Y" },
+    { id: "d-sprout", pic: "img/crew-demo/hiker-teal-pack.jpg", name: "Sprout", trail: "Little Bean", color: "#D9932B", hiker: "Y", managed_by: "d-ash" }
   ];
   // [date, peaks, people, title, stayed, star label]
   var raw = [
