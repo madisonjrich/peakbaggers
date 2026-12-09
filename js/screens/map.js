@@ -32,17 +32,50 @@ var MapScreen = (function () {
     };
   }
 
-  // Trails: drawn twice (dark edge, then bright line) so they show on photos and on topo maps.
+  // Trails: drawn twice (dark edge, then the coloured line) so they show on photos and on topo maps.
+  // Round 16 (owner, Dec 9 2026): trails this hiker has used are light green, the rest ghost grey (js/trailuse.js
+  // decides which). group.mark(used) recolours them; used ones are drawn on top.
+  var TRAIL_USED = "#8EE0A8"; // light tint of the logo green #047A3B (Claude's pick of "light green")
   function trailLayer() {
-    var paint = L.canvas({ padding: 0.5, tolerance: 10 }), group = L.layerGroup();
+    var paint = L.canvas({ padding: 0.5, tolerance: 10 }), group = L.layerGroup(), lines = [];
     TRAILS.forEach(function (t) {
       var pts = []; for (var i = 0; i < t[1].length; i += 2) pts.push([t[1][i], t[1][i + 1]]);
-      L.polyline(pts, { renderer: paint, color: "#1a1206", weight: 2.6, opacity: 0.6, interactive: false }).addTo(group);
-      L.polyline(pts, { renderer: paint, color: "#D9D9D9", weight: 1.3, opacity: 1 }) // light grey (owner, Dec 8 2026)
-        .on("click", function () { App.toast(t[0] || "Trail (no name)"); }).addTo(group);
+      var edge = L.polyline(pts, { renderer: paint, color: "#1a1206", weight: 2.6, opacity: 0.5, interactive: false }).addTo(group);
+      var line = L.polyline(pts, { renderer: paint, color: GHOST, weight: 1.3, opacity: 0.85 })
+        .on("click", function () { App.toast((t[0] || "Trail (no name)") + (line.used ? " (you've used it)" : "")); }).addTo(group);
+      line.name = t[0]; line.edge = edge; lines.push(line);
     });
+    group.mark = function (used) {
+      group.last = used;
+      lines.forEach(function (l) {
+        var on = !!used[l.name];
+        l.used = on;
+        l.setStyle(on ? { color: TRAIL_USED, weight: 2, opacity: 1 } : { color: GHOST, weight: 1.3, opacity: 0.85 });
+        l.edge.setStyle({ weight: on ? 3.4 : 2.6, opacity: on ? 0.7 : 0.5 });
+      });
+      // Canvas draws in order, so lift the used trails above the grey ones (only once the layer is on the map).
+      lines.forEach(function (l) { if (l.used && l._map) { l.edge.bringToFront(); l.bringToFront(); } });
+    };
+    group.on("add", function () { if (group.last) group.mark(group.last); }); // shown only once zoomed in
     return group;
   }
+
+  // Place names (owner, Dec 9 2026, round 16): towns, ponds and lakes, waterfalls, historic spots, roads and the like
+  // from the USGS National Map's GNIS names service (public domain), drawn as see-through map images once zoomed in.
+  // WMS layer numbers (read from the service's GetCapabilities, Dec 9 2026): 1-3 historical points, 5 crossings,
+  // 8 other water (lakes, ponds, falls), 9 streams, 12-14 towns and places. 10 Landforms is left out: it repeats the
+  // peak names the app already draws. Road names: transportation service, 19-23 local, highway, state and US route labels.
+  function placeLayer() {
+    // className "place-names" lets css/theme.css lift the small grey-on-clear text off the aerial photo.
+    var names = L.tileLayer.wms("https://carto.nationalmap.gov/arcgis/services/geonames/MapServer/WMSServer", {
+      layers: "1,2,3,5,8,9,12,13,14", format: "image/png", transparent: true, version: "1.3.0",
+      attribution: "Place names: USGS GNIS", maxZoom: 17, className: "place-names" });
+    var roads = L.tileLayer.wms("https://carto.nationalmap.gov/arcgis/services/transportation/MapServer/WMSServer", {
+      layers: "19,20,21,22,23", format: "image/png", transparent: true, version: "1.3.0",
+      attribution: "Roads: USGS", maxZoom: 17, className: "place-roads" });
+    return L.layerGroup([roads, names]);
+  }
+
   // Points (parking, lean-tos). Their names come from a file in this repo, but are still shown as text only.
   // group.mark(keys) recolours the points whose name is in keys (a lookup of siteKey -> true).
   function pointLayer(list, symbol, word) {
@@ -97,8 +130,9 @@ var MapScreen = (function () {
       // The layer switcher (top right) turns each on and off with a stand-in layer; showFrom adds the real one when zoomed in.
       var layers = [
         ["Trails", trailLayer(), 11.5], ["Trailhead parking", pointLayer(TRAILHEADS, "parking", "Trailhead parking"), 11.5],
-        ["Lean-tos", pointLayer(LEANTOS, "leanto", "Lean-to"), 12.5], ["Campsites", pointLayer(CAMPSITES, "camp", "Backcountry campsite"), 12.5]
-      ], switches = {}, sites = [layers[2][1], layers[3][1]];
+        ["Lean-tos", pointLayer(LEANTOS, "leanto", "Lean-to"), 12.5], ["Campsites", pointLayer(CAMPSITES, "camp", "Backcountry campsite"), 12.5],
+        ["Place names", placeLayer(), 13]
+      ], switches = {}, sites = [layers[2][1], layers[3][1]], trailsLayer = layers[0][1];
       layers.forEach(function (l) {
         var sw = L.layerGroup().addTo(map), want = true;
         var check = showFrom(map, l[1], l[2], function () { return want; });
@@ -129,6 +163,7 @@ var MapScreen = (function () {
         mine.forEach(function (c) { myTrips[c.trip] = true; });
         Rules.live(s.trips).forEach(function (t) { if (myTrips[t.id] && siteKey(t.stayed)) stayed[siteKey(t.stayed)] = true; });
         sites.forEach(function (g) { g.mark(stayed); });
+        trailsLayer.mark(TrailUse.forPerson(who));
         var later = [];
         PEAKS.forEach(function (p) {
           // Every peak shows: bagged green, winter blue, not bagged yet light grey (owner, Dec 8 2026)

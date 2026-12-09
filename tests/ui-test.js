@@ -109,6 +109,19 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const q = Weather.question(past), fut = Weather.question(Object.assign({}, past, { start: "2099-01-01", end: "" }));
     return { ok: !!q && q.peak.id === U.tripPeaks(past.id)[0].id && q.start === past.start, fut: fut }; });
   ok(wq.ok && wq.fut === null, "weather: past trips ask for the tallest peak, future trips ask nothing");
+  // Round 16: weather symbols + summit and trailhead temps (Open-Meteo answered by a stand-in, never the real service)
+  await page.route(/archive-api\.open-meteo\.com/, r => { const u = new URL(r.request().url()), d = u.searchParams.get("start_date");
+    const up = !!u.searchParams.get("elevation");
+    r.fulfill({ contentType: "application/json", body: JSON.stringify({ daily: { time: [d], weather_code: [73], temperature_2m_max: [up ? 20 : 33], temperature_2m_min: [up ? 5 : 18],
+      precipitation_sum: [0.3], snowfall_sum: [2.1], wind_speed_10m_max: [20], wind_gusts_10m_max: [40] } }) }); });
+  await page.evaluate(() => { const t = Data.state.trips.filter(t => Weather.question(t))[0]; Trips.open(t.id); });
+  await page.waitForSelector(".wx-day", { timeout: 5000 }).catch(() => {});
+  ok(await page.locator(".wx-day .wx-icon.wx-snow").count() >= 1 && /20° \/ 5°F/.test(await page.locator(".wx-temps").first().innerText()) &&
+    /33° \/ 18°F trailhead/.test(await page.locator(".wx-base").first().innerText()), "weather: snow symbol, summit temps first, trailhead under");
+  await page.locator(".sheet .close").click();
+  // Round 16: trails reaching a bagged summit are guessed as used; a saved list on the trip wins
+  const tg = await page.evaluate(() => ({ g: TrailUse.guess(["marcy"]), s: TrailUse.forTrip({ id: "x", trails: "Phelps Trail | Klondike Notch Trail" }) }));
+  ok(tg.g.indexOf("Van Hoevenberg Trail To Marcy") >= 0 && tg.s.join() === "Phelps Trail,Klondike Notch Trail", "trails: guess from summits, saved list wins");
   ok(errors.length === 0, "flow: no script errors " + errors.join(" | "));
 
 
@@ -143,15 +156,17 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await page.goto(base + "#person/d-ash"); await page.reload(); await page.waitForTimeout(200);
     // Hiker page (owner, Dec 8 2026): stats on the main page, three buttons across the bottom open Peaks / Past trips / Badges
     ok(await page.locator("main .stat-row").count() > 0, "hiker page shows stats");
-    ok(await page.locator(".person-subs a").count() === 3, "hiker page: three buttons across the bottom");
-    for (const [t, sel] of [["Peaks", ".pic-row"], ["Badges", ".bdg"], ["Past trips", ".trip-tile"]]) {
+    // Dec 9 2026: Stats / Peaks / Past trips / Badges across the top, the current one marked
+    ok(await page.locator(".person-tabs a").count() === 4 && await page.locator('.person-tabs a[aria-current="page"]').innerText() === "Stats", "hiker page: four tabs across the top, Stats marked");
+    ok(await page.getByRole("button", { name: /update profile/i }).count() === 1, "hiker page: Update profile button");
+    for (const [t, sel] of [["Peaks", ".board .tile"], ["Badges", ".bdg"], ["Past trips", ".trip-tile"]]) {
       await page.goto(base + "#person/d-ash"); await page.waitForTimeout(150);
       await page.locator(".person-subs a", { hasText: t }).click(); await page.waitForTimeout(200);
       ok(await page.locator(sel).count() > 0, "hiker " + t + " page shows " + sel);
     }
     await page.goto(base + "#person/d-ash/badges"); await page.waitForTimeout(150);
-    ok(await page.locator(".board .tile").count() === 46 && await page.locator(".stamps, .patches").count() === 0, "badges page: board of 46 above the badges, no stamps or patches");
-    ok(await page.locator(".board").evaluate(b => b.compareDocumentPosition(document.querySelector(".bdg")) & Node.DOCUMENT_POSITION_FOLLOWING), "board sits above the badges");
+    // Round 16 (owner, Dec 9 2026): Badges shows only the achievement badges; the board moved to Peaks
+    ok(await page.locator(".board, .tile").count() === 0 && await page.locator(".bdg").count() > 0 && await page.locator(".stamps, .patches").count() === 0, "badges page: achievement badges only");
     await page.goto(base + "#person/d-ash/trips"); await page.waitForTimeout(150);
     // Past trips looks like the Trips tab (owner, Dec 9 2026): photo tiles with every peak's name, date chip, heads of who went
     const titles = await page.locator(".trip-tile .peak-name").allInnerTexts();
@@ -231,27 +246,31 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     // A hiker's Peaks page: their photo cards, last climb + count, map colours; the peak card opens with its numbers
     await page.goto(base + "#person/" + await page.evaluate(() => Data.state.me) + "/peaks"); await page.waitForTimeout(300);
     const mine = await page.evaluate(() => Rules.personStats(Data.state, Data.state.me).count);
-    // Peaks page (owner, Dec 9 2026): all 46 as slim photo rows like the flavors; not climbed yet = grey; filters
-    ok(await page.locator(".pic-row").count() === 46, "Peaks page: all 46 peaks as rows");
-    ok(await page.locator(".pic-row.todo").count() === 46 - mine && (46 === mine || await page.locator(".pic-row.todo").first().evaluate(el => /grayscale/.test(getComputedStyle(el).filter))), "peaks not climbed yet are grey");
+    // Peaks page (owner, Dec 9 2026, round 16): the board of 46 elevation outlines, bagged ones filled in
+    ok(await page.locator(".board .tile").count() === 46 && await page.locator(".pic-row").count() === 0, "Peaks page: all 46 peaks as outline tiles");
+    ok(await page.locator(".board .tile.on").count() === mine, "Peaks: bagged tiles filled in");
     // Same Sort / filter button and panel as Trips (owner, Dec 9 2026)
     ok(await page.locator(".list-tools .chip", { hasText: /sort \/ filter/i }).count() === 1 && await page.locator("section .chips").count() === 0, "Peaks: Sort / filter button, no chips on the page");
     await page.locator(".list-tools .chip").click(); await page.waitForTimeout(100);
     await page.locator(".sheet .chip", { hasText: "Bagged" }).click(); await page.waitForTimeout(100);
     await page.getByRole("button", { name: "DONE" }).click(); await page.waitForTimeout(100);
-    ok(await page.locator(".pic-row").count() === mine, `filter Bagged: ${mine} rows`);
+    ok(await page.locator(".board .tile").count() === mine, `filter Bagged: ${mine} tiles`);
     await page.locator(".list-tools .chip").click(); await page.waitForTimeout(100);
     await page.getByRole("button", { name: "CLEAR" }).click(); await page.waitForTimeout(100);
-    ok(await page.locator(".pic-row").count() === 46, "Peaks: CLEAR brings all 46 back");
-    const dot = await page.locator(".pic-row:not(.todo) .stamp-dot").first().evaluate(el => getComputedStyle(el).backgroundColor);
-    ok(["rgb(4, 122, 59)", "rgb(58, 159, 216)"].includes(dot), "peaks: dot is the map's green or winter blue " + dot);
-    await page.locator(".pic-row").first().click(); await page.waitForTimeout(100);
+    ok(await page.locator(".board .tile").count() === 46, "Peaks: CLEAR brings all 46 back");
+    await page.locator(".board .tile").first().click(); await page.waitForTimeout(100);
     ok(await page.locator(".sheet .sheet-stats .stat-row:not(.key-event)").count() === 5, "peak panel shows its numbers");
     ok(await page.locator(".sheet .fine", { hasText: "adirondack.net" }).count() === 1, "peak panel names its source");
+    // Peak card (round 16): the elevation outline on top, no photo background, no Add photo buttons
+    ok(await page.locator(".sheet .peak-hero .hero-art").count() === 1 && await page.locator(".sheet.photo-bg, .sheet .photo-btns").count() === 0, "peak card: outline graphic, no photos");
     await page.locator(".sheet .close").click();
     // The + sits in the bottom row and opens a menu: Plan a trip, Log a hike, Log some Stewart's Scoops (owner, Dec 8 2026)
     await page.goto(base + "#crew"); await page.waitForTimeout(200);
-    ok(await page.locator(".top h1.app-name").textContent() === "Peak Baggers" && await page.locator(".top .log-btn").count() === 0, "crew (start page): app name up top, no + up top");
+    // Round 16 (owner, Dec 9 2026): a sourced fun fact replaced the logo; tap for the next one
+    const f1 = await page.locator(".crew-top .fact-text").innerText();
+    ok(f1.length > 10 && await page.locator(".crew-top .fact-src").getAttribute("href") && await page.locator(".top .log-btn").count() === 0, "crew (start page): fun fact with source up top, no + up top");
+    await page.locator(".crew-top .fact").click();
+    ok(await page.locator(".crew-top .fact-text").innerText() !== f1, "crew: tapping the fact shows another");
     ok(await page.locator(".crew .fine").count() === 0, "crew: no demo note");
     ok(await page.evaluate(() => { var g = document.querySelector(".crew-grid").getBoundingClientRect(), t = document.querySelector(".tabs").getBoundingClientRect(); return t.top - g.bottom < 24; }), "crew: tiles stretch down to the bottom row");
     await page.goto(base + "#trips"); await page.waitForTimeout(200);
@@ -299,49 +318,14 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await page.goto(base + "#crew"); await page.waitForTimeout(200);
     const cts = await page.locator(".crew-foot span").allInnerTexts();
     ok(cts.length >= 3 && cts.every(t => /^\d+\/46 Peaks$/.test(t)) && cts.every((t, i) => i === 0 || parseInt(cts[i - 1]) >= parseInt(t)), "crew: tiles show peaks / 46, most first " + cts);
-    // Badges page: the board of all 46, tally shown, a peak opens its card with a picture on top
-    await page.goto(base + "#person/d-cedar/badges"); await page.waitForTimeout(200);
+    // Peaks page: the board of all 46, tally shown, a peak opens its card with its outline on top
+    await page.goto(base + "#person/d-cedar/peaks"); await page.waitForTimeout(200);
     ok(await page.locator(".board .tile").count() === 46, "board: 46 peaks");
     ok(await page.locator(".tile .ttally").count() > 0, "passport: tally shown on climbed peaks");
     await page.locator(".tile").first().click();
-    ok(await page.locator(".sheet.photo-bg").count() === 1 && /img\/peaks\/marcy/.test(await page.locator(".sheet").evaluate(el => el.style.getPropertyValue("--photo"))), "peak card has the photo as its background");
+    ok(await page.locator(".sheet.photo-bg").count() === 0 && await page.locator(".sheet .peak-hero.on").count() === 1, "peak card: bagged outline, no photo");
     ok(/^Marcy$/.test((await page.locator(".sheet h2").innerText()).trim()) && /5,344 ft/.test(await page.locator(".sheet").innerText()), "peak card is Marcy");
-    ok(await page.evaluate(() => { const ph = PHOTOS.marcy; return !ph || /Photo:/.test(document.querySelector(".sheet .fine").textContent); }), "photo is credited");
     ok(errors.length === 0, "skins: no script errors " + errors.join(" | "));
-    await ctx.close();
-  }
-
-  // --- Own peak photo (demo mode: stays on this phone) ---
-  {
-    const ctx = await browser.newContext({ ...devices["iPhone 13"] });
-    await ctx.route(/opentopomap|nationalmap/, r => r.abort());
-    const page = await ctx.newPage(), errors = [];
-    page.on("pageerror", e => errors.push(String(e)));
-    await page.goto(base); await page.evaluate(() => { localStorage.clear(); });
-    // Someone you don't log for: no photo buttons
-    await page.goto(base + "#person/d-cedar/badges"); await page.reload(); await page.waitForTimeout(200);
-    await page.locator(".tile").first().click();
-    ok(await page.locator(".photo-btns").count() === 0, "photo: no add button on someone else's card");
-    // Your own card: add, see it, reload, remove
-    await page.goto(base + "#person/d-ash/badges"); await page.reload(); await page.waitForTimeout(200);
-    await page.locator(".tile").first().click();
-    await page.locator(".photo-btns input[type=file]").setInputFiles(path.join(__dirname, "..", "img", "peaks", "gothics.jpg"));
-    await page.waitForSelector(".sheet .fine:has-text(\"Photo: Ash\")", { timeout: 5000 }).catch(() => {});
-    ok(/Photo: Ash/.test(await page.locator(".sheet .fine").innerText()), "photo: credit says it's Ash's own");
-    await page.waitForTimeout(300);
-    const bg = () => page.locator(".sheet").evaluate(el => el.style.getPropertyValue("--photo"));
-    ok(/^url\('?blob:/.test(await bg()), "photo: shows on the card");
-    ok(await page.locator(".photo-btns button", { hasText: "REMOVE PHOTO" }).count() === 1, "photo: can remove");
-    await page.reload(); await page.waitForTimeout(300); await page.locator(".tile").first().click(); await page.waitForTimeout(400);
-    ok(/^url\('?blob:/.test(await bg()), "photo: still there after reload");
-    page.once("dialog", d => d.accept());
-    await page.locator(".photo-btns button", { hasText: "REMOVE PHOTO" }).click(); await page.waitForTimeout(300);
-    ok(/Wikimedia/.test(await page.locator(".sheet .fine").innerText()), "photo: removed, stock photo back");
-    // Someone you log for (Sprout): button names them
-    await page.goto(base + "#person/d-sprout/badges"); await page.waitForTimeout(200);
-    await page.locator(".tile").first().click();
-    ok(await page.locator(".photo-btns button", { hasText: "ADD SPROUT'S PHOTO" }).count() === 1, "photo: can add for someone you log for");
-    ok(errors.length === 0, "photo: no script errors " + errors.join(" | "));
     await ctx.close();
   }
 
