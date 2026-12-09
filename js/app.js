@@ -37,7 +37,9 @@ var App = (function () {
     var here = location.hash.replace(/^#/, "").split("/")[0] || "crew";
     if (!back && TABS.some(function (t) { return t[0] === here; })) return h("header", { class: "top bare" }, h("h1", { class: "sr-only" }, title));
     return h("header", { class: "top" },
-      back ? h("button", { class: "back", onclick: goBack }, "< Back") : null,
+      // No Back button on screen: swipe right from the left edge instead (js/swipeback.js, owner Dec 9 2026).
+      // The button stays for screen readers and keyboards.
+      back ? h("button", { class: "back sr-only", onclick: goBack }, "Back") : null,
       h("h1", null, title), sub ? h("p", null, sub) : null);
   }
 
