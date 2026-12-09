@@ -160,9 +160,10 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await page.goto(base + "#scoops"); await page.waitForTimeout(200);
     ok(await page.locator(".pbar").count() === 1, "scoops: progress bar");
     ok(await page.getByText(/rate later/i).count() === 0, "scoops: no RATE LATER");
-    const untried = page.locator(".flavor.untried").first();
+    const untried = page.locator(".flavor.untried:not(.pic)").first();
     ok(await untried.locator(".rating").innerText() === "Rating: _/46 Scoops", "scoops: untried shows _/46");
-    ok(await untried.evaluate(el => /grayscale/.test(getComputedStyle(el).filter)), "scoops: untried rows are greyscale");
+    ok(await untried.evaluate(el => /grayscale/.test(getComputedStyle(el).filter)), "scoops: untried rows without a picture are greyscale");
+    ok(await page.locator(".flavor.untried.pic").first().evaluate(el => getComputedStyle(el).filter === "none"), "scoops: Stewart's pictures stay in colour even when untried");
     ok(await page.getByRole("button", { name: "ADD A FLAVOR" }).count() === 1, "scoops: ADD A FLAVOR");
     // Stewart's own flavor pictures as button wallpaper, linked from their image server only (owner, Dec 8 2026)
     const pics = await page.locator(".flavor.pic").evaluateAll(els => els.map(el => el.style.backgroundImage));
