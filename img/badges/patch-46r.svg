@@ -7,8 +7,7 @@
     <clipPath id="innerCircleClip">
       <circle cx="200" cy="200" r="164" />
     </clipPath>
-    <!-- Arc lowered and letters made smaller (Claude, Dec 9 2026): in the original (M 66 195 A 134 134, size 96, length 242) the tops of "ADK" were cut off by the inner circle. -->
-    <path id="adkArchPath" d="M 92 200 A 108 108 0 0 1 308 200" fill="none" />
+    <path id="adkArchPath" d="M 66 195 A 134 134 0 0 1 334 195" fill="none" />
   </defs>
   <g filter="url(#patchShadow)">
     <circle cx="200" cy="200" r="184" fill="#d91616" />
@@ -16,7 +15,7 @@
       <rect x="30" y="30" width="340" height="340" fill="#ffc414" />
       <path d="M 30 250 L 176 135 Q 200 118 224 135 L 370 250 L 370 370 L 30 370 Z" fill="#007a3d" />
       <text fill="#007a3d" font-family="'Trebuchet MS', 'Arial Black', Impact, sans-serif" font-weight="900"
-            font-size="70" letter-spacing="4" textLength="176" lengthAdjust="spacingAndGlyphs">
+            font-size="96" letter-spacing="4" textLength="242" lengthAdjust="spacingAndGlyphs">
         <textPath href="#adkArchPath" startOffset="50%" text-anchor="middle">ADK</textPath>
       </text>
       <text x="200" y="296" fill="#ffc414" font-family="'Trebuchet MS', 'Arial Black', Impact, sans-serif"
