@@ -100,7 +100,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
   ok(await page.locator(".scoop-slider").nth(meAt).getAttribute("max") === "46" && await page.locator(".scoop-slider").nth(meAt).getAttribute("min") === "0", "scoop card: slider 0 to 46");
   await page.locator(".scoop-slider").nth(meAt).evaluate(s => { s.value = 46; s.dispatchEvent(new Event("input")); });
   await page.getByRole("button", { name: "SAVE" }).click(); await page.waitForTimeout(200);
-  ok(/^Crew rating: [\d.]+\/46 Scoops/.test(await page.locator(".flavor", { hasText: "Mint Chip" }).locator(".rating").innerText()), "crew rating shown");
+  ok(/^Crew rating: [\d.]+\/46 Scoops/.test(await page.locator(".flavor", { hasText: "Mint Chip" }).locator(".rating").getAttribute("aria-label")), "crew rating shown");
   ok(await page.evaluate(() => Rules.flavorScores(Data.state, "f-mint-chip").latest[Data.state.me].score) == 46, "rating saved");
   // Round 17 (owner): every hiker's review box can be typed in; only your own has the score slider
   await page.locator(".flavor", { hasText: "Mint Chip" }).click(); await page.waitForTimeout(200);
