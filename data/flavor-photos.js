@@ -75,12 +75,20 @@ var FLAVOR_PHOTOS = {
  "f-pumpkin-pie": "https://e2rvpv7nqoq.exactdn.com/wp-content/uploads/2024/10/HPP-Specials-Img-Pumpkin-Pie.jpg?strip=all", // Stewart's own promo picture
  "f-sugar-shack-swirl": "https://e2rvpv7nqoq.exactdn.com/wp-content/uploads/2018/08/sm-Maple-Walnut.jpg?strip=all" // stand-in: Maple Walnut (Stewart's only picture is a pint label)
 };
-// Where to centre the zoomed picture, for pictures whose ice cream isn't in the middle (CSS background-position).
+// Where to centre the picture, for pictures whose ice cream isn't in the middle (CSS background-position), and how far
+// to zoom in (width of the picture vs its frame) so the scoop fills the frame like the others (owner, Dec 10 2026:
+// "same size and framing as Heavenly Medley"). Worked out by Claude from each picture; others use 50% 35%, no zoom.
 var FLAVOR_PHOTO_POS = {
- "f-kaydeross-kreme-light": "0% 48%",
- "f-phillys-apple-pie": "50% 78%",
- "f-cherry-loves-chocolate": "60% 55%",
- "f-pumpkin-pie": "50% 38%"
+ "f-kaydeross-kreme-light": "0% 45%",
+ "f-phillys-apple-pie": "48% 77%",
+ "f-cherry-loves-chocolate": "63% 50%",
+ "f-pumpkin-pie": "45% 22%"
+};
+var FLAVOR_PHOTO_ZOOM = {
+ "f-kaydeross-kreme-light": "333%",
+ "f-phillys-apple-pie": "155%",
+ "f-cherry-loves-chocolate": "222%",
+ "f-pumpkin-pie": "244%"
 };
 
 // The average colour of each picture (worked out by Claude from Stewart's pictures, Dec 9 2026). A button shows this

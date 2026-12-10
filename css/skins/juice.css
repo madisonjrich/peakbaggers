@@ -40,7 +40,7 @@ html[data-skin="juice"] .top .skin-btn { border: 1px solid var(--j-control); bor
 
 /* Tab bar: frosted, a pill behind the current tab */
 html[data-skin="juice"] .tabs { background: rgba(24, 25, 30, .84); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
-  border-top: 1px solid var(--j-border); justify-content: space-around; padding: 8px 12px calc(env(safe-area-inset-bottom) + 8px); }
+  border-top: 1px solid var(--j-border); justify-content: space-around; padding: 8px 12px max(8px, env(safe-area-inset-bottom)); } /* as low as the home bar allows (owner, Dec 10 2026) */
 html[data-skin="juice"] .tabs a { flex: 0 1 80px; min-height: 46px; border-radius: 12px; font: 300 11px var(--body-font); letter-spacing: 0; gap: 3px; }
 html[data-skin="juice"] .tabs a[aria-current=page] { background: var(--j-pill); color: #fff; }
 html[data-skin="juice"] .tabs svg { width: 20px; height: 20px; }

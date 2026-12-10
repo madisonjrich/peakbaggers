@@ -108,6 +108,14 @@ var Scoops = (function () {
   // One line per flavor: its name and the crew's average rating, "Crew rating: 32/46 Scoops" plus the Scoops icon
   // from the bottom bar (owner, Dec 9 2026). Nobody has scored it yet: "_/46".
   function crewText(sc) { return "Crew rating: " + (sc.n ? String(Math.round(sc.avg * 10) / 10) : "_") + "/46 Scoops "; }
+  // On the button the crew rating is a score chip (owner, Dec 10 2026: "a trendy way to show the crew rating"):
+  // a small "Rating" label over a big number and "/46" (owner, Dec 10 2026: no icon). Screen readers get the full sentence.
+  function crewChip(sc) {
+    var n = sc.n ? String(Math.round(sc.avg * 10) / 10) : "_";
+    return h("span", { class: "rating crew-chip", "aria-label": crewText(sc).trim() },
+      h("span", { class: "chip-label", "aria-hidden": "true" }, "Rating"),
+      h("span", { class: "chip-score", "aria-hidden": "true" }, h("b", null, n), h("small", null, "/46")));
+  }
 
   // Pictures load in the background a moment after the app opens (owner, Dec 9 2026: on first open the buttons were
   // black and the pictures popped in one by one). Each button shows its picture's average colour until the picture is
@@ -130,11 +138,27 @@ var Scoops = (function () {
     var bg = wash + ", url(\"" + pic + "\")";
     row.dataset.pic = pic;
     if (colourOf(id)) row.style.backgroundColor = colourOf(id);
-    if (loaded[pic]) { row.style.backgroundImage = bg; return; }
+    var img = (warming && warming[pic]) || new Image();
+    if (loaded[pic] && img.naturalWidth) { fit(); return; }
     // Not ready yet: show the colour under the wash, then fade the picture in.
     row.style.backgroundImage = wash;
-    var img = (warming && warming[pic]) || new Image();
-    function show() { loaded[pic] = true; row.classList.add("fade-in"); row.style.backgroundImage = bg; }
+    function show() { loaded[pic] = true; row.classList.add("fade-in"); fit(); }
+    // Most of Stewart's pictures are only 300-600 px wide, so zoomed across the whole button they looked pixelated
+    // (owner, Dec 10 2026: "okay if it doesn't fill the whole button"). Every picture now sits behind the flavor name,
+    // all the same size and framing (owner: "like Heavenly Medley"), faded into a light button.
+    function fit() {
+      if (!img.naturalWidth) { row.style.backgroundImage = bg; return; }
+      row.classList.add("pic-small");
+      row.style.backgroundImage = "none";
+      // The rest of the button is a light tint of the flavor's own colour (owner, Dec 10 2026; a green "tried" colour
+      // and a checker for untried flavors were tried and dropped the same day).
+      if (colourOf(id)) row.style.backgroundColor = "color-mix(in srgb, " + colourOf(id) + " 22%, #fff)";
+      row.style.setProperty("--pic", "url(\"" + pic + "\")");
+      var pos = typeof FLAVOR_PHOTO_POS !== "undefined" && /^\d{1,3}% \d{1,3}%$/.test(FLAVOR_PHOTO_POS[id] || "") ? FLAVOR_PHOTO_POS[id] : "";
+      if (pos) row.style.setProperty("--pic-pos", pos);
+      var zoom = typeof FLAVOR_PHOTO_ZOOM !== "undefined" && /^\d{2,3}%$/.test(FLAVOR_PHOTO_ZOOM[id] || "") ? FLAVOR_PHOTO_ZOOM[id] : "";
+      if (zoom) row.style.setProperty("--pic-size", zoom + " auto");
+    }
     if (img.complete && img.naturalWidth) show(); else { img.addEventListener("load", show); if (!img.src) img.src = pic; }
   }
 
@@ -163,7 +187,7 @@ var Scoops = (function () {
         var cls = "flavor" + (r.mine ? "" : " untried") + (r.f.id === justRated ? " just-rated" : "");
         var pic = photoOf(r.f.id);
         var row = h("button", { class: cls + (pic ? " pic" : ""), onclick: function () { rate(r.f); } },
-          h("span", { class: "grow" }, r.f.name), h("span", { class: "rating" }, crewText(r.sc), App.icon("scoops")));
+          h("span", { class: "grow" }, r.f.name), crewChip(r.sc));
         // Stewart's own picture of the flavor, zoomed in as the button's wallpaper. A dark wash on the left keeps the
         // name readable; if the picture fails to load the button just shows its plain dark colour.
         if (pic && typeof FLAVOR_PHOTO_POS !== "undefined" && /^\d{1,3}% \d{1,3}%$/.test(FLAVOR_PHOTO_POS[r.f.id] || "")) row.style.backgroundPosition = FLAVOR_PHOTO_POS[r.f.id];
