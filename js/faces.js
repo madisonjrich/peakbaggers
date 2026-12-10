@@ -13,13 +13,16 @@ var Faces = (function () {
   function paint(el, p) {
     var own = typeof Photos !== "undefined" && Photos.find(p.id, "profile");
     var still = demoPic(p);
-    el.style.backgroundColor = colour(p) || "";
+    // Someone with a picture gets a plain neutral box while it loads, never their colour and initial: those used to
+    // flash on every app open before the picture arrived (owner, Dec 10 2026).
     if (still) { el.style.backgroundImage = "url(\"" + still + "\")"; el.classList.add("has-photo"); }
-    else el.textContent = initials(p.name);
+    else if (!own) { el.style.backgroundColor = colour(p) || ""; el.textContent = initials(p.name); }
     if (own) {
       Photos.url(own).then(function (u) {
         el.textContent = ""; el.style.backgroundImage = "url(\"" + u + "\")"; el.classList.add("has-photo");
-      }).catch(function () { /* no signal: keep the placeholder */ });
+      }).catch(function () { // no signal: fall back to their colour and initial
+        if (!still) { el.style.backgroundColor = colour(p) || ""; el.textContent = initials(p.name); }
+      });
     }
     return el;
   }

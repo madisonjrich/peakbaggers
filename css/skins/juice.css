@@ -160,3 +160,12 @@ html[data-skin="juice"] .leaflet-bar a { background: rgba(255, 255, 255, .45); c
 html[data-skin="juice"] .sheet-stats .stat-row.key-event b { color: #fff; font-weight: 400; } /* key event stands out from the plain stats */
 html[data-skin="juice"] .person-subs { margin: 16px -20px 0; padding: 10px 20px 12px; background: rgba(17, 19, 24, .9); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 html[data-skin="juice"] .screen.person { padding-bottom: 0; }
+
+/* TYPE SCALE (owner, Dec 10 2026: "review font size for consistency, make the hierarchy clear"). One size per level:
+   page title 28 light · section heading 20 medium · subheading 15 medium · content 16 · secondary 14 · small print 12-13
+   · tab labels 11. These rules bring the screens that had drifted (Log's 22 light sections, Stats' "By year" at 18.7
+   bold, Log's 13 subheadings) onto it. The trip plan page labels its sections small on purpose (14, quiet) so the big
+   content under them leads. */
+html[data-skin="juice"] .log h2.caps, html[data-skin="juice"] .stats h3.caps, html[data-skin="juice"] h3.mt.caps {
+  font: 500 20px/1.25 var(--body-font); letter-spacing: 0; margin: 26px 0 10px; }
+html[data-skin="juice"] .log h3.sub, html[data-skin="juice"] .plan h3.sub { font: 500 15px var(--body-font); letter-spacing: 0; margin: 18px 2px 8px; }

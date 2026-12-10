@@ -152,11 +152,9 @@ a.btn { display: block; text-align: center; text-decoration: none; line-height: 
 .peak-label.leaflet-tooltip::before { display: none; }
 .peak-label.hide { visibility: hidden; }
 .leaflet-ghosts-pane { opacity: .55; } /* not-bagged "ghost" peaks fade as one sheet, so overlaps don't darken (owner Dec 8 2026); names stay full strength */
-.th-pin { width: 16px; height: 16px; background: #1f4e9c; color: #fff; border: 1.5px solid #fff; border-radius: 0;
-  font: 700 11px/13px var(--sign-font); text-align: center; }
 .leaflet-control-layers { font: 14px var(--body-font); }
 .leaflet-control-layers label { margin: 0; font-size: 14px; }
-.screen.full .leaflet-top.leaflet-right { top: 56px; } /* layer button sits below the name chips */
+.screen.full .leaflet-top.leaflet-right { top: env(safe-area-inset-top, 0px); } /* layer button in the top right corner, just under the phone status bar (owner, Dec 10 2026) */
 
 /* Map buttons (zoom, layers) square too, like the rest of the app */
 .leaflet-bar, .leaflet-bar a, .leaflet-control-layers, .leaflet-popup-content-wrapper, .leaflet-tooltip { border-radius: 0 !important; }
@@ -405,17 +403,33 @@ html[data-skin] .plan h3.sub { font-size: 15px; font-weight: 500; margin: 18px 2
 .pick-sub { font-size: 14px; opacity: .75; }
 .pick-none { font-size: 14px; opacity: .55; }
 .pick-row .faces { flex: none; }
-.plan-lines { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
-.plan-line { display: flex; align-items: center; width: 100%; min-height: 48px; padding: 10px 12px; border-radius: 12px;
-  border: 1px solid rgba(255,255,255,.10); background: rgba(255,255,255,.04); color: inherit; font-size: 16px; text-decoration: none; }
-.plan-line.muted-line { opacity: .7; font-size: 14px; }
+.plan-lines { display: flex; flex-direction: column; gap: 0; margin-bottom: 8px; }
+/* Links on the trip plan page look like links (owner, Dec 10 2026): link colour, underlined, full-width tap area. */
+.plan-line { display: flex; align-items: center; min-height: 44px; color: var(--link); font-size: 16px; font-weight: 500;
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.text-link { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
+/* Peaks and who's going, big (owner, Dec 10 2026). */
+.plan-big { margin: 0; font-size: 20px; font-weight: 500; line-height: 1.35; }
+.plan-who { display: flex; flex-wrap: wrap; gap: 10px 18px; }
+.plan-person { display: inline-flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 500; }
+.plan-person .face { width: 36px; height: 36px; }
+.planned .wx-list { display: grid; gap: 6px; }
+.planned .wx-day { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,.05); }
+.planned .wx-icon { width: 36px; height: 36px; }
+.planned .wx-temps { font-size: 16px; } .planned .wx-line { font-size: 13px; opacity: .8; }
 .planned .trip-date { margin-bottom: 12px; }
 .held-why { margin: 2px 0 4px; font-size: 14px; opacity: .75; }
 .group-about { display: block; font-weight: 400; }
-/* Planner trailheads on the map (owner, Dec 10 2026): logo yellow so they stand apart from the blue DEC parking pins. */
-.th-main { width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; background: #F8BA0F; color: #1b1b1b;
-  font: 700 13px/1 Roboto, sans-serif; border: 2px solid #fff; border-radius: 5px; box-shadow: 0 1px 3px rgba(0,0,0,.5); }
-.leaflet-tooltip.th-label { color: #F8BA0F; white-space: pre; text-align: center; }
+/* Trailhead parking on the map (owner, Dec 10 2026): logo yellow P. Planner trailheads are bigger and named; the other
+   DEC lots are smaller, no name, and show once zoomed in. One switch ("Trailhead parking") turns both on and off. */
+.th-main { width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; background: #F8BA0F; color: #1b1b1b;
+  font: 700 12px/1 Roboto, sans-serif; border: 2px solid #fff; border-radius: 5px; box-shadow: 0 1px 3px rgba(0,0,0,.5); box-sizing: border-box; }
+.th-main.small { width: 16px; height: 16px; font-size: 10px; border-width: 1.5px; border-radius: 4px; }
+.leaflet-tooltip.th-label { color: #F8BA0F; white-space: pre; text-align: center; font-size: 10px; }
 /* Towns on the map (owner, Dec 10 2026): small white dot, plain white name. */
 .town-dot { width: 6px; height: 6px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px #000; }
 .leaflet-tooltip.town-label { font-weight: 400; font-style: italic; }
+/* Plan a trip: the picked peaks, in the bar with Save (owner, Dec 10 2026: always on screen, no jump). */
+.picked-line { margin: 0 0 8px; font-size: 14px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Trip plan page hierarchy (owner, Dec 10 2026): section names small and quiet, the content under them big. */
+.planned .plan-step { margin: 24px 0 6px; font-size: 14px; font-weight: 500; color: rgba(247,247,247,.62); }

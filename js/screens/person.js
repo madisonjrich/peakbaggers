@@ -13,6 +13,8 @@ var Person = (function () {
         return h("option", { value: pk.id, selected: p.finish === pk.id }, pk.name);
       }));
     var close = App.sheet("Update profile", h("div", null,
+      // Profile picture and head cut-out (moved here from press-and-hold on the Crew tile, owner Dec 10 2026).
+      Crew.pictureControls(p, function () { close(); App.route(); }),
       h("label", { for: "trail" }, "Trail name"), trail,
       h("label", { for: "finish" }, "Peak saved for your 46th (the planner skips it)"), finish,
       h("button", { class: "btn wide mt", onclick: function () {
