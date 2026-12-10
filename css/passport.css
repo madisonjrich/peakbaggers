@@ -147,10 +147,9 @@ html[data-skin] .crew .fact { display: block; width: 100%; text-align: left; bac
 html[data-skin] .crew .fact-kicker { display: block; color: #F8BA0F; font-size: 12px; font-weight: 500; letter-spacing: .02em; margin-bottom: 3px; }
 html[data-skin] .crew .fact-text { margin: 0; font-size: 15px; line-height: 1.35; font-weight: 400; }
 html[data-skin] .crew .fact-src { display: inline-block; margin-top: 4px; font-size: 11px; color: rgba(247,247,247,.6); }
-.crew-foot .crew-winter { color: #A9D6F0; } /* winter count on Crew tiles: the light winter blue (owner, Dec 10 2026) */
-/* Crew tile counts: logo green for peaks, light winter blue for winter, each with a black outline (owner, Dec 10 2026). */
-.crew-counts { position: absolute; top: 10px; left: 12px; font-size: 15px; line-height: 1; white-space: nowrap; }
-html[data-skin] .crew-counts .crew-peaks, html[data-skin] .crew-counts .crew-winter { font-weight: 600;
+/* Crew tile counts "39/46 • 10W": white with a black outline, a big dot between, winter count smaller (owner, Dec 10 2026). */
+.crew-counts { position: absolute; top: 10px; left: 12px; font-size: 15px; line-height: 1; white-space: nowrap; display: flex; align-items: center; gap: 5px; color: #fff; }
+html[data-skin] .crew-counts > span { font-weight: 600; color: #fff;
   text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 0 3px #000; }
-.crew-counts .crew-peaks { color: #047A3B; }
-.crew-counts .crew-winter { color: #A9D6F0; }
+html[data-skin] .crew-counts .crew-dot { font-size: 18px; }
+html[data-skin] .crew-counts .crew-winter { font-size: 12px; }
