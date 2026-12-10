@@ -75,28 +75,46 @@ var Plan = (function () {
     function drawPeaks() {
       drawPicked();
       U.clear(peaksBox);
-      // One list: the ranked hike groups, numbered, each with its peaks under it as their own buttons.
-      // The groups cover all 46 peaks, so the groups that aren't suggested sit behind a "show" button.
-      var ranked = p.going.length ? Rules.plan(s, p.going, p.start, GROUPS, Rules.teamMembers(s)).slice(0, 8).map(function (r) { return r.group; }) : [];
-      var rest = GROUPS.filter(function (g) { return ranked.indexOf(g) < 0; });
+      // One numbered list of every hike group that gives someone going something new (owner, Dec 10 2026: no
+      // cut-off). Groups holding a peak someone going is saving for their 46th come next, with who and which peak.
+      // Groups with nothing new for anyone going sit behind a "show" button. The groups cover all 46 peaks.
+      var ranked = p.going.length ? Rules.plan(s, p.going, p.start, PLAN_GROUPS, Rules.teamMembers(s)).map(function (r) { return r.group; }) : [];
+      var held = [], rest = [];
+      PLAN_GROUPS.forEach(function (g) {
+        if (ranked.indexOf(g) >= 0) return;
+        var why = p.going.map(function (id) {
+          var who = App.person(id), st = Rules.personStats(s, id);
+          return who && who.finish && g.peaks.indexOf(who.finish) >= 0 && !st.done[who.finish] ? (who.trail || who.name) + " is saving " + U.peak(who.finish).short + " for their 46th" : "";
+        }).filter(Boolean);
+        if (why.length && p.going.length) held.push({ g: g, why: why.join(". ") }); else rest.push(g);
+      });
       peaksBox.appendChild(h("h3", { class: "sub" }, "Suggestions"));
       if (!p.going.length) peaksBox.appendChild(h("p", { class: "small" }, "Pick who's going to see suggestions."));
       else if (!ranked.length) peaksBox.appendChild(h("p", { class: "small" }, "Nothing new for this group. Time for a repeat, or a Stewart's run."));
       if (ranked.length) peaksBox.appendChild(h("ol", { class: "sugg-list" }, ranked.map(function (g) { return groupBlock(g); })));
+      if (held.length) {
+        peaksBox.appendChild(h("h3", { class: "sub" }, "Saved for a 46th"));
+        peaksBox.appendChild(h("ul", { class: "sugg-list other" }, held.map(function (x) { return groupBlock(x.g, x.why); })));
+      }
       if (rest.length) {
         peaksBox.appendChild(h("button", { type: "button", class: "chip mt", "aria-expanded": String(p.allPeaks), onclick: function () { p.allPeaks = !p.allPeaks; drawPeaks(); } },
-          p.allPeaks ? "Hide the other hike groups" : "Show the other hike groups (" + rest.length + ")"));
+          p.allPeaks ? "Hide groups everyone going has done" : "Show groups everyone going has done (" + rest.length + ")"));
         if (p.allPeaks) peaksBox.appendChild(h("ul", { class: "sugg-list other" }, rest.map(function (g) { return groupBlock(g); })));
       }
     }
-    // A group's name (tap it to pick or drop all its peaks) with one button per peak under it.
-    function groupBlock(g) {
+    // A group's name (tap it to pick or drop all its peaks) with one button per peak under it. Every group,
+    // one-peak groups too, gets its name as a title so a lone peak never looks like part of the group above.
+    // "8.4 mi round trip · 2,725 ft climb · Adirondack Loj": what the guides say about a group (data/plangroups.js).
+    function about(g) {
+      return [g.miles ? g.miles + " mi round trip" : "", g.gain ? g.gain.toLocaleString("en-US") + " ft climb" : "", g.trailhead || ""].filter(Boolean).join(" · ");
+    }
+    function groupBlock(g, why) {
       var n = g.peaks.filter(function (k) { return p.peaks.indexOf(k) >= 0; }).length, all = n === g.peaks.length;
-      var head = g.peaks.length > 1 ? h("button", { type: "button", class: "group-name", "aria-pressed": all ? "true" : n ? "mixed" : "false",
+      var head = h("button", { type: "button", class: "group-name", "aria-pressed": all ? "true" : n ? "mixed" : "false",
         onclick: function () {
           g.peaks.forEach(function (k) { var i = p.peaks.indexOf(k); if (all && i >= 0) p.peaks.splice(i, 1); if (!all && i < 0) p.peaks.push(k); });
-          drawPeaks(); } }, g.name) : null;
-      return h("li", { class: "sugg" }, head, g.peaks.map(function (k) {
+          drawPeaks(); } }, g.name, about(g) ? h("span", { class: "pick-sub group-about" }, about(g)) : null);
+      return h("li", { class: "sugg" }, head, why ? h("p", { class: "small held-why" }, why) : null, g.peaks.map(function (k) {
         return pickRow(U.peak(k).short, "", [k]); }));
     }
 
@@ -142,12 +160,15 @@ var Plan = (function () {
       step(2, "Who's going"), who,
       step(3, "Peaks"),
       h("h3", { class: "sub" }, "Trip suggestion criteria"),
+      h("p", { class: "small criteria-note" }, "Hike groups are listed in this order:"),
       h("ol", { class: "criteria" },
-        h("li", null, "Most people going who would get a new peak (people still on their first 46)"),
-        h("li", null, "Most new peaks in total"),
-        h("li", null, "On a winter date (Dec 21 to Mar 21), peaks still needed for a winter 46"),
-        h("li", null, "Shorter outings (fewer peaks)")),
-      h("p", { class: "small criteria-note" }, "A group with a peak someone saved for their 46th is left out. Heads: who's going and still needs it."),
+        h("li", null, "Groups that give a new peak to the most people going (counting people still working on their first 46)"),
+        h("li", null, "Then, the most new peaks for those people"),
+        h("li", null, "Then, peaks still needed for a winter 46 by anyone going who has finished (only for trips Dec 21 to Mar 21), or for a shared couple goal"),
+        h("li", null, "If still tied, the shorter round trip first (fewer peaks when a group has no miles)")),
+      h("p", { class: "small criteria-note" }, "Heads show who's going and still needs that peak. Miles, climb (total elevation gain) and trailheads from ",
+        h("a", { href: GUIDE_SRC.TT, target: "_blank", rel: "noopener" }, "46 Ways To Get Home"), " and ",
+        h("a", { href: GUIDE_SRC.AR, target: "_blank", rel: "noopener" }, "AdirondackRegion.com"), "."),
       pickedBox, peaksBox,
       step(4, "Trip nickname"), h("label", { for: "pnick", class: "sr-only" }, "Trip nickname"), nick,
       step(5, "Trip doc"), h("label", { for: "pdoc" }, "Link to this trip's Google Doc (packing, meals, rides)"), doc,

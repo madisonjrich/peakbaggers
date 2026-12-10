@@ -1,6 +1,13 @@
 /* BASE: layout that every screen shares. Colors and fonts live in theme.css. */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; }
+/* iPhone home-screen app on iOS 26: the screen area comes out shorter than the screen by the status bar
+   height (WebKit bug 301108), leaving a strip under the tab bar. Giving the page a minimum height of the full
+   screen makes iOS hand over the whole screen. min() keeps it from ever being taller than the screen.
+   Fix taken from frappe-ui PR 1284/1289 (Dec 2026); owner's iPhone test pending. */
+@media (display-mode: standalone) {
+  html { min-height: min(100lvh, calc(100% + env(safe-area-inset-top))); }
+}
 body {
   font: 16px/1.4 var(--body-font); color: var(--ink); background: var(--paper);
   -webkit-text-size-adjust: 100%; overscroll-behavior: none;
