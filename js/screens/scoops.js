@@ -150,8 +150,9 @@ var Scoops = (function () {
       if (!img.naturalWidth) { row.style.backgroundImage = bg; return; }
         row.classList.add("pic-small");
       row.style.backgroundImage = "none";
-      // The rest of the button is a light tint of the flavor's own colour (owner, Dec 10 2026: "light background").
-      if (colourOf(id)) row.style.backgroundColor = "color-mix(in srgb, " + colourOf(id) + " 22%, #fff)";
+      // The rest of the button is light (owner, Dec 10 2026), and its colour says whether you've tried the flavor:
+      // pale logo green once tried, plain light grey if not (owner: "different background colors" for tried/untried).
+      row.style.backgroundColor = row.classList.contains("untried") ? "#e6e6e9" : "#bfe3cb";
       row.style.setProperty("--pic", "url(\"" + pic + "\")");
       var pos = typeof FLAVOR_PHOTO_POS !== "undefined" && /^\d{1,3}% \d{1,3}%$/.test(FLAVOR_PHOTO_POS[id] || "") ? FLAVOR_PHOTO_POS[id] : "";
       if (pos) row.style.setProperty("--pic-pos", pos);
