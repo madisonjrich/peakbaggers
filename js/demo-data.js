@@ -52,8 +52,10 @@ var DEMO_DATA = (function () {
     { id: "demo-r3", flavor: "f-peanut-butter-pandemonium", person: "d-cedar", score: "41", trip: "demo-trip-18", date: "2026-01-10", note: "Candles in it.", updated_at: "1" },
     { id: "demo-r4", flavor: "f-campfire-smores", person: "d-ash", score: "", trip: "", date: "2026-02-15", note: "Turned to soup on the drive.", updated_at: "1" }
   ];
-  // A planned trip (owner, Dec 9 2026). Made up.
-  trips.push({ id: "demo-plan-1", start: "2027-07-30", end: "2027-08-01", title: "Redfield Me Softly", status: "plan", plan: "redfield,cliff,marcy,skylight,gray",
-    going: "d-ash,d-cedar,d-fern", doc: "", created_by: "d-ash", deleted: "" });
+  // A planned trip (owner, Dec 9 2026). Made up. It starts a week from today so the demo shows a real forecast, and has a
+  // made-up trip doc link (owner, Dec 10 2026: "show me a fake one for the demo"; it doesn't open a real doc).
+  function inDays(n) { var d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  trips.push({ id: "demo-plan-1", start: inDays(7), end: inDays(9), title: "Redfield Me Softly", status: "plan", plan: "redfield,cliff,marcy,skylight,gray",
+    going: "d-ash,d-cedar,d-fern", doc: "https://docs.google.com/document/d/DEMO-trip-doc-not-real", created_by: "d-ash", deleted: "" });
   return { me: "d-ash", people: people, trips: trips, climbs: climbs, notes: notes, ratings: ratings, flavors: [], asOf: "" };
 })();
