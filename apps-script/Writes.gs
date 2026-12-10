@@ -63,8 +63,10 @@ function savePlan(me, p) {
   if (!going.length || going.length > 50) throw userError("Pick who's going.");
   var doc = String(t.doc || "").trim();
   if (doc && (!/^https:\/\/[^\s"'<>]+$/.test(doc) || doc.length > 500)) throw userError("The trip doc link must start with https://");
-  return withLock(function () {
-    var roster = readTable("Roster"), old = readTable("Trips").filter(function (x) { return x.id === t.id; })[0];
+  var roster;
+  var saved = withLock(function () {
+    roster = readTable("Roster");
+    var old = readTable("Trips").filter(function (x) { return x.id === t.id; })[0];
     if (going.some(function (id) { return roster.every(function (r) { return r.id !== id; }); })) throw userError("Bad hiker.");
     if (old && (old.deleted === "Y" || old.status !== "plan")) throw userError("That plan is gone or already logged.");
     var mine = function (ids) { return ids.some(function (id) { return canActFor(me, id, roster); }); };
@@ -75,6 +77,19 @@ function savePlan(me, p) {
     upsert("Trips", { id: t.id, start: t.start || "", end: t.end || "", title: text(t.title, 120), status: "plan",
       plan: plan.join(","), going: going.join(","), doc: doc, created_by: old ? old.created_by : me.id, updated_by: me.id, updated_at: now, deleted: "" });
     return { ok: true, updated_at: now };
+  });
+  // The trip doc (TripDocs.gs): made from the template when there's no link yet, outside the lock because
+  // copying takes a few seconds. Otherwise anyone newly going gets edit access to a doc the app made.
+  var people = roster.filter(function (r) { return going.indexOf(r.id) >= 0; });
+  if (doc) { reshareTripDoc(doc, people); return saved; }
+  var made = makeTripDoc({ start: t.start || "", end: t.end || "", title: text(t.title, 120), plan: plan.join(","), going: going.join(",") }, roster);
+  if (!made) return saved;
+  return withLock(function () {
+    var row = readTable("Trips").filter(function (x) { return x.id === t.id; })[0];
+    if (!row || row.doc) return saved; // someone pasted a link in the meantime: keep theirs
+    var now = nowIso();
+    upsert("Trips", { id: t.id, doc: made, updated_at: now });
+    return { ok: true, updated_at: now, doc: made };
   });
 }
 

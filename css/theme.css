@@ -394,6 +394,13 @@ html[data-skin] .plan h3.sub { font-size: 15px; font-weight: 500; margin: 18px 2
 .pick-row[aria-pressed="mixed"] { border-color: rgba(248,186,15,.5); }
 .pick-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .pick-name { font-size: 16px; }
+.sugg-list { list-style: none; margin: 0; padding: 0; counter-reset: sugg; }
+.sugg { margin-top: 18px; }
+.sugg-list:not(.other) > .sugg { counter-increment: sugg; }
+.group-name { display: block; width: 100%; padding: 4px 0; background: none; border: 0; text-align: left; font-size: 16px; font-weight: 600; }
+.sugg-list:not(.other) .group-name::before, .sugg-list:not(.other) > .sugg > .pick-row:first-child::before { content: counter(sugg) ". "; font-weight: 600; }
+.group-name[aria-pressed="true"] { color: #F8BA0F; }
+.sugg > .pick-row { margin-left: 14px; width: calc(100% - 14px); }
 .pick-sub { font-size: 14px; opacity: .75; }
 .pick-none { font-size: 14px; opacity: .55; }
 .pick-row .faces { flex: none; }
