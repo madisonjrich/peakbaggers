@@ -148,7 +148,7 @@ var Scoops = (function () {
     // all the same size and framing (owner: "like Heavenly Medley"), faded into a light button.
     function fit() {
       if (!img.naturalWidth) { row.style.backgroundImage = bg; return; }
-        row.classList.add("pic-small");
+      row.classList.add("pic-small");
       row.style.backgroundImage = "none";
       // The rest of the button is a light tint of the flavor's own colour (owner, Dec 10 2026; a green "tried" colour
       // and a checker for untried flavors were tried and dropped the same day).
