@@ -2,7 +2,7 @@
 
 Placeholder pictures for the made-up DEMO hikers on the Crew page (owner's request, Dec 8 2026).
 Real crew photos come from the owner's Drive, never this repo. All six are CC0 (public domain dedication),
-originally on Unsplash, copied from Wikimedia Commons, cropped to 600 x 720. Everyone is shown from behind.
+originally on Unsplash, copied from Wikimedia Commons, downsized but NOT cropped (owner, Dec 10 2026: show more of each photo instead of zooming in). Everyone is shown from behind.
 
 | File | Commons source | Photographer | Licence |
 |---|---|---|---|

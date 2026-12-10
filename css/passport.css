@@ -154,4 +154,9 @@ html[data-skin] .crew .fact-src { display: inline-block; margin-top: 4px; font-s
   font: 600 13px/1 Roboto, sans-serif; font-variant-numeric: tabular-nums; box-shadow: 0 1px 3px rgba(0, 0, 0, .45); }
 .crew-tag.peaks { background: #047A3B; color: #fff; }
 .crew-tag.winter { background: #A9D6F0; color: #0f2a3a; }
-html[data-skin] .crew-patch { top: auto; bottom: 8px; right: 8px; width: 46px; height: 46px; }
+/* The 46er patches sit together in the bottom right corner: the round 46-R patch, and once someone has all 46 in
+   winter, the curved winter rocker hugging the bottom of it (owner, Dec 10 2026). */
+.crew-patches { position: absolute; right: 8px; bottom: 8px; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+html[data-skin] .crew-patch { position: static; width: 46px; height: 46px; }
+.crew-rocker { width: 70px; height: auto; margin-top: -9px; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)); }
+.crew-patches img[hidden] { display: none; }
