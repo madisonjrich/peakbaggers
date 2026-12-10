@@ -32,8 +32,8 @@ var Weather = (function () {
     return best;
   }
 
-  function ask(lat, lon, elevM, q) {
-    var url = API + "?latitude=" + lat + "&longitude=" + lon + (elevM != null ? "&elevation=" + elevM : "") +
+  function ask(lat, lon, elevM, q, api) {
+    var url = (api || API) + "?latitude=" + lat + "&longitude=" + lon + (elevM != null ? "&elevation=" + elevM : "") +
       "&start_date=" + q.start + "&end_date=" + q.end +
       "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_speed_10m_max,wind_gusts_10m_max" +
       "&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=America%2FNew_York";
@@ -131,5 +131,28 @@ var Weather = (function () {
     return svg;
   }
 
-  return { forTrip: forTrip, line: line, temps: temps, icon: icon, question: question, nearestTrailhead: nearestTrailhead };
+  // FORECAST for a planned trip (owner, Dec 10 2026): Open-Meteo's forecast service, same terms and credit as above
+  // (https://open-meteo.com/en/docs , read Dec 10 2026: up to 16 days ahead). Summit of the trip's tallest peak and the
+  // DEC lot nearest it, each trip day (up to MAX_DAYS). Not kept on the phone: forecasts change.
+  var FORECAST = "https://api.open-meteo.com/v1/forecast", AHEAD = 16;
+  function forecastQuestion(t) {
+    var top = U.tripPeaks(t.id)[0];
+    if (!top || !isDay(t.start)) return null;
+    var start = t.start < U.today() ? U.today() : t.start, last = addDays(U.today(), AHEAD - 1);
+    var end = isDay(t.end) && t.end >= t.start ? t.end : t.start;
+    if (end > addDays(start, MAX_DAYS - 1)) end = addDays(start, MAX_DAYS - 1);
+    if (end > last) end = last;
+    if (start > last || end < start) return { tooFar: true, opens: addDays(t.start, -(AHEAD - 1)) };
+    return { peak: top, start: start, end: end };
+  }
+  function forecast(t) {
+    var q = forecastQuestion(t);
+    if (!q || q.tooFar) return Promise.reject(new Error("no forecast yet"));
+    var th = nearestTrailhead(q.peak);
+    var top = ask(q.peak.lat, q.peak.lon, Math.round(q.peak.elev * 0.3048), q, FORECAST);
+    var base = th ? ask(th[1], th[2], null, q, FORECAST).then(function (days) { return { name: th[0], days: days }; }, function () { return null; }) : Promise.resolve(null);
+    return Promise.all([top, base]).then(function (r) { return { peak: q.peak.id, days: r[0], base: r[1] }; });
+  }
+
+  return { forTrip: forTrip, forecast: forecast, forecastQuestion: forecastQuestion, line: line, temps: temps, icon: icon, question: question, nearestTrailhead: nearestTrailhead };
 })();
