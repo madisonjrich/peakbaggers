@@ -395,10 +395,10 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     }
     // Crew: one tile per hiker, most peaks first, each showing peaks / 46
     await page.goto(base + "#crew"); await page.waitForTimeout(200);
-    const cts = await page.locator(".crew-counts .crew-peaks").allInnerTexts();
-    const wts = await page.locator(".crew-counts .crew-winter").allInnerTexts();
-    ok(wts.length === cts.length && wts.every(t => /^\d+W$/.test(t)) && wts.some(t => t !== "0W"), "crew: tiles show winter count NW " + wts);
-    ok(cts.length >= 3 && cts.every(t => /^\d+\/46$/.test(t)) && cts.every((t, i) => i === 0 || parseInt(cts[i - 1]) >= parseInt(t)), "crew: tiles show peaks / 46, most first " + cts);
+    const cts = await page.locator(".crew-tag.peaks").allInnerTexts();
+    const wts = await page.locator(".crew-tag.winter").allInnerTexts();
+    ok(wts.length === cts.length && wts.every(t => /^\d+ W$/.test(t.trim())) && wts.some(t => t.trim() !== "0 W"), "crew: tiles show winter count NW " + wts);
+    ok(cts.length >= 3 && cts.every(t => /^\d+\/46$/.test(t.trim())) && cts.every((t, i) => i === 0 || parseInt(cts[i - 1]) >= parseInt(t)), "crew: tiles show peaks / 46, most first " + cts);
     // Peaks page: the board of all 46, tally shown, a peak opens its card with its outline on top
     await page.goto(base + "#person/d-cedar/peaks"); await page.waitForTimeout(200);
     ok(await page.locator(".board .tile").count() === 46, "board: 46 peaks");
