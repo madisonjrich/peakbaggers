@@ -48,15 +48,20 @@ var PLAN_GROUPS = GROUPS.filter(function (g) { return PLAN_SKIP.indexOf(g.id) < 
 
 // Trailheads on the map (owner, Dec 10 2026: every trailhead in the planner, visible zoomed out). Locations are
 // NY DEC parking lots (data/trails.js, same source). name = the planner's trailhead name, dec = the DEC lot name.
-// Not placed yet (no sourced location: the DEC map server wasn't answering on Dec 10 and these lots aren't in
-// data/trails.js): Adirondack Loj, The Garden, Coreys Rd, Tahawus Rd (Santanoni).
+// Adirondack Loj, The Garden, Coreys Rd and Tahawus Rd (Santanoni): points the owner gave (Dec 10 2026); the owner
+// checks them on the map. Loj and Garden are within about 75 m of DEC trail starts; the Coreys Rd and Santanoni points
+// are 2.6 km and 1.3 km from the nearest DEC trail line (owner: fine, will check).
 var TRAILHEAD_POINTS = [
   { name: "Cascade, Route 73", dec: "Cascade Mountain Parking", lat: 44.21968, lon: -73.88588 },
   { name: "ASRC", dec: "Asrc Trail Parking", lat: 44.3944, lon: -73.85769 },
-  { name: "Roaring Brook Falls", dec: "Roaring Brook Falls Parking Lot", lat: 44.15045, lon: -73.76759 },
   { name: "AMR (St Huberts)", dec: "Amr Parking Lot", lat: 44.14975, lon: -73.768 },
+  { name: "Roaring Brook Falls", dec: "Roaring Brook Falls Parking Lot", lat: 44.15045, lon: -73.76759 },
   { name: "Upper Works", dec: "Upper Works Trail Parking", lat: 44.08917, lon: -74.0564 },
-  { name: "Elk Lake Rd", dec: "Elk Lake Parking Lot", lat: 44.01971, lon: -73.82668 }
+  { name: "Elk Lake Rd", dec: "Elk Lake Parking Lot", lat: 44.01971, lon: -73.82668 },
+  { name: "Adirondack Loj", dec: "", lat: 44.18305, lon: -73.96447 },
+  { name: "The Garden", dec: "", lat: 44.18911, lon: -73.81585 },
+  { name: "Coreys Rd", dec: "", lat: 44.19703, lon: -74.29587 },
+  { name: "Tahawus Rd", dec: "", lat: 44.06907, lon: -74.06149 }
 ];
 // The planner groups that start at a trailhead ("Adirondack Loj or Upper Works" counts for both).
 function groupsAt(name) { return PLAN_GROUPS.filter(function (g) { return (g.trailhead || "").split(" or ").some(function (t) { return t.split(",")[0] === name.split(",")[0] || t === name; }); }); }
