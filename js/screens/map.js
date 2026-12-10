@@ -11,7 +11,7 @@ var MapScreen = (function () {
   // in the see-through "ghost" grey of the not-yet-bagged peaks (css: .site.ghost).
   var STAYED = "#8a4b16", GHOST = "#C9CCD1";
   var SYMBOL = {
-    parking: function () { return '<div class="th-pin">P</div>'; },
+    parking: function () { return '<div class="th-main small">P</div>'; }, // same yellow P as the planner trailheads, smaller
     leanto: function (on) { return '<svg class="' + (on ? "site on" : "site ghost") + '" width="16" height="14" viewBox="0 0 16 14"><path d="M1 13V6l14-5v12z" fill="' + (on ? STAYED : GHOST) + '" stroke="#fff" stroke-width="1.5"/></svg>'; },
     camp: function (on) { return '<svg class="' + (on ? "site on" : "site ghost") + '" width="16" height="14" viewBox="0 0 16 14"><path d="M1 13L8 1l7 12z" fill="' + (on ? STAYED : GHOST) + '" stroke="#fff" stroke-width="1.5"/><path d="M8 13V8" stroke="#fff" stroke-width="1.5"/></svg>'; }
   };
@@ -130,7 +130,15 @@ var MapScreen = (function () {
 
   // A peak name that would overlap another mountain icon or a taller peak's name is hidden until you zoom in.
   var TH_SIDE = { "AMR (St Huberts)": "bottom", "Upper Works": "left", "Elk Lake Rd": "left", "Adirondack Loj": "top" };
-  var TH_OFFSET = { right: [11, 0], left: [-11, 0], top: [0, -11], bottom: [0, 11] };
+  var TH_OFFSET = { right: [10, 0], left: [-10, 0], top: [0, -10], bottom: [0, 10] };
+  var SPLIT_ZOOM = 15; // AMR and Roaring Brook Falls get their own Ps from here in
+
+  // DEC trailhead parking lots, leaving out any lot within 150 m of a planner trailhead (that one already has a P).
+  function decParking(map) {
+    return TRAILHEADS.filter(function (p) {
+      return !TRAILHEAD_POINTS.some(function (t) { return map.distance([t.lat, t.lon], [p[1], p[2]]) < 150; });
+    });
+  }
 
   // Labels in `always` (the trailhead names) are never hidden; other names give way to them.
   function declutter(labels, icons, always) {
@@ -158,19 +166,24 @@ var MapScreen = (function () {
     function after() {
       if (typeof L === "undefined") { holder.appendChild(h("p", { class: "note" }, "Map library didn't load.")); return; }
       var map = L.map(holder, { zoomControl: false, attributionControl: true, zoomSnap: 0.25 });
+      holder.leafletMap = map; // for tests (tests/ui-test.js)
       map.fitBounds(PEAKS.concat(TRAILHEAD_POINTS).map(function (p) { return [p.lat, p.lon]; }), { paddingTopLeft: [24, 70], paddingBottomRight: [24, 40] }); // peaks and trailheads all in view
       var bases = baseLayers(); bases["Aerial photo"].addTo(map);
       // Trails, parking, lean-tos and campsites only appear once you zoom in, so the whole-region view stays clean.
       // The layer switcher (top right) turns each on and off with a stand-in layer; showFrom adds the real one when zoomed in.
       var layers = [
-        ["Trails", trailLayer(), 11.5], ["Trailhead parking", pointLayer(TRAILHEADS, "parking", "Trailhead parking"), 11.5],
+        ["Trails", trailLayer(), 11.5], ["Trailhead parking", pointLayer(decParking(map), "parking", "Trailhead parking"), 11.5],
         ["Lean-tos", pointLayer(LEANTOS, "leanto", "Lean-to"), 12.5], ["Campsites", pointLayer(CAMPSITES, "camp", "Backcountry campsite"), 12.5],
         ["Place names", placeLayer(), 13]
-      ], switches = {}, sites = [layers[2][1], layers[3][1]], trailsLayer = layers[0][1];
+      ], thOn = true, switches = {}, sites = [layers[2][1], layers[3][1]], trailsLayer = layers[0][1];
       layers.forEach(function (l) {
         var sw = L.layerGroup().addTo(map), want = true;
         var check = showFrom(map, l[1], l[2], function () { return want; });
-        map.on("overlayadd overlayremove", function (e) { if (e.layer === sw) { want = e.type === "overlayadd"; check(); } });
+        map.on("overlayadd overlayremove", function (e) {
+          if (e.layer !== sw) return;
+          want = e.type === "overlayadd"; check();
+          if (l[0] === "Trailhead parking") { thOn = want; syncTrailheads(); } // one switch for all trailhead parking (owner, Dec 10 2026)
+        });
         switches[l[0]] = sw;
       });
       L.control.layers(bases, switches, { position: "topright" }).addTo(map);
@@ -181,27 +194,46 @@ var MapScreen = (function () {
       map.createPane("ghosts").style.zIndex = 590; // just under the coloured peaks (markerPane is 600)
       var layer = L.layerGroup().addTo(map), labels = [], icons = [];
       // The planner's trailheads (data/plangroups.js), shown at every zoom (owner, Dec 10 2026). Tap: which hike groups start there.
+      // They share the "Trailhead parking" switch with the DEC lots (decParking leaves out lots a planner P already marks).
       map.createPane("trailheads").style.zIndex = 650;
-      var thLabels = [], thIcons = [];
-      // AMR and Roaring Brook Falls are about 80 m apart: they share one P, with both names under it on two lines.
+      var thGroup = L.layerGroup(), thSplit = [], thJoined = [];
+      function thMarker(names, lat, lon) {
+        var m = L.marker([lat, lon], { title: names.join(" · "), alt: "Trailhead: " + names.join(" · "), pane: "trailheads",
+          icon: L.divIcon({ className: "", iconSize: [20, 20], iconAnchor: [10, 10], tooltipAnchor: [0, 0], html: '<div class="th-main">P</div>' }) });
+        var side = TH_SIDE[names[0]] || "right"; // each name on the side with fewest peaks when zoomed out
+        m.bindTooltip(names.join("\n"), { permanent: true, direction: side, offset: TH_OFFSET[side], className: "peak-label th-label", pane: "trailheads" });
+        m.on("click", function () {
+          App.toast(names.map(function (n) { return "Trailhead: " + n + " · " + groupsAt(n).map(function (g) { return g.name; }).join(", "); }).join("\n"), 6000);
+        });
+        return m;
+      }
+      // Trailheads closer than 200 m (AMR and Roaring Brook Falls, about 80 m apart) share one P zoomed out and split
+      // into their own Ps from zoom 15 (owner, Dec 10 2026).
       var spots = [];
       TRAILHEAD_POINTS.forEach(function (t) {
         var near = spots.filter(function (sp) { return map.distance([sp.lat, sp.lon], [t.lat, t.lon]) < 200; })[0];
-        if (near) near.names.push(t.name); else spots.push({ lat: t.lat, lon: t.lon, names: [t.name] });
+        if (near) near.list.push(t); else spots.push({ lat: t.lat, lon: t.lon, list: [t] });
       });
       spots.forEach(function (sp) {
-        var name = sp.names.join(" · ");
-        var m = L.marker([sp.lat, sp.lon], { title: name, alt: "Trailhead: " + name, pane: "trailheads",
-          icon: L.divIcon({ className: "", iconSize: [22, 22], iconAnchor: [11, 11], tooltipAnchor: [0, 0], html: '<div class="th-main">P</div>' }) });
-        // Each name goes on the side with fewest peaks when zoomed out.
-        var side = TH_SIDE[sp.names[0]] || "right";
-        m.bindTooltip(sp.names.join("\n"), { permanent: true, direction: side, offset: TH_OFFSET[side], className: "peak-label th-label", pane: "trailheads" });
-        m.on("click", function () {
-          App.toast(sp.names.map(function (n) { return "Trailhead: " + n + " · " + groupsAt(n).map(function (g) { return g.name; }).join(", "); }).join("\n"), 6000);
-        });
-        m.addTo(map);
-        thIcons.push(m.getElement()); thLabels.push(m.getTooltip().getElement());
+        var each = sp.list.map(function (t) { return thMarker([t.name], t.lat, t.lon); });
+        if (sp.list.length === 1) { thGroup.addLayer(each[0]); return; }
+        thJoined.push(thMarker(sp.list.map(function (t) { return t.name; }), sp.lat, sp.lon));
+        thSplit = thSplit.concat(each);
       });
+      function syncTrailheads() {
+        var split = map.getZoom() >= SPLIT_ZOOM;
+        thJoined.forEach(function (m) { if (split) thGroup.removeLayer(m); else thGroup.addLayer(m); });
+        thSplit.forEach(function (m) { if (split) thGroup.addLayer(m); else thGroup.removeLayer(m); });
+        if (thOn && !map.hasLayer(thGroup)) thGroup.addTo(map);
+        if (!thOn && map.hasLayer(thGroup)) map.removeLayer(thGroup);
+        setTimeout(tidy, 30);
+      }
+      // The trailhead Ps and names showing right now (Leaflet makes new elements each time a marker is added back).
+      function thEls(kind) {
+        var out = [];
+        if (map.hasLayer(thGroup)) thGroup.eachLayer(function (m) { out.push(kind === "icon" ? m.getElement() : m.getTooltip().getElement()); });
+        return out;
+      }
 
       // Towns, for finding your way (owner, Dec 10 2026): plain white names, always shown, under everything else.
       map.createPane("towns").style.zIndex = 580;
@@ -245,12 +277,15 @@ var MapScreen = (function () {
           icons.push(m.getElement());
           (kind === "todo" ? later : labels).push(m.getTooltip().getElement()); // bagged names win a clash
         });
-        labels = labels.concat(later, townLabels); icons = icons.concat(thIcons);
-        declutter(labels, icons, thLabels); // trailhead names always show (owner: visible zoomed out)
+        labels = labels.concat(later, townLabels);
+        tidy();
       }
-      map.on("zoomend moveend", function () { setTimeout(function () { declutter(labels, icons, thLabels); }, 30); });
-      draw();
-      setTimeout(function () { map.invalidateSize(); declutter(labels, icons, thLabels); }, 50);
+      // Trailhead names always show (owner: visible zoomed out); other names give way to them.
+      function tidy() { declutter(labels, icons.concat(thEls("icon")), thEls("label")); }
+      map.on("zoomend", syncTrailheads);
+      map.on("moveend", function () { setTimeout(tidy, 30); });
+      draw(); syncTrailheads();
+      setTimeout(function () { map.invalidateSize(); tidy(); }, 50);
     }
     return { top: App.top("Map"), body: body, dock: chips, after: after };
   }

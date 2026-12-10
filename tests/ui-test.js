@@ -290,6 +290,11 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     // Map: every hiker's name fits across the top, nothing scrolls sideways
     await page.goto(base + "#map"); await page.waitForTimeout(400);
     ok(await page.locator(".map-chips").evaluate(el => el.scrollWidth <= el.clientWidth + 1), "map: names fit, no sideways scroll");
+    // Trailheads (owner, Dec 10 2026): every planner trailhead named zoomed out; AMR and Roaring Brook share a P until zoom 15
+    const thNames = await page.locator(".th-label").allInnerTexts(), thCount = await page.evaluate(() => TRAILHEAD_POINTS.length);
+    ok(thNames.length === thCount - 1 && thNames.some(t => /AMR[\s\S]*Roaring Brook/.test(t)) && await page.locator(".th-label.hide").count() === 0, "map: trailheads named, AMR + Roaring Brook joined " + thNames.length);
+    await page.evaluate(() => document.querySelector("#map").leafletMap.setView([44.1501, -73.7678], 15) && 0); await page.waitForTimeout(400);
+    ok(await page.locator(".th-label", { hasText: "Roaring Brook Falls" }).count() === 1 && await page.locator(".th-label", { hasText: "AMR" }).count() === 1, "map: AMR and Roaring Brook split zoomed in");
     await page.goto(base + "#person/d-ash/stats"); await page.waitForTimeout(200);
     ok(await page.locator(".stat-row", { hasText: "Together with Birch" }).count() === 1, "couple goal shows on a member's stats");
     ok(errors.length === 0, "peaks: no script errors " + errors.join(" | "));
