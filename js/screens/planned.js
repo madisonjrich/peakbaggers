@@ -1,6 +1,7 @@
-// PLANNED TRIP PAGE (#planned/ID). When, peaks, who's going, then links: the trip's Google Doc (packing, meals,
-// rides and stays live there: owner, Dec 10 2026), Mountain Forecast for the peaks, the High Peaks conditions report.
-// Then "Start the trip log" (the Log filled in from the plan) and "Edit plan".
+// PLANNED TRIP PAGE (#planned/ID). When, peaks and who's going (big), the trip doc in its own section (packing, meals,
+// rides and stays live there: owner, Dec 10 2026), the summit forecast once the trip is within 16 days (js/weather.js),
+// then links: Mountain Forecast for the peaks and the High Peaks conditions report. Then "Start the trip log" (the
+// Log filled in from the plan) and "Edit plan".
 var Planned = (function () {
   "use strict";
   var h = U.h;
@@ -24,6 +25,30 @@ var Planned = (function () {
   }
   function link(href, label) { return h("a", { class: "plan-line", href: href, target: "_blank", rel: "noopener" }, label); }
 
+  // Summit forecast for the trip days, like the past-weather box on trip cards but full width (owner, Dec 10 2026).
+  function forecastBox(t) {
+    var q = Weather.forecastQuestion(t);
+    if (!q) return null;
+    if (q.tooFar) return h("p", { class: "small" }, "The forecast shows here from " + U.niceDate(q.opens) + ", 16 days before the trip.");
+    var box = h("div", { class: "wx-list" }, h("p", { class: "small" }, "Loading the forecast..."));
+    Weather.forecast(t).then(function (w) {
+      U.clear(box);
+      var peak = U.peak(w.peak);
+      w.days.forEach(function (d, i) {
+        var b = w.base && w.base.days[i] && w.base.days[i].date === d.date ? w.base.days[i] : null;
+        box.appendChild(h("div", { class: "wx-day" }, Weather.icon(d.code),
+          h("div", { class: "wx-text" },
+            h("div", { class: "wx-temps" }, h("span", { class: "wx-date" }, U.niceDate(d.date).replace(/,? \d{4}$/, "") + " "),
+              h("b", null, Weather.temps(d)), h("span", null, " summit")),
+            h("div", { class: "wx-line" }, (b ? Weather.temps(b) + " trailhead · " : "") + Weather.line(d)))));
+      });
+      box.appendChild(h("p", { class: "fine" }, "Forecast for the " + peak.name + " summit, the tallest peak on the trip: model estimates (°F); trailhead = " +
+        (w.base ? w.base.name : "not available") + ", the nearest DEC parking. ",
+        h("a", { href: "https://open-meteo.com/", target: "_blank", rel: "noopener" }, "Weather data by Open-Meteo.com")));
+    }).catch(function () { U.clear(box); box.appendChild(h("p", { class: "small" }, "No forecast right now (no signal?). Try the Mountain Forecast links below.")); });
+    return box;
+  }
+
   function view(args) {
     var t = tripOf(args[0]);
     if (!t) return { top: App.top("Plan not found", "", true), body: h("main", { class: "screen" }, h("p", null, "That trip isn't here. It may have been deleted.")) };
@@ -32,12 +57,19 @@ var Planned = (function () {
     var title = t.title ? "“" + t.title + "”" : peaks.map(function (p) { return p.short; }).join(", ");
     var body = h("main", { class: "screen planned" },
       h("p", { class: "trip-date" }, isPlan ? h("span", { class: "plan-badge inline" }, t.start && t.start >= U.today() ? "Upcoming" : "Planned") : null, " ", days),
-      h("div", { class: "sheet-stats" },
-        h("div", { class: "stat-row" }, h("span", null, "Peaks"), h("b", null, peaks.map(function (p) { return p.name; }).join(", "))),
-        h("div", { class: "stat-row" }, h("span", null, "Who's going"), h("b", { class: "who-went" }, Faces.row(who.map(App.person)), " ", who.map(name).join(", ")))),
+      // Peaks and who's going, big (owner, Dec 10 2026).
+      h("h2", { class: "plan-step" }, "Peaks"),
+      h("p", { class: "plan-big" }, peaks.map(function (p) { return p.name; }).join(", ")),
+      h("h2", { class: "plan-step" }, "Who's going"),
+      h("div", { class: "plan-who" }, who.map(function (id) { var x = App.person(id); return h("span", { class: "plan-person" }, Faces.head(x), name(id)); })),
+      // The trip doc in its own section (owner, Dec 10 2026).
+      h("h2", { class: "plan-step" }, "Trip doc"),
+      t.doc ? link(t.doc, "Open the trip doc (packing, meals, rides)") :
+        h("p", { class: "small" }, "No trip doc yet: it's made when the plan reaches the sheet, or add a link in ", h("a", { class: "text-link", href: "#plan/" + t.id }, "Edit plan"), "."),
+      h("h2", { class: "plan-step" }, "Forecast"),
+      forecastBox(t) || h("p", { class: "small" }, "Set a date to see the forecast."),
       h("h2", { class: "plan-step" }, "Links"),
       h("div", { class: "plan-lines" },
-        t.doc ? link(t.doc, "Trip doc") : h("a", { class: "plan-line muted-line", href: "#plan/" + t.id }, "No trip doc yet: it's made when the plan reaches the sheet, or add a link in Edit plan"),
         forecasts(peaks).map(function (f) {
           return link(FORECAST_BASE + FORECAST_SLUGS[f.peak.id] + "/forecasts/latest", "Mountain Forecast: " + f.peak.short + (f.near ? " (nearest peak with a forecast)" : ""));
         }),

@@ -290,6 +290,11 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     // Map: every hiker's name fits across the top, nothing scrolls sideways
     await page.goto(base + "#map"); await page.waitForTimeout(400);
     ok(await page.locator(".map-chips").evaluate(el => el.scrollWidth <= el.clientWidth + 1), "map: names fit, no sideways scroll");
+    // Trailheads (owner, Dec 10 2026): every planner trailhead named zoomed out; AMR and Roaring Brook share a P until zoom 15
+    const thNames = await page.locator(".th-label").allInnerTexts(), thCount = await page.evaluate(() => TRAILHEAD_POINTS.length);
+    ok(thNames.length === thCount - 1 && thNames.some(t => /AMR[\s\S]*Roaring Brook/.test(t)) && await page.locator(".th-label.hide").count() === 0, "map: trailheads named, AMR + Roaring Brook joined " + thNames.length);
+    await page.evaluate(() => document.querySelector("#map").leafletMap.setView([44.1501, -73.7678], 15) && 0); await page.waitForTimeout(400);
+    ok(await page.locator(".th-label", { hasText: "Roaring Brook Falls" }).count() === 1 && await page.locator(".th-label", { hasText: "AMR" }).count() === 1, "map: AMR and Roaring Brook split zoomed in");
     await page.goto(base + "#person/d-ash/stats"); await page.waitForTimeout(200);
     ok(await page.locator(".stat-row", { hasText: "Together with Birch" }).count() === 1, "couple goal shows on a member's stats");
     ok(errors.length === 0, "peaks: no script errors " + errors.join(" | "));
@@ -318,22 +323,22 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     ok(await page.locator(".plan ol.sugg-list > li.sugg").evaluateAll(ls => ls.every(l => l.querySelector(".group-name"))), "plan: every group, one-peak groups too, has a title");
     const groupSize = await firstGroup.locator(".pick-row").count();
     await firstGroup.locator(".group-name").click();
-    const groupN = await page.locator(".plan .picked .chip").count();
+    const groupN = (parseInt(await page.locator(".plan .picked-line").innerText()) || 0);
     ok(groupSize >= 2 && groupN === groupSize, "plan: tapping a group name picks all its peaks (" + groupN + "/" + groupSize + ")");
     ok(await page.locator(".plan .pick-row .faces").count() > 0, "plan: heads show who still needs each peak");
     await page.locator(".plan .sugg-list .pick-row", { hasText: /^Esther$/ }).first().click();
-    ok(await page.locator(".plan .picked .chip").count() === groupN + 1, "plan: a single peak button adds just that peak");
+    ok((parseInt(await page.locator(".plan .picked-line").innerText()) || 0) === groupN + 1, "plan: a single peak button adds just that peak");
     await page.fill("#pnick", "Test plan");
     await page.fill("#pdoc", "https://docs.google.com/document/d/test");
     await page.getByRole("button", { name: "Save plan" }).click(); await page.waitForTimeout(400);
     const id = await page.evaluate(() => Data.state.trips.filter(t => t.status === "plan" && t.title === "Test plan")[0].id);
     ok(page.url().endsWith("#planned/" + id) && await page.locator(".planned .plan-badge", { hasText: "Upcoming" }).count() === 1, "plan saved: its plan page opens, marked Upcoming");
     ok(await page.locator(".planned .trip-date").innerText().then(t => /to/.test(t)), "plan page: several days");
-    ok(await page.locator(".planned a.plan-line", { hasText: "Trip doc" }).getAttribute("href") === "https://docs.google.com/document/d/test", "plan page: links the trip doc");
+    ok(await page.locator(".planned a.plan-line", { hasText: "trip doc" }).getAttribute("href") === "https://docs.google.com/document/d/test", "plan page: links the trip doc");
     await page.goto(base + "#trips"); await page.waitForTimeout(200);
     ok(await page.locator(".trip-tile", { hasText: "Test plan" }).locator(".plan-badge", { hasText: "Upcoming" }).count() === 1, "plan shows in the trip list, marked Upcoming");
     await page.goto(base + "#plan/" + id); await page.waitForTimeout(300);
-    ok(await page.locator(".plan .picked .chip").count() === groupN + 1 && await page.inputValue("#pnick") === "Test plan", "Edit plan: comes back filled in");
+    ok((parseInt(await page.locator(".plan .picked-line").innerText()) || 0) === groupN + 1 && await page.inputValue("#pnick") === "Test plan", "Edit plan: comes back filled in");
     await page.goto(base + "#trips"); await page.waitForTimeout(200);
     await page.locator(".trip-tile", { hasText: "Test plan" }).click(); await page.waitForTimeout(250);
     ok(page.url().endsWith("#planned/" + id), "a plan's tile opens its plan page");
@@ -349,14 +354,24 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
   // --- Plan page and Crew line (owner, Dec 10 2026): links only; the trip doc holds the rest ---
   {
     const ctx = await browser.newContext({ ...devices["iPhone 15"] });
-    await ctx.route(/opentopomap|nationalmap|open-meteo|exactdn/, r => r.abort());
+    await ctx.route(/opentopomap|nationalmap|archive-api\.open-meteo|exactdn/, r => r.abort());
+    // A stand-in forecast answer: one sunny day per day asked for (the cloud can't reach Open-Meteo).
+    await ctx.route(/api\.open-meteo\.com\/v1\/forecast/, r => {
+      const u = new URL(r.request().url()), days = [];
+      for (let d = new Date(u.searchParams.get("start_date") + "T12:00:00Z"); d.toISOString().slice(0, 10) <= u.searchParams.get("end_date"); d.setUTCDate(d.getUTCDate() + 1)) days.push(d.toISOString().slice(0, 10));
+      const n = days.length, fill = v => days.map(() => v);
+      r.fulfill({ contentType: "application/json", body: JSON.stringify({ daily: { time: days, weather_code: fill(1), temperature_2m_max: fill(55), temperature_2m_min: fill(38),
+        precipitation_sum: fill(0), snowfall_sum: fill(0), wind_speed_10m_max: fill(12), wind_gusts_10m_max: fill(25) } }) });
+    });
     const page = await ctx.newPage(), errors = [];
     page.on("pageerror", e => errors.push(String(e)));
     await page.goto(base); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(300);
     await page.goto(base + "#planned/demo-plan-1"); await page.waitForTimeout(250);
     const links = await page.locator(".planned a.plan-line").evaluateAll(as => as.map(a => a.href));
     ok(links.some(u => u === "https://www.mountain-forecast.com/peaks/Mount-Marcy/forecasts/latest") && links.some(u => /adk\.org\/high-peaks-conditions-report/.test(u)), "plan page: Mountain Forecast and conditions links " + links.length);
-    ok(await page.locator(".dock").count() === 0 && await page.locator(".planned", { hasText: "No trip doc yet" }).count() === 1, "plan page: no tabs; asks for a trip doc link");
+    ok(await page.locator(".dock").count() === 0 && await page.locator(".planned a.plan-line", { hasText: "trip doc" }).count() === 1, "plan page: no tabs; demo trip doc link in its own section");
+    await page.waitForTimeout(400);
+    ok(await page.locator(".planned .wx-list .wx-day").count() === 3 && await page.locator(".planned .wx-list", { hasText: "Open-Meteo" }).count() === 1, "plan page: 3-day summit forecast with credit");
     await page.goto(base + "#crew"); await page.waitForTimeout(200);
     ok(await page.locator(".crew .crew-hint", { hasText: "Select your profile" }).count() === 1, "Crew: 'Select your profile' at the top");
     ok(errors.length === 0, "plan page: no script errors " + errors.join(" | "));
@@ -390,10 +405,10 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     }
     // Crew: one tile per hiker, most peaks first, each showing peaks / 46
     await page.goto(base + "#crew"); await page.waitForTimeout(200);
-    const cts = await page.locator(".crew-counts .crew-peaks").allInnerTexts();
-    const wts = await page.locator(".crew-counts .crew-winter").allInnerTexts();
-    ok(wts.length === cts.length && wts.every(t => /^\d+W$/.test(t)) && wts.some(t => t !== "0W"), "crew: tiles show winter count NW " + wts);
-    ok(cts.length >= 3 && cts.every(t => /^\d+\/46$/.test(t)) && cts.every((t, i) => i === 0 || parseInt(cts[i - 1]) >= parseInt(t)), "crew: tiles show peaks / 46, most first " + cts);
+    const cts = await page.locator(".crew-tag.peaks").allInnerTexts();
+    const wts = await page.locator(".crew-tag.winter").allInnerTexts();
+    ok(wts.length === cts.length && wts.every(t => /^\d+ W$/.test(t.trim())) && wts.some(t => t.trim() !== "0 W"), "crew: tiles show winter count NW " + wts);
+    ok(cts.length >= 3 && cts.every(t => /^\d+\/46$/.test(t.trim())) && cts.every((t, i) => i === 0 || parseInt(cts[i - 1]) >= parseInt(t)), "crew: tiles show peaks / 46, most first " + cts);
     // Peaks page: the board of all 46, tally shown, a peak opens its card with its outline on top
     await page.goto(base + "#person/d-cedar/peaks"); await page.waitForTimeout(200);
     ok(await page.locator(".board .tile").count() === 46, "board: 46 peaks");

@@ -30,7 +30,7 @@ var Plan = (function () {
     var endIn = h("input", { type: "date", id: "pend", value: p.end, min: p.start, max: "2100-12-31" });
     var nick = h("input", { type: "text", id: "pnick", maxlength: "80", autocomplete: "off", value: p.title });
     var doc = h("input", { type: "url", id: "pdoc", maxlength: "500", autocomplete: "off", value: p.doc, placeholder: "https://docs.google.com/..." });
-    var who = h("div", { class: "chips" }), pickedBox = h("div", { class: "picked" }), peaksBox = h("div");
+    var who = h("div", { class: "chips" }), pickedLine = h("p", { class: "picked-line", "aria-live": "polite" }), peaksBox = h("div");
     var msg = h("p", { role: "status", class: "small save-msg" });
 
     // Who still needs a peak: anyone going who hasn't bagged it, or on a winter date hasn't bagged it in winter.
@@ -61,16 +61,12 @@ var Plan = (function () {
           toggle(p.going, x.id); drawWho(); drawPeaks(); } }, x.name));
       });
     }
+    // What's picked sits in the bar with Save, always on screen, so picking the first peak doesn't push the list down
+    // (owner, Dec 10 2026). Tap a peak again in the list to drop it.
     function drawPicked() {
-      U.clear(pickedBox);
       var picked = ABC.filter(function (k) { return p.peaks.indexOf(k.id) >= 0; });
-      pickedBox.classList.toggle("hidden", !picked.length);
-      if (!picked.length) return;
-      pickedBox.appendChild(h("p", { class: "picked-count" }, picked.length + (picked.length > 1 ? " peaks picked" : " peak picked")));
-      pickedBox.appendChild(h("div", { class: "chips" }, picked.map(function (k) {
-        return h("button", { type: "button", class: "chip", "aria-pressed": "true", "aria-label": "Remove " + k.short,
-          onclick: function () { toggle(p.peaks, k.id); drawPeaks(); } }, k.short);
-      })));
+      pickedLine.textContent = !picked.length ? "No peaks picked yet" :
+        picked.length + (picked.length > 1 ? " peaks picked: " : " peak picked: ") + picked.map(function (k) { return k.short; }).join(", ");
     }
     function drawPeaks() {
       drawPicked();
@@ -160,21 +156,22 @@ var Plan = (function () {
       step(2, "Who's going"), who,
       step(3, "Peaks"),
       h("h3", { class: "sub" }, "Trip suggestion criteria"),
-      h("p", { class: "small criteria-note" }, "Hike groups are listed in this order:"),
+      h("p", { class: "small criteria-note" }, "A peak that someone going has picked to save for their last (46th) hike is left out of the suggestions. Groups with that peak are listed separately, under \"Saved for a 46th\"."),
+      h("p", { class: "small criteria-note" }, "Suggested hike groups are listed in this order:"),
       h("ol", { class: "criteria" },
         h("li", null, "Groups that give a new peak to the most people going (counting people still working on their first 46)"),
         h("li", null, "Then, the most new peaks for those people"),
         h("li", null, "Then, peaks still needed for a winter 46 by anyone going who has finished (only for trips Dec 21 to Mar 21), or for a shared couple goal"),
         h("li", null, "If still tied, the shorter round trip first (fewer peaks when a group has no miles)")),
-      h("p", { class: "small criteria-note" }, "A group with a peak someone going is saving for their 46th is listed separately, under \"Saved for a 46th\". Heads show who's going and still needs that peak. Miles, climb (total elevation gain) and trailheads from ",
+      h("p", { class: "small criteria-note" }, "Heads show who's going and still needs that peak. Miles, climb (total elevation gain) and trailheads from ",
         h("a", { href: GUIDE_SRC.TT, target: "_blank", rel: "noopener" }, "46 Ways To Get Home"), " and ",
         h("a", { href: GUIDE_SRC.AR, target: "_blank", rel: "noopener" }, "AdirondackRegion.com"), "."),
-      pickedBox, peaksBox,
+      peaksBox,
       step(4, "Trip nickname"), h("label", { for: "pnick", class: "sr-only" }, "Trip nickname"), nick,
       step(5, "Trip doc"), h("label", { for: "pdoc" }, "Link to this trip's Google Doc (packing, meals, rides)"), doc,
       h("p", { class: "small criteria-note" }, "Left empty, a copy of the trip doc template is made and shared with who's going."),
       old ? h("button", { class: "btn red wide mt", onclick: del }, "Delete plan") : null,
-      h("div", { class: "save-bar" }, msg, h("button", { class: "btn wide", onclick: save }, "Save plan")));
+      h("div", { class: "save-bar" }, pickedLine, msg, h("button", { class: "btn wide", onclick: save }, "Save plan")));
     function clearMsg() { msg.textContent = ""; }
     body.addEventListener("click", function (e) { if (!e.target.closest(".save-bar")) clearMsg(); });
     body.addEventListener("input", clearMsg);
