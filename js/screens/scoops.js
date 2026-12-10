@@ -130,11 +130,22 @@ var Scoops = (function () {
     var bg = wash + ", url(\"" + pic + "\")";
     row.dataset.pic = pic;
     if (colourOf(id)) row.style.backgroundColor = colourOf(id);
-    if (loaded[pic]) { row.style.backgroundImage = bg; return; }
+    var img = (warming && warming[pic]) || new Image();
+    if (loaded[pic] && img.naturalWidth) { fit(); return; }
     // Not ready yet: show the colour under the wash, then fade the picture in.
     row.style.backgroundImage = wash;
-    var img = (warming && warming[pic]) || new Image();
-    function show() { loaded[pic] = true; row.classList.add("fade-in"); row.style.backgroundImage = bg; }
+    function show() { loaded[pic] = true; row.classList.add("fade-in"); fit(); }
+    // Most of Stewart's pictures are only 300-600 px wide, so zoomed across the whole button they looked pixelated
+    // (owner, Dec 10 2026: "okay if it doesn't fill the whole button"). Those show on the right at about their own
+    // sharpness, faded into the flavor's colour; only big pictures (1000 px and up) still fill the button.
+    function fit() {
+      if (!img.naturalWidth || img.naturalWidth >= 1000) { row.style.backgroundImage = bg; return; }
+      var dpr = window.devicePixelRatio || 1;
+      row.classList.add("pic-small");
+      row.style.backgroundImage = wash;
+      row.style.setProperty("--pic", "url(\"" + pic + "\")");
+      row.style.setProperty("--pic-w", Math.round(img.naturalWidth * 1.2 / dpr) + "px");
+    }
     if (img.complete && img.naturalWidth) show(); else { img.addEventListener("load", show); if (!img.src) img.src = pic; }
   }
 
