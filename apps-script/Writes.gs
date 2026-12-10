@@ -50,7 +50,7 @@ function saveTrip(me, p) {
 }
 
 // Plan a trip (owner, Dec 9 2026): a Trips row with status "plan", the planned peaks and who's going, no climbs.
-// payload: { trip: {id, start, end, title, plan: "peakId,peakId", going: "personId,personId"} }
+// payload: { trip: {id, start, end, title, doc (https link to the trip's Google Doc), plan: "peakId,peakId", going: "personId,personId"} }
 // You must be going (or plan for someone you log for); an existing plan can be changed by its maker or anyone going.
 // "Start the trip log" turns it into a real trip through saveTrip.
 function savePlan(me, p) {
@@ -61,6 +61,8 @@ function savePlan(me, p) {
   var plan = uniq(String(t.plan || "").split(",").filter(Boolean)), going = uniq(String(t.going || "").split(",").filter(Boolean));
   if (!plan.length || plan.length > 46 || plan.some(function (k) { return !isPeak(k); })) throw userError("Bad peaks.");
   if (!going.length || going.length > 50) throw userError("Pick who's going.");
+  var doc = String(t.doc || "").trim();
+  if (doc && (!/^https:\/\/[^\s"'<>]+$/.test(doc) || doc.length > 500)) throw userError("The trip doc link must start with https://");
   return withLock(function () {
     var roster = readTable("Roster"), old = readTable("Trips").filter(function (x) { return x.id === t.id; })[0];
     if (going.some(function (id) { return roster.every(function (r) { return r.id !== id; }); })) throw userError("Bad hiker.");
@@ -71,7 +73,7 @@ function savePlan(me, p) {
     if (!ok) throw userError(old ? "Only people going can change this plan." : "A plan has to include you.", "forbidden");
     var now = nowIso();
     upsert("Trips", { id: t.id, start: t.start || "", end: t.end || "", title: text(t.title, 120), status: "plan",
-      plan: plan.join(","), going: going.join(","), created_by: old ? old.created_by : me.id, updated_by: me.id, updated_at: now, deleted: "" });
+      plan: plan.join(","), going: going.join(","), doc: doc, created_by: old ? old.created_by : me.id, updated_by: me.id, updated_at: now, deleted: "" });
     return { ok: true, updated_at: now };
   });
 }

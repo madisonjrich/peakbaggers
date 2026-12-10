@@ -378,39 +378,27 @@ html[data-skin] .stamp-snow { display: inline-flex; margin-left: 6px; }
 /* Crew: "Select your profile" above the tiles (owner, Dec 9 2026). */
 .crew-hint { margin: 0 2px 10px; font-size: 15px; color: var(--j-muted, #91949b); }
 
-/* Planned trip page (owner, Dec 9 2026: the trip doc lives in the app). Six tabs in the dock. */
-html[data-skin] .dock .plan-tabs { grid-template-columns: repeat(6, 1fr); gap: 4px; }
-.plan-tabs .btn { font-size: 13px; padding: 0 2px; }
-.planned .card { margin-top: 12px; }
-.planned .card h3 { margin: 0 0 8px; }
+/* Plan a trip (owner, Dec 10 2026): numbered steps; tappable rows with the heads of who still needs each peak.
+   One type scale: step titles 20px, sub-heads 15px, row names 16px, row details and notes 14px. */
+.plan .plan-step, .planned .plan-step { display: flex; align-items: center; gap: 10px; margin: 26px 0 10px; font-size: 20px; font-weight: 500; }
+.plan .plan-step:first-child { margin-top: 4px; }
+.step-no { flex: none; width: 28px; height: 28px; border-radius: 50%; background: #F8BA0F; color: #1b1b1b; display: inline-flex;
+  align-items: center; justify-content: center; font-size: 15px; font-weight: 700; }
+html[data-skin] .plan h3.sub { font-size: 15px; font-weight: 500; margin: 18px 2px 8px; letter-spacing: 0; }
+.plan label, .plan .small, .criteria, .criteria-note { font-size: 14px; }
+.criteria { margin: 0 0 6px; padding-left: 22px; line-height: 1.45; }
+.criteria-note { opacity: .75; margin: 0 2px 10px; }
+.pick-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; margin-top: 6px; padding: 8px 12px; text-align: left;
+  border-radius: 12px; border: 1px solid rgba(255,255,255,.10); background: rgba(255,255,255,.04); color: inherit; font: inherit; }
+.pick-row[aria-pressed="true"] { border-color: #F8BA0F; background: rgba(248,186,15,.16); }
+.pick-row[aria-pressed="mixed"] { border-color: rgba(248,186,15,.5); }
+.pick-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pick-name { font-size: 16px; }
+.pick-sub { font-size: 14px; opacity: .75; }
+.pick-none { font-size: 14px; opacity: .55; }
+.pick-row .faces { flex: none; }
 .plan-lines { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
-.plan-line { display: flex; gap: 10px; align-items: baseline; width: 100%; text-align: left; padding: 10px 12px; min-height: 44px;
-  border-radius: 12px; border: 1px solid rgba(255,255,255,.10); background: rgba(255,255,255,.04); color: inherit; font: inherit; text-decoration: none; }
-a.plan-line { color: inherit; }
-.plan-line > span { display: flex; flex-direction: column; gap: 2px; }
-.plan-line .plan-time { flex: none; min-width: 72px; font-weight: 500; }
-.plan-who, .plan-sub { opacity: .75; font-size: 14px; }
-.link-line { align-items: center; justify-content: space-between; }
-.link-line a { color: inherit; }
-.chip.small-edit { min-height: 32px; padding: 0 10px; font-size: 13px; flex: none; }
-.chip.add-line { margin-top: 2px; }
-.sunset { opacity: .8; }
-.meal-row { display: grid; grid-template-columns: 84px 1fr; gap: 8px; align-items: start; padding: 6px 0; border-top: 1px solid rgba(255,255,255,.08); }
-.meal-row:first-of-type { border-top: 0; }
-.meal-name { padding-top: 12px; font-size: 14px; opacity: .8; }
-.meal-items { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
-.pack-count { margin: 0 2px; }
-.pack-list { display: flex; flex-direction: column; gap: 2px; }
-.pack-row { gap: 6px; align-items: center; }
-.pack-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 4px; background: none; border: 0; color: inherit; font: inherit; text-align: left; }
-.pack-item .tick { flex: none; width: 24px; height: 24px; border-radius: 6px; border: 2px solid rgba(255,255,255,.45); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; }
-.pack-item[aria-checked="true"] .tick { background: #047A3B; border-color: #047A3B; color: #fff; }
-.pack-item[aria-checked="true"] .grow { opacity: .6; text-decoration: line-through; }
-.pack-item .must { flex: none; font-size: 11px; padding: 2px 7px; border-radius: 999px; background: #F8BA0F; color: #1b1b1b; font-weight: 700; }
-.gear-tips { padding-left: 18px; }
-.booked { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #F8BA0F; color: #1b1b1b; font-weight: 700; }
-.booked.yes { background: #047A3B; color: #fff; }
-.booking { display: block; margin: 4px 2px 8px; color: inherit; }
-.plan-form select { width: 100%; }
-.plan-line .booked { align-self: flex-start; display: inline-block; margin: 2px 0; }
+.plan-line { display: flex; align-items: center; width: 100%; min-height: 48px; padding: 10px 12px; border-radius: 12px;
+  border: 1px solid rgba(255,255,255,.10); background: rgba(255,255,255,.04); color: inherit; font-size: 16px; text-decoration: none; }
+.plan-line.muted-line { opacity: .7; font-size: 14px; }
 .planned .trip-date { margin-bottom: 12px; }
