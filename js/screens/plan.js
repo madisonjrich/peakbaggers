@@ -75,27 +75,29 @@ var Plan = (function () {
     function drawPeaks() {
       drawPicked();
       U.clear(peaksBox);
-      var ranked = p.going.length ? Rules.plan(s, p.going, p.start, GROUPS, Rules.teamMembers(s)).slice(0, 8) : [];
+      // One list: the ranked hike groups, numbered, each with its peaks under it as their own buttons.
+      // The groups cover all 46 peaks, so the groups that aren't suggested sit behind a "show" button.
+      var ranked = p.going.length ? Rules.plan(s, p.going, p.start, GROUPS, Rules.teamMembers(s)).slice(0, 8).map(function (r) { return r.group; }) : [];
+      var rest = GROUPS.filter(function (g) { return ranked.indexOf(g) < 0; });
       peaksBox.appendChild(h("h3", { class: "sub" }, "Suggestions"));
       if (!p.going.length) peaksBox.appendChild(h("p", { class: "small" }, "Pick who's going to see suggestions."));
       else if (!ranked.length) peaksBox.appendChild(h("p", { class: "small" }, "Nothing new for this group. Time for a repeat, or a Stewart's run."));
-      ranked.forEach(function (r, i) {
-        peaksBox.appendChild(pickRow((i + 1) + ". " + r.group.name, r.group.peaks.map(function (k) { return U.peak(k).short; }).join(", ") +
-          (r.group.miles ? " · " + r.group.miles + " mi" : ""), r.group.peaks));
-      });
-      peaksBox.appendChild(h("h3", { class: "sub" }, "Hike groups"));
-      GROUPS.forEach(function (g) {
-        peaksBox.appendChild(pickRow(g.name, g.peaks.length > 1 ? g.peaks.map(function (k) { return U.peak(k).short; }).join(", ") : "", g.peaks));
-      });
-      // Single peaks: the ones someone going still needs, then (on request) the rest.
-      var needed = ABC.filter(function (k) { return needers([k.id]).length; }), rest = ABC.filter(function (k) { return needed.indexOf(k) < 0; });
-      peaksBox.appendChild(h("h3", { class: "sub" }, "Single peaks"));
-      needed.forEach(function (k) { peaksBox.appendChild(pickRow(k.short, "", [k.id])); });
+      if (ranked.length) peaksBox.appendChild(h("ol", { class: "sugg-list" }, ranked.map(function (g) { return groupBlock(g); })));
       if (rest.length) {
         peaksBox.appendChild(h("button", { type: "button", class: "chip mt", "aria-expanded": String(p.allPeaks), onclick: function () { p.allPeaks = !p.allPeaks; drawPeaks(); } },
-          p.allPeaks ? "Hide peaks nobody going needs" : "Show peaks nobody going needs (" + rest.length + ")"));
-        if (p.allPeaks) rest.forEach(function (k) { peaksBox.appendChild(pickRow(k.short, "", [k.id])); });
+          p.allPeaks ? "Hide the other hike groups" : "Show the other hike groups (" + rest.length + ")"));
+        if (p.allPeaks) peaksBox.appendChild(h("ul", { class: "sugg-list other" }, rest.map(function (g) { return groupBlock(g); })));
       }
+    }
+    // A group's name (tap it to pick or drop all its peaks) with one button per peak under it.
+    function groupBlock(g) {
+      var n = g.peaks.filter(function (k) { return p.peaks.indexOf(k) >= 0; }).length, all = n === g.peaks.length;
+      var head = g.peaks.length > 1 ? h("button", { type: "button", class: "group-name", "aria-pressed": all ? "true" : n ? "mixed" : "false",
+        onclick: function () {
+          g.peaks.forEach(function (k) { var i = p.peaks.indexOf(k); if (all && i >= 0) p.peaks.splice(i, 1); if (!all && i < 0) p.peaks.push(k); });
+          drawPeaks(); } }, g.name) : null;
+      return h("li", { class: "sugg" }, head, g.peaks.map(function (k) {
+        return pickRow(U.peak(k).short, "", [k]); }));
     }
 
     startIn.addEventListener("change", function () {
@@ -145,7 +147,7 @@ var Plan = (function () {
         h("li", null, "Most new peaks in total"),
         h("li", null, "On a winter date (Dec 21 to Mar 21), peaks still needed for a winter 46"),
         h("li", null, "Shorter outings (fewer peaks)")),
-      h("p", { class: "small criteria-note" }, "A group with a peak someone saved for their 46th is left out. Miles: round trip, from AllTrails. Heads: who's going and still needs it."),
+      h("p", { class: "small criteria-note" }, "A group with a peak someone saved for their 46th is left out. Heads: who's going and still needs it."),
       pickedBox, peaksBox,
       step(4, "Trip nickname"), h("label", { for: "pnick", class: "sr-only" }, "Trip nickname"), nick,
       step(5, "Trip doc"), h("label", { for: "pdoc" }, "Link to this trip's Google Doc (packing, meals, rides)"), doc,
