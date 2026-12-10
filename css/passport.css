@@ -149,6 +149,8 @@ html[data-skin] .crew .fact-text { margin: 0; font-size: 15px; line-height: 1.35
 html[data-skin] .crew .fact-src { display: inline-block; margin-top: 4px; font-size: 11px; color: rgba(247,247,247,.6); }
 .crew-foot .crew-winter { color: #A9D6F0; } /* winter count on Crew tiles: the light winter blue (owner, Dec 10 2026) */
 /* Crew tile counts: logo green for peaks, light winter blue for winter, each with a black outline (owner, Dec 10 2026). */
-html[data-skin] .crew-foot .crew-peaks, html[data-skin] .crew-foot .crew-winter { font-weight: 600;
+.crew-counts { position: absolute; top: 10px; left: 12px; font-size: 15px; line-height: 1; white-space: nowrap; }
+html[data-skin] .crew-counts .crew-peaks, html[data-skin] .crew-counts .crew-winter { font-weight: 600;
   text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 0 3px #000; }
-.crew-foot .crew-peaks { color: #047A3B; }
+.crew-counts .crew-peaks { color: #047A3B; }
+.crew-counts .crew-winter { color: #A9D6F0; }
