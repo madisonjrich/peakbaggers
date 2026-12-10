@@ -54,7 +54,7 @@
 
 /* Add / change / remove your own photo (the file picker itself stays hidden; the button opens it) */
 .photo-btns { gap: 8px; flex-wrap: wrap; margin: 2px 0 8px; }
-.photo-btns input[type=file] { display: none; }
+.photo-btns input[type=file], input[type=file][hidden] { display: none; }
 .photo-btns .btn { min-height: 44px; padding: 0 12px; }
 
 /* Person page tabs (PEAKS / STATS / BADGES / PAST TRIPS) and the smaller stamps/board/patches switch */
