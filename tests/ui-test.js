@@ -387,7 +387,9 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     }
     // Crew: one tile per hiker, most peaks first, each showing peaks / 46
     await page.goto(base + "#crew"); await page.waitForTimeout(200);
-    const cts = await page.locator(".crew-foot span").allInnerTexts();
+    const cts = await page.locator(".crew-foot span:not(.crew-winter)").allInnerTexts();
+    const wts = await page.locator(".crew-foot .crew-winter").allInnerTexts();
+    ok(wts.length === cts.length && wts.every(t => /^\d+\/46 Winter$/.test(t)) && wts.some(t => t !== "0/46 Winter"), "crew: tiles show winter peaks / 46 " + wts);
     ok(cts.length >= 3 && cts.every(t => /^\d+\/46 Peaks$/.test(t)) && cts.every((t, i) => i === 0 || parseInt(cts[i - 1]) >= parseInt(t)), "crew: tiles show peaks / 46, most first " + cts);
     // Peaks page: the board of all 46, tally shown, a peak opens its card with its outline on top
     await page.goto(base + "#person/d-cedar/peaks"); await page.waitForTimeout(200);
