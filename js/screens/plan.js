@@ -78,9 +78,9 @@ var Plan = (function () {
       // One numbered list of every hike group that gives someone going something new (owner, Dec 10 2026: no
       // cut-off). Groups holding a peak someone going is saving for their 46th come next, with who and which peak.
       // Groups with nothing new for anyone going sit behind a "show" button. The groups cover all 46 peaks.
-      var ranked = p.going.length ? Rules.plan(s, p.going, p.start, GROUPS, Rules.teamMembers(s)).map(function (r) { return r.group; }) : [];
+      var ranked = p.going.length ? Rules.plan(s, p.going, p.start, PLAN_GROUPS, Rules.teamMembers(s)).map(function (r) { return r.group; }) : [];
       var held = [], rest = [];
-      GROUPS.forEach(function (g) {
+      PLAN_GROUPS.forEach(function (g) {
         if (ranked.indexOf(g) >= 0) return;
         var why = p.going.map(function (id) {
           var who = App.person(id), st = Rules.personStats(s, id);
@@ -102,13 +102,18 @@ var Plan = (function () {
         if (p.allPeaks) peaksBox.appendChild(h("ul", { class: "sugg-list other" }, rest.map(function (g) { return groupBlock(g); })));
       }
     }
-    // A group's name (tap it to pick or drop all its peaks) with one button per peak under it.
+    // A group's name (tap it to pick or drop all its peaks) with one button per peak under it. Every group,
+    // one-peak groups too, gets its name as a title so a lone peak never looks like part of the group above.
+    // "8.4 mi round trip · 2,725 ft climb · Adirondack Loj": what the guides say about a group (data/plangroups.js).
+    function about(g) {
+      return [g.miles ? g.miles + " mi round trip" : "", g.gain ? g.gain.toLocaleString("en-US") + " ft climb" : "", g.trailhead || ""].filter(Boolean).join(" · ");
+    }
     function groupBlock(g, why) {
       var n = g.peaks.filter(function (k) { return p.peaks.indexOf(k) >= 0; }).length, all = n === g.peaks.length;
-      var head = g.peaks.length > 1 ? h("button", { type: "button", class: "group-name", "aria-pressed": all ? "true" : n ? "mixed" : "false",
+      var head = h("button", { type: "button", class: "group-name", "aria-pressed": all ? "true" : n ? "mixed" : "false",
         onclick: function () {
           g.peaks.forEach(function (k) { var i = p.peaks.indexOf(k); if (all && i >= 0) p.peaks.splice(i, 1); if (!all && i < 0) p.peaks.push(k); });
-          drawPeaks(); } }, g.name) : null;
+          drawPeaks(); } }, g.name, about(g) ? h("span", { class: "pick-sub group-about" }, about(g)) : null);
       return h("li", { class: "sugg" }, head, why ? h("p", { class: "small held-why" }, why) : null, g.peaks.map(function (k) {
         return pickRow(U.peak(k).short, "", [k]); }));
     }
@@ -160,8 +165,10 @@ var Plan = (function () {
         h("li", null, "Groups that give a new peak to the most people going (counting people still working on their first 46)"),
         h("li", null, "Then, the most new peaks for those people"),
         h("li", null, "Then, peaks still needed for a winter 46 by anyone going who has finished (only for trips Dec 21 to Mar 21), or for a shared couple goal"),
-        h("li", null, "If still tied, fewer peaks first")),
-      h("p", { class: "small criteria-note" }, "Heads show who's going and still needs that peak."),
+        h("li", null, "If still tied, the shorter round trip first (fewer peaks when a group has no miles)")),
+      h("p", { class: "small criteria-note" }, "Heads show who's going and still needs that peak. Miles, climb (total elevation gain) and trailheads from ",
+        h("a", { href: GUIDE_SRC.TT, target: "_blank", rel: "noopener" }, "46 Ways To Get Home"), " and ",
+        h("a", { href: GUIDE_SRC.AR, target: "_blank", rel: "noopener" }, "AdirondackRegion.com"), "."),
       pickedBox, peaksBox,
       step(4, "Trip nickname"), h("label", { for: "pnick", class: "sr-only" }, "Trip nickname"), nick,
       step(5, "Trip doc"), h("label", { for: "pdoc" }, "Link to this trip's Google Doc (packing, meals, rides)"), doc,

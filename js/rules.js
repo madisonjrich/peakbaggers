@@ -174,7 +174,8 @@
   // ---------- Trip planner ----------
   // Who's going + a date -> hike groups ranked. Order of importance:
   // 1) most people still on their first 46 who get at least one new peak,
-  // 2) most new peaks for them, 3) winter-46 and team needs, 4) fewer peaks (shorter day).
+  // 2) most new peaks for them, 3) winter-46 and team needs, 4) shorter round trip when both groups have
+  // miles from a trail guide (data/plangroups.js), then fewer peaks.
   function plan(state, goingIds, dateStr, groups, teams) {
     var winterDay = isWinter(dateStr) === true;
     var stats = {}; goingIds.forEach(function (id) { stats[id] = personStats(state, id); });
@@ -202,7 +203,7 @@
     }).filter(function (r) { return !r.blocked && (r.firstPeaks + r.extra) > 0; })
       .sort(function (a, b) {
         return (b.firstPeople - a.firstPeople) || (b.firstPeaks - a.firstPeaks) || (b.extra - a.extra) ||
-          (a.group.peaks.length - b.group.peaks.length);
+          (a.group.miles && b.group.miles ? a.group.miles - b.group.miles : 0) || (a.group.peaks.length - b.group.peaks.length);
       });
   }
 
