@@ -9,7 +9,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 
 /* Screen frame: header on top, the screen in the middle (scrolls if long), tab bar at the bottom. */
-#app { display: flex; flex-direction: column; height: 100dvh; }
+/* Pinned to all four screen edges instead of height: 100dvh. On iPhone home-screen apps (iOS 26) the first
+   100dvh can come out short, as if Safari's toolbar were there, leaving a gap under the tab bar (owner, Dec 10 2026). */
+#app { display: flex; flex-direction: column; position: fixed; top: 0; right: 0; bottom: 0; left: 0; }
 .top { flex: none; padding: calc(env(safe-area-inset-top) + 10px) 16px 10px; }
 .screen { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px 12px 24px; }
 .screen.full { padding: 0; overflow: hidden; position: relative; }
@@ -29,7 +31,7 @@ button { cursor: pointer; }
 .mt { margin-top: 12px; }
 .hidden { display: none !important; }
 label { display: block; font-size: 14px; margin: 12px 0 4px; }
-input[type=text], input[type=email], input[type=date], input[type=number], input[type=search], select, textarea {
+input[type=text], input[type=email], input[type=url], input[type=date], input[type=number], input[type=search], select, textarea {
   width: 100%; min-height: 44px; padding: 8px 10px; border-radius: 0; background: #fffdf6;
   font-size: 16px; /* 16px stops iPhone zooming in on focus */
 }

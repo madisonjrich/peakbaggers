@@ -310,12 +310,16 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     while (await page.locator(".plan .chips").first().locator('.chip[aria-pressed="false"]').count()) await page.locator(".plan .chips").first().locator('.chip[aria-pressed="false"]').first().click(); // everyone going
     ok(await page.locator(".plan .plan-step .step-no").count() === 5 && await page.locator(".plan ol.criteria li").count() === 4, "plan: five numbered steps; numbered suggestion criteria");
     ok(await page.locator(".plan", { hasText: "Team needs" }).count() === 0 && await page.locator(".plan .chip", { hasText: /^Add$/ }).count() === 0, "plan: no team-needs line, no Add button");
-    await page.locator(".plan .pick-row").first().click();
+    ok(await page.locator(".plan h3.sub", { hasText: /Hike groups|Single peaks/ }).count() === 0 && await page.locator(".plan ol.sugg-list > li.sugg").count() >= 1, "plan: one numbered suggestion list");
+    const firstGroup = page.locator(".plan ol.sugg-list > li.sugg", { has: page.locator(".group-name") }).first();
+    const groupSize = await firstGroup.locator(".pick-row").count();
+    await firstGroup.locator(".group-name").click();
     const groupN = await page.locator(".plan .picked .chip").count();
-    ok(groupN >= 1, "plan: tapping a suggestion picks its whole group (" + groupN + ")");
-    ok(await page.locator(".plan .pick-row .faces").count() > 0, "plan: heads show who still needs each row");
-    await page.locator(".plan .pick-row", { hasText: /^Esther$/ }).first().click();
-    ok(await page.locator(".plan .picked .chip").count() === groupN + 1, "plan: a single peak adds to the grouping");
+    ok(groupSize >= 2 && groupN === groupSize, "plan: tapping a group name picks all its peaks (" + groupN + "/" + groupSize + ")");
+    ok(await page.locator(".plan .pick-row .faces").count() > 0, "plan: heads show who still needs each peak");
+    await page.locator(".plan .chip", { hasText: /Show the other hike groups/ }).click();
+    await page.locator(".plan .sugg-list.other .pick-row", { hasText: /^Esther$/ }).first().click();
+    ok(await page.locator(".plan .picked .chip").count() === groupN + 1, "plan: a single peak button adds just that peak");
     await page.fill("#pnick", "Test plan");
     await page.fill("#pdoc", "https://docs.google.com/document/d/test");
     await page.getByRole("button", { name: "Save plan" }).click(); await page.waitForTimeout(400);
@@ -383,7 +387,9 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     }
     // Crew: one tile per hiker, most peaks first, each showing peaks / 46
     await page.goto(base + "#crew"); await page.waitForTimeout(200);
-    const cts = await page.locator(".crew-foot span").allInnerTexts();
+    const cts = await page.locator(".crew-foot span:not(.crew-winter)").allInnerTexts();
+    const wts = await page.locator(".crew-foot .crew-winter").allInnerTexts();
+    ok(wts.length === cts.length && wts.every(t => /^\d+\/46 Winter$/.test(t)) && wts.some(t => t !== "0/46 Winter"), "crew: tiles show winter peaks / 46 " + wts);
     ok(cts.length >= 3 && cts.every(t => /^\d+\/46 Peaks$/.test(t)) && cts.every((t, i) => i === 0 || parseInt(cts[i - 1]) >= parseInt(t)), "crew: tiles show peaks / 46, most first " + cts);
     // Peaks page: the board of all 46, tally shown, a peak opens its card with its outline on top
     await page.goto(base + "#person/d-cedar/peaks"); await page.waitForTimeout(200);

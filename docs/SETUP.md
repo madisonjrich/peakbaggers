@@ -8,7 +8,7 @@ In Google Sheets: File > Make a copy. Keep it as a backup, because the next step
 
 ## 2. Add the server code to the sheet
 1. Open the real sheet, then go to Extensions > Apps Script. This opens a code editor tied to the sheet.
-2. For each file in this repo's `apps-script/` folder (Code, Store, Auth, Check, Writes, Photos, Setup):
+2. For each file in this repo's `apps-script/` folder (Code, Store, Auth, Check, Writes, Photos, TripDocs, Setup):
    click **+** > Script, name it the same (e.g. `Auth`), and paste the whole file in.
    Delete the starter `myFunction` file if it is empty.
 3. Press the save icon.
@@ -19,6 +19,7 @@ In Google Sheets: File > Make a copy. Keep it as a backup, because the next step
    and see, edit, create and delete your Google Drive files.
    - Spreadsheet: where all the data lives.
    - Email: sends the sign-in codes from your Gmail.
+   - Google Docs: makes each planned trip's doc from your template (see "Trip docs" below).
    - Drive: the crew's own peak photos are saved in a folder called **Peak Baggers photos** in your Drive.
      Google only offers this permission as "all of Drive". The code in `Photos.gs` only ever touches that one folder.
      The folder is not shared with anyone; the app hands a photo only to someone signed in.
@@ -66,6 +67,18 @@ Open the app's address in **Safari** > Share button > **Add to Home Screen**. Th
 
 ## 9. Real-phone test (only a human can do this)
 Sign in on two phones, log a hike on one, pull it up on the other, try it in airplane mode, and say how it feels.
+
+## Trip docs (how they work)
+- When someone saves a planned trip and leaves the trip doc link empty, the server copies your trip doc
+  template, fills in the nickname, dates, peaks and trail names, and saves the link on the plan.
+- Setup: in the Apps Script editor, open Project Settings (gear) > Script Properties > Add script property.
+  Property `TRIP_DOC_TEMPLATE`, value = the template's id (the long part of its link between `/d/` and `/edit`).
+  Without it, no docs are made and the crew pastes links by hand.
+- Copies go in a folder **Peak Baggers trip docs** in your Drive (made the first time). You own every copy.
+- Everyone going (with an email on the Roster) is added as an editor, and Google emails them a normal
+  "shared with you" note from your account. People added to the plan later get access the same way.
+  Taking someone off a plan does NOT remove their access: do that in the doc's Share button.
+- A link someone pastes is kept as is; the app only shares it if the doc is yours.
 
 ## Crew photos (how they work)
 - On a peak card, **ADD YOUR OWN PHOTO** replaces the stock picture on your passport. You can also add one for

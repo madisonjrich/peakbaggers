@@ -37,7 +37,7 @@ var Planned = (function () {
         h("div", { class: "stat-row" }, h("span", null, "Who's going"), h("b", { class: "who-went" }, Faces.row(who.map(App.person)), " ", who.map(name).join(", ")))),
       h("h2", { class: "plan-step" }, "Links"),
       h("div", { class: "plan-lines" },
-        t.doc ? link(t.doc, "Trip doc") : h("a", { class: "plan-line muted-line", href: "#plan/" + t.id }, "No trip doc yet: add its link in Edit plan"),
+        t.doc ? link(t.doc, "Trip doc") : h("a", { class: "plan-line muted-line", href: "#plan/" + t.id }, "No trip doc yet: it's made when the plan reaches the sheet, or add a link in Edit plan"),
         forecasts(peaks).map(function (f) {
           return link(FORECAST_BASE + FORECAST_SLUGS[f.peak.id] + "/forecasts/latest", "Mountain Forecast: " + f.peak.short + (f.near ? " (nearest peak with a forecast)" : ""));
         }),

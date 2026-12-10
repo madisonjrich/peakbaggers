@@ -53,11 +53,12 @@ var Crew = (function () {
   function tile(p) {
     var s = Rules.personStats(Data.state, p.id), shown = p.trail || p.name;
     var t = h("a", { class: "crew-tile", href: "#person/" + p.id,
-      "aria-label": shown + (p.trail ? " (" + p.name + ")" : "") + ", " + s.count + " of 46 peaks. Open their page. Press and hold to change their picture." },
+      "aria-label": shown + (p.trail ? " (" + p.name + ")" : "") + ", " + s.count + " of 46 peaks, " + s.winterCount + " of 46 in winter. Open their page. Press and hold to change their picture." },
       Faces.paint(h("span", { class: "crew-pic", "aria-hidden": "true" }), p),
       // All 46 done: the owner's 46-R patch sits in the top right corner (owner, Dec 9 2026).
       s.count >= 46 ? h("img", { class: "crew-patch", src: "img/badges/patch-46r.png", alt: "46-R" }) : null,
-      h("span", { class: "crew-foot" }, h("b", null, shown), h("span", null, s.count + "/46 Peaks")));
+      h("span", { class: "crew-foot" }, h("b", null, shown), h("span", null, s.count + "/46 Peaks"),
+        h("span", { class: "crew-winter" }, s.winterCount + "/46 Winter")));
     return App.canActFor(p.id) ? holdable(t, p) : t;
   }
 

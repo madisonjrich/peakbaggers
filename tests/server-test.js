@@ -36,15 +36,24 @@ function makeWorld() {
       base64Encode: bytes => Buffer.from(bytes.map(b => b & 255)).toString("base64"),
       newBlob: (bytes, type, name) => ({ bytes, type, name })
     },
-    Session: { getScriptTimeZone: () => "America/New_York" },
+    Session: { getScriptTimeZone: () => "America/New_York", getEffectiveUser: () => ({ getEmail: () => "owner@x.com" }) },
     MailApp: { sendEmail: (to, subject, body) => sent.push({ to, subject, body }) },
     // Fake Google Drive: files kept in memory. Bytes are signed (-128..127) like in Apps Script.
     DriveApp: (() => {
-      let n = 0; const file = (id) => ({ getId: () => id, getBlob: () => ({ getBytes: () => drive[id].bytes }), setTrashed: v => { drive[id].trashed = v; } });
+      let n = 0; const file = (id) => ({ getId: () => id, getBlob: () => ({ getBytes: () => drive[id].bytes }), setTrashed: v => { drive[id].trashed = v; },
+        getUrl: () => "https://docs.google.com/document/d/" + id + "/edit", getOwner: () => ({ getEmail: () => "owner@x.com" }),
+        getEditors: () => (drive[id].editors || []).map(e => ({ getEmail: () => e })),
+        addEditors: list => { drive[id].editors = (drive[id].editors || []).concat(list); },
+        makeCopy: name => { const c = "doc" + (++n); drive[c] = { text: drive[id].text, name, editors: [] }; return file(c); } });
       const folder = { getId: () => "folder1", createFile: blob => { const id = "file" + (++n); drive[id] = { bytes: blob.bytes, name: blob.name, trashed: false }; return file(id); } };
       return { createFolder: () => folder, getFolderById: () => folder,
         getFileById: id => { if (!drive[id]) throw new Error("no file"); return file(id); } };
     })(),
+    // Fake Docs: a doc's body is one run of text; findText / deleteText / insertText work on it like Apps Script's.
+    DocumentApp: { openById: id => ({ getBody: () => ({ findText: pat => { const m = new RegExp(pat).exec(drive[id].text); return m && {
+      getStartOffset: () => m.index, getEndOffsetInclusive: () => m.index + m[0].length - 1,
+      getElement: () => ({ asText: () => ({ deleteText: (a, b) => { drive[id].text = drive[id].text.slice(0, a) + drive[id].text.slice(b + 1); },
+        insertText: (a, v) => { drive[id].text = drive[id].text.slice(0, a) + v + drive[id].text.slice(a); } }) }) }; } }) }) },
     ContentService: { MimeType: { JSON: "json" }, createTextOutput: s => ({ s, setMimeType() { return this; } }) },
     Date, JSON, Math, String, Number, Array, Object, Error, parseInt
   };
@@ -61,12 +70,12 @@ function makeWorld() {
     const code = sent[sent.length - 1].subject.match(/\d{6}/)[0];
     return call("verifyCode", { email, code, device: "test" }).token;
   }
-  return { ctx, sheets, sent, call, signIn, drive };
+  return { ctx, sheets, sent, call, signIn, drive, props };
 }
 
 let fails = 0;
 const ok = (cond, what) => { if (!cond) { fails++; console.log("FAIL:", what); } };
-const W = makeWorld(), { call, sent } = W;
+const W = makeWorld(), { call, sent, drive, props } = W;
 
 // --- Sign-in ---
 ok(call("readAll", {}, "nope").code === "signin", "no token -> sign in");
@@ -167,6 +176,17 @@ W.ctx.upsert("Codes", { email: "birch@x.com", sent: "0", window_start: "0", trie
 const t2 = W.signIn("birch@x.com");
 ok(call("savePlan", { trip: { id: "plan0010", start: "2027-07-30", plan: "marcy", going: "p3", doc: "https://docs.google.com/document/d/x" } }, t3).ok &&
   call("readAll", {}, t1).data.trips.some(t => t.id === "plan0010" && t.doc === "https://docs.google.com/document/d/x"), "plan keeps its trip doc link");
+// Trip doc made from the template when a plan has no link (TripDocs.gs).
+drive.tpl = { text: "[Trip nickname] Dates: [first day] to [last day] Peaks: [peaks] Who: [names]", editors: [] };
+props.TRIP_DOC_TEMPLATE = "tpl";
+const made = call("savePlan", { trip: { id: "plan0012", start: "2027-07-30", end: "2027-08-01", title: "Big $1 trip", plan: "marcy,big-slide", going: "p3" } }, t3);
+const madeId = made.doc && made.doc.split("/d/")[1].split("/")[0];
+ok(made.ok && madeId && call("readAll", {}, t1).data.trips.some(t => t.id === "plan0012" && t.doc === made.doc), "plan with no link gets a trip doc");
+ok(madeId && drive[madeId].text === "Big $1 trip Dates: Fri Jul 30, 2027 to Sun Aug 1, 2027 Peaks: Marcy, Big Slide Mountain Who: Nutner", "trip doc filled in: " + (madeId && drive[madeId].text));
+ok(madeId && drive[madeId].editors.join() === "cedar@x.com" && drive.tpl.text.indexOf("[peaks]") >= 0, "trip doc shared with who's going; template untouched");
+call("savePlan", { trip: { id: "plan0012", start: "2027-07-30", plan: "marcy", going: "p3,p1", doc: made.doc } }, t3);
+ok(madeId && drive[madeId].editors.join() === "cedar@x.com,ash@x.com", "someone added to the plan gets the doc too");
+delete props.TRIP_DOC_TEMPLATE;
 ok(call("savePlan", { trip: { id: "plan0011", start: "2027-07-30", plan: "marcy", going: "p3", doc: "javascript:alert(1)" } }, t3).ok === false, "non-https trip doc link refused");
 ok(call("savePlan", { trip: { id: "plan0007", start: "2026-12-27", plan: "dix", going: "p3" } }, t3).ok && call("deleteTrip", { id: "plan0007" }, t2).code === "forbidden", "someone not going can't delete a plan");
 ok(call("saveProfile", { person: "p4", trail: "Little Bean" }, t2).ok, "parent edits baby's profile");
