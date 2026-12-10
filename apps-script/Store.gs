@@ -2,7 +2,7 @@
 // Rows are found by id and columns by header name, so sorting or editing the sheet by hand is safe.
 
 var TABS = {
-  Roster:   ["id", "email", "name", "trail", "color", "team", "hiker", "managed_by", "role", "finish", "club_number"],
+  Roster:   ["id", "email", "name", "trail", "color", "team", "hiker", "managed_by", "role", "finish", "club_number", "tips"],
   Sessions: ["id", "person", "token_hash", "created", "last_used", "device"],
   Codes:    ["email", "code_hash", "expires", "tries", "sent", "window_start"],
   Trips:    ["id", "start", "end", "title", "stayed", "key", "keyLabel", "keyFor", "trails", "status", "plan", "going", "doc", "created_by", "updated_by", "updated_at", "deleted"],
@@ -76,7 +76,7 @@ function nowIso() { return new Date().toISOString(); }
 function publicRoster() {
   return readTable("Roster").filter(function (p) { return p.id; }).map(function (p) {
     return { id: p.id, name: p.name, trail: p.trail, color: p.color, team: p.team, hiker: p.hiker || "Y",
-      managed_by: p.managed_by, finish: p.finish, club_number: p.club_number };
+      managed_by: p.managed_by, finish: p.finish, club_number: p.club_number, tips: p.tips };
   });
 }
 
