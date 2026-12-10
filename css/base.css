@@ -31,7 +31,7 @@ button { cursor: pointer; }
 .mt { margin-top: 12px; }
 .hidden { display: none !important; }
 label { display: block; font-size: 14px; margin: 12px 0 4px; }
-input[type=text], input[type=email], input[type=date], input[type=number], input[type=search], select, textarea {
+input[type=text], input[type=email], input[type=url], input[type=date], input[type=number], input[type=search], select, textarea {
   width: 100%; min-height: 44px; padding: 8px 10px; border-radius: 0; background: #fffdf6;
   font-size: 16px; /* 16px stops iPhone zooming in on focus */
 }

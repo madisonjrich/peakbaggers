@@ -137,6 +137,12 @@ var App = (function () {
     Data.load();
     Data.onChange(function () { showNotices(); drawUnsent(); });
     window.addEventListener("hashchange", route);
+    // iPhone slides the whole page up to keep a text box above the keyboard, and doesn't always slide it back
+    // (worst when you leave the app with the keyboard open). The app never scrolls as a page, so put it back.
+    function unshift() { if (window.scrollY || document.documentElement.scrollTop) window.scrollTo(0, 0); }
+    document.addEventListener("focusout", function () { setTimeout(unshift, 100); });
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) setTimeout(unshift, 100); });
+    window.addEventListener("pageshow", unshift);
     route();
     Data.reaskHeld(); // a "join that trip?" question left unanswered last time
     Data.refresh().then(route, function () { /* offline or signed out: show what we have */ });
