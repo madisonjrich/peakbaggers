@@ -109,12 +109,12 @@ var Scoops = (function () {
   // from the bottom bar (owner, Dec 9 2026). Nobody has scored it yet: "_/46".
   function crewText(sc) { return "Crew rating: " + (sc.n ? String(Math.round(sc.avg * 10) / 10) : "_") + "/46 Scoops "; }
   // On the button the crew rating is a score chip (owner, Dec 10 2026: "a trendy way to show the crew rating"):
-  // a small "Crew" label over a big number, "/46" and the Scoops icon. Screen readers get the full sentence.
+  // a small "Rating" label over a big number and "/46" (owner, Dec 10 2026: no icon). Screen readers get the full sentence.
   function crewChip(sc) {
     var n = sc.n ? String(Math.round(sc.avg * 10) / 10) : "_";
     return h("span", { class: "rating crew-chip", "aria-label": crewText(sc).trim() },
-      h("span", { class: "chip-label", "aria-hidden": "true" }, "Crew"),
-      h("span", { class: "chip-score", "aria-hidden": "true" }, h("b", null, n), h("small", null, "/46"), App.icon("scoops")));
+      h("span", { class: "chip-label", "aria-hidden": "true" }, "Rating"),
+      h("span", { class: "chip-score", "aria-hidden": "true" }, h("b", null, n), h("small", null, "/46")));
   }
 
   // Pictures load in the background a moment after the app opens (owner, Dec 9 2026: on first open the buttons were
