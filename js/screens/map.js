@@ -88,18 +88,33 @@ var MapScreen = (function () {
   }
 
   // Points (parking, lean-tos). Their names come from a file in this repo, but are still shown as text only.
-  // group.mark(keys) recolours the points whose name is in keys (a lookup of siteKey -> true).
+  // group.mark(keys) recolours the points whose name is in keys (siteKey -> the trips that stayed there).
   function pointLayer(list, symbol, word) {
     var group = L.layerGroup(), markers = [];
     function icon(on) { return L.divIcon({ className: "", iconSize: [32, 32], iconAnchor: [16, 16],
       html: '<div style="width:32px;height:32px;display:flex;align-items:center;justify-content:center">' + SYMBOL[symbol](on) + "</div>" }); }
     list.forEach(function (p) {
       var m = L.marker([p[1], p[2]], { title: p[0], alt: p[0], icon: icon(false) })
-        .on("click", function () { App.toast(word + ": " + p[0] + (m.stayed ? " (stayed here)" : "")); }).addTo(group);
+        .on("click", function () {
+          // Stayed here: each stay's date links to its trip card (owner, Dec 9 2026).
+          if (!m.trips || !m.trips.length) return App.toast(word + ": " + p[0]);
+          var links = [];
+          m.trips.forEach(function (t, i) {
+            if (i) links.push(i === m.trips.length - 1 ? " and " : ", ");
+            links.push(U.h("button", { type: "button", class: "toast-link", onclick: function () { App.clearToasts(); Trips.open(t.id); } },
+              t.start ? U.niceDate(t.start) : "an unknown date"));
+          });
+          // Two lines, no full stops (owner, Dec 9 2026).
+          App.toast([U.h("span", { class: "toast-line" }, word + ": " + p[0]), U.h("span", { class: "toast-line" }, ["Stayed here on "].concat(links))], 6000);
+        }).addTo(group);
       m.key = siteKey(p[0]); markers.push(m);
     });
     group.mark = function (keys) {
-      markers.forEach(function (m) { var on = !!(m.key && keys[m.key]); if (on !== !!m.stayed) { m.stayed = on; m.setIcon(icon(on)); } });
+      markers.forEach(function (m) {
+        var on = !!(m.key && keys[m.key]);
+        m.trips = on ? keys[m.key] : []; // the trips that stayed here, oldest first
+        if (on !== !!m.stayed) { m.stayed = on; m.setIcon(icon(on)); }
+      });
     };
     return group;
   }
@@ -174,7 +189,8 @@ var MapScreen = (function () {
         // Lean-tos and campsites this hiker stayed at
         var stayed = {}, myTrips = {};
         mine.forEach(function (c) { myTrips[c.trip] = true; });
-        Rules.live(s.trips).forEach(function (t) { if (myTrips[t.id] && siteKey(t.stayed)) stayed[siteKey(t.stayed)] = true; });
+        Rules.live(s.trips).forEach(function (t) { var k = siteKey(t.stayed); if (myTrips[t.id] && k) (stayed[k] = stayed[k] || []).push(t); });
+        Object.keys(stayed).forEach(function (k) { stayed[k].sort(function (a, b) { return Rules.sortKey(a.start || "") < Rules.sortKey(b.start || "") ? -1 : 1; }); });
         sites.forEach(function (g) { g.mark(stayed); });
         trailsLayer.mark(TrailUse.forPerson(who));
         var later = [];

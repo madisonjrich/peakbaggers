@@ -37,20 +37,11 @@ var Scoops = (function () {
   function rate(f) {
     var s = Data.state, latest = Rules.flavorScores(s, f.id).latest, edits = [];
     var blocks = App.hikers().map(function (p) {
-      var prev = latest[p.id], who = (p.trail || p.name) + "'s rating", can = App.canActFor(p.id);
-      var tripId = prev ? prev.trip : can ? autoTrip(p.id) : "", t = tripId ? tripOf(tripId) : null;
+      var prev = latest[p.id], who = (p.trail || p.name) + "'s rating"; // anyone can rate and review for anyone (owner, Dec 9 2026)
+      var tripId = prev ? prev.trip : autoTrip(p.id), t = tripId ? tripOf(tripId) : null;
       var val = prev && prev.score !== "" && prev.score != null ? +prev.score : null;
       var line = h("span", null, scoreLine(who, val));
       var box = h("div", { class: "rate-block" });
-      if (!can) {
-        // Same review box for everyone (owner, Dec 9 2026, round 17). Only that hiker (or whoever logs for them) can
-        // type in it, so here it's read-only and shows their review, if any.
-        box.appendChild(h("div", { class: "rate-line" }, line));
-        box.appendChild(h("textarea", { class: "review", readonly: "", tabindex: "-1", placeholder: "No review yet",
-          "aria-label": (p.trail || p.name) + "'s review" }, prev && prev.note ? prev.note : ""));
-        if (t) box.appendChild(tripLink(t));
-        return box;
-      }
       var ed = { val: val };
       var slider = h("input", { type: "range", min: "0", max: "46", step: "1", value: String(val === null ? 23 : val), class: "scoop-slider", "aria-label": who + ", 0 to 46" });
       function show() { U.clear(line); line.appendChild(scoreLine(who, ed.val)); }

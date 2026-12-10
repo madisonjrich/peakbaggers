@@ -90,7 +90,8 @@ var Crew = (function () {
     var grid = h("div", { class: "crew-grid" }, people.map(function (x) { return tile(x.p); }));
     grid.style.gridTemplateRows = "repeat(" + Math.max(1, Math.ceil(people.length / 2)) + ", minmax(140px, 1fr))";
     // Round 17 (owner, Dec 9 2026): the fun fact sits under the tiles, full width.
-    var body = h("main", { class: "screen crew" }, grid, facts());
+    // "Select your profile" above the tiles (owner, Dec 9 2026; an owner-requested exception to the no-explainers rule).
+    var body = h("main", { class: "screen crew" }, h("p", { class: "crew-hint" }, "Select your profile"), grid, facts());
     // The start page carries the app's name at the top (owner, Dec 8 2026); the other main screens have no title.
     // Round 16 (owner, Dec 9 2026): fun facts replaced the "Peak Baggers" logo at the top.
     var top = h("header", { class: "top bare crew-top" }, h("h1", { class: "sr-only" }, "Peak Baggers"));
