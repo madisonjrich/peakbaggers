@@ -56,9 +56,12 @@ var U = (function () {
   function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); return el; }
 
   // A trip's name is always its peaks (tallest first) and date, e.g. "Marcy, Skylight, Gray · Jul 11, 2026".
+  // A planned trip (status "plan", owner Dec 9 2026) has no climbs yet: its peaks are the plan's.
+  function isPlan(t) { return !!t && t.status === "plan"; }
   function tripPeaks(tripId) {
-    var seen = {};
-    Rules.live(Data.state.climbs).forEach(function (c) { if (c.trip === tripId) seen[c.peak] = true; });
+    var seen = {}, t = Data.state.trips.filter(function (x) { return x.id === tripId; })[0];
+    if (isPlan(t)) String(t.plan || "").split(",").forEach(function (id) { seen[id] = true; });
+    else Rules.live(Data.state.climbs).forEach(function (c) { if (c.trip === tripId) seen[c.peak] = true; });
     return PEAKS.filter(function (p) { return seen[p.id]; }); // PEAKS is tallest first
   }
   function tripTitle(trip) {
@@ -74,6 +77,9 @@ var U = (function () {
     s.appendChild(p); return s;
   }
 
-  return { h: h, esc: esc, niceDate: niceDate, today: today, newId: newId, peak: peak, flavorName: flavorName, clear: clear,
+  // "Birch" -> "Birch's", "Nine Lives" -> "Nine Lives'" (owner, Dec 9 2026).
+  function possessive(name) { return /s$/i.test(name) ? name + "'" : name + "'s"; }
+
+  return { isPlan: isPlan, possessive: possessive, h: h, esc: esc, niceDate: niceDate, today: today, newId: newId, peak: peak, flavorName: flavorName, clear: clear,
     tripPeaks: tripPeaks, tripTitle: tripTitle, star: star };
 })();

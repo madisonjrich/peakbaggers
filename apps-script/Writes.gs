@@ -2,7 +2,7 @@
 // The acting person always comes from the session, never from what the phone says.
 
 // Save a whole trip (new, or an edit by someone on it): shared details + one row per (person, peak).
-// payload: { trip: {id,start,end,title,stayed,key,keyLabel,keyFor,trails}, climbs: [{id,person,peak,date}],
+// payload: { trip: {id,start,end,title,stayed,key,keyLabel,keyFor,trails,status}, climbs: [{id,person,peak,date}],
 //            known: [climb ids the phone showed when editing], note: {id,person,text}, force }
 // Only climbs listed in `known` can be removed, so a phone with an old copy can't erase new climbs.
 function saveTrip(me, p) {
@@ -19,8 +19,11 @@ function saveTrip(me, p) {
     });
     sameTripOnly(all, climbs, t.id);
     if (old && old.deleted === "Y") throw userError("That trip was deleted.");
+    // A planned trip (owner, Dec 9 2026) becomes a real trip here: it has no climbs yet, so whoever is in the
+    // new climbs decides, like a new trip, and status goes back to "".
+    var wasPlan = !!old && old.status === "plan";
     var oldClimbs = all.filter(function (c) { return c.trip === t.id && c.deleted !== "Y"; });
-    var people = uniq((old ? oldClimbs : climbs).map(function (c) { return c.person; }));
+    var people = uniq((old && !wasPlan ? oldClimbs : climbs).map(function (c) { return c.person; }));
     var member = me.role === "owner" || people.some(function (id) { return canActFor(me, id, roster); });
     if (!member) throw userError(old ? "You can only change trips you were on." : "A new trip has to include you.", "forbidden");
     if (!old && !p.force) {
@@ -33,7 +36,7 @@ function saveTrip(me, p) {
     }
     var now = nowIso();
     upsert("Trips", { id: t.id, start: t.start || "", end: t.end || "", title: text(t.title, 120), stayed: text(t.stayed, 120),
-      key: t.key === "Y" ? "Y" : "", keyLabel: text(t.keyLabel, 200), keyFor: t.key === "Y" ? keyFor(t.keyFor, climbs) : "", trails: text(t.trails, 1000), created_by: old ? old.created_by : me.id,
+      key: t.key === "Y" ? "Y" : "", keyLabel: text(t.keyLabel, 200), keyFor: t.key === "Y" ? keyFor(t.keyFor, climbs) : "", trails: text(t.trails, 1000), status: "", created_by: old ? old.created_by : me.id,
       updated_by: me.id, updated_at: now, deleted: "" });
     var rows = climbs.map(function (c) { return { id: c.id, trip: t.id, person: c.person, peak: c.peak, date: c.date || "", deleted: "" }; });
     oldClimbs.forEach(function (oc) {
@@ -42,6 +45,33 @@ function saveTrip(me, p) {
     });
     upsertMany("Climbs", rows);
     noteWithTrip(me, p.note, t.id, roster, now);
+    return { ok: true, updated_at: now };
+  });
+}
+
+// Plan a trip (owner, Dec 9 2026): a Trips row with status "plan", the planned peaks and who's going, no climbs.
+// payload: { trip: {id, start, end, title, plan: "peakId,peakId", going: "personId,personId"} }
+// You must be going (or plan for someone you log for); an existing plan can be changed by its maker or anyone going.
+// "Start the trip log" turns it into a real trip through saveTrip.
+function savePlan(me, p) {
+  var t = p.trip || {};
+  if (!isId(t.id)) throw userError("Bad trip id.");
+  if (!isDateText(t.start || "") || !isDateText(t.end || "")) throw userError("Bad date.");
+  if (t.start && t.end && t.end < t.start) throw userError("The end date is before the start date.");
+  var plan = uniq(String(t.plan || "").split(",").filter(Boolean)), going = uniq(String(t.going || "").split(",").filter(Boolean));
+  if (!plan.length || plan.length > 46 || plan.some(function (k) { return !isPeak(k); })) throw userError("Bad peaks.");
+  if (!going.length || going.length > 50) throw userError("Pick who's going.");
+  return withLock(function () {
+    var roster = readTable("Roster"), old = readTable("Trips").filter(function (x) { return x.id === t.id; })[0];
+    if (going.some(function (id) { return roster.every(function (r) { return r.id !== id; }); })) throw userError("Bad hiker.");
+    if (old && (old.deleted === "Y" || old.status !== "plan")) throw userError("That plan is gone or already logged.");
+    var mine = function (ids) { return ids.some(function (id) { return canActFor(me, id, roster); }); };
+    var oldGoing = old ? String(old.going || "").split(",") : [];
+    var ok = old ? old.created_by === me.id || mine(oldGoing) || mine(going) : mine(going);
+    if (!ok) throw userError(old ? "Only people going can change this plan." : "A plan has to include you.", "forbidden");
+    var now = nowIso();
+    upsert("Trips", { id: t.id, start: t.start || "", end: t.end || "", title: text(t.title, 120), status: "plan",
+      plan: plan.join(","), going: going.join(","), created_by: old ? old.created_by : me.id, updated_by: me.id, updated_at: now, deleted: "" });
     return { ok: true, updated_at: now };
   });
 }
@@ -112,6 +142,8 @@ function deleteTrip(me, p) {
     if (!t) throw userError("No such trip.");
     var cs = readTable("Climbs").filter(function (c) { return c.trip === t.id && c.deleted !== "Y"; });
     var ok = me.role === "owner" || cs.some(function (c) { return canActFor(me, c.person, roster); });
+    // A plan has no climbs: its maker or anyone going can delete it.
+    if (t.status === "plan") ok = ok || t.created_by === me.id || String(t.going || "").split(",").some(function (id) { return canActFor(me, id, roster); });
     if (!ok) throw userError("You can only delete trips you were on.", "forbidden");
     upsert("Trips", { id: t.id, deleted: "Y", updated_by: me.id, updated_at: nowIso() });
     cs.forEach(function (c) { upsert("Climbs", { id: c.id, deleted: "Y" }); });
@@ -145,10 +177,14 @@ function saveRating(me, p) {
     var roster = readTable("Roster");
     var old = readTable("Ratings").filter(function (x) { return x.id === r.id; })[0];
     var who = old ? old.person : r.person;
-    if (!canActFor(me, who, roster)) throw userError("You can only change your own ratings.", "forbidden");
     var now = nowIso();
+    // Anyone on the crew may rate and review for anyone (owner, Dec 9 2026: "everyone should have the ability to
+    // rate"). The rating must belong to someone on the Roster (managed hikers have no email); only the hiker (or whoever logs for them) can delete it.
+    // updated_by records who made each change.
+    if (!roster.some(function (x) { return x.id === who; })) throw userError("Bad rating.");
+    if (r.deleted === "Y" && !canActFor(me, who, roster)) throw userError("You can only delete your own ratings.", "forbidden");
     upsert("Ratings", { id: r.id, flavor: r.flavor, person: who, score: s, trip: r.trip || "", date: r.date || "",
-      note: text(r.note, 1000), updated_at: now, deleted: r.deleted === "Y" ? "Y" : "" });
+      note: text(r.note, 1000), updated_by: me.id, updated_at: now, deleted: r.deleted === "Y" ? "Y" : "" });
     return { ok: true, updated_at: now };
   });
 }

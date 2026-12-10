@@ -354,7 +354,63 @@ html[data-skin] .dock .person-tabs { margin: 0; padding: 0; border: 0; backgroun
 html[data-skin] .board .tile.w { background: #A9D6F0; border-color: #A9D6F0; color: #15171c; }
 html[data-skin] .board .tile.w .tname, html[data-skin] .board .tile.w .telev { color: #15171c; }
 /* Scoop card (round 17): bright like its button, each hiker's block on dark glass; trip line is a link. */
-html[data-skin] .sheet.scoop-sheet.pic .rate-block { background: rgba(20, 22, 28, .72); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+/* Much lighter mask per hiker (owner, Dec 9 2026); a text shadow keeps the words readable on the picture. */
+html[data-skin] .sheet.scoop-sheet.pic .rate-block { background: rgba(20, 22, 28, .22); text-shadow: 0 1px 4px rgba(0,0,0,.7);
   border-radius: 12px; padding: 10px 12px; margin-top: 8px; }
-html[data-skin] .rate-block textarea.review[readonly] { opacity: .8; }
 html[data-skin] .review-trip.link { display: block; background: none; border: 0; padding: 0; color: #F8BA0F; text-decoration: underline; text-align: left; min-height: 32px; }
+/* Snowflakes on the light blue winter tiles (owner, Dec 9 2026). */
+html[data-skin] .board .tile.w { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2264%22%20height%3D%2264%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%3E%3Cg%20opacity%3D%220.9%22%3E%3Cpath%20d%3D%22M6.0%2012.0L14.0%2012.0%22/%3E%3Cpath%20d%3D%22M8.0%208.5L12.0%2015.5%22/%3E%3Cpath%20d%3D%22M12.0%208.5L8.0%2015.5%22/%3E%3C/g%3E%3Cg%20opacity%3D%220.7%22%3E%3Cpath%20d%3D%22M41.0%208.0L47.0%208.0%22/%3E%3Cpath%20d%3D%22M42.5%205.4L45.5%2010.6%22/%3E%3Cpath%20d%3D%22M45.5%205.4L42.5%2010.6%22/%3E%3C/g%3E%3Cg%20opacity%3D%220.85%22%3E%3Cpath%20d%3D%22M25.0%2034.0L35.0%2034.0%22/%3E%3Cpath%20d%3D%22M27.5%2029.7L32.5%2038.3%22/%3E%3Cpath%20d%3D%22M32.5%2029.7L27.5%2038.3%22/%3E%3C/g%3E%3Cg%20opacity%3D%220.75%22%3E%3Cpath%20d%3D%22M50.5%2040.0L57.5%2040.0%22/%3E%3Cpath%20d%3D%22M52.2%2037.0L55.8%2043.0%22/%3E%3Cpath%20d%3D%22M55.8%2037.0L52.2%2043.0%22/%3E%3C/g%3E%3Cg%20opacity%3D%220.7%22%3E%3Cpath%20d%3D%22M11.0%2052.0L17.0%2052.0%22/%3E%3Cpath%20d%3D%22M12.5%2049.4L15.5%2054.6%22/%3E%3Cpath%20d%3D%22M15.5%2049.4L12.5%2054.6%22/%3E%3C/g%3E%3C/svg%3E"); background-size: 64px 64px; }
+/* Map pop-ups sit above the dock; a stay's date is a link to its trip card (owner, Dec 9 2026). */
+html[data-skin] .toast { bottom: calc(env(safe-area-inset-bottom) + 140px); }
+.toast-link { background: none; border: 0; padding: 0; font: inherit; color: #F8BA0F; text-decoration: underline; cursor: pointer; }
+.toast-line { display: block; }
+html[data-skin] .stamp-snow { display: inline-flex; margin-left: 6px; }
+
+/* Round 19 (owner, Dec 9 2026): planned trips. Yellow tag top right of the tile ("Upcoming" / "Planned"),
+   the same tag inline on the plan card. Plan screen: first and last day side by side. */
+.plan-badge { position: absolute; top: 10px; right: 10px; padding: 3px 9px; border-radius: 999px; background: #F8BA0F; color: #1b1b1b;
+  font: 700 12px/1.4 var(--body-font, inherit); letter-spacing: .3px; }
+.plan-badge.inline { position: static; display: inline-block; vertical-align: 1px; margin-right: 4px; }
+.date-pair { gap: 10px; align-items: flex-end; }
+.date-pair .grow { flex: 1; min-width: 0; }
+.date-pair input { width: 100%; }
+
+/* Crew: "Select your profile" above the tiles (owner, Dec 9 2026). */
+.crew-hint { margin: 0 2px 10px; font-size: 15px; color: var(--j-muted, #91949b); }
+
+/* Planned trip page (owner, Dec 9 2026: the trip doc lives in the app). Six tabs in the dock. */
+html[data-skin] .dock .plan-tabs { grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.plan-tabs .btn { font-size: 13px; padding: 0 2px; }
+.planned .card { margin-top: 12px; }
+.planned .card h3 { margin: 0 0 8px; }
+.plan-lines { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.plan-line { display: flex; gap: 10px; align-items: baseline; width: 100%; text-align: left; padding: 10px 12px; min-height: 44px;
+  border-radius: 12px; border: 1px solid rgba(255,255,255,.10); background: rgba(255,255,255,.04); color: inherit; font: inherit; text-decoration: none; }
+a.plan-line { color: inherit; }
+.plan-line > span { display: flex; flex-direction: column; gap: 2px; }
+.plan-line .plan-time { flex: none; min-width: 72px; font-weight: 500; }
+.plan-who, .plan-sub { opacity: .75; font-size: 14px; }
+.link-line { align-items: center; justify-content: space-between; }
+.link-line a { color: inherit; }
+.chip.small-edit { min-height: 32px; padding: 0 10px; font-size: 13px; flex: none; }
+.chip.add-line { margin-top: 2px; }
+.sunset { opacity: .8; }
+.meal-row { display: grid; grid-template-columns: 84px 1fr; gap: 8px; align-items: start; padding: 6px 0; border-top: 1px solid rgba(255,255,255,.08); }
+.meal-row:first-of-type { border-top: 0; }
+.meal-name { padding-top: 12px; font-size: 14px; opacity: .8; }
+.meal-items { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.pack-count { margin: 0 2px; }
+.pack-list { display: flex; flex-direction: column; gap: 2px; }
+.pack-row { gap: 6px; align-items: center; }
+.pack-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 4px; background: none; border: 0; color: inherit; font: inherit; text-align: left; }
+.pack-item .tick { flex: none; width: 24px; height: 24px; border-radius: 6px; border: 2px solid rgba(255,255,255,.45); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; }
+.pack-item[aria-checked="true"] .tick { background: #047A3B; border-color: #047A3B; color: #fff; }
+.pack-item[aria-checked="true"] .grow { opacity: .6; text-decoration: line-through; }
+.pack-item .must { flex: none; font-size: 11px; padding: 2px 7px; border-radius: 999px; background: #F8BA0F; color: #1b1b1b; font-weight: 700; }
+.gear-tips { padding-left: 18px; }
+.booked { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #F8BA0F; color: #1b1b1b; font-weight: 700; }
+.booked.yes { background: #047A3B; color: #fff; }
+.booking { display: block; margin: 4px 2px 8px; color: inherit; }
+.plan-form select { width: 100%; }
+.plan-line .booked { align-self: flex-start; display: inline-block; margin: 2px 0; }
+.planned .trip-date { margin-bottom: 12px; }

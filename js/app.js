@@ -58,6 +58,7 @@ var App = (function () {
     depth++;
     var hash = location.hash.replace(/^#/, "") || "crew", parts = hash.split("/"), name = parts[0];
     Array.prototype.forEach.call(document.querySelectorAll(".veil"), function (v) { v.remove(); }); // close open panels
+    clearToasts(); // a map pop-up doesn't linger on the next screen
     if (!Data.signedIn()) return SignIn.show(root);
     if (!Object.prototype.hasOwnProperty.call(screens, name)) name = "crew";
     U.clear(root);
@@ -66,7 +67,7 @@ var App = (function () {
     root.appendChild(unsent = h("button", { type: "button", class: "unsent hidden", onclick: sendNow }));
     drawUnsent();
     root.appendChild(view.body);
-    var tab = TABS.some(function (t) { return t[0] === name; }) ? name : (name === "person" ? "crew" : "");
+    var tab = TABS.some(function (t) { return t[0] === name; }) ? name : (name === "person" ? "crew" : name === "planned" ? "trips" : "");
     var links = TABS.map(function (t) { return h("a", { href: "#" + t[0], "aria-current": t[0] === tab ? "page" : null }, icon(t[0]), t[1]); });
     links.splice(2, 0, h("button", { type: "button", class: "log-btn", "aria-label": "Add: plan a trip, log a hike, or log Stewart's", onclick: newMenu }, icon("plus")));
     // dock: a screen's own buttons, frozen just above the menu where a thumb reaches them (owner, Dec 9 2026, round 17).
@@ -106,11 +107,13 @@ var App = (function () {
     return close;
   }
 
-  function toast(msg) {
+  // ms: how long it stays (default 3.5 s). Gone at once when the screen changes (owner, Dec 9 2026).
+  function toast(msg, ms) {
     var t = h("div", { class: "toast", role: "status" }, msg);
     document.body.appendChild(t);
-    setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 3500);
+    setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, ms || 3500);
   }
+  function clearToasts() { Array.prototype.forEach.call(document.querySelectorAll(".toast"), function (t) { t.remove(); }); }
 
   function person(id) { return Data.state.people.filter(function (p) { return p.id === id; })[0] || { id: id, name: "Someone" }; }
   function hikers() { return Data.state.people.filter(function (p) { return p.hiker !== "N"; }); }
@@ -130,7 +133,7 @@ var App = (function () {
 
   function start() {
     root = document.getElementById("app");
-    screens = { trips: Trips.view, crew: Crew.view, person: Person.view, log: Log.view, plan: Plan.view, map: MapScreen.view, scoops: Scoops.view, skins: Skins.view };
+    screens = { trips: Trips.view, crew: Crew.view, person: Person.view, log: Log.view, plan: Plan.view, planned: Planned.view, map: MapScreen.view, scoops: Scoops.view, skins: Skins.view };
     Data.load();
     Data.onChange(function () { showNotices(); drawUnsent(); });
     window.addEventListener("hashchange", route);
@@ -140,5 +143,5 @@ var App = (function () {
     if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");
   }
 
-  return { start: start, route: route, top: top, sheet: sheet, toast: toast, person: person, hikers: hikers, canActFor: canActFor, icon: icon };
+  return { start: start, route: route, top: top, sheet: sheet, toast: toast, clearToasts: clearToasts, person: person, hikers: hikers, canActFor: canActFor, icon: icon };
 })();

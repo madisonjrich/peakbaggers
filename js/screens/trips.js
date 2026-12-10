@@ -13,6 +13,8 @@ var Trips = (function () {
 
   function tripOf(id) { return Data.state.trips.filter(function (x) { return x.id === id; })[0]; }
   function whoOn(tripId) {
+    var t = tripOf(tripId);
+    if (U.isPlan(t)) return String(t.going || "").split(",").filter(Boolean); // a plan: who's going
     return Rules.live(Data.state.climbs).filter(function (c) { return c.trip === tripId; }).map(function (c) { return c.person; })
       .filter(function (v, i, a) { return a.indexOf(v) === i; });
   }
@@ -20,11 +22,15 @@ var Trips = (function () {
   function winter(t) { return Rules.isWinter(t.start) === true; }
 
   // Trips that are key events: starred by hand, or found by the rules (first peak, 46th, ...).
-  function keyTrips() {
+  // personId: only that hiker's own key events (their Past trips page), the same ones keyLines shows.
+  function keyTrips(personId) {
     var k = {};
-    Data.state.trips.forEach(function (t) { if (t.key === "Y") k[t.id] = true; });
-    Rules.keyEvents(Data.state, function (id) { return U.peak(id).short; }).forEach(function (ev) { k[ev.trip] = true; });
+    events(personId).forEach(function (ev) { k[ev.trip] = true; });
     return k;
+  }
+  function events(personId) {
+    return Rules.keyEvents(Data.state, function (id) { return U.peak(id).short; })
+      .filter(function (ev) { return !personId || ev.person === personId || (ev.kind === "star" && (!ev.keyFor.length || ev.keyFor.indexOf(personId) >= 0)); });
   }
 
   // A snowflake drawn as a picture, in the map's winter blue: marks a winter trip.
@@ -55,8 +61,10 @@ var Trips = (function () {
   // ---------- Sort and filter ----------
   function tallest(tripId) { var p = U.tripPeaks(tripId)[0]; return p ? p.elev : 0; }
   function chosen(personId) {
-    var s = Data.state, key = keyTrips(), on = {};
+    var s = Data.state, key = keyTrips(personId), on = {};
     (personId ? Rules.climbsOf(s, personId) : Rules.liveClimbs(s)).forEach(function (c) { on[c.trip] = true; });
+    // Plans show in the list too, marked "Upcoming" or "Planned" (owner, Dec 9 2026); on a hiker's page, if they're going.
+    s.trips.forEach(function (t) { if (U.isPlan(t) && (!personId || String(t.going || "").split(",").indexOf(personId) >= 0)) on[t.id] = true; });
     var list = s.trips.filter(function (t) { return on[t.id] && t.deleted !== "Y"; });
     if (pick.with) list = list.filter(function (t) { return whoOn(t.id).indexOf(pick.with) >= 0; });
     if (pick.peak) list = list.filter(function (t) { return U.tripPeaks(t.id).some(function (p) { return p.id === pick.peak; }); });
@@ -117,28 +125,37 @@ var Trips = (function () {
       : h("div", { class: "peak-photo no-photo" }, U.tripPeaks(t.id)[0] ? PeakArt.hero(U.tripPeaks(t.id)[0]) : null);
     withTripPhoto(t, function (u) { if (img.tagName === "IMG") img.src = u; });
     return h("button", { type: "button", class: "peak-tile trip-tile",
-      "aria-label": (t.title ? t.title + ". " : "") + U.tripTitle(t) + ". " + who.map(function (p) { return p.trail || p.name; }).join(", ") + "." + (key[t.id] ? " Key event." : "") + (winter(t) ? " Winter." : ""),
+      "aria-label": (t.title ? t.title + ". " : "") + U.tripTitle(t) + ". " + who.map(function (p) { return p.trail || p.name; }).join(", ") + "." + (U.isPlan(t) ? " " + planWord(t) + "." : "") + (key[t.id] ? " Key event." : "") + (winter(t) ? " Winter." : ""),
       onclick: function () { open(t.id, personId); } },
       img, h("span", { class: "peak-shade" }),
-      h("span", { class: "peak-stamp" }, t.start ? U.niceDate(t.start) : "Date unknown"),
-      key[t.id] || winter(t) ? h("span", { class: "trip-marks" }, key[t.id] ? h("span", { class: "mark" }, U.star(true, 16)) : null, winter(t) ? h("span", { class: "mark" }, snow(16)) : null) : null,
+      // Snowflake right after the date; the star moved to the key-event lines (owner, Dec 9 2026, round 19).
+      h("span", { class: "peak-stamp" }, t.start ? U.niceDate(t.start) : "Date unknown", winter(t) ? h("span", { class: "stamp-snow" }, snow(16)) : null),
+      U.isPlan(t) ? h("span", { class: "plan-badge" }, planWord(t)) : null,
       h("span", { class: "peak-foot" },
         // Nickname first, the peaks climbed underneath (owner, Dec 9 2026, round 17); no nickname = just the peaks.
-        h("span", { class: "peak-info" }, t.title ? h("b", { class: "trip-nick wrap" }, t.title) : null,
+        h("span", { class: "peak-info" }, t.title ? h("b", { class: "trip-nick wrap" }, nick(t)) : null,
           h("span", { class: "peak-name wrap" + (t.title ? " under" : "") }, peakNames(t)), keyLines(t, personId), who.length ? Faces.row(who) : null)));
   }
+
+  // A plan (owner, Dec 9 2026, round 19) is marked "Upcoming" until its first day, then "Planned" (not logged yet).
+  function planWord(t) { return t.start && t.start >= U.today() ? "Upcoming" : "Planned"; }
+
+  // A trip's nickname, in quotes (owner, Dec 9 2026, round 19).
+  function nick(t) { return "\u201C" + t.title + "\u201D"; }
 
   // The key events of a trip, one line each, on its button (owner, Dec 9 2026): "Birch's first high peak: Cascade".
   // On a hiker's Past trips only their own.
   function keyLines(t, personId) {
-    var evs = Rules.keyEvents(Data.state, function (id) { return U.peak(id).short; })
-      .filter(function (ev) { return ev.trip === t.id && (!personId || ev.person === personId || (ev.kind === "star" && (!ev.keyFor.length || ev.keyFor.indexOf(personId) >= 0))); });
+    if (U.isPlan(t)) return null;
+    var evs = events(personId).filter(function (ev) { return ev.trip === t.id; });
     if (!evs.length) return null;
     return h("span", { class: "trip-keys" }, evs.map(function (ev) {
       var who = ev.person ? App.person(ev.person) : null, label = ev.kind === "star" ? (t.keyLabel || "Key event") : ev.label;
-      // keyEvents words them with the real name; the app shows trail names wherever it can.
-      if (who && who.trail && label.indexOf(who.name) === 0) label = who.trail + label.slice(who.name.length);
-      return h("span", null, label); // no star here: the one at the top right already says it (owner, Dec 9 2026)
+      // keyEvents words them "Name's first winter peak: Cascade". The app shows the trail name, as a proper
+      // possessive ("Nine Lives' first winter peak"), and drops the peak: it's already on the button (owner, Dec 9 2026).
+      if (who && ev.kind !== "star" && label.indexOf(who.name + "'s ") === 0) label = U.possessive(who.trail || who.name) + label.slice(who.name.length + 2);
+      if (ev.kind !== "star") label = label.replace(/: [^:]*$/, "");
+      return h("span", null, U.star(true, 14), label); // the star is the line's bullet (round 19)
     }));
   }
 
@@ -149,7 +166,7 @@ var Trips = (function () {
     var count = h("span", { class: "small" });
     function draw() {
       U.clear(rows);
-      var trips = chosen(personId), key = keyTrips();
+      var trips = chosen(personId), key = keyTrips(personId);
       btn.setAttribute("aria-pressed", String(filtering() || pick.sort !== "newest"));
       count.textContent = filtering() ? trips.length + " shown" : trips.length + (trips.length === 1 ? " trip" : " trips");
       if (!trips.length) rows.appendChild(h("p", { class: "empty" }, filtering() ? "No trips match." : "No trips logged yet."));
@@ -241,13 +258,14 @@ var Trips = (function () {
   function open(tripId, personId) {
     var s = Data.state, t = tripOf(tripId);
     if (!t) return;
-    var who = whoOn(tripId), key = keyTrips()[tripId], top = stockOf(t), ph = top && PHOTOS[top.id];
+    if (U.isPlan(t)) { location.hash = "#planned/" + t.id; return; } // a plan has its own page (js/screens/planned.js)
+    var who = whoOn(tripId), key = keyTrips(personId)[tripId], top = stockOf(t), ph = top && PHOTOS[top.id];
     var notes = Rules.live(s.notes).filter(function (n) { return n.trip === tripId && (!personId || n.person === personId); });
     var days = t.start ? U.niceDate(t.start) + (t.end && t.end !== t.start ? " to " + U.niceDate(t.end) : "") : "Date unknown";
     // Small print at the bottom: the photo credit and the weather source (round 17: smaller text).
     var credit = h("p", { class: "fine trip-fine" }, ph && !Photos.ofTrip(t.id).length ? ["Photo: " + ph.what + ", " + (ph.by || "unknown") + ", " + ph.license + ", ",
       h("a", { href: ph.page, target: "_blank", rel: "noopener" }, "Wikimedia Commons"), "."] : null);
-    var close = App.sheet(t.title || peakNames(t), h("div", null,
+    var close = App.sheet(t.title ? nick(t) : peakNames(t), h("div", null,
       // Round 17 (owner, Dec 9 2026): the date right under the title; weather in the top right corner.
       h("p", { class: "trip-date" }, days, winter(t) ? h("span", { class: "inline-mark" }, " ", snow(14), " winter") : null),
       weatherBox(t, credit),
