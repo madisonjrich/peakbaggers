@@ -158,7 +158,7 @@ var MapScreen = (function () {
     function after() {
       if (typeof L === "undefined") { holder.appendChild(h("p", { class: "note" }, "Map library didn't load.")); return; }
       var map = L.map(holder, { zoomControl: false, attributionControl: true, zoomSnap: 0.25 });
-      map.fitBounds(PEAKS.map(function (p) { return [p.lat, p.lon]; }), { paddingTopLeft: [24, 70], paddingBottomRight: [24, 40] });
+      map.fitBounds(PEAKS.concat(TRAILHEAD_POINTS).map(function (p) { return [p.lat, p.lon]; }), { paddingTopLeft: [24, 70], paddingBottomRight: [24, 40] }); // peaks and trailheads all in view
       var bases = baseLayers(); bases["Aerial photo"].addTo(map);
       // Trails, parking, lean-tos and campsites only appear once you zoom in, so the whole-region view stays clean.
       // The layer switcher (top right) turns each on and off with a stand-in layer; showFrom adds the real one when zoomed in.
