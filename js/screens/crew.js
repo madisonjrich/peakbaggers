@@ -57,8 +57,10 @@ var Crew = (function () {
       Faces.paint(h("span", { class: "crew-pic", "aria-hidden": "true" }), p),
       // All 46 done: the owner's 46-R patch sits in the top right corner (owner, Dec 9 2026).
       s.count >= 46 ? h("img", { class: "crew-patch", src: "img/badges/patch-46r.png", alt: "46-R" }) : null,
-      h("span", { class: "crew-foot" }, h("b", null, shown), h("span", null, s.count + "/46 Peaks"),
-        h("span", { class: "crew-winter" }, s.winterCount + "/46 Winter")));
+      // Counts in the top left as "39/46 · 10W", name at the bottom (owner, Dec 10 2026: compact, covers less of the photo).
+      h("span", { class: "crew-counts" }, h("span", { class: "crew-peaks" }, s.count + "/46"), h("span", { class: "crew-dot", "aria-hidden": "true" }, "•"),
+        h("span", { class: "crew-winter" }, s.winterCount + "W")),
+      h("span", { class: "crew-foot" }, h("b", null, shown)));
     return App.canActFor(p.id) ? holdable(t, p) : t;
   }
 

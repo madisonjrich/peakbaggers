@@ -166,7 +166,7 @@ var Plan = (function () {
         h("li", null, "Then, the most new peaks for those people"),
         h("li", null, "Then, peaks still needed for a winter 46 by anyone going who has finished (only for trips Dec 21 to Mar 21), or for a shared couple goal"),
         h("li", null, "If still tied, the shorter round trip first (fewer peaks when a group has no miles)")),
-      h("p", { class: "small criteria-note" }, "Heads show who's going and still needs that peak. Miles, climb (total elevation gain) and trailheads from ",
+      h("p", { class: "small criteria-note" }, "A group with a peak someone going is saving for their 46th is listed separately, under \"Saved for a 46th\". Heads show who's going and still needs that peak. Miles, climb (total elevation gain) and trailheads from ",
         h("a", { href: GUIDE_SRC.TT, target: "_blank", rel: "noopener" }, "46 Ways To Get Home"), " and ",
         h("a", { href: GUIDE_SRC.AR, target: "_blank", rel: "noopener" }, "AdirondackRegion.com"), "."),
       pickedBox, peaksBox,

@@ -13,16 +13,16 @@
 var GUIDE_SRC = { TT: "https://adktrailtalesandtails.com/46er-peak-summary-and-guide/", AR: "https://www.adirondackregion.com/guides/high-peaks" };
 
 // The crew's groups: group id -> [round-trip miles, elevation gain ft (0 = not given), source, trailhead].
-// Trailheads as the guide writes them (St Huberts and AMR = the Ausable Club lot).
+// Trailheads as the guides write them; St Huberts and AMR (the Ausable Club lot) are the same place, so one name.
 var GROUP_MILES = {
-  "cascade-and-porter": [5.6, 2200, "AR", "Route 73"], "big-slide": [8.6, 2800, "AR", "The Garden, via the Brothers"],
+  "cascade-and-porter": [5.6, 2200, "AR", "Cascade, Route 73"], "big-slide": [8.6, 2800, "AR", "The Garden, via the Brothers"],
   "street-and-nye": [8.4, 2725, "AR", "Adirondack Loj"], "whiteface-and-esther": [9.5, 0, "TT", "ASRC"],
   "giant-and-rocky-peak-ridge": [10.4, 0, "TT", "Roaring Brook Falls"], "wright-algonquin-iroquois": [10.2, 0, "TT", "Adirondack Loj"],
   "colden": [10.6, 2950, "AR", "Adirondack Loj"], "tabletop-and-phelps": [12.3, 0, "TT", "Adirondack Loj"],
-  "nippletop-and-dial": [13, 4300, "AR", "AMR"], "colvin-and-blake": [13.2, 3800, "AR", "AMR"],
+  "nippletop-and-dial": [13, 4300, "AR", "AMR (St Huberts)"], "colvin-and-blake": [13.2, 3800, "AR", "AMR (St Huberts)"],
   "marshall": [11.2, 3200, "AR", "Adirondack Loj or Upper Works"], "marcy-skylight-gray": [18, 0, "TT", "Adirondack Loj or Upper Works"],
   "panther-couchsachraga-santanoni": [15.8, 4600, "AR", "Tahawus Rd, before Upper Works"], "cliff-and-redfield": [17.6, 4500, "AR", "Upper Works"],
-  "lower-great-range": [17, 0, "TT", "St Huberts"], "seward-donaldson-emmons": [18, 5400, "AR", "Coreys Rd, via Calkins Brook"],
+  "lower-great-range": [17, 0, "TT", "AMR (St Huberts)"], "seward-donaldson-emmons": [18, 5400, "AR", "Coreys Rd, via Calkins Brook"],
   "seymour": [14, 4000, "AR", "Coreys Rd"], "dix-hough-south-dix-grace-macomb": [15, 5800, "AR", "Elk Lake Rd"],
   "allen": [18.2, 3400, "AR", "Upper Works"], "haystack-basin-and-saddleback": [18.7, 0, "TT", "The Garden"],
   "marcy": [14.8, 3166, "AR", "Adirondack Loj"], "skylight-gray": [17.8, 4200, "AR", "Adirondack Loj or Upper Works"]
@@ -30,18 +30,38 @@ var GROUP_MILES = {
 
 // Extra groups from the guides (not in the crew's sheet).
 var EXTRA_GROUPS = [
-  { id: "x-algonquin-iroquois", name: "Algonquin and Iroquois", peaks: ["algonquin", "iroquois"], miles: 9.6, gain: 3300, src: "AR", trailhead: "Adirondack Loj" },            // AR combos table
-  { id: "x-wright", name: "Wright", peaks: ["wright"], miles: 7, gain: 2400, src: "AR", trailhead: "Adirondack Loj" },                                     // AR table; TT: easy to come back for alone
-  { id: "x-gothics-armstrong-wolfjaws", name: "Gothics, Armstrong and the Wolfjaws", peaks: ["gothics", "armstrong", "upper-wolfjaw", "lower-wolfjaw"] }, // AR
-  { id: "x-sawteeth-gothics-armstrong", name: "Sawteeth, Gothics and Armstrong", peaks: ["sawteeth", "gothics", "armstrong"], trailhead: "St Huberts" }, // TT split
-  { id: "x-wolfjaws", name: "Upper and Lower Wolfjaw", peaks: ["upper-wolfjaw", "lower-wolfjaw"], miles: 11.6, gain: 3200, src: "AR", trailhead: "AMR" },             // TT split
+  { id: "x-sawteeth-gothics-armstrong", name: "Sawteeth, Gothics and Armstrong", peaks: ["sawteeth", "gothics", "armstrong"], trailhead: "AMR (St Huberts)" }, // TT split
+  { id: "x-wolfjaws", name: "Upper and Lower Wolfjaw", peaks: ["upper-wolfjaw", "lower-wolfjaw"], miles: 11.6, gain: 3200, src: "AR", trailhead: "AMR (St Huberts)" },             // TT split
   { id: "x-dix-range-no-dix", name: "Macomb, Carson, Grace and Hough", peaks: ["macomb", "carson", "grace", "hough"], trailhead: "Elk Lake Rd" }, // TT split
   { id: "x-dix", name: "Dix", peaks: ["dix"], trailhead: "Elk Lake Rd" },                                                                  // TT split ("come back for Dix")
   { id: "x-seward-range-all", name: "Seward Range with Seymour", peaks: ["seward", "donaldson", "emmons", "seymour"], miles: 21, src: "TT", trailhead: "Coreys Rd" }, // TT "over 21 miles"
-  { id: "x-rocky-peak", name: "Rocky Peak Ridge", peaks: ["rocky-peak"], trailhead: "Route 9" }                                        // TT alternate
 ];
 
-var PLAN_GROUPS = GROUPS.map(function (g) {
+// Crew groups left out of the planner (owner, Dec 10 2026): Seward, Donaldson and Emmons (use the Seward
+// Range with Seymour, or Seymour alone).
+var PLAN_SKIP = ["seward-donaldson-emmons"];
+
+var PLAN_GROUPS = GROUPS.filter(function (g) { return PLAN_SKIP.indexOf(g.id) < 0; }).map(function (g) {
   var m = GROUP_MILES[g.id];
   return m ? { id: g.id, name: g.name, peaks: g.peaks, miles: m[0], gain: m[1], src: m[2], trailhead: m[3] } : g;
 }).concat(EXTRA_GROUPS);
+
+// Trailheads on the map (owner, Dec 10 2026: every trailhead in the planner, visible zoomed out). Locations are
+// NY DEC parking lots (data/trails.js, same source). name = the planner's trailhead name, dec = the DEC lot name.
+// Adirondack Loj, The Garden, Coreys Rd and Tahawus Rd (Santanoni): points the owner gave (Dec 10 2026); the owner
+// checks them on the map. Loj and Garden are within about 75 m of DEC trail starts; the Coreys Rd and Santanoni points
+// are 2.6 km and 1.3 km from the nearest DEC trail line (owner: fine, will check).
+var TRAILHEAD_POINTS = [
+  { name: "Cascade, Route 73", dec: "Cascade Mountain Parking", lat: 44.21968, lon: -73.88588 },
+  { name: "ASRC", dec: "Asrc Trail Parking", lat: 44.3944, lon: -73.85769 },
+  { name: "AMR (St Huberts)", dec: "Amr Parking Lot", lat: 44.14975, lon: -73.768 },
+  { name: "Roaring Brook Falls", dec: "Roaring Brook Falls Parking Lot", lat: 44.15045, lon: -73.76759 },
+  { name: "Upper Works", dec: "Upper Works Trail Parking", lat: 44.08917, lon: -74.0564 },
+  { name: "Elk Lake Rd", dec: "Elk Lake Parking Lot", lat: 44.01971, lon: -73.82668 },
+  { name: "Adirondack Loj", dec: "", lat: 44.18305, lon: -73.96447 },
+  { name: "The Garden", dec: "", lat: 44.18911, lon: -73.81585 },
+  { name: "Coreys Rd", dec: "", lat: 44.19703, lon: -74.29587 },
+  { name: "Tahawus Rd", dec: "", lat: 44.06907, lon: -74.06149 }
+];
+// The planner groups that start at a trailhead ("Adirondack Loj or Upper Works" counts for both).
+function groupsAt(name) { return PLAN_GROUPS.filter(function (g) { return (g.trailhead || "").split(" or ").some(function (t) { return t.split(",")[0] === name.split(",")[0] || t === name; }); }); }
