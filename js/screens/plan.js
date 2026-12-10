@@ -122,6 +122,7 @@ var Plan = (function () {
         if (r && r.ok === false) { saving = false; e.target.disabled = false; e.target.textContent = "Save plan"; return; }
         cur = null;
         location.replace("#planned/" + id); // the plan's own page
+        if (!link) Data.refresh().then(App.route, function () {}); // pick up the trip doc the server just made
       });
     }
     function del() {
@@ -148,7 +149,7 @@ var Plan = (function () {
       pickedBox, peaksBox,
       step(4, "Trip nickname"), h("label", { for: "pnick", class: "sr-only" }, "Trip nickname"), nick,
       step(5, "Trip doc"), h("label", { for: "pdoc" }, "Link to this trip's Google Doc (packing, meals, rides)"), doc,
-      typeof PB_CONFIG !== "undefined" && PB_CONFIG.TRIP_DOC_TEMPLATE ? h("a", { class: "chip mt", href: PB_CONFIG.TRIP_DOC_TEMPLATE, target: "_blank", rel: "noopener" }, "Copy the trip doc template") : null,
+      h("p", { class: "small criteria-note" }, "Left empty, a copy of the trip doc template is made and shared with who's going."),
       old ? h("button", { class: "btn red wide mt", onclick: del }, "Delete plan") : null,
       h("div", { class: "save-bar" }, msg, h("button", { class: "btn wide", onclick: save }, "Save plan")));
     function clearMsg() { msg.textContent = ""; }
