@@ -49,7 +49,7 @@ the repo; js/data.js is the only backend door so Option C stays possible; no pai
 - Skins: css/skins/*.css change variables (juice.css also changes shapes); list in js/skins.js (first = default). Everyone gets PB_CONFIG.SKIN ("juice"); the LOOK button was removed Dec 8 2026 (owner is happy with the look); the #skins picker is DEMO-only, by address. Test every skin (tests/ui-test.js does).
 - Blur area (owner, Dec 10 2026, a standing rule): no text or buttons in the iPhone's blur under the status bar. At rest,
   text and controls start at least env(safe-area-inset-top) + 16px from the top. Backgrounds, photos and the map may
-  run up into that area. The bottom row sits as low as the home bar allows (padding = env(safe-area-inset-bottom)).
+  run up into that area (the map does: its header takes no room). The bottom row sits as low as the home bar allows (padding = env(safe-area-inset-bottom)).
   Check every new or changed screen for this (tests/ui-test.js checks it at iPhone size).
 - 46er patches (the round 46-R patch, the winter rocker, any drawing of them) never go in the repo (owner, Dec 10 2026).
   They live in the owner's Drive and reach the app through the server's getPatch (Script Properties PATCH_46R,

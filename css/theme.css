@@ -154,6 +154,7 @@ a.btn { display: block; text-align: center; text-decoration: none; line-height: 
 .leaflet-ghosts-pane { opacity: .55; } /* not-bagged "ghost" peaks fade as one sheet, so overlaps don't darken (owner Dec 8 2026); names stay full strength */
 .leaflet-control-layers { font: 14px var(--body-font); }
 .leaflet-control-layers label { margin: 0; font-size: 14px; }
+html[data-skin] .top.bare.over-map, .top.bare.over-map { position: absolute; height: 0; padding: 0; overflow: hidden; }
 .screen.full .leaflet-top.leaflet-right { top: calc(env(safe-area-inset-top, 0px) + 16px); } /* layer button in the top right corner, just clear of the blur under the phone status bar (owner, Dec 10 2026: no text or buttons in the blur area) */
 
 /* Map buttons (zoom, layers) square too, like the rest of the app */
