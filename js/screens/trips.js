@@ -34,7 +34,7 @@ var Trips = (function () {
   }
 
   // A snowflake drawn as a picture, in the map's winter blue: marks a winter trip.
-  function snow(size) {
+  function snow(size, colour) { // colour: optional stroke colour (default the map's winter blue)
     var NS = "http://www.w3.org/2000/svg", s = document.createElementNS(NS, "svg"), p = document.createElementNS(NS, "path");
     s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("width", size || 16); s.setAttribute("height", size || 16);
     s.setAttribute("class", "snow"); s.setAttribute("aria-hidden", "true");
@@ -47,7 +47,7 @@ var Trips = (function () {
         "M" + pt(0, -8) + "L" + pt(-2, -9.8) + "M" + pt(0, -8) + "L" + pt(2, -9.8);
     }
     p.setAttribute("d", d);
-    p.setAttribute("stroke", "#3A9FD8"); p.setAttribute("stroke-width", "1.7"); p.setAttribute("stroke-linejoin", "round"); p.setAttribute("stroke-linecap", "round"); p.setAttribute("fill", "none");
+    p.setAttribute("stroke", colour || "#3A9FD8"); p.setAttribute("stroke-width", "1.7"); p.setAttribute("stroke-linejoin", "round"); p.setAttribute("stroke-linecap", "round"); p.setAttribute("fill", "none");
     s.appendChild(p); return s;
   }
 
@@ -301,5 +301,5 @@ var Trips = (function () {
       notes.map(function (n) { return h("p", { class: "note small" }, h("b", null, (App.person(n.person).trail || App.person(n.person).name) + ": "), n.text); }));
   }
 
-  return { card: card, list: list, view: view, open: open };
+  return { card: card, list: list, view: view, open: open, snow: snow };
 })();

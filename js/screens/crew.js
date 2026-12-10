@@ -35,6 +35,14 @@ var Crew = (function () {
       slot(p, "head", ["Add a head cut-out", "Change head cut-out", "Remove head cut-out"], done));
   }
 
+  // A small mountain drawn as a picture for the peaks tag.
+  function mountain() {
+    var NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"), path = document.createElementNS(NS, "path");
+    svg.setAttribute("viewBox", "0 0 12 10"); svg.setAttribute("width", "12"); svg.setAttribute("height", "10"); svg.setAttribute("aria-hidden", "true");
+    path.setAttribute("d", "M0.5 9.5L4.5 2l2 3.2L8 3l3.5 6.5z"); path.setAttribute("fill", "currentColor");
+    svg.appendChild(path); return svg;
+  }
+
   function tile(p) {
     var s = Rules.personStats(Data.state, p.id), shown = p.trail || p.name;
     var t = h("a", { class: "crew-tile", href: "#person/" + p.id,
@@ -42,9 +50,10 @@ var Crew = (function () {
       Faces.paint(h("span", { class: "crew-pic", "aria-hidden": "true" }), p),
       // All 46 done: the owner's 46-R patch sits in the top right corner (owner, Dec 9 2026).
       s.count >= 46 ? h("img", { class: "crew-patch", src: "img/badges/patch-46r.png", alt: "46-R" }) : null,
-      // Counts in the top left as "39/46 · 10W", name at the bottom (owner, Dec 10 2026: compact, covers less of the photo).
-      h("span", { class: "crew-counts" }, h("span", { class: "crew-peaks" }, s.count + "/46"), h("span", { class: "crew-dot", "aria-hidden": "true" }, "•"),
-        h("span", { class: "crew-winter" }, s.winterCount + "W")),
+      // Counts as two coloured tags in the top left: green "39/46" with a mountain, light blue "10 W" with a snowflake
+      // (owner picked option B of three mock-ups, Dec 10 2026: clear, and covers little of the photo).
+      h("span", { class: "crew-tags" }, h("span", { class: "crew-tag peaks" }, mountain(), s.count + "/46"),
+        h("span", { class: "crew-tag winter" }, Trips.snow(12, "currentColor"), s.winterCount + " W")),
       h("span", { class: "crew-foot" }, h("b", null, shown)));
     return t;
   }

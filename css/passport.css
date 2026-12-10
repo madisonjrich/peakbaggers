@@ -147,9 +147,11 @@ html[data-skin] .crew .fact { display: block; width: 100%; text-align: left; bac
 html[data-skin] .crew .fact-kicker { display: block; color: #F8BA0F; font-size: 12px; font-weight: 500; letter-spacing: .02em; margin-bottom: 3px; }
 html[data-skin] .crew .fact-text { margin: 0; font-size: 15px; line-height: 1.35; font-weight: 400; }
 html[data-skin] .crew .fact-src { display: inline-block; margin-top: 4px; font-size: 11px; color: rgba(247,247,247,.6); }
-/* Crew tile counts "39/46 • 10W": white with a black outline, a big dot between, winter count smaller (owner, Dec 10 2026). */
-.crew-counts { position: absolute; top: 10px; left: 12px; font-size: 15px; line-height: 1; white-space: nowrap; display: flex; align-items: center; gap: 5px; color: #fff; }
-html[data-skin] .crew-counts > span { font-weight: 600; color: #fff;
-  text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 0 3px #000; }
-html[data-skin] .crew-counts .crew-dot { font-size: 18px; }
-html[data-skin] .crew-counts .crew-winter { font-size: 12px; }
+/* Crew tile counts: two solid tags in the top left (owner chose option B, Dec 10 2026). Peaks = logo green with white
+   text, winter = light winter blue with dark text. The 46-R patch moves to the bottom right so the tags never cover it. */
+.crew-tags { position: absolute; top: 8px; left: 8px; display: flex; gap: 5px; }
+.crew-tag { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px; border-radius: 6px;
+  font: 600 13px/1 Roboto, sans-serif; font-variant-numeric: tabular-nums; box-shadow: 0 1px 3px rgba(0, 0, 0, .45); }
+.crew-tag.peaks { background: #047A3B; color: #fff; }
+.crew-tag.winter { background: #A9D6F0; color: #0f2a3a; }
+html[data-skin] .crew-patch { top: auto; bottom: 8px; right: 8px; width: 46px; height: 46px; }
