@@ -1,18 +1,19 @@
-// PLAN A TRIP (owner, Dec 9 2026, round 19). Pick the days (one or several), who's going, and the peaks: whole hike
-// groups from the suggestions, single peaks, or any mix of them (a custom grouping). Saving makes a planned trip: it
-// shows in the trip list marked "Upcoming" and its card has "Start the trip log", which opens the Log filled in.
-// Suggestions come back ranked for the most new peaks (miles: data/groups.js, from AllTrails), people still on their
-// first 46 first. The first day decides winter (Dec 21 - Mar 21).
+// PLAN A TRIP (owner, Dec 9-10 2026). Numbered steps: 1 when (one or several days), 2 who's going, 3 peaks,
+// 4 nickname, 5 the trip's Google Doc. Step 3 starts with the numbered trip suggestion criteria, then the
+// suggestions (best hike groups for who's going), then every hike group, then single peaks. Tap a row to pick it.
+// Each row shows the heads of the people going who still need it. Saving makes a planned trip ("Upcoming" in the
+// trip list) with its own page: links, then "Start the trip log", which opens the Log filled in.
 // #plan = a new plan; #plan/ID = change that plan.
 var Plan = (function () {
   "use strict";
   var h = U.h;
   var cur = null; // the plan being made: kept while the app is open, so switching tabs doesn't lose it
 
-  function fresh(s) { return { forId: "", id: U.newId(), start: U.today(), end: "", title: "", going: [s.me], peaks: [] }; }
+  function fresh(s) { return { forId: "", id: U.newId(), start: U.today(), end: "", title: "", doc: "", going: [s.me], peaks: [], allPeaks: false }; }
   function fromTrip(t) {
     var list = function (v) { return String(v || "").split(",").filter(Boolean); };
-    return { forId: t.id, id: t.id, start: t.start || U.today(), end: t.end || "", title: t.title || "", going: list(t.going), peaks: list(t.plan) };
+    return { forId: t.id, id: t.id, start: t.start || U.today(), end: t.end || "", title: t.title || "", doc: t.doc || "",
+      going: list(t.going), peaks: list(t.plan), allPeaks: false };
   }
   function toggle(list, v) { var i = list.indexOf(v); if (i < 0) list.push(v); else list.splice(i, 1); }
 
@@ -28,80 +29,99 @@ var Plan = (function () {
     var startIn = h("input", { type: "date", id: "pstart", value: p.start, max: "2100-12-31" });
     var endIn = h("input", { type: "date", id: "pend", value: p.end, min: p.start, max: "2100-12-31" });
     var nick = h("input", { type: "text", id: "pnick", maxlength: "80", autocomplete: "off", value: p.title });
-    var who = h("div", { class: "chips" }), pickedBox = h("div", { class: "picked" }), peakBox = h("div", { class: "chips" }), out = h("div", { class: "mt" });
+    var doc = h("input", { type: "url", id: "pdoc", maxlength: "500", autocomplete: "off", value: p.doc, placeholder: "https://docs.google.com/..." });
+    var who = h("div", { class: "chips" }), pickedBox = h("div", { class: "picked" }), peaksBox = h("div");
     var msg = h("p", { role: "status", class: "small save-msg" });
+
+    // Who still needs a peak: anyone going who hasn't bagged it, or on a winter date hasn't bagged it in winter.
+    function needers(peakIds) {
+      var winter = Rules.isWinter(p.start) === true;
+      return p.going.filter(function (id) {
+        var st = Rules.personStats(s, id);
+        return peakIds.some(function (k) { return !st.done[k] || (winter && !st.winter[k]); });
+      }).map(App.person);
+    }
+    // One tappable row: name (and peaks) on the left, heads of who still needs it on the right.
+    function pickRow(label, sub, peakIds) {
+      var n = peakIds.filter(function (k) { return p.peaks.indexOf(k) >= 0; }).length, all = n === peakIds.length;
+      var need = needers(peakIds);
+      return h("button", { type: "button", class: "pick-row", "aria-pressed": all ? "true" : n ? "mixed" : "false",
+        "aria-label": label + (sub ? ", " + sub : "") + (need.length ? ". Still needed by " + need.map(function (x) { return x.name; }).join(", ") : ". Nobody going needs it"),
+        onclick: function () {
+          peakIds.forEach(function (k) { var i = p.peaks.indexOf(k); if (all && i >= 0) p.peaks.splice(i, 1); if (!all && i < 0) p.peaks.push(k); });
+          drawPeaks(); } },
+        h("span", { class: "pick-text" }, h("span", { class: "pick-name" }, label), sub ? h("span", { class: "pick-sub" }, sub) : null),
+        need.length ? Faces.row(need) : h("span", { class: "pick-none" }, "Done"));
+    }
 
     function drawWho() {
       U.clear(who);
       App.hikers().forEach(function (x) {
         who.appendChild(h("button", { type: "button", class: "chip", "aria-pressed": String(p.going.indexOf(x.id) >= 0), onclick: function () {
-          toggle(p.going, x.id); drawWho(); drawIdeas(); } }, x.name));
+          toggle(p.going, x.id); drawWho(); drawPeaks(); } }, x.name));
       });
     }
-    // The picked peaks, A to Z. Tap one to take it off.
     function drawPicked() {
       U.clear(pickedBox);
       var picked = ABC.filter(function (k) { return p.peaks.indexOf(k.id) >= 0; });
       pickedBox.classList.toggle("hidden", !picked.length);
       if (!picked.length) return;
-      pickedBox.appendChild(h("p", { class: "picked-count" }, picked.length + (picked.length > 1 ? " peaks" : " peak")));
+      pickedBox.appendChild(h("p", { class: "picked-count" }, picked.length + (picked.length > 1 ? " peaks picked" : " peak picked")));
       pickedBox.appendChild(h("div", { class: "chips" }, picked.map(function (k) {
         return h("button", { type: "button", class: "chip", "aria-pressed": "true", "aria-label": "Remove " + k.short,
-          onclick: function () { toggle(p.peaks, k.id); redraw(); } }, k.short);
+          onclick: function () { toggle(p.peaks, k.id); drawPeaks(); } }, k.short);
       })));
     }
-    // Single peaks, A to Z: build any grouping.
     function drawPeaks() {
-      U.clear(peakBox);
-      ABC.forEach(function (k) {
-        peakBox.appendChild(h("button", { type: "button", class: "chip", "aria-pressed": String(p.peaks.indexOf(k.id) >= 0),
-          onclick: function () { toggle(p.peaks, k.id); redraw(); } }, k.short));
+      drawPicked();
+      U.clear(peaksBox);
+      var ranked = p.going.length ? Rules.plan(s, p.going, p.start, GROUPS, Rules.teamMembers(s)).slice(0, 8) : [];
+      peaksBox.appendChild(h("h3", { class: "sub" }, "Suggestions"));
+      if (!p.going.length) peaksBox.appendChild(h("p", { class: "small" }, "Pick who's going to see suggestions."));
+      else if (!ranked.length) peaksBox.appendChild(h("p", { class: "small" }, "Nothing new for this group. Time for a repeat, or a Stewart's run."));
+      ranked.forEach(function (r, i) {
+        peaksBox.appendChild(pickRow((i + 1) + ". " + r.group.name, r.group.peaks.map(function (k) { return U.peak(k).short; }).join(", ") +
+          (r.group.miles ? " · " + r.group.miles + " mi" : ""), r.group.peaks));
       });
-    }
-    // Suggested hike groups, ranked. "Add" puts the whole group in the plan; tap again to take it out.
-    function drawIdeas() {
-      U.clear(out);
-      if (!p.going.length) { out.appendChild(h("p", null, "Pick who's going to see ideas.")); return; }
-      var winter = Rules.isWinter(p.start) === true;
-      var ranked = Rules.plan(s, p.going, p.start, GROUPS, Rules.teamMembers(s));
-      if (!ranked.length) out.appendChild(h("p", { class: "card" }, "Nothing new for this group. Time for a repeat, or a Stewart's run."));
-      ranked.slice(0, 12).forEach(function (r, i) {
-        var all = r.group.peaks.every(function (k) { return p.peaks.indexOf(k) >= 0; });
-        out.appendChild(h("div", { class: "card" },
-          h("div", { class: "row between" }, h("h3", null, (i + 1) + ". " + r.group.name),
-            r.group.miles ? h("span", { class: "badge-sign" }, r.group.miles + " MI") : null),
-          h("p", { class: "small" }, r.group.peaks.map(function (k) { return U.peak(k).short; }).join(", ")),
-          r.newFor.length ? h("p", { class: "small" }, h("b", null, "New for: "),
-            r.newFor.map(function (n) { return App.person(n.id).name + " (" + n.n + ")"; }).join(", ")) : null,
-          r.extra ? h("p", { class: "small" }, h("b", null, winter ? "Winter/team needs: " : "Team needs: "), String(r.extra)) : null,
-          h("button", { type: "button", class: "chip mt", "aria-pressed": String(all), onclick: function () {
-            r.group.peaks.forEach(function (k) { var j = p.peaks.indexOf(k); if (all && j >= 0) p.peaks.splice(j, 1); if (!all && j < 0) p.peaks.push(k); });
-            redraw(); } }, all ? "Added" : "Add")));
+      peaksBox.appendChild(h("h3", { class: "sub" }, "Hike groups"));
+      GROUPS.forEach(function (g) {
+        peaksBox.appendChild(pickRow(g.name, g.peaks.length > 1 ? g.peaks.map(function (k) { return U.peak(k).short; }).join(", ") : "", g.peaks));
       });
+      // Single peaks: the ones someone going still needs, then (on request) the rest.
+      var needed = ABC.filter(function (k) { return needers([k.id]).length; }), rest = ABC.filter(function (k) { return needed.indexOf(k) < 0; });
+      peaksBox.appendChild(h("h3", { class: "sub" }, "Single peaks"));
+      needed.forEach(function (k) { peaksBox.appendChild(pickRow(k.short, "", [k.id])); });
+      if (rest.length) {
+        peaksBox.appendChild(h("button", { type: "button", class: "chip mt", "aria-expanded": String(p.allPeaks), onclick: function () { p.allPeaks = !p.allPeaks; drawPeaks(); } },
+          p.allPeaks ? "Hide peaks nobody going needs" : "Show peaks nobody going needs (" + rest.length + ")"));
+        if (p.allPeaks) rest.forEach(function (k) { peaksBox.appendChild(pickRow(k.short, "", [k.id])); });
+      }
     }
-    function redraw() { drawPicked(); drawPeaks(); drawIdeas(); }
 
     startIn.addEventListener("change", function () {
       p.start = startIn.value || U.today(); endIn.min = p.start;
       if (p.end && p.end < p.start) { p.end = ""; endIn.value = ""; }
-      drawIdeas();
+      drawPeaks();
     });
     endIn.addEventListener("change", function () { p.end = endIn.value; });
     nick.addEventListener("input", function () { p.title = nick.value; });
+    doc.addEventListener("input", function () { p.doc = doc.value; });
 
     function save(e) {
       if (saving) return;
-      if (!p.peaks.length) { msg.textContent = "Pick at least one peak."; return; }
       if (!p.going.length) { msg.textContent = "Pick who's going."; return; }
       if (!p.going.some(App.canActFor)) { msg.textContent = "Include yourself (or someone you log for)."; return; }
+      if (!p.peaks.length) { msg.textContent = "Pick at least one peak."; return; }
       if (p.end && p.end < p.start) { msg.textContent = "The last day is before the first day."; return; }
+      var link = doc.value.trim();
+      if (link && !/^https:\/\/[^\s"'<>]+$/.test(link)) { msg.textContent = "The trip doc link must start with https://"; return; }
       saving = true; e.target.disabled = true; e.target.textContent = "Saving...";
       var id = p.id;
-      Data.send("savePlan", { trip: { id: id, start: p.start, end: p.end && p.end !== p.start ? p.end : "", title: nick.value.trim(),
+      Data.send("savePlan", { trip: { id: id, start: p.start, end: p.end && p.end !== p.start ? p.end : "", title: nick.value.trim(), doc: link,
         status: "plan", plan: p.peaks.join(","), going: p.going.join(",") } }).then(function (r) {
         if (r && r.ok === false) { saving = false; e.target.disabled = false; e.target.textContent = "Save plan"; return; }
         cur = null;
-        location.replace("#planned/" + id); // the plan's own page: days, meals, what to bring, gear, travel
+        location.replace("#planned/" + id); // the plan's own page
       });
     }
     function del() {
@@ -109,19 +129,27 @@ var Plan = (function () {
       Data.send("deleteTrip", { id: old.id }); cur = null; location.replace("#trips");
     }
 
-    drawWho(); redraw();
+    drawWho(); drawPeaks();
+    function step(n, title) { return h("h2", { class: "plan-step" }, h("span", { class: "step-no" }, String(n)), title); }
     var body = h("main", { class: "screen log plan" },
+      step(1, "When"),
       h("div", { class: "row date-pair" },
         h("div", { class: "grow" }, h("label", { for: "pstart" }, "First day"), startIn),
         h("div", { class: "grow" }, h("label", { for: "pend" }, "Last day (if more than one)"), endIn)),
-      h("h2", { class: "caps" }, "Who's going"), who,
-      h("h2", { class: "caps" }, "Peaks"), pickedBox,
-      h("h3", { class: "sub" }, "Ideas"), out,
-      h("h3", { class: "sub" }, "One peak"), peakBox,
-      h("label", { for: "pnick" }, "Trip nickname"), nick,
+      step(2, "Who's going"), who,
+      step(3, "Peaks"),
+      h("h3", { class: "sub" }, "Trip suggestion criteria"),
+      h("ol", { class: "criteria" },
+        h("li", null, "Most people going who would get a new peak (people still on their first 46)"),
+        h("li", null, "Most new peaks in total"),
+        h("li", null, "On a winter date (Dec 21 to Mar 21), peaks still needed for a winter 46"),
+        h("li", null, "Shorter outings (fewer peaks)")),
+      h("p", { class: "small criteria-note" }, "A group with a peak someone saved for their 46th is left out. Miles: round trip, from AllTrails. Heads: who's going and still needs it."),
+      pickedBox, peaksBox,
+      step(4, "Trip nickname"), h("label", { for: "pnick", class: "sr-only" }, "Trip nickname"), nick,
+      step(5, "Trip doc"), h("label", { for: "pdoc" }, "Link to this trip's Google Doc (packing, meals, rides)"), doc,
+      typeof PB_CONFIG !== "undefined" && PB_CONFIG.TRIP_DOC_TEMPLATE ? h("a", { class: "chip mt", href: PB_CONFIG.TRIP_DOC_TEMPLATE, target: "_blank", rel: "noopener" }, "Copy the trip doc template") : null,
       old ? h("button", { class: "btn red wide mt", onclick: del }, "Delete plan") : null,
-      h("p", { class: "fine" }, "Ideas order: most people getting a new peak, then most new peaks, then winter and team needs, then shorter outings. " +
-        "On a winter date (Dec 21 to Mar 21) winter needs count. A peak someone saved for their 46th is left out. Miles: round trip, from AllTrails."),
       h("div", { class: "save-bar" }, msg, h("button", { class: "btn wide", onclick: save }, "Save plan")));
     function clearMsg() { msg.textContent = ""; }
     body.addEventListener("click", function (e) { if (!e.target.closest(".save-bar")) clearMsg(); });
