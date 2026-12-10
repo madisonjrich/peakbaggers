@@ -308,16 +308,21 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await page.fill("#pstart", "2099-07-10"); await page.locator("#pstart").dispatchEvent("change");
     await page.fill("#pend", "2099-07-12"); await page.locator("#pend").dispatchEvent("change");
     while (await page.locator(".plan .chips").first().locator('.chip[aria-pressed="false"]').count()) await page.locator(".plan .chips").first().locator('.chip[aria-pressed="false"]').first().click(); // everyone going
-    await page.locator(".plan .card .chip", { hasText: "Add" }).first().click();
+    ok(await page.locator(".plan .plan-step .step-no").count() === 5 && await page.locator(".plan ol.criteria li").count() === 4, "plan: five numbered steps; numbered suggestion criteria");
+    ok(await page.locator(".plan", { hasText: "Team needs" }).count() === 0 && await page.locator(".plan .chip", { hasText: /^Add$/ }).count() === 0, "plan: no team-needs line, no Add button");
+    await page.locator(".plan .pick-row").first().click();
     const groupN = await page.locator(".plan .picked .chip").count();
-    ok(groupN >= 1, "plan: Add puts a whole group in (" + groupN + ")");
-    await page.locator(".plan .chips .chip", { hasText: /^Esther$/ }).click();
+    ok(groupN >= 1, "plan: tapping a suggestion picks its whole group (" + groupN + ")");
+    ok(await page.locator(".plan .pick-row .faces").count() > 0, "plan: heads show who still needs each row");
+    await page.locator(".plan .pick-row", { hasText: /^Esther$/ }).first().click();
     ok(await page.locator(".plan .picked .chip").count() === groupN + 1, "plan: a single peak adds to the grouping");
     await page.fill("#pnick", "Test plan");
+    await page.fill("#pdoc", "https://docs.google.com/document/d/test");
     await page.getByRole("button", { name: "Save plan" }).click(); await page.waitForTimeout(400);
     const id = await page.evaluate(() => Data.state.trips.filter(t => t.status === "plan" && t.title === "Test plan")[0].id);
     ok(page.url().endsWith("#planned/" + id) && await page.locator(".planned .plan-badge", { hasText: "Upcoming" }).count() === 1, "plan saved: its plan page opens, marked Upcoming");
     ok(await page.locator(".planned .trip-date").innerText().then(t => /to/.test(t)), "plan page: several days");
+    ok(await page.locator(".planned a.plan-line", { hasText: "Trip doc" }).getAttribute("href") === "https://docs.google.com/document/d/test", "plan page: links the trip doc");
     await page.goto(base + "#trips"); await page.waitForTimeout(200);
     ok(await page.locator(".trip-tile", { hasText: "Test plan" }).locator(".plan-badge", { hasText: "Upcoming" }).count() === 1, "plan shows in the trip list, marked Upcoming");
     await page.goto(base + "#plan/" + id); await page.waitForTimeout(300);
@@ -334,34 +339,17 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await ctx.close();
   }
 
-  // --- The plan page (owner, Dec 9 2026: the whole trip doc in the app): six tabs, shared lines, personal packing ticks ---
+  // --- Plan page and Crew line (owner, Dec 10 2026): links only; the trip doc holds the rest ---
   {
     const ctx = await browser.newContext({ ...devices["iPhone 15"] });
     await ctx.route(/opentopomap|nationalmap|open-meteo|exactdn/, r => r.abort());
     const page = await ctx.newPage(), errors = [];
     page.on("pageerror", e => errors.push(String(e)));
     await page.goto(base); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(300);
-    for (const t of ["", "/days", "/meals", "/bring", "/gear", "/travel"]) {
-      await page.goto(base + "#planned/demo-plan-1" + t); await page.waitForTimeout(250);
-      ok(await page.locator(".dock .plan-tabs a").count() === 6 && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "plan page " + (t || "/plan") + ": six tabs, fits");
-    }
-    await page.goto(base + "#planned/demo-plan-1/days"); await page.waitForTimeout(250);
-    ok(await page.locator(".plan-day").count() === 4 && /Sunset \d{1,2}:\d{2} PM/.test(await page.locator(".plan-day .sunset").first().innerText()), "Days: the night before + 3 days, each with a sunset time");
-    const times = await page.locator(".plan-day").nth(1).locator(".plan-time").allInnerTexts();
-    ok(times[0] === "5:30 AM" && times[1] === "12:00 PM", "Days: lines in time order " + times);
-    await page.goto(base + "#planned/demo-plan-1/bring"); await page.waitForTimeout(250);
-    const before = await page.locator(".plan-line").count();
-    await page.locator(".add-line", { hasText: "I'm bringing" }).first().click(); await page.waitForTimeout(150);
-    await page.fill("#pf-text", "Hot dogs <b>x</b>");
-    await page.getByRole("button", { name: "Save", exact: true }).click(); await page.waitForTimeout(250);
-    ok(await page.locator(".plan-line").count() === before + 1 && await page.locator(".plan-line", { hasText: "Hot dogs <b>x</b>" }).count() === 1, "Bring: a new shared item shows, typed text escaped");
-    await page.locator(".plan-line", { hasText: "Hot dogs" }).click(); await page.waitForTimeout(150);
-    await page.getByRole("button", { name: "Remove" }).click(); await page.waitForTimeout(250);
-    ok(await page.locator(".plan-line", { hasText: "Hot dogs" }).count() === 0, "Bring: a line can be removed");
-    await page.goto(base + "#planned/demo-plan-1/gear"); await page.waitForTimeout(250);
-    await page.locator(".pack-item").first().click(); await page.waitForTimeout(100);
-    await page.reload(); await page.waitForTimeout(300);
-    ok(await page.locator('.pack-item[aria-checked="true"]').count() === 1 && /^1 of/.test(await page.locator(".pack-count").innerText()), "Gear: your tick stays after reopening");
+    await page.goto(base + "#planned/demo-plan-1"); await page.waitForTimeout(250);
+    const links = await page.locator(".planned a.plan-line").evaluateAll(as => as.map(a => a.href));
+    ok(links.some(u => u === "https://www.mountain-forecast.com/peaks/Mount-Marcy/forecasts/latest") && links.some(u => /adk\.org\/high-peaks-conditions-report/.test(u)), "plan page: Mountain Forecast and conditions links " + links.length);
+    ok(await page.locator(".dock").count() === 0 && await page.locator(".planned", { hasText: "No trip doc yet" }).count() === 1, "plan page: no tabs; asks for a trip doc link");
     await page.goto(base + "#crew"); await page.waitForTimeout(200);
     ok(await page.locator(".crew .crew-hint", { hasText: "Select your profile" }).count() === 1, "Crew: 'Select your profile' at the top");
     ok(errors.length === 0, "plan page: no script errors " + errors.join(" | "));
