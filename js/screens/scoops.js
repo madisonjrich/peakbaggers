@@ -108,6 +108,14 @@ var Scoops = (function () {
   // One line per flavor: its name and the crew's average rating, "Crew rating: 32/46 Scoops" plus the Scoops icon
   // from the bottom bar (owner, Dec 9 2026). Nobody has scored it yet: "_/46".
   function crewText(sc) { return "Crew rating: " + (sc.n ? String(Math.round(sc.avg * 10) / 10) : "_") + "/46 Scoops "; }
+  // On the button the crew rating is a score chip (owner, Dec 10 2026: "a trendy way to show the crew rating"):
+  // a small "Crew" label over a big number, "/46" and the Scoops icon. Screen readers get the full sentence.
+  function crewChip(sc) {
+    var n = sc.n ? String(Math.round(sc.avg * 10) / 10) : "_";
+    return h("span", { class: "rating crew-chip", "aria-label": crewText(sc).trim() },
+      h("span", { class: "chip-label", "aria-hidden": "true" }, "Crew"),
+      h("span", { class: "chip-score", "aria-hidden": "true" }, h("b", null, n), h("small", null, "/46"), App.icon("scoops")));
+  }
 
   // Pictures load in the background a moment after the app opens (owner, Dec 9 2026: on first open the buttons were
   // black and the pictures popped in one by one). Each button shows its picture's average colour until the picture is
@@ -176,7 +184,7 @@ var Scoops = (function () {
         var cls = "flavor" + (r.mine ? "" : " untried") + (r.f.id === justRated ? " just-rated" : "");
         var pic = photoOf(r.f.id);
         var row = h("button", { class: cls + (pic ? " pic" : ""), onclick: function () { rate(r.f); } },
-          h("span", { class: "grow" }, r.f.name), h("span", { class: "rating" }, crewText(r.sc), App.icon("scoops")));
+          h("span", { class: "grow" }, r.f.name), crewChip(r.sc));
         // Stewart's own picture of the flavor, zoomed in as the button's wallpaper. A dark wash on the left keeps the
         // name readable; if the picture fails to load the button just shows its plain dark colour.
         if (pic && typeof FLAVOR_PHOTO_POS !== "undefined" && /^\d{1,3}% \d{1,3}%$/.test(FLAVOR_PHOTO_POS[r.f.id] || "")) row.style.backgroundPosition = FLAVOR_PHOTO_POS[r.f.id];
