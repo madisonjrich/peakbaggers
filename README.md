@@ -161,6 +161,7 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | 2026-12 | Demo trip nicknames back to the first pun set (cheekier set undone). Crew tiles show winter peaks out of 46 under the peak count, in light winter blue #A9D6F0 | Owner, Dec 10 2026. Colour is Claude's pick. |
 | 2026-12 | Fun facts rewritten as fun ones (names, legends, Whiteface, Lake Placid, Adirondack chair, Murray's Fools, Champ) from any part of the Adirondacks; rule-type facts (permits, group sizes, patches) dropped | Owner, Dec 10 2026. Each read on its source page (mostly Wikipedia) the same day. |
 | 2026-12 | Home-screen app: the page gets a minimum height of the full screen (standalone only, capped at the screen) so iOS 26 hands over the whole screen | Owner, Dec 10 2026: the pinned frame alone left the gap locked in (before, pulling the page down cleared it). Cause: WebKit bug 301108 (screen area short by the status bar height). Fix from frappe-ui PR 1284/1289; not testable off a real iPhone. |
+| 2026-12 | Plan a trip: every hike group with something new for someone going is suggested (the top-8 cut-off hid Nippletop and Dial and Street and Nye); groups holding someone's saved 46th peak show under "Saved for a 46th" with who and which peak; groups everyone going has done sit behind a button. Criteria reworded, with "fewer peaks" stated as a tie-breaker | Owner, Dec 10 2026. The app has no trip lengths, so fewer peaks stands in for a shorter day. |
 
 ## Before every push
 ```
