@@ -412,3 +412,7 @@ html[data-skin] .plan h3.sub { font-size: 15px; font-weight: 500; margin: 18px 2
 .planned .trip-date { margin-bottom: 12px; }
 .held-why { margin: 2px 0 4px; font-size: 14px; opacity: .75; }
 .group-about { display: block; font-weight: 400; }
+/* Planner trailheads on the map (owner, Dec 10 2026): logo yellow so they stand apart from the blue DEC parking pins. */
+.th-main { width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; background: #F8BA0F; color: #1b1b1b;
+  font: 700 13px/1 Roboto, sans-serif; border: 2px solid #fff; border-radius: 5px; box-shadow: 0 1px 3px rgba(0,0,0,.5); }
+.leaflet-tooltip.th-label { color: #F8BA0F; }
