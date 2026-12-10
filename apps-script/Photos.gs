@@ -83,6 +83,18 @@ function getPhoto(me, p) {
   return { ok: true, file: row.file, jpeg: Utilities.base64Encode(bytes) };
 }
 
+// payload: {name}. The 46er patch pictures live in the owner's Drive, never in the public repo (owner, Dec 10 2026).
+// Their Drive file ids are Script Properties (Project Settings > Script Properties): PATCH_46R for the round 46-R
+// patch, PATCH_WINTER for the winter rocker. Only those two files can be read this way.
+function getPatch(me, p) {
+  var keys = { "46r": "PATCH_46R", "winter": "PATCH_WINTER" };
+  if (!Object.prototype.hasOwnProperty.call(keys, p.name)) throw userError("Bad patch.");
+  var id = PropertiesService.getScriptProperties().getProperty(keys[p.name]);
+  if (!id) throw userError("That patch isn't set up yet.", "gone");
+  var blob = DriveApp.getFileById(id).getBlob();
+  return { ok: true, name: p.name, type: blob.getContentType(), data: Utilities.base64Encode(blob.getBytes()) };
+}
+
 // Moves a replaced photo to the Drive trash (Google empties it after 30 days).
 function trashPhotoFile(fileId) {
   try { DriveApp.getFileById(fileId).setTrashed(true); } catch (e) { console.error("Could not trash photo " + fileId); }

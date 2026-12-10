@@ -106,6 +106,23 @@ var Photos = (function () {
     }).then(function (blob) { urls[rec.file] = URL.createObjectURL(blob); return urls[rec.file]; });
   }
 
+  // The 46er patches (owner, Dec 10 2026: kept out of the public repo). Live: fetched once from the owner's Drive
+  // through the server, then kept on the phone. Demo: only a copy placed in img/private/ (never committed), so the
+  // public demo shows none. name: "46r" (round patch) or "winter" (winter rocker).
+  var patchUrls = {};
+  function patch(name) {
+    if (patchUrls[name]) return Promise.resolve(patchUrls[name]);
+    if (Data.demo) return Promise.resolve("img/private/patch-" + name + ".png");
+    var k = "patch-" + name;
+    return fromPhone(k).then(function (blob) {
+      if (blob) return blob;
+      return Data.call("getPatch", { name: name }).then(function (r) {
+        if (!r.ok) throw new Error(r.error || "No patch.");
+        var b = fromBase64(r.data, r.type); keep(k, b); return b;
+      });
+    }).then(function (blob) { patchUrls[name] = URL.createObjectURL(blob); return patchUrls[name]; });
+  }
+
   // A trip's photos, oldest first.
   function ofTrip(tripId) {
     return (Data.state.photos || []).filter(function (x) { return x.trip === tripId && x.deleted !== "Y"; });
@@ -146,5 +163,5 @@ var Photos = (function () {
     });
   }
 
-  return { find: find, ofTrip: ofTrip, url: url, save: save, saveTrip: saveTrip, remove: remove };
+  return { find: find, ofTrip: ofTrip, url: url, patch: patch, save: save, saveTrip: saveTrip, remove: remove };
 })();
