@@ -57,8 +57,9 @@ var Crew = (function () {
       Faces.paint(h("span", { class: "crew-pic", "aria-hidden": "true" }), p),
       // All 46 done: the owner's 46-R patch sits in the top right corner (owner, Dec 9 2026).
       s.count >= 46 ? h("img", { class: "crew-patch", src: "img/badges/patch-46r.png", alt: "46-R" }) : null,
-      h("span", { class: "crew-foot" }, h("b", null, shown), h("span", null, s.count + "/46 Peaks"),
-        h("span", { class: "crew-winter" }, s.winterCount + "/46 Winter")));
+      // Name, then one short line of counts (owner, Dec 10 2026: more compact, covers less of the photo).
+      h("span", { class: "crew-foot" }, h("b", null, shown), h("span", { class: "crew-counts" }, s.count + " peaks · ",
+        h("span", { class: "crew-winter" }, s.winterCount + " winter"))));
     return App.canActFor(p.id) ? holdable(t, p) : t;
   }
 
