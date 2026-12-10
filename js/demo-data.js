@@ -4,7 +4,7 @@ var DEMO_DATA = (function () {
   // pic: placeholder stock photos (CC0, see img/crew-demo/CREDITS.md), demo only.
   var people = [
     { id: "d-ash", pic: "img/crew-demo/hiker-dolomites.jpg", name: "Ash", trail: "Switchback", color: "#B3362B", team: "couple", hiker: "Y" },
-    { id: "d-birch", pic: "img/crew-demo/hiker-steel-bridge.jpg", name: "Birch", trail: "", color: "#2E5A87", team: "couple", hiker: "Y" },
+    { id: "d-birch", pic: "img/crew-demo/hiker-steel-bridge.jpg", name: "Birch", trail: "", color: "#2E5A87", team: "couple", hiker: "Y", tips: "Y" },
     { id: "d-cedar", pic: "img/crew-demo/hiker-red-pack.jpg", name: "Cedar", trail: "Nine Lives", color: "#2F5D3A", hiker: "Y", finish: "allen" },
     { id: "d-fern", pic: "img/crew-demo/hiker-forest-backpack.jpg", name: "Fern", trail: "", color: "#8A6A4F", hiker: "Y" },
     { id: "d-hemlock", pic: "img/crew-demo/hiker-rocky-trail.jpg", name: "Hemlock", trail: "", color: "#6B4C8A", hiker: "Y" },
