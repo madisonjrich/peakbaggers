@@ -78,6 +78,9 @@ const groups = [{ id: "g1", name: "Cliff and Redfield", peaks: ["cliff", "redfie
 const ranked = R.plan(S, ["a", "c"], "2026-09-12", groups, {});
 eq(ranked[0].group.id, "g2", "group new for both people ranks first");
 eq(ranked.map(r => r.group.id).includes("g3"), true, "Nye is new for Cedar");
+// Tie on everything else: the shorter round trip goes first when both have miles, else fewer peaks.
+const tieMiles = R.plan(S, ["c"], "2026-09-12", [{ id: "long", peaks: ["street"], miles: 12 }, { id: "short", peaks: ["phelps"], miles: 9 }], {});
+eq(tieMiles.length === 2 ? tieMiles[0].group.id : "", "short", "shorter round trip breaks a tie");
 S.people[2].finish = "emmons";
 eq(R.plan(S, ["a", "c"], "2026-09-12", groups, {}).some(r => r.group.id === "g2"), false, "saved finishing peak is skipped");
 
