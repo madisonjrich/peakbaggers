@@ -283,7 +283,7 @@ html[data-skin] .flavors-list .flavor .crew-chip { display: inline-flex; flex-di
 .flavors-list .flavor .crew-chip .chip-label { font: 500 10px/1 var(--sign-font); letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
 .flavors-list .flavor .crew-chip .chip-score { display: inline-flex; align-items: baseline; gap: 2px; line-height: 1; }
 .flavors-list .flavor .crew-chip b { font: 700 20px/1 var(--sign-font); font-variant-numeric: tabular-nums; }
-.flavors-list .flavor .crew-chip small { font-size: 12px; opacity: .75; margin-right: 4px; }
+.flavors-list .flavor .crew-chip small { font-size: 12px; opacity: .75; }
 .flavors-list .flavor .crew-chip svg { width: 14px; height: 14px; align-self: center; color: var(--accent, #F8BA0F); }
 html[data-skin] .flavors-list .flavor.unrated .crew-chip b { color: #ffb4b4; }
 @media (prefers-reduced-motion: reduce) { .flavors-list .flavor.fade-in::after { animation-duration: .01s; } }
