@@ -129,8 +129,13 @@ var MapScreen = (function () {
   }
 
   // A peak name that would overlap another mountain icon or a taller peak's name is hidden until you zoom in.
-  function declutter(labels, icons) {
+  var TH_SIDE = { "Roaring Brook Falls": "top", "AMR (St Huberts)": "bottom", "Upper Works": "left", "Elk Lake Rd": "left" };
+  var TH_OFFSET = { right: [11, 0], left: [-11, 0], top: [0, -11], bottom: [0, 11] };
+
+  // Labels in `always` (the trailhead names) are never hidden; other names give way to them.
+  function declutter(labels, icons, always) {
     var kept = icons.filter(Boolean).map(function (el) { return el.getBoundingClientRect(); });
+    (always || []).forEach(function (el) { if (el) { el.classList.remove("hide"); kept.push(el.getBoundingClientRect()); } });
     labels.forEach(function (el) { // PEAKS are sorted tallest first, so taller peaks win
       if (!el) return;
       el.classList.remove("hide");
@@ -174,6 +179,20 @@ var MapScreen = (function () {
       // Not-bagged "ghost" peaks get their own pane, faded as one sheet, so overlapping ghosts don't get darker (owner, Dec 8 2026)
       map.createPane("ghosts").style.zIndex = 590; // just under the coloured peaks (markerPane is 600)
       var layer = L.layerGroup().addTo(map), labels = [], icons = [];
+      // The planner's trailheads (data/plangroups.js), shown at every zoom (owner, Dec 10 2026). Tap: which hike groups start there.
+      map.createPane("trailheads").style.zIndex = 650;
+      var thLabels = [], thIcons = [];
+      TRAILHEAD_POINTS.forEach(function (t, i) {
+        var m = L.marker([t.lat, t.lon], { title: t.name, alt: "Trailhead: " + t.name, pane: "trailheads",
+          icon: L.divIcon({ className: "", iconSize: [22, 22], iconAnchor: [11, 11], tooltipAnchor: [0, 0], html: '<div class="th-main">P</div>' }) });
+        // Each name goes on the side with fewest peaks when zoomed out. AMR and Roaring Brook Falls are about 80 m apart,
+        // so one name goes above the P and the other below.
+        var side = TH_SIDE[t.name] || "right";
+        m.bindTooltip(t.name, { permanent: true, direction: side, offset: TH_OFFSET[side], className: "peak-label th-label", pane: "trailheads" });
+        m.on("click", function () { App.toast("Trailhead: " + t.name + " · " + groupsAt(t.name).map(function (g) { return g.name; }).join(", "), 6000); });
+        m.addTo(map);
+        thIcons.push(m.getElement()); thLabels.push(m.getTooltip().getElement());
+      });
 
       function draw() {
         layer.clearLayers(); labels = []; icons = [];
@@ -206,12 +225,12 @@ var MapScreen = (function () {
           icons.push(m.getElement());
           (kind === "todo" ? later : labels).push(m.getTooltip().getElement()); // bagged names win a clash
         });
-        labels = labels.concat(later);
-        declutter(labels, icons);
+        labels = labels.concat(later); icons = icons.concat(thIcons);
+        declutter(labels, icons, thLabels); // trailhead names always show (owner: visible zoomed out)
       }
-      map.on("zoomend moveend", function () { setTimeout(function () { declutter(labels, icons); }, 30); });
+      map.on("zoomend moveend", function () { setTimeout(function () { declutter(labels, icons, thLabels); }, 30); });
       draw();
-      setTimeout(function () { map.invalidateSize(); declutter(labels, icons); }, 50);
+      setTimeout(function () { map.invalidateSize(); declutter(labels, icons, thLabels); }, 50);
     }
     return { top: App.top("Map"), body: body, dock: chips, after: after };
   }

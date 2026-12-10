@@ -35,7 +35,7 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | `data/profiles.js` | Each peak's outline: ground heights along a 5 km line through the summit (USGS 3DEP). Made by `tools/build-profiles.py`. |
 | `img/badges/patch-46r.png` | Photo of the real 46-R patch (owner's choice, Dec 9 2026), shown on the Crew tile of anyone who has all 46. |
 | `data/photos.js`, `img/peaks/` | Peak photos from Wikimedia Commons (public domain or Creative Commons only) and who to credit for each. |
-| `data/plangroups.js` | Hike groups for Plan a trip only: the crew's groups plus common splits and combos from two trail guides (46 Ways To Get Home, AdirondackRegion.com), each with round-trip miles, elevation gain and trailhead where a guide gives them (one guide per group so the numbers describe one route). Badges and the Log keep data/groups.js. |
+| `data/plangroups.js` | Hike groups for Plan a trip only: the crew's groups plus common splits and combos from two trail guides (46 Ways To Get Home, AdirondackRegion.com), each with round-trip miles, elevation gain and trailhead where a guide gives them (one guide per group so the numbers describe one route), plus map spots for the trailheads (TRAILHEAD_POINTS). Badges and the Log keep data/groups.js. |
 | `data/forecast.js` | Mountain Forecast page names for the 16 high peaks that site has a page for (found by web search Dec 2026; the site is blocked from Claude's cloud, so only Marcy's link was checked end to end), plus the Adirondack list page. |
 | `data/trails.js` | Trail lines used to reach a high peak, trailhead parking, lean-tos and backcountry campsites for the map (NY DEC data). Made by `tools/build-trails.py`. |
 | `js/config.js` | `API_URL` (the Apps Script address), the team name, and `SKIN` (the look everyone gets). |
@@ -171,3 +171,4 @@ node tests/rules-test.js     # must print ALL GOOD
 node tests/server-test.js    # must print ALL GOOD
 node tests/ui-test.js        # must print ALL GOOD; look at tests/screenshots/
 ```
+| 2026-12 | Plan a trip: removed groups Gothics/Armstrong/Wolfjaws, Seward/Donaldson/Emmons, Algonquin and Iroquois, Wright alone and Rocky Peak Ridge alone; renamed MacIntyre Range and Santanoni Range. Map: the planner's trailheads (yellow P) show at every zoom with names that never hide; tap = which groups start there. Crew tiles: no box behind the name and counts | Owner, Dec 10 2026. Trailhead spots are the DEC parking lots in data/trails.js. Adirondack Loj, The Garden, Coreys Rd and the Santanoni trailhead aren't placed yet: no sourced location (DEC server didn't answer). |
