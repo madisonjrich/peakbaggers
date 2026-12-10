@@ -287,7 +287,10 @@ var MapScreen = (function () {
       draw(); syncTrailheads();
       setTimeout(function () { map.invalidateSize(); tidy(); }, 50);
     }
-    return { top: App.top("Map"), body: body, dock: chips, after: after };
+    // The map runs up into the blur under the status bar (owner, Dec 10 2026: the map may, buttons and text may not),
+    // so its (screen-reader-only) header takes no room.
+    var top = App.top("Map"); top.classList.add("over-map");
+    return { top: top, body: body, dock: chips, after: after };
   }
   return { view: view };
 })();

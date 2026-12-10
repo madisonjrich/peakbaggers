@@ -67,7 +67,7 @@ var App = (function () {
     root.appendChild(unsent = h("button", { type: "button", class: "unsent hidden", onclick: sendNow }));
     drawUnsent();
     root.appendChild(view.body);
-    var tab = TABS.some(function (t) { return t[0] === name; }) ? name : (name === "person" ? "crew" : name === "planned" ? "trips" : "");
+    var tab = TABS.some(function (t) { return t[0] === name; }) ? name : (name === "person" ? "crew" : name === "planned" || name === "tripdoc" ? "trips" : "");
     var links = TABS.map(function (t) { return h("a", { href: "#" + t[0], "aria-current": t[0] === tab ? "page" : null }, icon(t[0]), t[1]); });
     links.splice(2, 0, h("button", { type: "button", class: "log-btn", "aria-label": "Add: plan a trip, log a hike, or log Stewart's", onclick: newMenu }, icon("plus")));
     // dock: a screen's own buttons, frozen just above the menu where a thumb reaches them (owner, Dec 9 2026, round 17).
@@ -133,7 +133,7 @@ var App = (function () {
 
   function start() {
     root = document.getElementById("app");
-    screens = { trips: Trips.view, crew: Crew.view, person: Person.view, log: Log.view, plan: Plan.view, planned: Planned.view, map: MapScreen.view, scoops: Scoops.view, skins: Skins.view };
+    screens = { trips: Trips.view, crew: Crew.view, person: Person.view, log: Log.view, plan: Plan.view, planned: Planned.view, tripdoc: TripDoc.view, map: MapScreen.view, scoops: Scoops.view, skins: Skins.view };
     Data.load();
     Data.onChange(function () { showNotices(); drawUnsent(); });
     window.addEventListener("hashchange", route);

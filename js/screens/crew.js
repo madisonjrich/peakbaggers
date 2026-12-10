@@ -43,13 +43,26 @@ var Crew = (function () {
     svg.appendChild(path); return svg;
   }
 
+  function patchImg(name, cls, alt) {
+    var img = h("img", { class: cls, alt: alt, hidden: true });
+    img.onload = function () { img.hidden = false; };
+    img.onerror = function () { img.remove(); };
+    Photos.patch(name).then(function (u) { img.src = u; }).catch(function () { img.remove(); });
+    return img;
+  }
+  function patches(winter) {
+    return h("span", { class: "crew-patches" + (winter ? " has-winter" : "") },
+      patchImg("46r", "crew-patch", "46-R"), winter ? patchImg("winter", "crew-rocker", "Winter 46-R") : null);
+  }
+
   function tile(p) {
     var s = Rules.personStats(Data.state, p.id), shown = p.trail || p.name;
     var t = h("a", { class: "crew-tile", href: "#person/" + p.id,
       "aria-label": shown + (p.trail ? " (" + p.name + ")" : "") + ", " + s.count + " of 46 peaks, " + s.winterCount + " of 46 in winter. Open their page." },
       Faces.paint(h("span", { class: "crew-pic", "aria-hidden": "true" }), p),
-      // All 46 done: the owner's 46-R patch sits in the top right corner (owner, Dec 9 2026).
-      s.count >= 46 ? h("img", { class: "crew-patch", src: "img/badges/patch-46r.png", alt: "46-R" }) : null,
+      // All 46 done: the 46-R patch in the bottom right corner; all 46 in winter adds the winter rocker under it
+      // (owner, Dec 9 and Dec 10 2026). The pictures come from the owner's Drive, never the public repo.
+      s.count >= 46 ? patches(s.winterCount >= 46) : null,
       // Counts as two coloured tags in the top left: green "39/46" with a mountain, light blue "10 W" with a snowflake
       // (owner picked option B of three mock-ups, Dec 10 2026: clear, and covers little of the photo).
       h("span", { class: "crew-tags" }, h("span", { class: "crew-tag peaks" }, mountain(), s.count + "/46"),
@@ -60,21 +73,40 @@ var Crew = (function () {
 
   // Fun facts (owner, Dec 9 2026: round 16 replaced the logo with them, round 17 moved them under the tiles). One sourced fact from data/facts.js; tap it for the
   // next one. Facts that talk about the app itself are skipped. The source sits under it as a small link.
+  // Crew tips (data/tips.js, owner Dec 10 2026) are mixed in: one tip after every two facts, under their own label.
   var factAt = -1;
+  function mixed() {
+    var fs = (typeof FACTS !== "undefined" ? FACTS : []).filter(function (f) { return !/this app/i.test(f.text); });
+    var ts = typeof TIPS !== "undefined" ? TIPS : [], out = [], t = 0;
+    fs.forEach(function (f, i) {
+      out.push(f);
+      if (i % 2 === 1 && t < ts.length) out.push({ text: ts[t++], tip: true });
+    });
+    while (t < ts.length) out.push({ text: ts[t++], tip: true });
+    return out;
+  }
+  // "Tips from <trail name>" for the crew member marked tips = Y on the Roster tab, else the plain label.
+  function tipsLabel() {
+    var by = Data.state.people.filter(function (p) { return p.tips === "Y"; })[0];
+    return by ? "Tips from " + (by.trail || by.name) : TIPS_LABEL;
+  }
   function facts() {
-    var list = (typeof FACTS !== "undefined" ? FACTS : []).filter(function (f) { return !/this app/i.test(f.text); });
+    var list = mixed();
     if (!list.length) return h("h1", { class: "app-name" }, "Peak Baggers");
     if (factAt < 0) factAt = Math.floor(Math.random() * list.length);
+    var kicker = h("span", { class: "fact-kicker" });
     var text = h("p", { class: "fact-text", "aria-live": "polite" }), src = h("a", { class: "fact-src", target: "_blank", rel: "noopener" });
     function show() {
       var f = list[factAt % list.length];
+      kicker.textContent = f.tip ? tipsLabel() : "Did you know?";
       text.textContent = f.text;
-      src.href = f.src; src.textContent = "Source: " + new URL(f.src).hostname.replace(/^www\./, "");
+      src.hidden = !f.src;
+      if (f.src) { src.href = f.src; src.textContent = "Source: " + new URL(f.src).hostname.replace(/^www\./, ""); }
     }
     show();
-    var btn = h("button", { type: "button", class: "fact", "aria-label": "Fun fact. Tap for another.", onclick: function () {
+    var btn = h("button", { type: "button", class: "fact", "aria-label": "Fun fact or crew tip. Tap for another.", onclick: function () {
       factAt = (factAt + 1) % list.length; show();
-    } }, h("span", { class: "fact-kicker" }, "Did you know?"), text);
+    } }, kicker, text);
     return h("div", { class: "fact-box" }, btn, src);
   }
 

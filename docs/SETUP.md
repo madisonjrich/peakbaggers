@@ -41,6 +41,7 @@ In Google Sheets: File > Make a copy. Keep it as a backup, because the next step
 | role | `owner` for you (you can fix anyone's entries); blank for everyone else. |
 | finish | Blank. People can set their planned 46th peak in the app. |
 | club_number | Optional 46er number if you want it shown. |
+| tips | Y for the crew member whose trail tips show on the Crew page ("Tips from" their trail name). Leave empty for everyone else. |
 
 ## 5. Put the app online (deploy the web app)
 1. In the Apps Script editor: Deploy > New deployment > gear icon > **Web app**.
@@ -91,3 +92,10 @@ Sign in on two phones, log a hike on one, pull it up on the other, try it in air
 
 ## Taking someone's access away
 Delete their row in **Sessions** (signs them out everywhere) and clear their email in **Roster** (can't sign back in).
+
+## 46er patches (kept out of the public repo)
+- The Crew tiles show the round 46-R patch for anyone with all 46, and the winter rocker under it for anyone with
+  all 46 in winter. The pictures are never in the repo: put them in your Drive (any folder), then in the Apps Script
+  editor open Project Settings > Script Properties and add `PATCH_46R` and `PATCH_WINTER`, each = that file's id
+  (the long part of its Drive link). Copies are in the project files folder `patches/`.
+- Only signed-in crew can fetch them, and only these two files. Without the properties, tiles show no patch.

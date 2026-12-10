@@ -100,7 +100,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
   ok(await page.locator(".scoop-slider").nth(meAt).getAttribute("max") === "46" && await page.locator(".scoop-slider").nth(meAt).getAttribute("min") === "0", "scoop card: slider 0 to 46");
   await page.locator(".scoop-slider").nth(meAt).evaluate(s => { s.value = 46; s.dispatchEvent(new Event("input")); });
   await page.getByRole("button", { name: "SAVE" }).click(); await page.waitForTimeout(200);
-  ok(/^Crew rating: [\d.]+\/46 Scoops/.test(await page.locator(".flavor", { hasText: "Mint Chip" }).locator(".rating").innerText()), "crew rating shown");
+  ok(/^Crew rating: [\d.]+\/46 Scoops/.test(await page.locator(".flavor", { hasText: "Mint Chip" }).locator(".rating").getAttribute("aria-label")), "crew rating shown");
   ok(await page.evaluate(() => Rules.flavorScores(Data.state, "f-mint-chip").latest[Data.state.me].score) == 46, "rating saved");
   // Round 17 (owner): every hiker's review box can be typed in; only your own has the score slider
   await page.locator(".flavor", { hasText: "Mint Chip" }).click(); await page.waitForTimeout(200);
@@ -198,8 +198,8 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     ok(await page.locator(".pbar").count() === 1, "scoops: progress bar");
     ok(await page.getByText(/rate later/i).count() === 0, "scoops: no RATE LATER");
     const untried = page.locator(".flavor.untried").first();
-    ok(/^Crew rating: ([\d.]+|_)\/46 Scoops$/.test((await untried.locator(".rating").innerText()).trim()), "scoops: rows show the crew rating");
-    ok(await untried.locator(".rating svg").count() === 1, "scoops: Scoops icon after the rating");
+    ok(/^Crew rating: ([\d.]+|_)\/46 Scoops$/.test(((await untried.locator(".rating").getAttribute("aria-label")) || "").trim()), "scoops: rows show the crew rating");
+    ok(await untried.locator(".rating svg").count() === 0, "scoops: no icon on the rating chip (owner, Dec 10 2026)");
     ok(await page.locator("#flavorFind").count() === 0, "scoops: no search bar");
     ok(await page.locator(".flavor.untried.pic").first().evaluate(el => getComputedStyle(el).filter === "none"), "scoops: Stewart's pictures stay in colour even when untried");
     ok(await page.getByRole("button", { name: "ADD A FLAVOR" }).count() === 1, "scoops: ADD A FLAVOR");
@@ -273,7 +273,9 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await page.goto(base + "#crew"); await page.waitForTimeout(200);
     // Round 16 (owner, Dec 9 2026): a sourced fun fact replaced the logo; tap for the next one
     const f1 = await page.locator(".crew .fact-text").innerText();
-    ok(f1.length > 10 && await page.locator(".crew .fact-src").getAttribute("href") && await page.locator(".top .log-btn").count() === 0, "crew (start page): fun fact with source up top, no + up top");
+    // The first one is picked at random and may be a crew tip (no source link, owner Dec 10 2026).
+    const isTip = /Tips from|Crew tip/.test(await page.locator(".crew .fact-kicker").innerText());
+    ok(f1.length > 10 && (isTip || await page.locator(".crew .fact-src").getAttribute("href")) && await page.locator(".top .log-btn").count() === 0, "crew (start page): fun fact with source up top, no + up top");
     await page.locator(".crew .fact").click();
     ok(await page.locator(".crew .fact-text").innerText() !== f1, "crew: tapping the fact shows another");
     ok(await page.locator(".crew .fine").count() === 0, "crew: no demo note");
@@ -334,7 +336,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const id = await page.evaluate(() => Data.state.trips.filter(t => t.status === "plan" && t.title === "Test plan")[0].id);
     ok(page.url().endsWith("#planned/" + id) && await page.locator(".planned .plan-badge", { hasText: "Upcoming" }).count() === 1, "plan saved: its plan page opens, marked Upcoming");
     ok(await page.locator(".planned .trip-date").innerText().then(t => /to/.test(t)), "plan page: several days");
-    ok(await page.locator(".planned a.plan-line", { hasText: "trip doc" }).getAttribute("href") === "https://docs.google.com/document/d/test", "plan page: links the trip doc");
+    ok(await page.locator(".planned a.plan-line", { hasText: "trip doc" }).getAttribute("href") === "#tripdoc/" + id, "plan page: links the trip doc (demo: the made-up page)");
     await page.goto(base + "#trips"); await page.waitForTimeout(200);
     ok(await page.locator(".trip-tile", { hasText: "Test plan" }).locator(".plan-badge", { hasText: "Upcoming" }).count() === 1, "plan shows in the trip list, marked Upcoming");
     await page.goto(base + "#plan/" + id); await page.waitForTimeout(300);
@@ -372,8 +374,23 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     ok(await page.locator(".dock").count() === 0 && await page.locator(".planned a.plan-line", { hasText: "trip doc" }).count() === 1, "plan page: no tabs; demo trip doc link in its own section");
     await page.waitForTimeout(400);
     ok(await page.locator(".planned .wx-list .wx-day").count() === 3 && await page.locator(".planned .wx-list", { hasText: "Open-Meteo" }).count() === 1, "plan page: 3-day summit forecast with credit");
+    // Demo trip doc: a made-up white page inside the app, with the crew-doc tabs and a food grid (owner, Dec 10 2026)
+    await page.locator(".planned a.plan-line", { hasText: "trip doc" }).click(); await page.waitForTimeout(250);
+    ok(/#tripdoc\/demo-plan-1$/.test(page.url()) && await page.locator(".fake-doc .doc-tab").count() === 6 && await page.locator(".fake-doc .doc-table").count() === 1, "demo trip doc page opens in the app");
     await page.goto(base + "#crew"); await page.waitForTimeout(200);
     ok(await page.locator(".crew .crew-hint", { hasText: "Select your profile" }).count() === 1, "Crew: 'Select your profile' at the top");
+    // Blur area (owner's standing rule, Dec 10 2026): no text or buttons in the top 16 px (the test phone has no notch,
+    // so 16 px stands for env(safe-area-inset-top) + 16 px).
+    for (const r of ["crew", "map", "trips", "scoops", "person/d-ash", "person/d-ash/peaks", "plan", "planned/demo-plan-1", "tripdoc/demo-plan-1", "log"]) {
+      await page.goto(base + "#" + r); await page.waitForTimeout(300);
+      const bad = await page.evaluate(() => [...document.querySelectorAll("button, a, input, select, textarea, h1, h2, h3, p, span, b, label, li")].filter(el => {
+        const cs = getComputedStyle(el); if (cs.visibility === "hidden" || cs.display === "none" || el.closest(".sr-only")) return false;
+        const rc = el.getBoundingClientRect(); if (!rc.width || !rc.height) return false;
+        const texty = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) || /^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(el.tagName);
+        return texty && rc.top < 16 && rc.bottom > 0;
+      }).map(el => el.tagName + " " + (el.textContent || "").trim().slice(0, 20)));
+      ok(bad.length === 0, "blur area clear on #" + r + " " + bad.join(" | "));
+    }
     ok(errors.length === 0, "plan page: no script errors " + errors.join(" | "));
     await ctx.close();
   }

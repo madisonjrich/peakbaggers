@@ -154,7 +154,8 @@ a.btn { display: block; text-align: center; text-decoration: none; line-height: 
 .leaflet-ghosts-pane { opacity: .55; } /* not-bagged "ghost" peaks fade as one sheet, so overlaps don't darken (owner Dec 8 2026); names stay full strength */
 .leaflet-control-layers { font: 14px var(--body-font); }
 .leaflet-control-layers label { margin: 0; font-size: 14px; }
-.screen.full .leaflet-top.leaflet-right { top: env(safe-area-inset-top, 0px); } /* layer button in the top right corner, just under the phone status bar (owner, Dec 10 2026) */
+html[data-skin] .top.bare.over-map, .top.bare.over-map { position: absolute; height: 0; padding: 0; overflow: hidden; }
+.screen.full .leaflet-top.leaflet-right { top: calc(env(safe-area-inset-top, 0px) + 16px); } /* layer button in the top right corner, just clear of the blur under the phone status bar (owner, Dec 10 2026: no text or buttons in the blur area) */
 
 /* Map buttons (zoom, layers) square too, like the rest of the app */
 .leaflet-bar, .leaflet-bar a, .leaflet-control-layers, .leaflet-popup-content-wrapper, .leaflet-tooltip { border-radius: 0 !important; }
@@ -270,6 +271,22 @@ html[data-skin] input.scoop-slider:focus { box-shadow: none; }
 .flavors-list .flavor.fade-in::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   background-color: inherit; animation: pb-fade-out .35s ease-out forwards; }
 @keyframes pb-fade-out { to { opacity: 0; } }
+/* Small Stewart's pictures: behind the flavor name, about their own sharpness, cropped to the button and faded into
+   the light rest of the button; the rating sits on the light part in dark text (owner, Dec 10 2026). */
+.flavors-list .flavor.pic-small::before { content: ""; position: absolute; top: 0; left: 0; bottom: 0; width: 58%;
+  border-radius: inherit; pointer-events: none;
+  background: linear-gradient(90deg, rgba(14, 15, 19, .3), rgba(14, 15, 19, .1)), var(--pic) var(--pic-pos, 50% 35%) / var(--pic-size, cover) no-repeat;
+  -webkit-mask-image: linear-gradient(90deg, #000 60%, transparent); mask-image: linear-gradient(90deg, #000 60%, transparent); }
+.flavors-list .flavor.pic-small .rating { color: #1d1e22; text-shadow: none; font-weight: 500; }
+/* The crew rating as a score chip on every flavor button (owner, Dec 10 2026). */
+html[data-skin] .flavors-list .flavor .crew-chip { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 1px;
+  min-width: 92px; padding: 6px 10px 7px; border-radius: 12px; background: rgba(20, 21, 25, .88); color: #fff; text-shadow: none; font-weight: 400; }
+.flavors-list .flavor .crew-chip .chip-label { font: 500 10px/1 var(--sign-font); letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
+.flavors-list .flavor .crew-chip .chip-score { display: inline-flex; align-items: baseline; gap: 2px; line-height: 1; }
+.flavors-list .flavor .crew-chip b { font: 700 20px/1 var(--sign-font); font-variant-numeric: tabular-nums; }
+.flavors-list .flavor .crew-chip small { font-size: 12px; opacity: .75; }
+.flavors-list .flavor .crew-chip svg { width: 14px; height: 14px; align-self: center; color: var(--accent, #F8BA0F); }
+html[data-skin] .flavors-list .flavor.unrated .crew-chip b { color: #ffb4b4; }
 @media (prefers-reduced-motion: reduce) { .flavors-list .flavor.fade-in::after { animation-duration: .01s; } }
 .slider-wrap { display: flex; align-items: center; gap: 10px; }
 .slider-wrap[hidden] { display: none; }
@@ -408,11 +425,42 @@ html[data-skin] .plan h3.sub { font-size: 15px; font-weight: 500; margin: 18px 2
 .plan-line { display: flex; align-items: center; min-height: 44px; color: var(--link); font-size: 16px; font-weight: 500;
   text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .text-link { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
+/* Trip plan links in the standard hyperlink blue (owner, Dec 10 2026; iOS's own link blue for dark screens), numbered. */
+html[data-skin] .planned .plan-line, html[data-skin] .planned .text-link { color: #0A84FF; }
+ol.plan-lines.numbered { margin: 0 0 8px; padding-left: 24px; list-style: decimal; }
+ol.plan-lines.numbered li { padding-left: 4px; color: #0A84FF; font-size: 16px; font-weight: 500; }
+ol.plan-lines.numbered li::marker { color: #0A84FF; }
+ol.plan-lines.numbered .plan-line { display: inline-flex; }
+
+/* FAKE TRIP DOC (demo only, js/screens/tripdoc.js): a plain white page like a Google Doc. */
+html[data-skin] .screen.fake-doc { background: #f1f3f4; color: #202124; margin: 0; padding: calc(env(safe-area-inset-top) + 16px) 0 24px;
+  min-height: 100%; font-family: Arial, Roboto, sans-serif; }
+.doc-bar { display: flex; align-items: center; gap: 10px; padding: 12px 16px 8px; font-size: 18px; color: #202124; }
+.doc-icon { width: 18px; height: 24px; border-radius: 2px; background: #4285F4; position: relative; flex: none; }
+.doc-icon::after { content: ""; position: absolute; left: 4px; right: 4px; top: 8px; height: 8px;
+  background: repeating-linear-gradient(#fff 0 1.5px, transparent 1.5px 3.5px); }
+.doc-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.doc-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 4px 16px 10px; scrollbar-width: none; }
+.doc-tabs::-webkit-scrollbar { display: none; }
+.doc-tab { flex: none; border: 1px solid #dadce0; background: #fff; color: #3c4043; border-radius: 16px; padding: 6px 12px;
+  font: 500 13px/1 Arial, Roboto, sans-serif; }
+.doc-page { background: #fff; margin: 0 10px; padding: 28px 22px 36px; box-shadow: 0 1px 3px rgba(60, 64, 67, .25); font-size: 14px; line-height: 1.5; }
+.doc-page .doc-title { font: 400 26px/1.2 Arial, sans-serif; margin: 0 0 18px; color: #202124; }
+.doc-page h2 { font: 400 20px/1.3 Arial, sans-serif; margin: 26px 0 8px; color: #202124; }
+.doc-page section:first-of-type h2 { margin-top: 0; }
+.doc-page p { margin: 0 0 8px; }
+.doc-page ul { margin: 0 0 12px; padding-left: 22px; }
+.doc-page a { color: #1155cc; text-decoration: underline; }
+.doc-table-wrap { overflow-x: auto; margin: 0 0 14px; }
+.doc-table { border-collapse: collapse; font-size: 13px; min-width: 100%; }
+.doc-table th, .doc-table td { border: 1px solid #000; padding: 6px 7px; vertical-align: top; text-align: left; }
+.doc-table thead th, .doc-table tbody th { font-weight: 700; }
+.doc-page .doc-demo { margin-top: 24px; font-size: 12px; color: #5f6368; }
 /* Peaks and who's going, big (owner, Dec 10 2026). */
-.plan-big { margin: 0; font-size: 20px; font-weight: 500; line-height: 1.35; }
+.plan-big { margin: 0; font-size: 16px; line-height: 1.4; }
 .plan-who { display: flex; flex-wrap: wrap; gap: 10px 18px; }
-.plan-person { display: inline-flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 500; }
-.plan-person .face { width: 36px; height: 36px; }
+.plan-person { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; }
+.plan-person .face { width: 30px; height: 30px; }
 .planned .wx-list { display: grid; gap: 6px; }
 .planned .wx-day { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,.05); }
 .planned .wx-icon { width: 36px; height: 36px; }
@@ -432,4 +480,5 @@ html[data-skin] .plan h3.sub { font-size: 15px; font-weight: 500; margin: 18px 2
 /* Plan a trip: the picked peaks, in the bar with Save (owner, Dec 10 2026: always on screen, no jump). */
 .picked-line { margin: 0 0 8px; font-size: 14px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Trip plan page hierarchy (owner, Dec 10 2026): section names small and quiet, the content under them big. */
-.planned .plan-step { margin: 24px 0 6px; font-size: 14px; font-weight: 500; color: rgba(247,247,247,.62); }
+/* Plan page section titles match the Plan a trip step titles (owner, Dec 10 2026: titles big, info under them normal). */
+.planned .plan-step { margin: 24px 0 8px; }
