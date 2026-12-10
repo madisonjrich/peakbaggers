@@ -198,7 +198,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     ok(await page.locator(".pbar").count() === 1, "scoops: progress bar");
     ok(await page.getByText(/rate later/i).count() === 0, "scoops: no RATE LATER");
     const untried = page.locator(".flavor.untried").first();
-    ok(/^Crew rating: ([\d.]+|_)\/46 Scoops$/.test((await untried.locator(".rating").innerText()).trim()), "scoops: rows show the crew rating");
+    ok(/^Crew rating: ([\d.]+|_)\/46 Scoops$/.test(((await untried.locator(".rating").getAttribute("aria-label")) || "").trim()), "scoops: rows show the crew rating");
     ok(await untried.locator(".rating svg").count() === 1, "scoops: Scoops icon after the rating");
     ok(await page.locator("#flavorFind").count() === 0, "scoops: no search bar");
     ok(await page.locator(".flavor.untried.pic").first().evaluate(el => getComputedStyle(el).filter === "none"), "scoops: Stewart's pictures stay in colour even when untried");
