@@ -57,7 +57,7 @@ var Planned = (function () {
     var title = t.title ? "“" + t.title + "”" : peaks.map(function (p) { return p.short; }).join(", ");
     var body = h("main", { class: "screen planned" },
       h("p", { class: "trip-date" }, isPlan ? h("span", { class: "plan-badge inline" }, t.start && t.start >= U.today() ? "Upcoming" : "Planned") : null, " ", days),
-      // Peaks and who's going, big (owner, Dec 10 2026).
+      // Section titles as big as Plan a trip's step titles; the info under them at normal size (owner, Dec 10 2026).
       h("h2", { class: "plan-step" }, "Peaks"),
       h("p", { class: "plan-big" }, peaks.map(function (p) { return p.name; }).join(", ")),
       h("h2", { class: "plan-step" }, "Who's going"),

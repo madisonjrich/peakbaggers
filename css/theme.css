@@ -425,10 +425,10 @@ html[data-skin] .plan h3.sub { font-size: 15px; font-weight: 500; margin: 18px 2
   text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .text-link { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
 /* Peaks and who's going, big (owner, Dec 10 2026). */
-.plan-big { margin: 0; font-size: 20px; font-weight: 500; line-height: 1.35; }
+.plan-big { margin: 0; font-size: 16px; line-height: 1.4; }
 .plan-who { display: flex; flex-wrap: wrap; gap: 10px 18px; }
-.plan-person { display: inline-flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 500; }
-.plan-person .face { width: 36px; height: 36px; }
+.plan-person { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; }
+.plan-person .face { width: 30px; height: 30px; }
 .planned .wx-list { display: grid; gap: 6px; }
 .planned .wx-day { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,.05); }
 .planned .wx-icon { width: 36px; height: 36px; }
@@ -448,4 +448,5 @@ html[data-skin] .plan h3.sub { font-size: 15px; font-weight: 500; margin: 18px 2
 /* Plan a trip: the picked peaks, in the bar with Save (owner, Dec 10 2026: always on screen, no jump). */
 .picked-line { margin: 0 0 8px; font-size: 14px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Trip plan page hierarchy (owner, Dec 10 2026): section names small and quiet, the content under them big. */
-.planned .plan-step { margin: 24px 0 6px; font-size: 14px; font-weight: 500; color: rgba(247,247,247,.62); }
+/* Plan page section titles match the Plan a trip step titles (owner, Dec 10 2026: titles big, info under them normal). */
+.planned .plan-step { margin: 24px 0 8px; }
