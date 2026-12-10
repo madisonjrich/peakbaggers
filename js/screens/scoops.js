@@ -150,9 +150,15 @@ var Scoops = (function () {
       if (!img.naturalWidth) { row.style.backgroundImage = bg; return; }
         row.classList.add("pic-small");
       row.style.backgroundImage = "none";
-      // The rest of the button is light (owner, Dec 10 2026), and its colour says whether you've tried the flavor:
-      // pale logo green once tried, plain light grey if not (owner: "different background colors" for tried/untried).
-      row.style.backgroundColor = row.classList.contains("untried") ? "#e6e6e9" : "#bfe3cb";
+      // The rest of the button is a light tint of the flavor's own colour (owner, Dec 10 2026). Flavors you haven't
+      // tried yet get a see-through checker pattern over it (owner, Dec 10 2026, instead of a green "tried" colour).
+      if (colourOf(id)) row.style.backgroundColor = "color-mix(in srgb, " + colourOf(id) + " 22%, #fff)";
+      if (row.classList.contains("untried")) {
+        row.style.backgroundImage = "repeating-conic-gradient(rgba(20, 21, 25, .09) 0 25%, transparent 0 50%)";
+        row.style.backgroundSize = "16px 16px";
+        row.style.backgroundRepeat = "repeat";
+        row.style.backgroundPosition = "0 0";
+      }
       row.style.setProperty("--pic", "url(\"" + pic + "\")");
       var pos = typeof FLAVOR_PHOTO_POS !== "undefined" && /^\d{1,3}% \d{1,3}%$/.test(FLAVOR_PHOTO_POS[id] || "") ? FLAVOR_PHOTO_POS[id] : "";
       if (pos) row.style.setProperty("--pic-pos", pos);
