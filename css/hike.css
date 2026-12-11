@@ -74,3 +74,6 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 #app .hike-power { min-height: 40px; padding: 0 14px; border: 1.5px solid #000; border-radius: 20px; background: #fff; color: #000; font: inherit; font-size: 15px; }
 #app .hike-power.cheat { border-style: dashed; }
 .hike-boost { margin: 0; align-self: center; font-size: 15px; font-weight: 500; }
+.gear-demo { margin: 28px 0 8px; padding: 12px 14px; border: 1.5px dashed #9a9a9a; border-radius: 12px; font-size: 14px; color: #000; } /* DEMO mode only: pretend peaks climbed */
+.gear-demo p { margin: 4px 0 0; font-size: 13px; color: #6b6b6b; }
+#app .gear-fake { width: 56px; min-height: 36px; margin: 0 4px; padding: 0 6px; border: 1.5px solid #000; border-radius: 8px; background: #fff; color: #000; font: inherit; font-size: 16px; text-align: center; }
