@@ -13,16 +13,16 @@ interface Person {
   finish?: string; club_number?: string; tips?: string; pic?: string;
 }
 
-/** Shared by both kinds of trip. */
+/** Shared by both kinds of trip. Every Trips row has every column, so a plan's log columns are just empty. */
 interface TripBase {
   id: Id; start: DateText; end?: DateText; title?: string; deleted?: YesBlank | string;
   created_by?: Id; updated_by?: Id; updated_at?: string;
+  stayed?: string; others?: string; trails?: string;
+  key?: YesBlank | string; keyLabel?: string; keyFor?: string;
 }
 /** A hike that happened: its peaks are its climbs. */
 interface LoggedTrip extends TripBase {
   status?: "" | undefined;
-  stayed?: string; others?: string; trails?: string;
-  key?: YesBlank | string; keyLabel?: string; keyFor?: string;
   /** Kept from the plan it started as (every Trips row has every column). */ plan?: string; going?: string; doc?: string;
 }
 /** A planned trip (owner, Dec 9 2026): no climbs yet, just the plan's peaks and who's going. */

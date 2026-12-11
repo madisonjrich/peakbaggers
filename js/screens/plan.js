@@ -1,3 +1,4 @@
+// @ts-check
 // PLAN A TRIP (owner, Dec 9-10 2026). Numbered steps: 1 when (one or several days), 2 who's going, 3 peaks,
 // 4 nickname, 5 the trip's Google Doc. Step 3 starts with the numbered trip suggestion criteria, then the
 // suggestions (best hike groups for who's going), then every hike group, then single peaks. Tap a row to pick it.
@@ -7,23 +8,31 @@
 var Plan = (function () {
   "use strict";
   var h = U.h;
-  var cur = null; // the plan being made: kept while the app is open, so switching tabs doesn't lose it
+  /** The plan being typed. forId = the saved plan it edits ("" for a new one); allPeaks = the "show groups everyone has done" button.
+   * @typedef {{ forId: Id, id: Id, start: DateText, end: DateText, title: string, doc: string, going: Id[], peaks: string[], allPeaks: boolean }} Draft */
+  /** @type {Draft | null} */ var cur = null; // the plan being made: kept while the app is open, so switching tabs doesn't lose it
 
+  /** @param {AppState} s @returns {Draft} */
   function fresh(s) { return { forId: "", id: U.newId(), start: U.today(), end: "", title: "", doc: "", going: [s.me], peaks: [], allPeaks: false }; }
+  /** @param {PlannedTrip} t @returns {Draft} */
   function fromTrip(t) {
+    /** @param {string | undefined} v */
     var list = function (v) { return String(v || "").split(",").filter(Boolean); };
     return { forId: t.id, id: t.id, start: t.start || U.today(), end: t.end || "", title: t.title || "", doc: t.doc || "",
       going: list(t.going), peaks: list(t.plan), allPeaks: false };
   }
+  /** @param {string[]} list @param {string} v */
   function toggle(list, v) { var i = list.indexOf(v); if (i < 0) list.push(v); else list.splice(i, 1); }
 
+  /** @param {string[]} args @returns {View} */
   function view(args) {
     var s = Data.state, editId = args && args[0];
-    var old = editId ? s.trips.filter(function (t) { return t.id === editId && t.deleted !== "Y"; })[0] : null;
-    if (editId && !U.isPlan(old)) return gone();
+    var found = editId ? s.trips.filter(function (t) { return t.id === editId && t.deleted !== "Y"; })[0] : null;
+    if (editId && !(found && U.isPlan(found))) return gone();
+    var old = found && U.isPlan(found) ? found : null;
     if (old && (!cur || cur.forId !== old.id)) cur = fromTrip(old);
     if (!old && (!cur || cur.forId)) cur = fresh(s);
-    var p = cur, saving = false;
+    var p = /** @type {Draft} */ (cur), saving = false;
     var ABC = PEAKS.slice().sort(function (a, b) { return a.short < b.short ? -1 : 1; });
 
     var startIn = h("input", { type: "date", id: "pstart", value: p.start, max: "2100-12-31" });
@@ -34,6 +43,7 @@ var Plan = (function () {
     var msg = h("p", { role: "status", class: "small save-msg" });
 
     // Who still needs a peak: anyone going who hasn't bagged it, or on a winter date hasn't bagged it in winter.
+    /** @param {string[]} peakIds */
     function needers(peakIds) {
       var winter = Rules.isWinter(p.start) === true;
       return p.going.filter(function (id) {
@@ -42,6 +52,7 @@ var Plan = (function () {
       }).map(App.person);
     }
     // One tappable row: name (and peaks) on the left, heads of who still needs it on the right.
+    /** @param {string} label @param {string} sub @param {string[]} peakIds */
     function pickRow(label, sub, peakIds) {
       var n = peakIds.filter(function (k) { return p.peaks.indexOf(k) >= 0; }).length, all = n === peakIds.length;
       var need = needers(peakIds);
@@ -75,7 +86,8 @@ var Plan = (function () {
       // cut-off). Groups holding a peak someone going is saving for their 46th come next, with who and which peak.
       // Groups with nothing new for anyone going sit behind a "show" button. The groups cover all 46 peaks.
       var ranked = p.going.length ? Rules.plan(s, p.going, p.start, PLAN_GROUPS, Rules.teamMembers(s)).map(function (r) { return r.group; }) : [];
-      var held = [], rest = [];
+      /** @type {{ g: Group, why: string }[]} */ var held = [];
+      /** @type {Group[]} */ var rest = [];
       PLAN_GROUPS.forEach(function (g) {
         if (ranked.indexOf(g) >= 0) return;
         var why = p.going.map(function (id) {
@@ -101,9 +113,11 @@ var Plan = (function () {
     // A group's name (tap it to pick or drop all its peaks) with one button per peak under it. Every group,
     // one-peak groups too, gets its name as a title so a lone peak never looks like part of the group above.
     // "8.4 mi round trip · 2,725 ft climb · Adirondack Loj": what the guides say about a group (data/plangroups.js).
+    /** @param {Group} g */
     function about(g) {
       return [g.miles ? g.miles + " mi round trip" : "", g.gain ? g.gain.toLocaleString("en-US") + " ft climb" : "", g.trailhead || ""].filter(Boolean).join(" · ");
     }
+    /** @param {Group} g @param {string} [why] */
     function groupBlock(g, why) {
       var n = g.peaks.filter(function (k) { return p.peaks.indexOf(k) >= 0; }).length, all = n === g.peaks.length;
       var head = h("button", { type: "button", class: "group-name", "aria-pressed": all ? "true" : n ? "mixed" : "false",
@@ -123,30 +137,33 @@ var Plan = (function () {
     nick.addEventListener("input", function () { p.title = nick.value; });
     doc.addEventListener("input", function () { p.doc = doc.value; });
 
+    /** @param {MouseEvent} e */
     function save(e) {
       if (saving) return;
+      var btn = /** @type {HTMLButtonElement} */ (e.currentTarget);
       if (!p.going.length) { msg.textContent = "Pick who's going."; return; }
       if (!p.going.some(App.canActFor)) { msg.textContent = "Include yourself (or someone you log for)."; return; }
       if (!p.peaks.length) { msg.textContent = "Pick at least one peak."; return; }
       if (p.end && p.end < p.start) { msg.textContent = "The last day is before the first day."; return; }
       var link = doc.value.trim();
       if (link && !/^https:\/\/[^\s"'<>]+$/.test(link)) { msg.textContent = "The trip doc link must start with https://"; return; }
-      saving = true; e.target.disabled = true; e.target.textContent = "Saving...";
+      saving = true; btn.disabled = true; btn.textContent = "Saving...";
       var id = p.id;
       Data.send("savePlan", { trip: { id: id, start: p.start, end: p.end && p.end !== p.start ? p.end : "", title: nick.value.trim(), doc: link,
-        status: "plan", plan: p.peaks.join(","), going: p.going.join(",") } }).then(function (r) {
-        if (r && r.ok === false) { saving = false; e.target.disabled = false; e.target.textContent = "Save plan"; return; }
+        plan: p.peaks.join(","), going: p.going.join(",") } }).then(function (r) {
+        if (r && r.ok === false) { saving = false; btn.disabled = false; btn.textContent = "Save plan"; return; }
         cur = null;
         location.replace("#planned/" + id); // the plan's own page
         if (!link) Data.refresh().then(App.route, function () {}); // pick up the trip doc the server just made
       });
     }
     function del() {
-      if (!confirm("Delete this plan for everyone going? It can be restored from the sheet.")) return;
+      if (!old || !confirm("Delete this plan for everyone going? It can be restored from the sheet.")) return;
       Data.send("deleteTrip", { id: old.id }); cur = null; location.replace("#trips");
     }
 
     drawWho(); drawPeaks();
+    /** @param {number} n @param {string} title */
     function step(n, title) { return h("h2", { class: "plan-step" }, h("span", { class: "step-no" }, String(n)), title); }
     var body = h("main", { class: "screen log plan" },
       step(1, "When"),
@@ -171,7 +188,7 @@ var Plan = (function () {
       old ? h("button", { class: "btn red wide mt", onclick: del }, "Delete plan") : null,
       h("div", { class: "save-bar" }, pickedLine, msg, h("button", { class: "btn wide", onclick: save }, "Save plan")));
     function clearMsg() { msg.textContent = ""; }
-    body.addEventListener("click", function (e) { if (!e.target.closest(".save-bar")) clearMsg(); });
+    body.addEventListener("click", function (e) { if (!/** @type {Element} */ (e.target).closest(".save-bar")) clearMsg(); });
     body.addEventListener("input", clearMsg);
     return { top: App.top(old ? "Edit plan" : "Plan a trip", "", true), body: body };
   }
