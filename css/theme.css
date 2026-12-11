@@ -7,35 +7,17 @@
   --ink: #2B2118; --tan: #8A6A4F; --tan2: #D9C38C; --green: #2F5D3A; --red: #B3362B; --blue: #2E5A87;
   --snow: #E9EEF2; --lake: #2C4A5A;
   /* jobs (what each color is FOR). Skins override these. */
-  --bg: var(--paper); --surface: var(--paper2); --text: var(--ink); --line: var(--tan); --line2: var(--tan2);
-  --bar-bg: var(--brown); --bar-fg: var(--yellow); --bar-sub: var(--tan2); --bar-edge: var(--ink);
-  --btn-bg: var(--brown); --btn-fg: var(--yellow); --btn-edge: var(--ink);
-  --accent: var(--yellow); --accent-ink: var(--ink); --danger: var(--red); --link: var(--blue); --focus: var(--blue);
-  --heading: var(--brown); --count: var(--red);
-  --sign-bg: var(--brown2); --sign-fg: var(--yellow); --sign-sub: var(--tan2); --sign-edge: var(--ink);
-  --sign-grain: rgba(0,0,0,.07);
-  --done: var(--yellow); --winter: var(--snow); --todo: var(--tan);
-  --stamp-paper: #FBF9F2; --stamp-1: var(--lake); --stamp-2: var(--red); --stamp-3: var(--green);
-  --stamp-empty: #A99B85; --stamp-empty-line: #CBBDA8; --stamp-winter: #E3ECF0;
-  --bar-fill: var(--green); --radius: 0;
   /* quieter text (small print, not-tried flavors, empty stamps): a solid mix of text and page colors, readable in every skin */
-  --quiet: color-mix(in srgb, var(--text) 76%, var(--bg));
-  --sign-font: "National Park", "Arial Narrow", sans-serif;
-  --body-font: "Bitter", Georgia, serif;
-  --stamp-font: "Courier Prime", "Courier New", monospace;
 }
 body { background: var(--bg); color: var(--text); }
 .top { background: var(--bar-bg); color: var(--bar-fg); border-bottom: 4px solid var(--bar-edge); position: relative; }
-.top h1 { font: 800 26px/1.05 var(--sign-font); letter-spacing: 1px; padding-right: 112px; text-transform: uppercase; }
+.top h1 { padding-right: 112px; }
 .top p { font: 700 12px var(--sign-font); color: var(--bar-sub); letter-spacing: .5px; margin-top: 2px; padding-right: 112px; }
-.top .back { color: var(--bar-fg); background: none; border: 0; font: 700 15px var(--sign-font); min-height: 44px; padding-right: 10px; }
+.top .back { color: var(--bar-fg); background: none; }
 /* Top right of the header: LOOK (DEMO only) and the + that opens LOG */
-.log-btn { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; background: var(--btn-fg);
-  color: var(--btn-bg); border: 2px solid var(--btn-edge); border-radius: var(--radius); }
-.log-btn svg { width: 22px; height: 22px; }
+.log-btn { display: flex; align-items: center; justify-content: center; }
 .log-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 /* Text written in sentence case (for the Juice look) shows in capitals in the sign-style skins */
-.caps, .top .back, .btn, .unsent, .log h3.sub { text-transform: uppercase; }
 /* "NOT SENT YET" strip under the header (js/app.js), on every screen while the outbox has changes */
 .unsent { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 44px;
   padding: 8px 16px; background: var(--surface); color: var(--text); border: 0; border-bottom: 2px dashed var(--line);
@@ -44,31 +26,21 @@ body { background: var(--bg); color: var(--text); }
 .unsent span { text-decoration: underline; text-underline-offset: 3px; }
 .unsent:disabled { opacity: .6; }
 .unsent:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
-.tabs { background: var(--bar-bg); border-top: 3px solid var(--bar-edge); }
-.tabs a { color: var(--bar-sub); font: 700 12px var(--sign-font); letter-spacing: .5px; text-transform: uppercase; }
-.tabs a[aria-current=page] { color: var(--bar-fg); }
-
-input, select, textarea { border: 2px solid var(--line); background: #fffdf6; color: #222; }
+.tabs a { color: var(--bar-sub); }
 input:focus, select:focus, textarea:focus, .btn:focus-visible, .chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 .btn { background: var(--btn-bg); color: var(--btn-fg); border: 2px solid var(--btn-edge); font-family: var(--sign-font); letter-spacing: .5px; border-radius: var(--radius); }
-.btn.light { background: var(--surface); color: var(--text); border-color: var(--line); }
 .btn.red { background: var(--danger); color: #fff; }
-.chip { background: var(--surface); border: 2px solid var(--line); color: var(--text); border-radius: var(--radius); }
-.chip[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); border-color: var(--btn-edge); }
-h2 { font: 800 19px var(--sign-font); letter-spacing: .5px; margin: 16px 2px 8px; color: var(--heading); }
-.sheet { background: var(--bg); border-top: 4px solid var(--bar-bg); }
 .toast { background: var(--text); color: var(--bg); }
 a { color: var(--link); }
-a.btn { display: block; text-align: center; text-decoration: none; line-height: 28px; } /* a link that looks like a button */
+a.btn { text-align: center; text-decoration: none; } /* a link that looks like a button */
 .trail-name { font: 700 18px var(--body-font); color: var(--heading); }
 .leaflet-bar a { width: 44px !important; height: 44px !important; line-height: 44px !important; font-size: 22px !important; } /* map zoom: 44 pt to tap */
 
 /* Crew screen: one routed sign (plank) per person */
-.pbar { position: relative; height: 16px; background: var(--bar-track, rgba(0,0,0,.28)); border: 1.5px solid var(--todo); border-radius: 0; overflow: hidden; }
-.pbar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--done); }
+.pbar { position: relative; background: var(--bar-track, rgba(0,0,0,.28)); border: 1.5px solid var(--todo); border-radius: 0; overflow: hidden; }
+.pbar .fill { position: absolute; top: 0; bottom: 0; background: var(--done); }
 .pbar .fill.w { background: var(--winter); }
-.note { font: 14px/1.4 var(--body-font); border: 2px dashed var(--line); padding: 9px 11px; background: var(--surface); margin-top: 8px; }
-.note b { font-family: var(--sign-font); color: var(--danger); letter-spacing: .5px; }
+.note { padding: 9px 11px; margin-top: 8px; }
 .card { background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 8px; }
 .card h3 { font: 800 16px var(--sign-font); color: var(--heading); }
 
