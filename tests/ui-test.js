@@ -6,6 +6,10 @@ const ROOT = path.join(__dirname, ".."), OUT = path.join(__dirname, "screenshots
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2" };
 fs.mkdirSync(OUT, { recursive: true });
 const server = http.createServer((req, res) => {
+  if (req.url.startsWith("/sw-next.js")) { // sw.js as the next app version would be (for the update test)
+    res.writeHead(200, { "Content-Type": "text/javascript" });
+    return res.end(fs.readFileSync(path.join(ROOT, "sw.js"), "utf8").replace(/var CACHE = "pb-v\d+"/, 'var CACHE = "pb-v-next"'));
+  }
   const f = path.join(ROOT, decodeURIComponent(req.url.split("?")[0]).replace(/\/$/, "/index.html"));
   if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(res);
@@ -162,6 +166,16 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       } catch (e) { return { error: String(e) }; }
     });
     ok(sw.state === "activated" && sw.files > 40, "service worker installs and copies the app " + JSON.stringify(sw));
+    // A peak photo opened once survives the next app update (Dec 11 2026: updates used to wipe them all).
+    await page.reload(); await page.evaluate(() => fetch("img/peaks/marcy.jpg").then(r => r.blob()));
+    await page.waitForTimeout(300);
+    const kept = await page.evaluate(async () => {
+      await navigator.serviceWorker.register("sw-next.js");
+      for (let i = 0; i < 50 && !(await caches.keys()).includes("pb-v-next"); i++) await new Promise(r => setTimeout(r, 100));
+      for (let i = 0; i < 50 && (await caches.keys()).some(k => /^pb-v\d/.test(k)); i++) await new Promise(r => setTimeout(r, 100));
+      return { keys: await caches.keys(), photo: !!(await caches.match("img/peaks/marcy.jpg")) };
+    });
+    ok(kept.photo && kept.keys.includes("pb-v-next") && !kept.keys.some(k => /^pb-v\d/.test(k)), "app update keeps the peak photos, drops the old app copy " + JSON.stringify(kept));
     await ctx.close();
   }
 
