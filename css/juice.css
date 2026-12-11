@@ -41,6 +41,9 @@
   border-top: 1px solid var(--j-border); justify-content: space-around; padding: 8px 12px max(8px, env(safe-area-inset-bottom)); } /* as low as the home bar allows (owner, Dec 10 2026) */
 :root .tabs a { flex: 0 1 80px; min-height: 46px; border-radius: 12px; font: 300 11px var(--body-font); letter-spacing: 0; gap: 3px; }
 :root .tabs a[aria-current=page] { background: var(--j-pill); color: #fff; }
+/* Crew and the + are the main features: both always yellow, dark text (owner, Dec 11 2026) */
+:root .tabs a[href="#crew"], :root .tabs a[href="#crew"][aria-current=page] { background: var(--j-yellow); color: #15171c; font-weight: 500; }
+:root .tabs a[href="#crew"]:active { transform: scale(.95); }
 :root .tabs svg { width: 20px; height: 20px; }
 :root .unsent { border-bottom: 1px solid var(--j-border); font: 400 13px var(--body-font); letter-spacing: 0; }
 
