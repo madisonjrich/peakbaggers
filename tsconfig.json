@@ -20,6 +20,6 @@
     "js/routes.js", "js/demo-data.js", "js/data.js", "js/signin.js",
     "js/screens/peaks.js", "js/screens/crew.js", "js/screens/trips.js", "js/screens/stats.js", "js/screens/peakcard.js",
     "js/screens/person.js", "js/screens/log.js", "js/screens/plan.js", "js/screens/planned.js", "js/screens/tripdoc.js",
-    "js/screens/map.js", "js/hikesim.js", "js/hikedraw.js", "js/screens/hike.js", "js/screens/badges.js", "js/screens/scoops.js", "js/app.js", "js/swipeback.js", "js/start.js"
+    "js/screens/map.js", "js/hikesim.js", "js/hikeart.js", "js/hikedraw.js", "js/screens/hike.js", "js/screens/badges.js", "js/screens/scoops.js", "js/app.js", "js/swipeback.js", "js/start.js"
   ]
 }
