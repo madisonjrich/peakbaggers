@@ -1,3 +1,4 @@
+// @ts-check
 // BADGES: one hiker's achievements, in the BADGES tab of their page. Owner, Dec 9 2026: "more fun visually".
 // Each badge is a round trail patch drawn in code (no image files): a coloured ring, a little scene in the middle,
 // and its name. Earned ones are in full colour and sit straight (owner, Dec 11 2026); locked ones are grey with a progress ring
@@ -8,6 +9,7 @@ var Badges = (function () {
   var GREEN = "#047A3B", YELLOW = "#F8BA0F", RED = "#D21219", BLUE = "#3A9FD8", BROWN = "#8a4b16", SNOW = "#EAF4FB";
 
   // What goes in the middle of each patch: [ring colour, sky colour, scene]
+  /** @type {Record<string, [string, string, string]>} */
   var LOOK = {
     first: [GREEN, "#CFE8D6", "flag"], ten: [GREEN, "#CFE8D6", "num:10"], half: [YELLOW, "#FFF1C7", "num:23"],
     "46": [YELLOW, "#FFF1C7", "num:46"], marcy: [RED, "#FFE0DD", "sun"], grace: [GREEN, "#CFE8D6", "peaks"],
@@ -16,18 +18,23 @@ var Badges = (function () {
     w46: [BLUE, SNOW, "flake46"], scoop: [RED, "#FFE0DD", "cone"], perfect: [RED, "#FFE0DD", "cone46"]
   };
 
+  /** @param {string} name @param {Record<string, string>} [attrs] @param {(Node | string | null)[]} [kids] */
   function el(name, attrs, kids) {
     var e = document.createElementNS(NS, name);
-    Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, /** @type {Record<string, string>} */ (attrs)[k]); });
     (kids || []).forEach(function (k) { if (k) e.appendChild(typeof k === "string" ? document.createTextNode(k) : k); });
     return e;
   }
+  /** @param {string} fill */
   function mountains(fill) { return el("path", { d: "M14 62 34 32 44 44 54 28 70 62z", fill: fill }); }
   function caps() { return el("path", { d: "M34 32 29 39.5 34 37 38 40zM54 28 49.5 35 54 33 58 36z", fill: "#fff" }); }
+  /** @param {string} s @param {number} size @param {number} y @param {string} fill */
   function text(s, size, y, fill) { return el("text", { x: "42", y: String(y), "text-anchor": "middle", "font-size": String(size), "font-weight": "700", fill: fill, "font-family": "Roboto, sans-serif" }, [s]); }
 
+  /** @param {string} kind @param {string} ring */
   function scene(kind, ring) {
     var g = el("g");
+    /** @param {Element} x */
     var add = function (x) { g.appendChild(x); };
     if (kind.indexOf("num:") === 0) { add(mountains(ring)); add(caps()); add(text(kind.slice(4), 20, 30, "#1b1d22")); return g; }
     switch (kind) {
@@ -54,6 +61,7 @@ var Badges = (function () {
   }
 
   // The patch: ring, sky, scene, and (when locked) a progress arc around the outside.
+  /** @param {Badge} b */
   function patch(b) {
     var look = LOOK[b.id] || [GREEN, "#CFE8D6", "peaks"], ring = look[0];
     var pct = Math.min(b.have, b.need) / b.need, r = 39, C = 2 * Math.PI * r;
@@ -68,6 +76,7 @@ var Badges = (function () {
     ]);
   }
 
+  /** @param {Id} personId */
   function grid(personId) {
     var box = h("div", { class: "badges mt" });
     Rules.badgeList(Data.state, personId, PEAKS.map(function (p) { return p.id; }), UNDER_4000, GROUPS).forEach(function (b, i) {

@@ -164,9 +164,13 @@ js = ("// TRAILS, TRAILHEAD PARKING and LEAN-TOS for the map. Made by a one-time
       "// tools/build-trails.py). Trails simplified to about 4 m. Not for navigation.\n"
       "// Each trail: [name, [lat, lon, lat, lon, ...]]. Each point: [name, lat, lon].\n"
       "var TRAIL_SOURCE = \"NY DEC trails via USGS National Map; NY DEC parking, lean-to and campsite locations\";\n"
+      "/** @type {TrailLine[]} */\n"
       "var TRAILS = " + json.dumps(trails, separators=(',', ':')) + ";\n"
+      "/** @type {MapPoint[]} */\n"
       "var TRAILHEADS = " + json.dumps(heads, separators=(',', ':')) + ";\n"
+      "/** @type {MapPoint[]} */\n"
       "var LEANTOS = " + json.dumps(lean, separators=(',', ':')) + ";\n"
+      "/** @type {MapPoint[]} */\n"
       "var CAMPSITES = " + json.dumps(camps, separators=(',', ':')) + ";\n")
 open(OUT, 'w').write(js)
 print(len(trails), 'trail lines,', len(heads), 'trailhead lots,', len(lean), 'lean-tos,', len(camps), 'campsites,', len(js)//1024, 'KB')

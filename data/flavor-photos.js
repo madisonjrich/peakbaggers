@@ -3,6 +3,7 @@
 // Source: https://www.stewartsshops.com/ice-cream/flavors/ (checked 8 Dec 2026). Retired flavors: see the end of the list.
 // If Stewart's moves its pictures these links break and the buttons fall back to plain ones. The owner keeps a
 // backup copy outside the repo (project files: scoops-photos/).
+/** @type {Record<string, string>} */
 var FLAVOR_PHOTOS = {
  "f-adirondack-bear-paw": "https://e2rvpv7nqoq.exactdn.com/wp-content/uploads/2018/10/Adirondack-Bear-Paw-merged-RGB-300x232-1.png?strip=all",
  "f-apple-crisp": "https://e2rvpv7nqoq.exactdn.com/wp-content/uploads/2025/07/300x233-Apple-Crisp-ScoopPNG.png?strip=all",
@@ -78,12 +79,14 @@ var FLAVOR_PHOTOS = {
 // Where to centre the picture, for pictures whose ice cream isn't in the middle (CSS background-position), and how far
 // to zoom in (width of the picture vs its frame) so the scoop fills the frame like the others (owner, Dec 10 2026:
 // "same size and framing as Heavenly Medley"). Worked out by Claude from each picture; others use 50% 35%, no zoom.
+/** @type {Record<string, string>} */
 var FLAVOR_PHOTO_POS = {
  "f-kaydeross-kreme-light": "0% 45%",
  "f-phillys-apple-pie": "48% 77%",
  "f-cherry-loves-chocolate": "63% 50%",
  "f-pumpkin-pie": "45% 22%"
 };
+/** @type {Record<string, string>} */
 var FLAVOR_PHOTO_ZOOM = {
  "f-kaydeross-kreme-light": "333%",
  "f-phillys-apple-pie": "155%",
@@ -93,6 +96,7 @@ var FLAVOR_PHOTO_ZOOM = {
 
 // The average colour of each picture (worked out by Claude from Stewart's pictures, Dec 9 2026). A button shows this
 // colour until its picture arrives, so the list never flashes black while the pictures load.
+/** @type {Record<string, string>} */
 var FLAVOR_COLORS = {
  "f-adirondack-bear-paw": "#c1b294",
  "f-after-dinner-mint": "#a5ba8e",

@@ -1,14 +1,17 @@
+// @ts-check
 // STATS: one hiker's numbers, all counted straight from their logged climbs (nothing estimated).
 var Stats = (function () {
   "use strict";
   var h = U.h;
 
+  /** @param {string} label @param {Child} value */
   function row(label, value) { return h("div", { class: "stat-row" }, h("span", null, label), h("b", null, value)); }
 
   // The couple's shared goal (owner, Dec 8 2026): peaks the two have stood on together, shown on each of their
   // Stats tabs instead of a page of its own. Who's a couple is set once in the sheet (Roster "team" column).
+  /** @param {Id} personId */
   function together(personId) {
-    var teams = Rules.teamMembers(Data.state), out = null;
+    var teams = Rules.teamMembers(Data.state), /** @type {HTMLElement[] | null} */ out = null;
     Object.keys(teams).forEach(function (k) {
       var ids = teams[k];
       if (ids.length < 2 || ids.indexOf(personId) < 0) return;
@@ -18,9 +21,13 @@ var Stats = (function () {
     return out;
   }
 
+  /** @param {Id} personId */
   function view(personId) {
     var s = Data.state, st = Rules.personStats(s, personId), cs = Rules.climbsOf(s, personId);
-    var trips = {}, days = {}, years = {}, partners = {};
+    /** @type {Record<Id, boolean>} */ var trips = {};
+    /** @type {Record<DateText, boolean>} */ var days = {};
+    /** @type {Record<string, { climbs: number, firsts: number }>} */ var years = {};
+    /** @type {Record<Id, Record<Id, boolean>>} */ var partners = {};
     cs.forEach(function (c) {
       trips[c.trip] = true; if (c.date) days[c.date] = true;
       var y = (c.date || "").slice(0, 4) || "Unknown";
@@ -34,6 +41,7 @@ var Stats = (function () {
     var buddy = Object.keys(partners).sort(function (a, b) { return Object.keys(partners[b]).length - Object.keys(partners[a]).length; })[0];
     var first = st.order[0], latest = st.order[st.order.length - 1];
     var firstWinter = Object.keys(st.winter).map(function (k) { return st.winter[k]; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; })[0];
+    /** @param {{ peak: string, date: DateText }} c */
     function peakOn(c) { return U.peak(c.peak).short + (c.date ? ", " + U.niceDate(c.date) : ""); }
     var yearList = Object.keys(years).sort();
     var maxC = Math.max.apply(null, yearList.map(function (y) { return years[y].climbs; }).concat([1]));
