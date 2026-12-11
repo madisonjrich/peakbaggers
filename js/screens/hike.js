@@ -11,8 +11,8 @@
 var Hike = (function () {
   "use strict";
   var h = U.h, KEY = "pb-hike", IDLE_MS = 10000;
-  // Under the title on the list of hikes (owner, Dec 11 2026, picked from Claude's drafts of the owner's own line).
-  var TAGLINE = "The world's most realistic hiking simulator. Real miles, real waypoints, and a realistic amount of determination required to reach the top.";
+  // Under the title on the list of hikes (owner, Dec 11 2026: option 4 of Claude's drafts of the owner's own line).
+  var TAGLINE = "Hiking, but with your thumbs. Real routes, real waypoints, real summit-level determination.";
   /** The hike in progress. tapMs = time spent tapping (gaps over IDLE_MS don't count); last = time of the last tap.
    * @typedef {{ route: string, steps: number, tapMs: number, last: number, id?: string }} Game */
   /** @typedef {NonNullable<ReturnType<typeof HikeSim.route>>} Route */

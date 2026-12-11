@@ -15,12 +15,13 @@ ok(S.routes().length === 19, "all 19 of the crew's routes are playable (" + S.ro
 S.routes().forEach(g => {
   const r = S.route(g.id), name = g.id;
   ok(r.steps === Math.round(g.miles * 2000), name + ": steps = miles x 2,000");
-  // the drawn shape climbs exactly the guide's total climb
+  // the real side view (USGS heights along the crew's track): climbs within 25% of the sheet's figure, starts at the
+  // trailhead, ends back at the car (same lot, within 40 ft), and every summit is drawn within 150 ft of its height
   let up = 0; r.pts.forEach((p, i) => { if (i && p.ft > r.pts[i - 1].ft) up += p.ft - r.pts[i - 1].ft; });
-  ok(near(up, g.gain, 1), name + ": shape climbs the guide's " + g.gain + " ft (got " + Math.round(up) + ")");
-  ok(r.pts[0].ft === r.startFt && r.pts[r.pts.length - 1].ft === r.startFt, name + ": starts and ends at the trailhead height");
+  ok(Math.abs(up - g.gain) / g.gain < 0.25, name + ": real profile climbs about the sheet's " + g.gain + " ft (got " + Math.round(up) + ")");
+  ok(r.pts[0].ft === r.startFt && Math.abs(r.pts[r.pts.length - 1].ft - r.startFt) < 40, name + ": starts and ends at the trailhead height");
   ok(r.pts.every((p, i) => !i || p.mi >= r.pts[i - 1].mi), name + ": miles never go backwards");
-  ok(r.pts.every(p => p.ft >= r.startFt), name + ": never below the trailhead");
+  r.peaks.forEach(p => ok(Math.abs(S.groundAt(r, p.mi) - p.ft) < 150, name + ": " + p.id + " drawn near its height (" + Math.round(S.groundAt(r, p.mi)) + " vs " + p.ft + ")"));
   const top = S.at(r, r.summitStep), end = S.at(r, r.steps);
   ok(top.bagged === r.peaks.length && top.toSummit < 1e-9, name + ": every summit bagged at the turnaround");
   // summits where the crew's track reaches them (data/simpoints.js), turning for home at the last one
