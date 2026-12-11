@@ -98,7 +98,11 @@ Delete their row in **Sessions** (signs them out everywhere) and clear their ema
   all 46 in winter. The pictures are never in the repo: put them in your Drive (any folder), then in the Apps Script
   editor open Project Settings > Script Properties and add `PATCH_46R` and `PATCH_WINTER`, each = that file's id
   (the long part of its Drive link). Copies are in the project files folder `patches/`.
-- Only signed-in crew can fetch them, and only these two files. Without the properties, tiles show no patch.
+- Each peak's own patch shows on its peak card for anyone who has bagged it (owner, Dec 11 2026). Those 46 pictures
+  are in your Drive folder **ADK / Peak patches**, one file per peak named by its peak id (`marcy.webp`,
+  `rocky-peak.webp`, ... as in data/peaks.js). Add the Script Property `PATCH_PEAKS_FOLDER` = that folder's id
+  (the long part of its Drive link). Copies are in the project files folder `patches/peak-cutouts/`.
+- Only signed-in crew can fetch them, and only these files. Without the properties, no patch shows.
 
 ## Map routes (kept out of the public repo)
 - The map draws the crew's 19 picked routes (one per hike group) instead of the DEC trail lines. They come from
