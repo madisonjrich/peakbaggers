@@ -109,12 +109,20 @@ check("counts don't depend on the order rows come back from the sheet",
   fc.property(stateArb, fc.integer({ min: 1, max: 1e9 }), (s, seed) => people.every(p => {
     const a = R.personStats(s, p), b = R.personStats(shuffled(s, seed), p);
     return a.count === b.count && a.winterCount === b.winterCount && JSON.stringify(a.tally) === JSON.stringify(Object.assign({}, ...Object.keys(a.tally).map(k => ({ [k]: b.tally[k] })))); })));
-// Hidden rule: "first peak", "46th peak" and the key-event stars pick ONE climb when several share the earliest date
-// (or have no date). Which one depends on row order, because the sort never says "these two are equal".
-check("which peak is someone's FIRST doesn't depend on row order",
+// Problem B (fixed Dec 11 2026, owner's choice): when several new peaks share the earliest date (or have no date), the
+// hike group's climbing order (data/groups.js) decides which is "first", "46th" and the first winter peak. It used to
+// depend on the order the sheet's rows came back in, so two phones could disagree.
+R.usePeakOrder(GROUPS);
+check("which peak is someone's FIRST (and every step of their order) doesn't depend on row order",
   fc.property(stateArb, fc.integer({ min: 1, max: 1e9 }), (s, seed) => people.every(p => {
-    const a = R.personStats(s, p).order[0], b = R.personStats(shuffled(s, seed), p).order[0]; return (a && a.peak) === (b && b.peak); })),
-  { expect: "counterexample" });
+    const a = R.personStats(s, p), b = R.personStats(shuffled(s, seed), p);
+    const ids = st => JSON.stringify(st.order.map(c => c.id)) + JSON.stringify(Object.keys(st.winter).sort().map(k => st.winter[k].id));
+    return ids(a) === ids(b); })));
+check("same-day new peaks go in the hike group's climbing order",
+  fc.property(fc.constantFrom(...GROUPS.filter(g => g.peaks.length > 1)), fc.integer({ min: 1, max: 1e9 }), fc.constantFrom("2020-07-04", "2020-07", "2020", ""), (g, seed, date) => {
+    const s = { people: [{ id: "a", name: "A" }], trips: [{ id: "t1", start: date, deleted: "" }],
+      climbs: g.peaks.map((k, i) => ({ id: "c" + i, person: "a", peak: k, trip: "t1", date: date, deleted: "" })) };
+    return JSON.stringify(R.personStats(shuffled(s, seed), "a").order.map(c => c.peak)) === JSON.stringify(g.peaks); }));
 check("team (couple) peaks are peaks both of them bagged; team winter peaks are team peaks",
   fc.property(stateArb, s => { const t = R.teamStats(s, ["a", "b"]), A = R.personStats(s, "a"), B = R.personStats(s, "b");
     return Object.keys(t.done).every(k => A.done[k] && B.done[k]) && Object.keys(t.winter).every(k => t.done[k] && A.winter[k] && B.winter[k]) && t.count <= Math.min(A.count, B.count); }));
