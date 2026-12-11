@@ -321,8 +321,13 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     for (let i = 0; i < 5; i++) await page.locator(".hike-pad").dispatchEvent("pointerdown");
     await page.reload(); await page.waitForTimeout(300);
     ok((await page.locator(".hike-count b").innerText()) === "5", "hike: 5 taps = 5 steps, still there after closing");
-    ok(/ to the top$/.test(await page.locator(".hike-count span").innerText()) && !(await page.locator(".tabs").isVisible()) &&
+    ok(/ to the top$/.test(await page.locator(".hike-time").innerText()) && (await page.locator(".hike-count small").innerText()) === "steps" && !(await page.locator(".tabs").isVisible()) &&
       await page.locator(".hike").evaluate(el => getComputedStyle(el).backgroundColor === "rgb(255, 255, 255)"), "hike: white page, just steps and time to the top, no bottom row (owner, Dec 11 2026)");
+    await page.goto(base + "#hike/pick"); await page.waitForTimeout(200);
+    ok(await page.locator(".hike-route").first().evaluate(el => el.classList.contains("going") && /^5 \/ 11,600/.test(el.querySelector(".hike-taps").textContent) && !!el.querySelector(".hike-bar i")),
+      "hike list: the hike in progress is on top with its progress (owner, Dec 11 2026)");
+    await page.locator(".hike-route.going").click(); await page.waitForTimeout(200);
+    ok((await page.locator(".hike-count b").innerText()) === "5", "hike list: tapping the hike in progress carries on where it was");
     await page.evaluate(() => { const g = JSON.parse(localStorage.getItem("pb-hike")); g.steps = 11599; localStorage.setItem("pb-hike", JSON.stringify(g)); });
     await page.reload(); await page.waitForTimeout(300);
     await page.locator(".hike-pad").dispatchEvent("pointerdown"); await page.waitForTimeout(200);

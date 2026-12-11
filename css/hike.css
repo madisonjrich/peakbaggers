@@ -16,13 +16,16 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 .hike-route span { grid-column: 1; font-size: 13px; color: #6b6b6b; }
 .hike-route .hike-taps { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: #000; font-size: 15px; font-variant-numeric: tabular-nums; }
 .hike-route:active { opacity: .5; }
-.hike-resume { display: block; padding: 14px 0; color: #000; font-size: 15px; text-decoration: underline; text-underline-offset: 4px; }
+.hike-route .hike-bar { grid-column: 1 / -1; display: block; height: 3px; margin-top: 8px; background: #e4e4e4; }
+.hike-bar i { display: block; height: 100%; min-width: 2px; background: #000; }
 
 /* The game: two numbers, then the picture fills the rest of the screen and is the tap target */
 #app .hike { display: flex; flex-direction: column; flex: 1; min-height: 0; padding-bottom: env(safe-area-inset-bottom); }
-.hike-count { flex: none; margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; font-variant-numeric: tabular-nums; }
-.hike-count b { font: 300 44px/48px var(--sign-font); letter-spacing: -1px; }
-.hike-count span { font-size: 17px; }
+.hike-count { flex: none; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; font-variant-numeric: tabular-nums; }
+.hike-count p { margin: 0; }
+.hike-count b { display: block; font: 300 44px/48px var(--sign-font); letter-spacing: -1px; }
+.hike-count small { display: block; font-size: 14px; }
+.hike-count .hike-time { font-size: 17px; padding-top: 14px; text-align: right; }
 #app .hike-pad { position: relative; display: block; flex: 1; min-height: 240px; width: calc(100% + 40px); margin: 0 -20px; padding: 0;
   border: 0; border-radius: 0; background: #fff; overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none;
   -webkit-tap-highlight-color: transparent; cursor: pointer; }

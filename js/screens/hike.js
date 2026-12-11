@@ -36,17 +36,22 @@ var Hike = (function () {
     return play(game, r);
   }
 
-  // Pick a hike: the crew's routes, fewest taps first.
+  // Pick a hike: the crew's routes, fewest taps first; the one in progress on top with its progress bar.
   /** @param {{ game: Game, r: Route } | null} current @returns {View} */
   function picker(current) {
     var list = HikeSim.routes().map(function (g) { return HikeSim.route(g.id); }).filter(isRoute)
-      .sort(function (a, b) { return a.steps - b.steps; });
+      .sort(function (a, b) { return going(b) - going(a) || a.steps - b.steps; }); // the hike in progress on top, then fewest taps
+    /** @param {Route} r */
+    function going(r) { return current && current.r.id === r.id ? 1 : 0; }
     var body = h("main", { class: "screen hike-pick" },
-      current ? h("a", { class: "hike-resume", href: "#hike" }, "Keep going: " + current.r.name + ", step " + n(current.game.steps)) : null,
       h("ul", { class: "hike-routes" }, list.map(function (r) {
-        return h("li", null, h("button", { type: "button", class: "hike-route", onclick: function () { start(r.id, current); } },
-          h("b", null, r.name), h("span", { class: "hike-taps" }, n(r.steps)),
-          h("span", null, r.miles + " mi · " + n(r.gain) + " ft up")));
+        var mine = current && current.r.id === r.id ? current.game : null; // the hike in progress: its progress, tap to keep going
+        return h("li", null, h("button", { type: "button", class: "hike-route" + (mine ? " going" : ""),
+          onclick: function () { if (mine) location.hash = "#hike"; else start(r.id, current); } },
+          h("b", null, r.name), h("span", { class: "hike-taps" }, mine ? n(mine.steps) + " / " + n(r.steps) : n(r.steps)),
+          h("span", null, r.miles + " mi · " + n(r.gain) + " ft up"),
+          mine ? h("span", { class: "hike-bar", role: "progressbar", "aria-valuenow": String(Math.round(mine.steps / r.steps * 100)), "aria-valuemin": "0", "aria-valuemax": "100" },
+            h("i", { style: "width:" + (mine.steps / r.steps * 100).toFixed(2) + "%" })) : null));
       })));
     return { top: App.top("Hiking Simulator", "", true), body: body };
   }
@@ -69,12 +74,12 @@ var Hike = (function () {
   /** @param {Game} game @param {Route} r @returns {View} */
   function play(game, r) {
     var scene = h("canvas", { class: "hike-scene", "aria-hidden": "true" });
-    var steps = h("b", null), time = h("span", null);
+    var steps = h("b", null), time = h("p", { class: "hike-time" });
     var pad = h("button", { type: "button", class: "hike-pad no-swipe", "aria-label": "Take a step" }, scene);
     /** @type {Parts} */ var parts = { game: game, r: r, scene: scene, steps: steps, time: time };
     pad.addEventListener("pointerdown", function (e) { e.preventDefault(); step(parts); });
     pad.addEventListener("keydown", function (e) { if (e.key === " " || e.key === "Enter") { e.preventDefault(); step(parts); } });
-    var body = h("main", { class: "screen hike" }, h("p", { class: "hike-count", "aria-live": "off" }, steps, time), pad);
+    var body = h("main", { class: "screen hike" }, h("div", { class: "hike-count" }, h("p", null, steps, h("small", null, "steps")), time), pad);
     return { top: App.top(r.name, "", true), body: body, after: function () { draw(parts); window.addEventListener("resize", function () { draw(parts); }, { once: true }); } };
   }
 
