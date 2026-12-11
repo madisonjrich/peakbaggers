@@ -38,12 +38,14 @@ interface Climb { id: Id; trip: Id; person: Id; peak: string; date: DateText; de
 interface Note { id: Id; trip: Id; person: Id; text?: string; snack?: string; gear?: string; lessons?: string; leave?: string; updated_at?: string; deleted?: YesBlank | string; }
 interface Rating { id: Id; flavor: string; person: Id; score: string | number; trip?: Id; date?: DateText; note?: string; updated_at?: string; deleted?: YesBlank | string; }
 interface CrewFlavor { id: string; name: string; added_by?: Id; added_at?: string; }
+/** A finished Hiking Simulator hike (SimHikes tab). Anyone with one has the "Sore Thumbs" badge. */
+interface SimHike { id: Id; person: Id; route: string; steps: number | string; date: DateText; updated_at?: string; }
 interface PhotoRec { id: Id; person: Id; peak: string; file?: string; trip?: Id; by?: Id; updated_at?: string; deleted?: YesBlank | string; }
 
 /** Everything the phone knows: the sheet's tabs plus who's signed in. */
 interface AppState {
   me: Id; people: Person[]; trips: Trip[]; climbs: Climb[]; notes: Note[]; ratings: Rating[];
-  flavors: CrewFlavor[]; photos: PhotoRec[]; asOf: string;
+  flavors: CrewFlavor[]; photos: PhotoRec[]; simhikes: SimHike[]; asOf: string;
 }
 
 // ---- Changes the phone sends (the outbox). `action` says which kind, and fixes the payload's shape. ----
@@ -57,6 +59,7 @@ type Change =
   | { action: "saveNote"; payload: { note: Note } }
   | { action: "saveRating"; payload: { rating: Rating } }
   | { action: "saveFlavor"; payload: { flavor: CrewFlavor } }
+  | { action: "saveSimHike"; payload: { hike: Omit<SimHike, "person" | "updated_at"> } }
   | { action: "saveProfile"; payload: { person: Id; trail?: string; color?: string; finish?: string } };
 type Action = Change["action"];
 type PayloadOf<A extends Action> = Extract<Change, { action: A }>["payload"];

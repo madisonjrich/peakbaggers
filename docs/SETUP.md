@@ -8,7 +8,7 @@ In Google Sheets: File > Make a copy. Keep it as a backup, because the next step
 
 ## 2. Add the server code to the sheet
 1. Open the real sheet, then go to Extensions > Apps Script. This opens a code editor tied to the sheet.
-2. For each file in this repo's `apps-script/` folder (Code, Store, Auth, Check, Writes, Photos, TripDocs, Setup):
+2. For each file in this repo's `apps-script/` folder (Code, Store, Auth, Check, Writes, Photos, TripDocs, Routes, SimHikes, Setup):
    click **+** > Script, name it the same (e.g. `Auth`), and paste the whole file in.
    Delete the starter `myFunction` file if it is empty.
 3. Press the save icon.
@@ -107,3 +107,7 @@ Delete their row in **Sessions** (signs them out everywhere) and clear their ema
   Script Properties and add `ROUTES_FILE` = that file's id (the long part of its Drive link). Redeploy after adding Routes.gs.
 - Only signed-in crew can fetch it. Without the property the map shows the DEC trails.
 - For local screenshots, a copy at `img/private/routes.json` (git-ignored) makes the demo draw them.
+
+## Hiking Simulator badges (Dec 2026)
+- Finished simulator hikes are saved on the `SimHikes` tab so the whole crew sees each other's "Sore Thumbs" badge.
+  After adding `SimHikes.gs` and the updated `Store.gs` and `Code.gs`: run `setupSheets` once (it adds the tab), then redeploy.
