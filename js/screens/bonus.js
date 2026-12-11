@@ -4,6 +4,7 @@
 // Tap a list for its checklist page (#person/ID/bonus/LIST). Tap a peak there to tick or untick it; the tick is saved
 // on the sheet's Bonus tab (Data.send "saveBonus"), one row per person + peak, so a peak on several lists is ticked
 // once. Peaks of the 46 are ticked from the hike log instead (BonusRules.forty6) and open the peak card.
+// Two lists fill in by themselves: The Grid (from the log) and Hiking Simulator (from finished simulator hikes).
 // Only the hiker (or whoever logs for them, App.canActFor) can tick; everyone else sees the list read-only.
 var Bonus = (function () {
   "use strict";
@@ -25,6 +26,7 @@ var Bonus = (function () {
     return h("section", { class: "bonus", "aria-label": person.name + "'s bonus lists" },
       h("h3", { class: "mt caps" }, "Bonus lists"),
       gridRow(person),
+      simRow(person),
       BONUS_LISTS.map(function (l) {
         var pr = BonusRules.progress(l, has), href = "#person/" + person.id + "/bonus/" + l.id;
         return h("a", { class: "pick-row bonus-row", href: href, "aria-label": l.name + ", " + pr.done + " of " + pr.goal },
@@ -39,6 +41,41 @@ var Bonus = (function () {
     var filled = Rules.grid(Data.state, person.id).filled;
     return h("a", { class: "pick-row bonus-row", href: "#person/" + person.id + "/bonus/grid", "aria-label": "The Grid, " + filled + " of 552" },
       h("span", { class: "pick-name grow" }, "The Grid"), count(filled, 552));
+  }
+
+  // Hiking Simulator peaks (owner, Dec 11 2026: "Add simulator peaks to bonus list"): all 46, each ticked once the
+  // hiker has finished a Hiking Simulator hike (SimHikes tab) on a route that climbs it. No ticks of its own.
+  /** @param {Id} personId @returns {Record<string, boolean>} peak ids */
+  function simDone(personId) {
+    /** @type {Record<string, boolean>} */ var got = {};
+    (Data.state.simhikes || []).forEach(function (s) {
+      if (s.person !== personId) return;
+      var g = GROUPS.filter(function (x) { return x.id === s.route; })[0];
+      if (g) g.peaks.forEach(function (p) { got[p] = true; });
+    });
+    return got;
+  }
+  /** @param {Person} person */
+  function simRow(person) {
+    var n = Object.keys(simDone(person.id)).length;
+    return h("a", { class: "pick-row bonus-row", href: "#person/" + person.id + "/bonus/sim", "aria-label": "Hiking Simulator, " + n + " of 46" },
+      h("span", { class: "pick-name grow" }, "Hiking Simulator"), count(n, 46));
+  }
+  // Its page: the 19 routes as headings, each route's peaks under it, ticked from finished simulator hikes.
+  /** @param {Person} person */
+  function simPage(person) {
+    var got = simDone(person.id), n = Object.keys(got).length;
+    return h("section", { class: "bonus-page", "aria-label": "Hiking Simulator peaks" },
+      h("div", { class: "row between bonus-title" }, h("h2", null, "Hiking Simulator"), count(n, 46)),
+      HikeSim.routes().map(function (g) {
+        return h("div", { class: "bonus-group", role: "list" }, h("h3", { class: "sub" }, g.name),
+          g.peaks.map(function (pid) {
+            var p = U.peak(pid), on = !!got[pid];
+            return h("div", { class: "pick-row bonus-peak" + (on ? " on" : ""), role: "listitem", "aria-label": p.name + (on ? ", done" : ", not yet") },
+              box(), h("span", { class: "pick-text" }, h("span", { class: "pick-name" }, p.name)), h("span", { class: "bonus-elev" }, p.elev.toLocaleString() + " ft"));
+          }));
+      }),
+      h("p", { class: "fine mt" }, "Ticks itself when you finish a hike in the ", h("a", { href: "#hike/pick" }, "Hiking Simulator"), "."));
   }
 
   // The check box: an empty rounded square, or green with a drawn tick (no text glyphs, impeccable craft floor).
@@ -99,6 +136,7 @@ var Bonus = (function () {
   /** @param {Person} person @param {string} listId */
   function page(person, listId) {
     if (listId === "grid") return Peaks.grid(person);
+    if (listId === "sim") return simPage(person);
     var l = BONUS_LISTS.filter(function (x) { return x.id === listId; })[0];
     if (!l) return h("p", null, "That list isn't in the app.");
     var list = l, has = hasFor(person), pr = BonusRules.progress(list, has);
