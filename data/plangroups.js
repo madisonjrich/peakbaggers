@@ -9,6 +9,7 @@ var GUIDE_SRC = { TT: "https://adktrailtalesandtails.com/46er-peak-summary-and-g
 
 // group id -> [round-trip miles, elevation gain ft, source ("AT" = the owner's AllTrails route), trailhead].
 // Trailhead names match TRAILHEAD_POINTS below; St Huberts and AMR (the Ausable Club lot) are the same place.
+/** @type {Record<string, [number, number, string, string]>} */
 var GROUP_MILES = {
   "wright-algonquin-iroquois": [10.6, 4399, "AT", "Adirondack Loj"], "cliff-and-redfield": [18.6, 4051, "AT", "Upper Works"],
   "colden": [13.2, 3087, "AT", "Adirondack Loj"], "marcy-skylight-gray": [18.3, 5003, "AT", "Adirondack Loj"],
@@ -24,6 +25,7 @@ var GROUP_MILES = {
 
 // The planner uses exactly the crew's 19 groups (owner, Dec 11 2026: "These are the trails and groups I want to
 // use"). The guides' extra splits (Wolfjaws, Sawteeth-Gothics-Armstrong, Dix alone ...) were dropped.
+/** @type {Group[]} */
 var PLAN_GROUPS = GROUPS.map(function (g) {
   var m = GROUP_MILES[g.id];
   return m ? { id: g.id, name: g.name, peaks: g.peaks, miles: m[0], gain: m[1], src: m[2], trailhead: m[3] } : g;
@@ -35,6 +37,7 @@ var PLAN_GROUPS = GROUPS.map(function (g) {
 // checks them on the map. Loj and Garden are within about 75 m of DEC trail starts; the Santanoni point
 // is 1.3 km from the nearest DEC trail line (owner: fine, will check). Coreys Rd moved Dec 10 to the owner's
 // Seward Trailhead point (at the DEC lot and the Blueberry trail start).
+/** @type {TrailheadPoint[]} */
 var TRAILHEAD_POINTS = [
   { name: "Cascade, Route 73", dec: "Cascade Mountain Parking", lat: 44.21968, lon: -73.88588 },
   { name: "ASRC", dec: "Asrc Trail Parking", lat: 44.3944, lon: -73.85769 },
@@ -48,4 +51,5 @@ var TRAILHEAD_POINTS = [
   { name: "Tahawus Rd", dec: "", lat: 44.06907, lon: -74.06149 }
 ];
 // The planner groups that start at a trailhead ("Adirondack Loj or Upper Works" counts for both).
+/** @param {string} name @returns {Group[]} */
 function groupsAt(name) { return PLAN_GROUPS.filter(function (g) { return (g.trailhead || "").split(" or ").some(function (t) { return t.split(",")[0] === name.split(",")[0] || t === name; }); }); }

@@ -118,7 +118,7 @@ var App = (function () {
   }
 
   // ms: how long it stays (default 3.5 s). Gone at once when the screen changes (owner, Dec 9 2026).
-  /** @param {string} msg @param {number} [ms] */
+  /** @param {Child} msg text, or a few pieces (a line with links) @param {number} [ms] */
   function toast(msg, ms) {
     var t = h("div", { class: "toast", role: "status" }, msg);
     document.body.appendChild(t);

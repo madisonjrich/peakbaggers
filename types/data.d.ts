@@ -1,6 +1,4 @@
-// The reference data files (data/*.js) as the rest of the app sees them.
-declare var PEAKS: Peak[];
-declare var GROUPS: Group[];
-declare var FLAVORS: Flavor[];
+// Globals whose type can't be written next to them: the config (js/config.js) and Rules (also a Node module for tests).
+// The data files (data/*.js) carry their own types in JSDoc comments.
 declare var PB_CONFIG: { API_URL: string };
 declare var Rules: typeof import("../js/rules.js");
