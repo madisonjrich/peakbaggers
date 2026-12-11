@@ -1,0 +1,26 @@
+/* HIKING SIMULATOR (#hike, js/screens/hike.js): the route list, the tracker, the tap pad with the side view, the strip. */
+.hike-routes { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.hike-route { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; text-align: left; min-height: 56px;
+  padding: 10px 14px; border-radius: var(--radius); border: 1px solid var(--j-border); background: var(--j-surface); color: var(--text); font: inherit; }
+.hike-route b { font-weight: 400; font-size: 16px; }
+.hike-route span { grid-column: 1; font-size: 13px; color: var(--j-muted); }
+.hike-route .hike-taps { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: var(--j-yellow); font-size: 14px; font-variant-numeric: tabular-nums; }
+.hike-pick > .btn { margin-top: 8px; }
+
+.hike-count { margin: 0 0 10px; font-size: 15px; color: var(--j-muted); font-variant-numeric: tabular-nums; }
+.hike-count b { display: block; font: 300 40px/44px var(--sign-font); letter-spacing: -.8px; color: var(--j-yellow); }
+.hike-stats { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 4px 12px; margin: 0 0 4px; }
+.hike-stats dt { font-size: 13px; color: var(--j-muted); }
+.hike-stats dd { margin: 0; font-size: 18px; line-height: 24px; font-variant-numeric: tabular-nums; }
+
+/* The whole picture is the tap target. No double-tap zoom, no text selection, no grey flash on iPhone. */
+.hike-pad { position: relative; display: block; width: 100%; height: clamp(220px, calc(100dvh - 470px), 380px); padding: 0; border: 1px solid var(--j-border);
+  border-radius: 16px; background: #15171c; overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent; cursor: pointer; }
+.hike-pad:active { background: #17191f; }
+.hike-scene { display: block; width: 100%; height: 100%; }
+.hike-hint { position: absolute; left: 0; right: 0; top: 18px; margin: 0; text-align: center; font-size: 15px; color: var(--j-ink); transition: opacity .4s ease-out; }
+.hike-hint.gone { opacity: 0; }
+.hike-strip { display: block; width: 100%; height: 56px; margin: 6px 0 10px; }
+.hike-height { position: absolute; left: 14px; bottom: 10px; margin: 0; font-size: 13px; color: var(--j-muted); font-variant-numeric: tabular-nums; }
+.hike + .dock, .hike > .btn { margin-top: 12px; }

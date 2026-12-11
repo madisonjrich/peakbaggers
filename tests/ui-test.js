@@ -37,7 +37,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const page = await ctx.newPage(), errors = [];
     page.on("pageerror", e => errors.push(String(e)));
     page.on("console", m => { if (m.type() === "error" && !/ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
-    for (const screen of ["crew", "trips", "person/d-cedar", "person/d-cedar/peaks", "person/d-cedar/badges", "person/d-cedar/trips", "log", "plan", "planned/demo-plan-1", "planned/demo-plan-1/meals", "map", "scoops"]) {
+    for (const screen of ["crew", "trips", "person/d-cedar", "person/d-cedar/peaks", "person/d-cedar/badges", "person/d-cedar/trips", "log", "plan", "planned/demo-plan-1", "planned/demo-plan-1/meals", "map", "scoops", "hike", "hike/pick"]) {
       await page.goto(base + "#" + screen); await page.waitForTimeout(400);
       const wide = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
       ok(wide[0] <= wide[1], `${label} ${screen}: no sideways scrolling (${wide})`);
@@ -311,9 +311,25 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     ok(await page.locator(".top .log-btn").count() === 0 && await page.locator(".top h1:not(.sr-only)").count() === 0, "main screens: no title, no + up top");
     ok(await page.locator(".top.bare").evaluate(el => el.getBoundingClientRect().height < 24 && el.querySelectorAll(":scope > :not(.sr-only)").length === 0), "main screens: no visible header, just a small top gap");
     await page.locator(".tabs .log-btn").click(); await page.waitForTimeout(200);
-    ok(await page.locator(".new-menu a").count() === 3, "+ menu: three choices");
+    ok(await page.locator(".new-menu a").count() === 4, "+ menu: four choices (Plan, Log, Scoops, Hiking Simulator)");
     await page.locator(".new-menu a", { hasText: "Log a hike" }).click(); await page.waitForTimeout(200);
     ok(/#log$/.test(page.url()) && await page.locator("#date").count() === 1 && await page.locator(".veil").count() === 0, "+ menu opens Log and closes");
+    // Hiking Simulator (owner, Dec 11 2026): one tap = one step, kept on the phone, finishing earns the badge
+    await page.goto(base + "#hike/pick"); await page.waitForTimeout(200);
+    ok(await page.locator(".hike-route").count() === 19, "hike: all 19 routes to pick from");
+    await page.locator(".hike-route", { hasText: "Cascade and Porter" }).click(); await page.waitForTimeout(200);
+    for (let i = 0; i < 5; i++) await page.locator(".hike-pad").dispatchEvent("pointerdown");
+    await page.reload(); await page.waitForTimeout(300);
+    ok((await page.locator(".hike-count b").innerText()) === "5", "hike: 5 taps = 5 steps, still there after closing");
+    ok(/of 5,800 steps to the summit/.test(await page.locator(".hike-count").innerText()), "hike: 5.8 mi round trip = 5,800 steps up");
+    await page.evaluate(() => { const g = JSON.parse(localStorage.getItem("pb-hike")); g.steps = 11599; localStorage.setItem("pb-hike", JSON.stringify(g)); });
+    await page.reload(); await page.waitForTimeout(300);
+    await page.locator(".hike-pad").dispatchEvent("pointerdown"); await page.waitForTimeout(200);
+    ok(await page.locator(".sheet", { hasText: "Back at the car" }).count() === 1, "hike: last step = back at the car");
+    const me = await page.evaluate(() => Data.state.me);
+    await page.goto(base + "#person/" + me + "/badges"); await page.waitForTimeout(300);
+    ok(await page.locator(".bdg.got", { hasText: "Sore Thumbs" }).count() === 1, "hike: finishing earns the Sore Thumbs badge");
+    await page.evaluate(() => { localStorage.removeItem("pb-hike"); localStorage.removeItem("pb-hike-done"); });
     // Map: every hiker's name fits across the top, nothing scrolls sideways
     await page.goto(base + "#map"); await page.waitForTimeout(400);
     ok(await page.locator(".map-chips").evaluate(el => el.scrollWidth <= el.clientWidth + 1), "map: names fit, no sideways scroll");
@@ -427,7 +443,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const page = await ctx.newPage(), errors = [];
     page.on("pageerror", e => errors.push(String(e)));
     await page.goto(base); await page.evaluate(() => localStorage.clear());
-    for (const screen of ["peaks", "crew", "person/d-cedar", "person/d-cedar/stats", "person/d-cedar/trips", "log", "map", "scoops"]) {
+    for (const screen of ["peaks", "crew", "person/d-cedar", "person/d-cedar/stats", "person/d-cedar/trips", "log", "map", "scoops", "hike", "hike/pick"]) {
       await page.goto(base + "#" + screen); await page.reload(); await page.waitForTimeout(150);
       const w = await page.evaluate(() => { const m = document.querySelector("main"); return [document.documentElement.scrollWidth, innerWidth, m.scrollWidth, m.clientWidth]; });
       ok(w[0] <= w[1] && w[2] <= w[3], `iPhone SE ${screen}: fits (${w})`);
