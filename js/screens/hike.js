@@ -14,9 +14,10 @@ var Hike = (function () {
   // Under the title on the list of hikes (owner, Dec 11 2026: option 4 of Claude's drafts of the owner's own line).
   var TAGLINE = "Hiking, but with your thumbs. Real routes, real waypoints, real summit-level determination.";
   /** The hike in progress. tapMs = time spent tapping (gaps over IDLE_MS don't count); last = time of the last tap.
-   * @typedef {{ route: string, steps: number, tapMs: number, last: number, id?: string }} Game */
+   * used = super powers used on this hike; boost = steps per tap until boostEnd (ms); cheat = a cheat code moved you.
+   * @typedef {{ route: string, steps: number, tapMs: number, last: number, id?: string, used?: string[], boost?: number, boostEnd?: number, cheat?: boolean }} Game */
   /** @typedef {NonNullable<ReturnType<typeof HikeSim.route>>} Route */
-  /** party = when the last summit was reached (performance.now() ms), 0 = none. @typedef {{ game: Game, r: Route, scene: HTMLCanvasElement, steps: HTMLElement, time: HTMLElement, party: number }} Parts */
+  /** party = when the last summit was reached (performance.now() ms), 0 = none. @typedef {{ game: Game, r: Route, scene: HTMLCanvasElement, steps: HTMLElement, time: HTMLElement, party: number, powers?: HTMLElement }} Parts */
 
   /** @returns {Game | null} */
   function load() { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } }
@@ -35,6 +36,7 @@ var Hike = (function () {
   /** @param {string[]} args @returns {View} */
   function view(args) {
     var game = load(), r = game && HikeSim.route(game.route);
+    if (args[0] === "gear") return HikeGear.view();
     if (args[0] === "pick" || !game || !r) return picker(game && r ? { game: game, r: r } : null);
     return play(game, r);
   }
@@ -57,7 +59,8 @@ var Hike = (function () {
       return h("span", { class: "hike-badge", title: "Sore Thumbs" }, p);
     }
     var body = h("main", { class: "screen hike-pick" },
-      h("p", { class: "hike-start" }, "Pick a hike to begin."), // owner, Dec 11 2026: under the tagline
+      h("div", { class: "hike-start" }, h("p", null, "Pick a hike to begin."), // owner, Dec 11 2026: under the tagline
+        h("a", { class: "hike-gear-btn", href: "#hike/gear" }, "Your hiker")), // head, pack, powers, cheat codes (js/hikegear.js)
       h("ul", { class: "hike-routes" }, list.map(function (r) {
         var mine = current && current.r.id === r.id ? current.game : null; // the hike in progress: its progress, tap to keep going
         return h("li", null, h("button", { type: "button", class: "hike-route" + (mine ? " going" : "") + (done[r.id] ? " done" : ""),
@@ -100,7 +103,9 @@ var Hike = (function () {
     /** @type {Parts} */ var parts = { game: game, r: r, scene: scene, steps: steps, time: time, party: 0 };
     pad.addEventListener("pointerdown", function (e) { e.preventDefault(); step(parts); });
     pad.addEventListener("keydown", function (e) { if (e.key === " " || e.key === "Enter") { e.preventDefault(); step(parts); } });
-    var body = h("main", { class: "screen hike" }, h("div", { class: "hike-count" }, h("p", null, steps, h("small", null, "steps")), time), pad);
+    var powers = h("div", { class: "hike-powers" });
+    parts.powers = powers;
+    var body = h("main", { class: "screen hike" }, h("div", { class: "hike-count" }, h("p", null, steps, h("small", null, "steps")), time), pad, powers);
     return { top: withX(App.top(r.name, "", true), true), body: body, after: function () { draw(parts); window.addEventListener("resize", function () { draw(parts); }, { once: true }); } };
   }
 
@@ -110,6 +115,44 @@ var Hike = (function () {
     p.steps.textContent = n(p.game.steps);
     p.time.textContent = up ? HikeSim.dur(a.toSummit) + " to the top" : HikeSim.dur(a.toCar) + " to the car";
     HikeDraw.scene(p.scene, p.r, p.game.steps, p.party ? (performance.now() - p.party) / 1000 : -1);
+    drawPowers(p);
+  }
+
+  // Super power buttons under the scene (each once per hike), and a Helicopter button while that cheat is on.
+  /** @param {Parts} p */
+  function drawPowers(p) {
+    var game = p.game;
+    if (!p.powers) return;
+    var box = p.powers;
+    var used = game.used || [], now = Date.now(), live = game.boostEnd && game.boostEnd > now;
+    var want = HikeGear.POWERS.filter(function (k) { return HikeGear.unlocked(k) && used.indexOf(k.id) < 0; }).map(function (k) { return k.id; }).join(",") +
+      (HikeGear.on("HELICOPTER") ? ",heli" : "") + (live ? ",live" : "");
+    if (box.dataset.want === want) return; // nothing changed: leave the buttons alone
+    box.dataset.want = want;
+    U.clear(box);
+    if (live) box.appendChild(h("p", { class: "hike-boost" }, game.boost + " steps per tap"));
+    HikeGear.POWERS.forEach(function (k) {
+      if (!HikeGear.unlocked(k) || used.indexOf(k.id) >= 0 || live) return;
+      box.appendChild(h("button", { type: "button", class: "hike-power", onclick: function () { power(p, k); } }, k.name));
+    });
+    if (HikeGear.on("HELICOPTER")) box.appendChild(h("button", { type: "button", class: "hike-power cheat", onclick: function () { heli(p); } }, "Helicopter"));
+  }
+  /** @param {Parts} p @param {typeof HikeGear.POWERS[number]} k */
+  function power(p, k) {
+    var game = p.game;
+    game.used = (game.used || []).concat([k.id]);
+    if (k.jump) move(p, k.jump);
+    else { game.boost = k.mult; game.boostEnd = Date.now() + k.secs * 1000; setTimeout(function () { if (p.scene.isConnected) draw(p); }, k.secs * 1000 + 50); }
+    save(game); draw(p);
+  }
+  // HELICOPTER cheat: straight to the next summit (or the car after the last one). The hike won't count.
+  /** @param {Parts} p */
+  function heli(p) {
+    /** @param {{ mi: number }} x */
+    function at(x) { return Math.ceil(p.r.steps * x.mi / p.r.miles - 1e-9); }
+    var next = p.r.peaks.map(at).filter(function (k) { return k > p.game.steps; }).sort(function (a, b) { return a - b; })[0];
+    p.game.cheat = true;
+    move(p, (next || p.r.steps) - p.game.steps);
   }
 
   // Summit party (owner, Dec 11 2026: "fun animation upon reaching top"): redraw every frame while it plays.
@@ -127,16 +170,34 @@ var Hike = (function () {
   function step(p) {
     var game = p.game, r = p.r;
     if (game.steps >= r.steps) return;
-    var now = Date.now(), before = HikeSim.at(r, game.steps).bagged;
+    var now = Date.now();
     if (game.last && now - game.last < IDLE_MS) game.tapMs += now - game.last; // only time spent tapping counts
-    game.last = now; game.steps++;
+    game.last = now;
+    HikeGear.addStep(); // lifetime taps (unlocks), one per real tap
+    var boost = game.boostEnd && game.boostEnd > now ? game.boost || 1 : 1, cheat = HikeGear.cheatMult();
+    if (cheat > 1) game.cheat = true; // MOOSEJUICE
+    move(p, boost * cheat);
+  }
+  // Move k steps along (a tap, a power or a cheat), with the summit party and the finish.
+  /** @param {Parts} p @param {number} k */
+  function move(p, k) {
+    var game = p.game, r = p.r, from = game.steps, before = HikeSim.at(r, from).bagged;
+    game.steps = Math.min(r.steps, from + k);
     save(game);
-    if (HikeSim.at(r, game.steps).bagged > before) celebrate(p); else draw(p);
+    var party = HikeSim.at(r, game.steps).bagged > before || (HikeGear.on("PARTYTIME") && Math.floor(game.steps / 500) > Math.floor(from / 500));
+    if (party) celebrate(p); else draw(p);
     if (game.steps >= r.steps) finish(game, r);
   }
 
   /** @param {Game} game @param {Route} r */
   function finish(game, r) {
+    if (game.cheat) { // a cheat code moved you: no finish saved, so no badge and no bonus-list ticks (Claude's call)
+      save(null);
+      var shut = App.sheet("Back at the car (sort of)", h("div", null,
+        h("p", null, r.name + ", with a little help from cheat codes. This one doesn't count: no badge, no ticks. Turn the cheats off on Your hiker for a hike that counts."),
+        h("a", { class: "btn wide", href: "#hike/pick", onclick: function () { shut(); } }, "Pick another hike")));
+      return;
+    }
     var first = !badge(Data.state.me).got;
     Data.send("saveSimHike", { hike: { id: game.id || U.newId(), route: r.id, steps: r.steps, date: U.today() } });
     save(null);

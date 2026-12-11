@@ -189,7 +189,7 @@ var Trips = (function () {
   function list(personId) {
     var box = h("div"), rows = h("section", { class: "peak-list", "aria-label": "Trips" });
     var btn = h("button", { type: "button", class: "chip", onclick: function () { chooser(personId, draw); } }, "Sort / filter");
-    var count = h("span", { class: "small" });
+    var count = h("span", { class: "page-hint" }); // same top line as Crew and Scoops (owner, Dec 11 2026)
     function draw() {
       U.clear(rows);
       var trips = chosen(personId), key = keyTrips(personId);

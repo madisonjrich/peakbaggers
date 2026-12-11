@@ -368,6 +368,22 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       await page.locator(".hike").evaluate(el => getComputedStyle(el).backgroundColor === "rgb(255, 255, 255)"), "hike: white page, just steps and time to the top, no bottom row (owner, Dec 11 2026)");
     await page.locator(".hike-x").click(); await page.waitForTimeout(200);
     ok(await page.evaluate(() => location.hash) === "#hike/pick" && await page.locator(".hike-route").count() === 19, "the X on a hike goes back to the hike list (owner, Dec 11 2026)");
+    // Your hiker (owner, Dec 11 2026): head, pack, powers, cheat codes, kept on the phone
+    await page.locator(".hike-gear-btn").click(); await page.waitForTimeout(200);
+    ok(/#hike\/gear$/.test(page.url()) && await page.locator(".gear-head").count() === 1 + await page.evaluate(() => App.hikers().length) && await page.locator(".gear-row:disabled").count() > 0,
+      "your hiker: classic + one head per crew member; bigger packs locked at first");
+    await page.fill(".gear-code", "nope"); await page.press(".gear-code", "Enter");
+    await page.fill(".gear-code", "bigfoot"); await page.press(".gear-code", "Enter"); await page.waitForTimeout(100);
+    ok(await page.evaluate(() => JSON.parse(localStorage.getItem("pb-hiker")).codes.join()) === "BIGFOOT", "cheat codes: a real code turns on, a wrong one doesn't");
+    // Locks by real 46 peaks climbed, with the demo-only override (owner, Dec 11 2026)
+    await page.fill(".gear-fake", "0"); await page.waitForTimeout(100);
+    await page.fill(".gear-code", "helicopter"); await page.press(".gear-code", "Enter"); await page.waitForTimeout(100);
+    var lockedHeli = await page.evaluate(() => !HikeGear.on("HELICOPTER") && HikeGear.peaks() === 0);
+    await page.fill(".gear-fake", "46"); await page.waitForTimeout(100);
+    ok(lockedHeli && await page.evaluate(() => HikeGear.on("HELICOPTER") && HikeGear.unlocked(HikeGear.POWERS.filter(k => k.id === "fever")[0])) &&
+      await page.locator(".gear-row.locked").count() < 4, "peak locks: HELICOPTER locked at 0 peaks, open at 46 with the demo override");
+    await page.evaluate(() => { localStorage.removeItem("pb-hiker"); localStorage.removeItem("pb-hiker-peaks"); });
+    await page.goto(base + "#hike/pick"); await page.waitForTimeout(200);
     ok(await page.locator(".hike-route").first().evaluate(el => el.classList.contains("going") && /^5 \/ 11,600/.test(el.querySelector(".hike-taps").textContent) && !!el.querySelector(".hike-bar i")),
       "hike list: the hike in progress is on top with its progress (owner, Dec 11 2026)");
     await page.locator(".hike-route.going").click(); await page.waitForTimeout(200);
