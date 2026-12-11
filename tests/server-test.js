@@ -40,7 +40,7 @@ function makeWorld() {
     MailApp: { sendEmail: (to, subject, body) => sent.push({ to, subject, body }) },
     // Fake Google Drive: files kept in memory. Bytes are signed (-128..127) like in Apps Script.
     DriveApp: (() => {
-      let n = 0; const file = (id) => ({ getId: () => id, getBlob: () => ({ getBytes: () => drive[id].bytes }), setTrashed: v => { drive[id].trashed = v; },
+      let n = 0; const file = (id) => ({ getId: () => id, getBlob: () => ({ getBytes: () => drive[id].bytes, getDataAsString: () => drive[id].text }), setTrashed: v => { drive[id].trashed = v; },
         getUrl: () => "https://docs.google.com/document/d/" + id + "/edit", getOwner: () => ({ getEmail: () => "owner@x.com" }),
         getEditors: () => (drive[id].editors || []).map(e => ({ getEmail: () => e })),
         addEditors: list => { drive[id].editors = (drive[id].editors || []).concat(list); },
@@ -271,6 +271,16 @@ ok(JSON.stringify(pk.PEAKS.map(p => p.id).sort()) === JSON.stringify(W.ctx.PEAK_
   ok(call("readAll", {}, t1).data.photos.filter(x => x.trip === "trip0077").length === 1, "the other trip photo stays");
   const tp3 = call("savePhoto", { person: "p4", trip: "trip0077", jpeg: jpeg(5000) }, t1);
   ok(call("deletePhoto", { id: tp3.photo.id }, t3).code === "forbidden", "can't remove someone else's trip photo");
+}
+
+// --- Map routes (owner, Dec 11 2026): private file in Drive, crew only ---
+{
+  ok(call("getRoutes", {}, t3).ok === false, "routes: not set up yet says so");
+  drive.routes1 = { text: JSON.stringify({ about: "x", routes: [{ group: "allen", name: "Allen", lines: [[44, -74, 44.1, -74.1]] }] }) };
+  props.ROUTES_FILE = "routes1";
+  const r = call("getRoutes", {}, t3);
+  ok(r.ok && r.routes.length === 1 && r.routes[0].group === "allen", "routes: a signed-in member gets them");
+  ok(call("getRoutes", {}, "bad-token").ok === false, "routes: refused without a session");
 }
 
 console.log(fails ? fails + " FAILED" : "ALL GOOD");

@@ -73,21 +73,34 @@ var Crew = (function () {
 
   // Fun facts (owner, Dec 9 2026: round 16 replaced the logo with them, round 17 moved them under the tiles). One sourced fact from data/facts.js; tap it for the
   // next one. Facts that talk about the app itself are skipped. The source sits under it as a small link.
-  // Crew tips (data/tips.js, owner Dec 10 2026) are mixed in: one tip after every two facts, under their own label.
+  // Trail tips (data/tips.js, owner Dec 10-11 2026) are mixed in: one tip after every two facts, under their own label.
   var factAt = -1;
   function mixed() {
     var fs = (typeof FACTS !== "undefined" ? FACTS : []).filter(function (f) { return !/this app/i.test(f.text); });
-    var ts = typeof TIPS !== "undefined" ? TIPS : [], out = [], t = 0;
-    fs.forEach(function (f, i) {
-      out.push(f);
-      if (i % 2 === 1 && t < ts.length) out.push({ text: ts[t++], tip: true });
+    // Tips from different people take turns, then tips and facts are spread evenly through the list.
+    var groups = {}, order = [], ts = [];
+    (typeof TIPS !== "undefined" ? TIPS : []).map(tip).forEach(function (x) {
+      if (!groups[x.by]) { groups[x.by] = []; order.push(x.by); }
+      groups[x.by].push(x);
     });
-    while (t < ts.length) out.push({ text: ts[t++], tip: true });
+    for (var more = true; more;) {
+      more = false;
+      order.forEach(function (k) { if (groups[k].length) { ts.push(groups[k].shift()); more = true; } });
+    }
+    var out = [], fi = 0, ti = 0, F = fs.length, T = ts.length;
+    while (fi < F || ti < T) {
+      if (ti < T && (fi >= F || ti * F <= fi * T - T)) out.push(ts[ti++]); else out.push(fs[fi++]);
+    }
     return out;
   }
-  // "Tips from <trail name>" for the crew member marked tips = Y on the Roster tab, else the plain label.
-  function tipsLabel() {
-    var by = Data.state.people.filter(function (p) { return p.tips === "Y"; })[0];
+  function tip(x) { return typeof x === "string" ? { text: x, tip: true, by: "A" } : { text: x.text, tip: true, by: x.by || "" }; }
+  // "Tips from <trail name>" for the crew member whose Roster `tips` cell holds the tip's letter (an old "Y" = "A"),
+  // else the plain label. Names stay on the private sheet (owner, Dec 10 2026).
+  function tipsLabel(letter) {
+    if (!letter) return TIPS_LABEL;
+    var by = Data.state.people.filter(function (p) {
+      var v = String(p.tips || "").trim().toUpperCase(); return v === letter || (letter === "A" && v === "Y");
+    })[0];
     return by ? "Tips from " + (by.trail || by.name) : TIPS_LABEL;
   }
   function facts() {
@@ -98,7 +111,7 @@ var Crew = (function () {
     var text = h("p", { class: "fact-text", "aria-live": "polite" }), src = h("a", { class: "fact-src", target: "_blank", rel: "noopener" });
     function show() {
       var f = list[factAt % list.length];
-      kicker.textContent = f.tip ? tipsLabel() : "Did you know?";
+      kicker.textContent = f.tip ? tipsLabel(f.by) : "Did you know?";
       text.textContent = f.text;
       src.hidden = !f.src;
       if (f.src) { src.href = f.src; src.textContent = "Source: " + new URL(f.src).hostname.replace(/^www\./, ""); }

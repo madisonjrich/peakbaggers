@@ -1,6 +1,6 @@
 // BADGES: one hiker's achievements, in the BADGES tab of their page. Owner, Dec 9 2026: "more fun visually".
 // Each badge is a round trail patch drawn in code (no image files): a coloured ring, a little scene in the middle,
-// and its name. Earned ones are in full colour and tilt a little; locked ones are grey with a progress ring
+// and its name. Earned ones are in full colour and sit straight (owner, Dec 11 2026); locked ones are grey with a progress ring
 // showing how close the hiker is. Colours come from the ADK 46-R logo set (PRODUCT.md "Colours") plus brown.
 var Badges = (function () {
   "use strict";
@@ -71,7 +71,7 @@ var Badges = (function () {
   function grid(personId) {
     var box = h("div", { class: "badges mt" });
     Rules.badgeList(Data.state, personId, PEAKS.map(function (p) { return p.id; }), UNDER_4000, GROUPS).forEach(function (b, i) {
-      box.appendChild(h("div", { class: "bdg" + (b.got ? " got" : ""), style: b.got ? "--tilt:" + (i % 2 ? 4 : -4) + "deg" : null,
+      box.appendChild(h("div", { class: "bdg" + (b.got ? " got" : ""),
         "aria-label": b.name + ". " + b.hint + ". " + (b.got ? "Earned." : b.have + " of " + b.need + ".") },
         patch(b), h("b", null, b.name), h("span", null, b.hint),
         !b.got && b.need > 1 ? h("span", { class: "bdg-count" }, b.have + "/" + b.need) : null));

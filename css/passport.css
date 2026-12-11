@@ -160,3 +160,8 @@ html[data-skin] .crew .fact-src { display: inline-block; margin-top: 4px; font-s
 html[data-skin] .crew-patch { position: static; width: 46px; height: 46px; }
 .crew-rocker { width: 70px; height: auto; margin-top: -9px; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)); }
 .crew-patches img[hidden] { display: none; }
+
+/* Hiker page header: name with their floating head beside it (owner, Dec 11 2026). */
+html[data-skin] .top h1.name-with-head { display: flex; align-items: center; gap: 12px; }
+.top h1.name-with-head .face { width: 44px; height: 44px; font-size: 16px; }
+.top h1.name-with-head .face.floating { width: 52px; height: 52px; }
