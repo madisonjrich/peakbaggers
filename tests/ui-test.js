@@ -37,7 +37,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const page = await ctx.newPage(), errors = [];
     page.on("pageerror", e => errors.push(String(e)));
     page.on("console", m => { if (m.type() === "error" && !/ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
-    for (const screen of ["crew", "trips", "person/d-cedar", "person/d-cedar/peaks", "person/d-ash/bonus/fire-towers", "person/d-cedar/bonus/ny-county-hp", "person/d-cedar/badges", "person/d-cedar/trips", "log", "plan", "planned/demo-plan-1", "planned/demo-plan-1/meals", "map", "scoops", "hike", "hike/pick"]) {
+    for (const screen of ["crew", "trips", "person/d-cedar", "person/d-cedar/peaks", "person/d-ash/bonus/fire-towers", "person/d-cedar/bonus/ny-county-hp", "person/d-cedar/bonus/grid", "person/d-cedar/badges", "person/d-cedar/trips", "log", "plan", "planned/demo-plan-1", "planned/demo-plan-1/meals", "map", "scoops", "hike", "hike/pick"]) {
       await page.goto(base + "#" + screen); await page.waitForTimeout(400);
       const wide = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
       ok(wide[0] <= wide[1], `${label} ${screen}: no sideways scrolling (${wide})`);
@@ -186,7 +186,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const page = await ctx.newPage(), errors = [];
     page.on("pageerror", e => errors.push(String(e)));
     await page.goto(base); await page.evaluate(() => localStorage.clear());
-    ok(await page.locator("nav.tabs a").count() === 4 && await page.locator("nav.tabs button.log-btn").count() === 1, "4 bottom tabs (no BADGES) and the + in the middle");
+    ok(await page.locator("nav.tabs a").count() === 5 && await page.locator("nav.tabs > :nth-child(3).log-btn").count() === 1, "5 bottom tabs (Simulator last, owner Dec 11 2026) and the + third");
     await page.goto(base + "#person/d-ash"); await page.reload(); await page.waitForTimeout(200);
     // Hiker page (owner, Dec 8 2026): stats on the main page, three buttons across the bottom open Peaks / Past trips / Badges
     ok(await page.locator("main .stat-row").count() > 0, "hiker page shows stats");
@@ -283,13 +283,21 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     // Peaks page (owner, Dec 9 2026, round 16): the board of 46 elevation outlines, bagged ones filled in
     ok(await page.locator(".board .tile").count() === 46 && await page.locator(".pic-row").count() === 0, "Peaks page: all 46 peaks as outline tiles");
     ok(await page.locator(".board .tile.on").count() === mine, "Peaks: bagged tiles filled in");
+    // The Grid (owner, Dec 11 2026): 46 rows x 12 months, filled squares = Rules.grid. Since the same day it is the
+    // first bonus list (owner: "make the 46er grid a bonus list"), on its own page.
+    const gridWant = await page.evaluate(() => Rules.grid(Data.state, Data.state.me).filled);
+    ok(await page.locator(".grid-table").count() === 0 && (await page.locator(".bonus .bonus-row").first().innerText()).replace(/\s+/g, " ") === "The Grid " + gridWant + " / 552", "Grid: first bonus list, with its count");
+    await page.locator(".bonus .bonus-row", { hasText: "The Grid" }).click(); await page.waitForTimeout(250);
+    ok(/\/bonus\/grid$/.test(page.url()) && await page.locator(".grid-table tbody tr").count() === 46 && await page.locator(".grid-table tbody td").count() === 552, "Grid: 46 peaks x 12 months");
+    ok(await page.locator(".grid-table td.on").count() === gridWant && (await page.locator(".bonus-title .bonus-count").innerText()) === gridWant + " / 552", "Grid: filled squares match the count");
+    await page.goto(base + "#person/" + await page.evaluate(() => Data.state.me) + "/peaks"); await page.waitForTimeout(300);
     // Round 17 (owner, Dec 9 2026): no Sort / filter; winter tiles on light blue; hiker tabs frozen above the menu
     ok(await page.locator(".list-tools").count() === 0, "Peaks: no Sort / filter");
     ok(await page.locator(".dock .person-tabs a").count() === 4 && await page.evaluate(() => { const d = document.querySelector(".dock").getBoundingClientRect(), t = document.querySelector(".tabs").getBoundingClientRect(); return Math.abs(d.bottom - t.top) < 2; }), "hiker tabs sit in the dock right above the menu");
     const wt = await page.locator(".board .tile.w").count();
     ok(wt === 0 || await page.locator(".board .tile.w").first().evaluate(el => getComputedStyle(el).backgroundColor) === "rgb(169, 214, 240)", "Peaks: winter tiles light blue");
     // Bonus lists (owner, Dec 11 2026): under the board, one row per list; a list's page is a checklist you tap
-    ok(await page.locator(".bonus .bonus-row").count() === await page.evaluate(() => BONUS_LISTS.length), "Peaks: one row per bonus list");
+    ok(await page.locator(".bonus .bonus-row").count() === await page.evaluate(() => BONUS_LISTS.length) + 1, "Peaks: the Grid + one row per bonus list");
     await page.locator(".bonus .bonus-row", { hasText: "Saranac Lake 6" }).click(); await page.waitForTimeout(250);
     ok(/#person\/d-ash\/bonus\/saranac-6$/.test(page.url()) && await page.locator(".bonus-page .bonus-peak").count() === 6, "bonus list opens as a 6-row checklist");
     const sl6 = async () => (await page.locator(".bonus-title .bonus-count").innerText()).trim();
@@ -330,10 +338,16 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     ok(await page.locator(".top .log-btn").count() === 0 && await page.locator(".top h1:not(.sr-only)").count() === 0, "main screens: no title, no + up top");
     ok(await page.locator(".top.bare").evaluate(el => el.getBoundingClientRect().height < 24 && el.querySelectorAll(":scope > :not(.sr-only)").length === 0), "main screens: no visible header, just a small top gap");
     await page.locator(".tabs .log-btn").click(); await page.waitForTimeout(200);
-    ok(await page.locator(".new-menu a").count() === 4, "+ menu: four choices (Plan, Log, Scoops, Hiking Simulator)");
+    ok(await page.locator(".new-menu a").count() === 3, "+ menu: three choices (Plan, Log, Scoops; the Hiking Simulator moved to Crew)");
     await page.locator(".new-menu a", { hasText: "Log a hike" }).click(); await page.waitForTimeout(200);
     ok(/#log$/.test(page.url()) && await page.locator("#date").count() === 1 && await page.locator(".veil").count() === 0, "+ menu opens Log and closes");
     // Hiking Simulator (owner, Dec 11 2026): one tap = one step, kept on the phone, finishing earns the badge
+    // Its tab sits in the bottom row, and the X closes it back to Crew (owner, Dec 11 2026)
+    await page.goto(base + "#crew"); await page.waitForTimeout(200);
+    await page.locator("nav.tabs a[href='#hike']").click(); await page.waitForTimeout(200);
+    ok(await page.locator(".hike-route").count() > 0, "the Simulator tab in the bottom row opens the list of hikes");
+    await page.locator(".hike-x").click(); await page.waitForTimeout(200);
+    ok(await page.evaluate(() => location.hash) === "#crew", "the X closes the Hiking Simulator back to Crew");
     await page.goto(base + "#hike/pick"); await page.waitForTimeout(200);
     ok(await page.locator(".hike-route").count() === 19, "hike: all 19 routes to pick from");
     await page.locator(".hike-route", { hasText: "Cascade and Porter" }).click(); await page.waitForTimeout(200);

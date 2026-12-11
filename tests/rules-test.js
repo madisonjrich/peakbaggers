@@ -63,6 +63,19 @@ eq(team.winterCount, 1, "team winter: Nye only (Dial 3/30 is not winter)");
 eq(Object.keys(team.done).includes("cliff"), false, "Cliff was not a team climb");
 eq(R.teamMembers(S), { couple: ["a", "b"] }, "team found from roster");
 
+// --- The Grid (peak x month) ---
+const g = R.grid(S, "a");
+eq(g.filled, 4, "Ash: Dial Mar, Nye Feb, Cliff Jun, Cliff Aug = 4 squares");
+eq(g.cells.nye[1], { n: 1, winter: true }, "Nye in Feb is a winter square");
+eq(g.cells.dial[2], { n: 1, winter: false }, "Dial Mar 23 is not winter");
+eq(g.cells.cliff[5] && g.cells.cliff[7] ? true : false, true, "Cliff fills Jun and Aug");
+const g2 = R.grid({ trips: [], climbs: [
+  { id: 1, trip: "x", person: "a", peak: "nye", date: "2020-02-08" }, { id: 2, trip: "y", person: "a", peak: "nye", date: "2021-02" },
+  { id: 3, trip: "z", person: "a", peak: "nye", date: "2012" }, { id: 4, trip: "w", person: "a", peak: "nye", date: "" }] }, "a");
+eq(g2.filled, 1, "two Februaries fill one square");
+eq(g2.cells.nye[1].n, 2, "square counts both climbs");
+eq(g2.unplaced, 2, "year-only and blank dates can't be placed");
+
 // --- Ratings ---
 const fs = R.flavorScores(S, "f");
 eq(fs.avg, 30, "latest score per person; unscored excluded from average");

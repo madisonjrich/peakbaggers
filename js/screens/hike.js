@@ -6,6 +6,7 @@
 // "Sore Thumbs" badge on their Badges page, seen by the whole crew (owner, Dec 11 2026).
 // Look (owner, Dec 11 2026): white page, black line, black hiker ("think Line Rider"), no extra text: only the steps
 // taken and the time to the top (then to the car). No bottom row on the game; swipe back to the list of hikes.
+// An X top right closes the simulator back to the Crew page; the hike in progress is kept (owner, Dec 11 2026).
 // Numbers: js/hikesim.js; drawing: js/hikedraw.js.
 var Hike = (function () {
   "use strict";
@@ -53,7 +54,13 @@ var Hike = (function () {
           mine ? h("span", { class: "hike-bar", role: "progressbar", "aria-valuenow": String(Math.round(mine.steps / r.steps * 100)), "aria-valuemin": "0", "aria-valuemax": "100" },
             h("i", { style: "width:" + (mine.steps / r.steps * 100).toFixed(2) + "%" })) : null));
       })));
-    return { top: App.top("Hiking Simulator", "", true), body: body };
+    return { top: withX(App.top("Hiking Simulator", "", true)), body: body };
+  }
+  // The X: leaves the simulator for the Crew page (the main screen).
+  /** @param {HTMLElement} top @returns {HTMLElement} */
+  function withX(top) {
+    top.appendChild(h("a", { class: "hike-x", href: "#crew", "aria-label": "Close the Hiking Simulator" }, App.icon("close")));
+    return top;
   }
   /** @param {Route | null} r @returns {r is Route} */
   function isRoute(r) { return !!r; }
@@ -80,7 +87,7 @@ var Hike = (function () {
     pad.addEventListener("pointerdown", function (e) { e.preventDefault(); step(parts); });
     pad.addEventListener("keydown", function (e) { if (e.key === " " || e.key === "Enter") { e.preventDefault(); step(parts); } });
     var body = h("main", { class: "screen hike" }, h("div", { class: "hike-count" }, h("p", null, steps, h("small", null, "steps")), time), pad);
-    return { top: App.top(r.name, "", true), body: body, after: function () { draw(parts); window.addEventListener("resize", function () { draw(parts); }, { once: true }); } };
+    return { top: withX(App.top(r.name, "", true)), body: body, after: function () { draw(parts); window.addEventListener("resize", function () { draw(parts); }, { once: true }); } };
   }
 
   /** @param {Parts} p */

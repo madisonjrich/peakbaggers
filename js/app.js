@@ -17,13 +17,14 @@ var App = (function () {
     log: "M3 4h12v17H3z M6 9h6 M6 13h6 M6 17h3 M19.5 3v8 M15.5 7h8", // notepad with a plus: log a NEW trip
     map: "M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z M9 4v14 M15 6v14",
     badges: "M12 4a6 6 0 1 0 0.01 0z M8 15l-2 6 6-3 6 3-2-6",
-    scoops: "M7 11a5 5 0 0 1 10 0z M7 11l5 10 5-10"
+    scoops: "M7 11a5 5 0 0 1 10 0z M7 11l5 10 5-10",
+    hike: "M12 3.5a1.8 1.8 0 1 0 .01 0z M11 8l-2 5 3 2 1 6 M11 8l3 3 3 1 M9 13l-3 7 M14 9l-1 5" // a stick hiker: the Hiking Simulator tab
   };
   // Juice design (Dec 2026): Map, Trips, Crew, Scoops (Trips replaced Peaks, owner Dec 8 2026; Peaks moved to each
   // hiker's page). Crew is the starting page. The yellow + sits in the middle of the bottom row and opens
   // a menu: Plan a trip, Log a hike, Log some Stewart's Scoops (owner, Dec 8 2026).
-  var TABS = [["map", "Map"], ["trips", "Trips"], ["crew", "Crew"], ["scoops", "Scoops"]];
-  var NEW = [["plan", "Plan a trip"], ["log", "Log a hike"], ["scoops", "Log some Stewart's Scoops"], ["hike/pick", "Hiking Simulator"]]; // the list of hikes, with "Keep going" on top
+  var TABS = [["map", "Map"], ["trips", "Trips"], ["crew", "Crew"], ["scoops", "Scoops"], ["hike", "Simulator"]]; // Hiking Simulator last (owner, Dec 11 2026); #hike resumes a hike in progress
+  var NEW = [["plan", "Plan a trip"], ["log", "Log a hike"], ["scoops", "Log some Stewart's Scoops"]]; // Hiking Simulator moved to a button on Crew (owner, Dec 11 2026)
 
   /** @param {string} name */
   function icon(name) {
@@ -75,7 +76,7 @@ var App = (function () {
     var tab = TABS.some(function (t) { return t[0] === name; }) ? name : (name === "person" ? "crew" : name === "planned" || name === "tripdoc" ? "trips" : "");
     /** @type {HTMLElement[]} */
     var links = TABS.map(function (t) { return h("a", { href: "#" + t[0], "aria-current": t[0] === tab ? "page" : null }, icon(t[0]), t[1]); });
-    links.splice(2, 0, h("button", { type: "button", class: "log-btn", "aria-label": "Add: plan a trip, log a hike, log Stewart's, or play the Hiking Simulator", onclick: newMenu }, icon("plus")));
+    links.splice(2, 0, h("button", { type: "button", class: "log-btn", "aria-label": "Add: plan a trip, log a hike, or log Stewart's", onclick: newMenu }, icon("plus")));
     // dock: a screen's own buttons, frozen just above the menu where a thumb reaches them (owner, Dec 9 2026, round 17).
     if (view.dock) root.appendChild(h("div", { class: "dock" }, view.dock));
     root.appendChild(h("nav", { class: "tabs", "aria-label": "Main" }, links));
