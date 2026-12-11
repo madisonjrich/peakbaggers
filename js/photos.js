@@ -31,7 +31,7 @@ var Photos = (function () {
         var g = /** @type {CanvasRenderingContext2D} */ (c.getContext("2d")); g.drawImage(img, 0, 0, c.width, c.height);
         var px = g.getImageData(0, 0, c.width, c.height).data, clear = 0;
         for (var i = 3; i < px.length; i += 4) if (px[i] < 20) clear++;
-        if (clear < px.length / 4 * 0.05) return fail(new Error("That picture has no see-through background. Use the iPhone cut-out (press and hold the person in Photos)."));
+        if (clear < px.length / 4 * 0.05) return fail(new Error("An avatar needs a see-through background. Use the iPhone cut-out (press and hold the person in Photos)."));
         c.toBlob(function (blob) {
           if (!blob) return fail(new Error("This phone couldn't read that picture."));
           if (blob.size > MAX_BYTES) return fail(new Error("That picture is too big."));
@@ -138,6 +138,41 @@ var Photos = (function () {
     }).then(function (blob) { patchUrls[name] = URL.createObjectURL(blob); return patchUrls[name]; });
   }
 
+  // Ready-made heads (owner, Dec 11 2026): head cut-outs made from the crew's photos, kept in the owner's Drive (never
+  // in the public repo). heads() lists the ones named for this hiker; headUrl() shows one; pickHead() makes it theirs.
+  // None in DEMO mode.
+  /** @param {Id} personId @returns {Promise<string[]>} */
+  function heads(personId) {
+    if (Data.demo) return Promise.resolve([]);
+    return Data.call("listHeads", { person: personId }).then(function (r) {
+      if (!r.ok) throw new Error(r.error || "Couldn't load the avatars.");
+      return /** @type {string[]} */ (r.heads || []);
+    });
+  }
+  /** @param {Id} personId @param {string} fileId @returns {Promise<string>} */
+  function headUrl(personId, fileId) {
+    var k = "head-" + fileId;
+    if (urls[k]) return Promise.resolve(urls[k]);
+    return fromPhone(k).then(function (blob) {
+      if (blob) return blob;
+      return Data.call("getHead", { person: personId, file: fileId }).then(function (r) {
+        if (!r.ok) throw new Error(r.error || "Couldn't load that avatar.");
+        var b = fromBase64(r.data); keep(k, b); return b;
+      });
+    }).then(function (blob) { urls[k] = URL.createObjectURL(blob); return urls[k]; });
+  }
+  /** @param {Id} personId @param {string} fileId @returns {Promise<PhotoRec>} */
+  function pickHead(personId, fileId) {
+    return Data.call("pickHead", { person: personId, file: fileId }).then(function (r) {
+      if (!r.ok) throw new Error(r.error || "Couldn't use that avatar.");
+      /** @type {PhotoRec} */ var rec = r.photo;
+      // The phone already has the picture: keep it under the new file id too, so it shows at once with no signal.
+      return headUrl(personId, fileId).then(function (u) { urls[rec.file || ""] = u; return fetch(u); })
+        .then(function (res) { return res.blob(); }).then(function (b) { return keep(rec.file || "", b); })
+        .catch(function () {}).then(function () { Data.setPhoto(rec); return rec; });
+    });
+  }
+
   // A trip's photos, oldest first.
   /** @param {Id} tripId @returns {PhotoRec[]} */
   function ofTrip(tripId) {
@@ -185,5 +220,5 @@ var Photos = (function () {
     });
   }
 
-  return { find: find, ofTrip: ofTrip, url: url, patch: patch, save: save, saveTrip: saveTrip, remove: remove };
+  return { find: find, ofTrip: ofTrip, url: url, patch: patch, save: save, saveTrip: saveTrip, remove: remove, heads: heads, headUrl: headUrl, pickHead: pickHead };
 })();
