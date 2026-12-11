@@ -1,0 +1,13 @@
+{
+  "name": "peakbaggers",
+  "private": true,
+  "description": "Developer tools only (tests, checks). The app itself has no build step and needs none of these.",
+  "scripts": {
+    "test": "node tests/rules-test.js && node tests/server-test.js && node tests/ui-test.js"
+  },
+  "devDependencies": {
+    "fast-check": "^4.11.0",
+    "postcss": "^8.5.34",
+    "postcss-selector-parser": "^7.2.1"
+  }
+}
