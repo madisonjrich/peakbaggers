@@ -46,3 +46,34 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 #app .hike-x svg { width: 26px; height: 26px; }
 #app .hike-x:active { opacity: .5; }
 .hike-pick .hike-start { margin: 0 0 12px; font-size: 16px; color: #000; } /* "Pick a hike to begin." under the tagline */
+/* "Your hiker" (js/hikegear.js, owner Dec 11 2026): same black-on-white look as the list. */
+.hike-pick .hike-start { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
+.hike-pick .hike-start p { margin: 0; font-size: 16px; color: #000; }
+#app .hike-gear-btn { flex: none; display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1.5px solid #000; border-radius: 18px; color: #000; text-decoration: none; font-size: 15px; }
+.hike-gear .gear-title { margin: 22px 0 10px; font-size: 20px; font-weight: 500; color: #000; }
+.hike-gear .gear-title:first-child { margin-top: 4px; }
+.gear-heads { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+#app .gear-head { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px; border: 1.5px solid #e0e0e0; border-radius: 12px; background: #fff; color: #000; font: inherit; font-size: 13px; min-height: 44px; }
+#app .gear-head.on { border-color: #000; box-shadow: inset 0 0 0 1px #000; }
+.gear-head .face { width: 40px; height: 40px; }
+.gear-head span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gear-stick { width: 40px; height: 40px; background: radial-gradient(circle at 50% 50%, #000 0 11px, transparent 11.5px); }
+.gear-list, .gear-codes { display: flex; flex-direction: column; gap: 8px; }
+#app .gear-row { display: block; width: 100%; text-align: left; padding: 10px 14px; border: 1.5px solid #e0e0e0; border-radius: 12px; background: #fff; color: #000; font: inherit; min-height: 44px; }
+#app .gear-row.on { border-color: #000; box-shadow: inset 0 0 0 1px #000; }
+#app .gear-row:disabled, .gear-row.locked { color: #9a9a9a; }
+.gear-row b { display: block; font-size: 16px; font-weight: 500; }
+.gear-row span { display: block; font-size: 13px; color: #6b6b6b; margin-top: 2px; }
+#app .gear-off { margin-top: 8px; min-height: 32px; padding: 0 12px; border: 1px solid #000; border-radius: 16px; background: #fff; color: #000; font: inherit; font-size: 13px; }
+.gear-enter { display: flex; gap: 8px; }
+#app .gear-code { flex: 1; min-width: 0; background: #fff; color: #000; border: 1.5px solid #000; border-radius: 12px; font: 500 16px var(--sign-font); letter-spacing: .08em; text-transform: uppercase; }
+#app .gear-go { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: #000; color: #fff; font: inherit; }
+.gear-said { min-height: 20px; margin: 8px 0; font-size: 14px; color: #000; }
+/* Super power buttons in the game, under the scene. */
+.hike-powers { flex: none; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; min-height: 44px; padding: 8px 0 4px; }
+#app .hike-power { min-height: 40px; padding: 0 14px; border: 1.5px solid #000; border-radius: 20px; background: #fff; color: #000; font: inherit; font-size: 15px; }
+#app .hike-power.cheat { border-style: dashed; }
+.hike-boost { margin: 0; align-self: center; font-size: 15px; font-weight: 500; }
+.gear-demo { margin: 28px 0 8px; padding: 12px 14px; border: 1.5px dashed #9a9a9a; border-radius: 12px; font-size: 14px; color: #000; } /* DEMO mode only: pretend peaks climbed */
+.gear-demo p { margin: 4px 0 0; font-size: 13px; color: #6b6b6b; }
+#app .gear-fake { width: 56px; min-height: 36px; margin: 0 4px; padding: 0 6px; border: 1.5px solid #000; border-radius: 8px; background: #fff; color: #000; font: inherit; font-size: 16px; text-align: center; }
