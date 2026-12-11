@@ -321,7 +321,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     // Hiking Simulator (owner, Dec 11 2026): one tap = one step, kept on the phone, finishing earns the badge
     // Its tab sits in the bottom row, and the X closes it back to Crew (owner, Dec 11 2026)
     await page.goto(base + "#crew"); await page.waitForTimeout(200);
-    await page.locator("nav.tabs a[href='#hike']").click(); await page.waitForTimeout(200);
+    await page.locator("nav.tabs a[href='#hike/pick']").click(); await page.waitForTimeout(200);
     ok(await page.locator(".hike-route").count() > 0, "the Simulator tab in the bottom row opens the list of hikes");
     await page.locator(".hike-x").click(); await page.waitForTimeout(200);
     ok(await page.evaluate(() => location.hash) === "#crew", "the X closes the Hiking Simulator back to Crew");
