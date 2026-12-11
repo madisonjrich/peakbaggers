@@ -48,7 +48,7 @@ the repo; js/data.js is the only backend door so Option C stays possible; no pai
 - Clean-ups that must not change the look: run `node tests/look-test.js save` on the old code, then `node tests/look-test.js`
   after (50 pixel-exact screenshots). Rare 1-level pixel noise on the + menu's frosted panel is rendering noise, not a change.
 - Types: JSDoc + `npx tsc` (strict), no build step (owner's choice Dec 11 2026, over TypeScript files). Data model in
-  types/model.d.ts. Keep `// @ts-check` files clean; add it to a screen file once its types are written.
+  types/model.d.ts. Every file in tsconfig.json is checked strictly (checkJs); keep `npx tsc` clean, and add new files to that list.
 - Hidden rules and open problems found by tests: tests/INVARIANTS.md. `npm test` runs all tests (property tests need `npm install`).
 - Blur area (owner, Dec 10 2026, a standing rule): no text or buttons in the iPhone's blur under the status bar. At rest,
   text and controls start at least env(safe-area-inset-top) + 16px from the top. Backgrounds, photos and the map may

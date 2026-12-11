@@ -8,12 +8,13 @@ var Rules = (function () {
   // ---------- Dates ----------
   // Dates are TEXT everywhere: "2026-09-12" (day), "2026-08" (month), "2026" (year) or "" (unknown).
   // We never turn them into JavaScript Date objects: those shift a day in New York time.
+  // Only real calendar dates in 1900-2100 count, the same as the server's check (apps-script/Check.gs isDateText):
+  // "2026-02-30" or "2026-13" typed straight into the sheet is treated as no date (tests/INVARIANTS.md problem D).
   /** @param {DateText} d @returns {DatePrecision} */
   function precisionOf(d) {
-    if (/^\d{4}-\d{2}-\d{2}$/.test(d || "")) return "day";
-    if (/^\d{4}-\d{2}$/.test(d || "")) return "month";
-    if (/^\d{4}$/.test(d || "")) return "year";
-    return "unknown";
+    var x = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/.exec(d || "");
+    if (!x || build(+x[1], x[2] === undefined ? undefined : +x[2], x[3] === undefined ? undefined : +x[3]) !== d) return "unknown";
+    return x[3] ? "day" : x[2] ? "month" : "year";
   }
 
   // Winter 46 rule (adk46er.org/faqs): December 21 to March 21, inclusive. Fixed calendar dates.
