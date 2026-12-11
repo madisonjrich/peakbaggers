@@ -1,6 +1,10 @@
 // SERVICE WORKER: keeps a copy of the app's files on the phone so it opens with no signal.
 // When you change ANY file in FILES, bump CACHE (pb-v1 -> pb-v2) or phones keep the old copy.
-var CACHE = "pb-v100";
+var CACHE = "pb-v101";
+// Peak photos and demo crew photos live in their own copy, kept across app updates: before Dec 11 2026 every CACHE
+// bump threw away every peak photo the phone had opened (about 4 MB) and they downloaded again. If a photo file is ever
+// REPLACED under the same name, bump PICS too.
+var PICS = "pb-pics-1";
 var FILES = [
   "./", "index.html", "manifest.json",
   "css/fonts.css", "css/base.css", "css/theme.css", "css/passport.css", "css/peaks.css",
@@ -21,8 +25,8 @@ self.addEventListener("install", function (e) {
 });
 self.addEventListener("activate", function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
-    // Delete old copies of the app. Keep "pb-photos" (the crew's own peak photos, see js/photos.js): never wiped.
-    return Promise.all(keys.filter(function (k) { return k !== CACHE && k !== "pb-photos"; }).map(function (k) { return caches.delete(k); }));
+    // Delete old copies of the app. Keep "pb-photos" (the crew's own peak photos, see js/photos.js) and PICS: never wiped.
+    return Promise.all(keys.filter(function (k) { return k !== CACHE && k !== "pb-photos" && k !== PICS; }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
 // Our own files: from the phone's copy first. Everything else (server, map tiles): straight to the network.
@@ -34,7 +38,7 @@ self.addEventListener("fetch", function (e) {
   e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(function (hit) {
     if (hit) return hit;
     return fetch(e.request).then(function (res) {
-      if (keep && res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(e.request, copy); }); }
+      if (keep && res.ok) { var copy = res.clone(); caches.open(PICS).then(function (c) { c.put(e.request, copy); }); }
       return res;
     });
   }));
