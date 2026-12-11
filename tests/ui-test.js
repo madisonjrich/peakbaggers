@@ -311,10 +311,16 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     ok(await page.locator(".top .log-btn").count() === 0 && await page.locator(".top h1:not(.sr-only)").count() === 0, "main screens: no title, no + up top");
     ok(await page.locator(".top.bare").evaluate(el => el.getBoundingClientRect().height < 24 && el.querySelectorAll(":scope > :not(.sr-only)").length === 0), "main screens: no visible header, just a small top gap");
     await page.locator(".tabs .log-btn").click(); await page.waitForTimeout(200);
-    ok(await page.locator(".new-menu a").count() === 4, "+ menu: four choices (Plan, Log, Scoops, Hiking Simulator)");
+    ok(await page.locator(".new-menu a").count() === 3, "+ menu: three choices (Plan, Log, Scoops; the Hiking Simulator moved to Crew)");
     await page.locator(".new-menu a", { hasText: "Log a hike" }).click(); await page.waitForTimeout(200);
     ok(/#log$/.test(page.url()) && await page.locator("#date").count() === 1 && await page.locator(".veil").count() === 0, "+ menu opens Log and closes");
     // Hiking Simulator (owner, Dec 11 2026): one tap = one step, kept on the phone, finishing earns the badge
+    // Its button sits on Crew, and the X closes it back to Crew (owner, Dec 11 2026)
+    await page.goto(base + "#crew"); await page.waitForTimeout(200);
+    await page.locator(".crew-sim").click(); await page.waitForTimeout(200);
+    ok(await page.evaluate(() => location.hash) === "#hike/pick", "Crew's Hiking Simulator button opens the list of hikes");
+    await page.locator(".hike-x").click(); await page.waitForTimeout(200);
+    ok(await page.evaluate(() => location.hash) === "#crew", "the X closes the Hiking Simulator back to Crew");
     await page.goto(base + "#hike/pick"); await page.waitForTimeout(200);
     ok(await page.locator(".hike-route").count() === 19, "hike: all 19 routes to pick from");
     await page.locator(".hike-route", { hasText: "Cascade and Porter" }).click(); await page.waitForTimeout(200);
