@@ -23,7 +23,7 @@ var App = (function () {
   // Juice design (Dec 2026): Map, Trips, Crew, Scoops (Trips replaced Peaks, owner Dec 8 2026; Peaks moved to each
   // hiker's page). Crew is the starting page. The yellow + sits in the middle of the bottom row and opens
   // a menu: Plan a trip, Log a hike, Log some Stewart's Scoops (owner, Dec 8 2026).
-  var TABS = [["map", "Map"], ["trips", "Trips"], ["crew", "Crew"], ["scoops", "Scoops"], ["hike", "Simulator"]]; // Hiking Simulator last (owner, Dec 11 2026); #hike resumes a hike in progress
+  var TABS = [["map", "Map"], ["trips", "Trips"], ["crew", "Crew"], ["scoops", "Scoops"], ["hike", "Simulator", "hike/pick"]]; // Hiking Simulator last; always opens the list of hikes (owner, Dec 11 2026)
   var NEW = [["plan", "Plan a trip"], ["log", "Log a hike"], ["scoops", "Log some Stewart's Scoops"]]; // Hiking Simulator moved to a button on Crew (owner, Dec 11 2026)
 
   /** @param {string} name */
@@ -75,7 +75,7 @@ var App = (function () {
     root.appendChild(view.body);
     var tab = TABS.some(function (t) { return t[0] === name; }) ? name : (name === "person" ? "crew" : name === "planned" || name === "tripdoc" ? "trips" : "");
     /** @type {HTMLElement[]} */
-    var links = TABS.map(function (t) { return h("a", { href: "#" + t[0], "aria-current": t[0] === tab ? "page" : null }, icon(t[0]), t[1]); });
+    var links = TABS.map(function (t) { return h("a", { href: "#" + (t[2] || t[0]), "aria-current": t[0] === tab ? "page" : null }, icon(t[0]), t[1]); });
     links.splice(2, 0, h("button", { type: "button", class: "log-btn", "aria-label": "Add: plan a trip, log a hike, or log Stewart's", onclick: newMenu }, icon("plus")));
     // dock: a screen's own buttons, frozen just above the menu where a thumb reaches them (owner, Dec 9 2026, round 17).
     if (view.dock) root.appendChild(h("div", { class: "dock" }, view.dock));
