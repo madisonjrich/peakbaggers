@@ -1,3 +1,4 @@
+// @ts-check
 // PERSON: one hiker's page (owner's layout, Dec 8 2026). The main page shows their trail name, count and STATS,
 // with Stats / Peaks / Past trips / Badges frozen above the menu (owner, Dec 9 2026, round 17) for sub-pages: PEAKS (board of all 46 outlines),
 // PAST TRIPS, and BADGES (achievement badges only; the board of 46 moved to Peaks, Dec 9 2026). Also the trail-name editor and sign-out.
@@ -6,6 +7,7 @@ var Person = (function () {
   "use strict";
   var h = U.h;
 
+  /** @param {Person} p */
   function editProfile(p) {
     var trail = h("input", { type: "text", id: "trail", maxlength: "40", value: p.trail || "" });
     var finish = h("select", { id: "finish" }, h("option", { value: "" }, "No peak saved for last"),
@@ -34,20 +36,23 @@ var Person = (function () {
   var SUBS = [["peaks", "Peaks"], ["trips", "Past trips"], ["badges", "Badges"]];
   // Stats (the main page), Peaks, Past trips and Badges across the top (owner, Dec 9 2026). Switching between them
   // replaces the page instead of stacking it, so one swipe back always returns to where you came from.
+  /** @param {Person} p @param {string} here */
   function tabs(p, here) {
     return h("nav", { class: "person-subs person-tabs", "aria-label": p.name + "'s pages" }, [["", "Stats"]].concat(SUBS).map(function (t) {
       var href = "#person/" + p.id + (t[0] ? "/" + t[0] : "");
       return h("a", { class: "btn light", href: href, "aria-current": t[0] === here ? "page" : null,
-        onclick: function (e) { e.preventDefault(); if (t[0] !== here) location.replace(href); } }, t[1]);
+        onclick: function (/** @type {Event} */ e) { e.preventDefault(); if (t[0] !== here) location.replace(href); } }, t[1]);
     }));
   }
   // The header: their name with their floating head cut-out beside it (owner, Dec 11 2026); a round face if no cut-out.
+  /** @param {Person} p */
   function top(p) {
     var t = App.top(p.name, "", true), h1 = t.querySelector("h1");
     if (h1) { h1.classList.add("name-with-head"); h1.appendChild(Faces.head(p)); }
     return t;
   }
 
+  /** @param {string[]} args */
   function view(args) {
     if (!Data.state.people.some(function (x) { return x.id === args[0]; })) {
       return { top: App.top("Not found", "", true), body: h("main", { class: "screen" }, h("p", null, "That person isn't on the crew list.")) };

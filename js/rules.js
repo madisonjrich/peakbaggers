@@ -2,7 +2,7 @@
 // RULES: all the counting logic, with no screen code in it.
 // Like the "calc" tab of the old spreadsheet, but written once and tested (tests/rules-test.js).
 // Works in the browser (window.Rules) and in Node (require) so the tests can run it.
-(function (root) {
+var Rules = (function () {
   "use strict";
 
   // ---------- Dates ----------
@@ -84,7 +84,7 @@
     /** @type {number | undefined} */ var d;
     var words = t.replace(/(\d)(st|nd|rd|th)\b/g, "$1").replace(/[,.]/g, " ").split(/\s+/), bad = false;
     words.forEach(function (w) {
-      if (MONTH_WORDS.hasOwnProperty(w)) { if (m) bad = true; m = MONTH_WORDS[w]; }
+      if (Object.prototype.hasOwnProperty.call(MONTH_WORDS, w)) { if (m) bad = true; m = MONTH_WORDS[w]; }
       else if (/^\d{4}$/.test(w)) { if (y) bad = true; y = +w; }
       else if (/^'\d{2}$/.test(w)) { if (y) bad = true; y = fullYear(w.slice(1)); }
       else if (/^\d{1,2}$/.test(w)) { if (d) bad = true; d = +w; }
@@ -300,9 +300,8 @@
     return { latest: latest, avg: avg, n: scored.length, tried: Object.keys(latest).length > 0 };
   }
 
-  /** @typedef {typeof Rules} RulesApi */
-  var Rules = { precisionOf: precisionOf, parseDate: parseDate, isWinter: isWinter, sortKey: sortKey, live: live, liveClimbs: liveClimbs, climbsOf: climbsOf,
+  return { precisionOf: precisionOf, parseDate: parseDate, isWinter: isWinter, sortKey: sortKey, live: live, liveClimbs: liveClimbs, climbsOf: climbsOf,
     personStats: personStats, teamStats: teamStats, teamMembers: teamMembers, badgeList: badgeList,
     keyEvents: keyEvents, personKeyEvents: personKeyEvents, plan: plan, flavorScores: flavorScores };
-  if (typeof module !== "undefined" && module.exports) module.exports = Rules; else /** @type {any} */ (root).Rules = Rules;
-})(this);
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = Rules; // for the tests (Node)

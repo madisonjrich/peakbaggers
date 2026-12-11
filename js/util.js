@@ -4,7 +4,7 @@
 var U = (function () {
   "use strict";
 
-  /** A child for h(): text, an element, nothing, or a list of those. @typedef {string | number | Node | null | undefined | false | Child[]} Child */
+  /** A child for h(): text, an element, nothing, or a list of those. @typedef {string | number | Node | null | undefined | false | any[]} Child */
   /** Attributes for h(): on* = event handler; style = inline style text; true = present with no value. @typedef {Record<string, any>} Attrs */
   // h("div", {class: "x", onclick: fn}, "text", child, [more children])
   /** @template {keyof HTMLElementTagNameMap} K @param {K} tag @param {Attrs | null} [attrs] @param {...Child} children @returns {HTMLElementTagNameMap[K]} */
