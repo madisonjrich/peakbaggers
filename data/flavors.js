@@ -2,6 +2,7 @@
 // Stewart's hard ice cream. onSite = listed on stewartsshops.com/ice-cream/flavors/ when checked (7 Dec 2026).
 // Flavors not on the site are seasonal or retired; they stay so old ratings keep their names.
 var FLAVOR_SOURCE = "https://www.stewartsshops.com/ice-cream/flavors/";
+/** @type {Flavor[]} */
 var FLAVORS = [
  {
   "id": "f-adirondack-bear-paw",

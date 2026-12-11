@@ -70,9 +70,9 @@ type ServerResult =
   | { ok: false; code: "forbidden" | "bad" | "error" | "signin" | undefined; error?: string };
 
 // ---- Reference data (data/*.js) ----
-interface Peak { id: string; name: string; short: string; elev: number; lat: number; lon: number; [k: string]: unknown; }
-interface Group { id: string; name: string; peaks: string[]; miles?: number; gain?: number; trailhead?: string; [k: string]: unknown; }
-interface Flavor { id: string; name: string; [k: string]: unknown; }
+interface Peak { id: string; name: string; short: string; elev: number; lat: number; lon: number; diff?: number; ascent?: number; miles?: number; hours?: number; }
+interface Group { id: string; name: string; peaks: string[]; miles?: number; gain?: number; src?: string; trailhead?: string; }
+interface Flavor { id: string; name: string; onSite?: boolean; }
 
 // ---- What the counting rules (js/rules.js) give back ----
 type DatePrecision = "day" | "month" | "year" | "unknown";
@@ -113,3 +113,7 @@ type WxForecastQuestion = (WxQuestion & { tooFar?: undefined }) | { tooFar: true
 // A screen (js/screens/*.js view(args)): its header, its page, buttons frozen above the menu, and work to do once shown.
 interface View { top: HTMLElement; body: HTMLElement; dock?: Child; after?: () => void; }
 type ScreenFn = (args: string[]) => View;
+// The crew's own map routes (js/routes.js, private): lines are [lat, lon, lat, lon, ...] lists.
+interface Route { group: string; name: string; route?: string; lines: number[][]; }
+// A planner trailhead (data/plangroups.js): its name in the guides, the matching DEC lot, and where it is.
+interface TrailheadPoint { name: string; dec?: string; lat: number; lon: number; }

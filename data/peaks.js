@@ -3,6 +3,7 @@
 // Coordinates: Wikipedia "Adirondack High Peaks" table (read Dec 2026), except Porter: that table put it about 700 m
 // down its ridge, so it uses the highest point in USGS 3DEP elevation data (4,065 ft there; official 4,059).
 // ids are permanent: logged climbs are stored under them. Never rename one.
+/** @type {Peak[]} */
 var PEAKS = [
  {
   "id": "marcy",

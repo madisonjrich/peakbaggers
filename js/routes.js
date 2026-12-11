@@ -7,7 +7,7 @@
 var Routes = (function () {
   "use strict";
   var KEY = "pb.routes";
-  /** @type {any[] | null} */ var got = null;
+  /** @type {Route[] | null} */ var got = null;
 
   // Which routes a hiker has finished: every peak of the route's hike group bagged. { group id: true }.
   /** @param {Id} personId @returns {Record<string, boolean>} */
