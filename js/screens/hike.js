@@ -13,7 +13,7 @@ var Hike = (function () {
   /** The hike in progress. tapMs = time spent tapping (gaps over IDLE_MS don't count); last = time of the last tap.
    * @typedef {{ route: string, steps: number, tapMs: number, last: number, id?: string }} Game */
   /** @typedef {NonNullable<ReturnType<typeof HikeSim.route>>} Route */
-  /** @typedef {{ game: Game, r: Route, scene: HTMLCanvasElement, steps: HTMLElement, time: HTMLElement }} Parts */
+  /** party = when the last summit was reached (performance.now() ms), 0 = none. @typedef {{ game: Game, r: Route, scene: HTMLCanvasElement, steps: HTMLElement, time: HTMLElement, party: number }} Parts */
 
   /** @returns {Game | null} */
   function load() { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } }
@@ -76,7 +76,7 @@ var Hike = (function () {
     var scene = h("canvas", { class: "hike-scene", "aria-hidden": "true" });
     var steps = h("b", null), time = h("p", { class: "hike-time" });
     var pad = h("button", { type: "button", class: "hike-pad no-swipe", "aria-label": "Take a step" }, scene);
-    /** @type {Parts} */ var parts = { game: game, r: r, scene: scene, steps: steps, time: time };
+    /** @type {Parts} */ var parts = { game: game, r: r, scene: scene, steps: steps, time: time, party: 0 };
     pad.addEventListener("pointerdown", function (e) { e.preventDefault(); step(parts); });
     pad.addEventListener("keydown", function (e) { if (e.key === " " || e.key === "Enter") { e.preventDefault(); step(parts); } });
     var body = h("main", { class: "screen hike" }, h("div", { class: "hike-count" }, h("p", null, steps, h("small", null, "steps")), time), pad);
@@ -88,18 +88,29 @@ var Hike = (function () {
     var a = HikeSim.at(p.r, p.game.steps), up = a.leg === "up";
     p.steps.textContent = n(p.game.steps);
     p.time.textContent = up ? HikeSim.dur(a.toSummit) + " to the top" : HikeSim.dur(a.toCar) + " to the car";
-    HikeDraw.scene(p.scene, p.r, p.game.steps);
+    HikeDraw.scene(p.scene, p.r, p.game.steps, p.party ? (performance.now() - p.party) / 1000 : -1);
+  }
+
+  // Summit party (owner, Dec 11 2026: "fun animation upon reaching top"): redraw every frame while it plays.
+  /** @param {Parts} p */
+  function celebrate(p) {
+    p.party = performance.now();
+    (function frame() {
+      if (!p.scene.isConnected) return; // left the screen
+      draw(p);
+      if (performance.now() - p.party < HikeArt.PARTY_S * 1000) requestAnimationFrame(frame); else { p.party = 0; draw(p); }
+    })();
   }
 
   /** @param {Parts} p */
   function step(p) {
     var game = p.game, r = p.r;
     if (game.steps >= r.steps) return;
-    var now = Date.now();
+    var now = Date.now(), before = HikeSim.at(r, game.steps).bagged;
     if (game.last && now - game.last < IDLE_MS) game.tapMs += now - game.last; // only time spent tapping counts
     game.last = now; game.steps++;
     save(game);
-    draw(p);
+    if (HikeSim.at(r, game.steps).bagged > before) celebrate(p); else draw(p);
     if (game.steps >= r.steps) finish(game, r);
   }
 

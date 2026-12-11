@@ -19,8 +19,10 @@ var HikeDraw = (function () {
     return { g: g, w: r.width, h: r.height };
   }
 
-  /** The side view. @param {HTMLCanvasElement} c @param {HikeRoute} r @param {number} step */
-  function scene(c, r, step) {
+  /** The side view. party = seconds since a summit was reached (the celebration plays while it's under
+   * HikeArt.PARTY_S), or -1. @param {HTMLCanvasElement} c @param {HikeRoute} r @param {number} step @param {number} [party] */
+  function scene(c, r, step, party) {
+    var t = party === undefined || party < 0 || party >= HikeArt.PARTY_S ? -1 : party;
     var s = fit(c), g = s.g, w = s.w, h = s.h, here = HikeSim.at(r, step), px = w / VIEW_FT;
     var ftNow = here.mi * 5280, hx = w * 0.42;
     // Keep the trail ahead and behind in the frame: the hiker sits lower on the way up, higher on the way down,
@@ -33,10 +35,15 @@ var HikeDraw = (function () {
     /** @type {SceneView} */ var v = { g: g, r: r, ftNow: ftNow, px: px, xy: xy };
     // the trail: one black line; a faint tick every 25 ft under it so each step shows as movement on the flat
     var from = ftNow - VIEW_FT, to = ftNow + VIEW_FT;
+    var end = r.miles * 5280;
     dots(v, from, to);
     trees(v, from, to);
+    HikeArt.rocks(g, xy, px, from, to, end);
+    HikeArt.animals(g, xy, px, from, to, end);
     line(v, from, to, INK);
-    g.save(); g.translate(hx, hy); hiker(g, here.grade, step); g.restore();
+    HikeArt.flags(g, xy, r.peaks, here.mi, t < 0 ? 1 : Math.min(1, t * 2));
+    g.save(); g.translate(hx, hy - (t < 0 ? 0 : HikeArt.hop(t))); hiker(g, here.grade, step, t >= 0); g.restore();
+    if (t >= 0) HikeArt.confetti(g, w, h, t);
   }
 
   // A few line-drawn spruces beside the trail (owner, Dec 11 2026: "a few sparse trees to pass"). Each 60 ft stretch
@@ -77,8 +84,9 @@ var HikeDraw = (function () {
   // The hiker from the side, facing right (the way the trail goes): pack, two legs that swap each step, a pole.
   // Leans into the slope going up, back a little coming down.
   // Drawn around (0, 0) = where the boots touch the trail.
-  /** @param {CanvasRenderingContext2D} g @param {number} grade @param {number} step */
-  function hiker(g, grade, step) {
+  /** @param {CanvasRenderingContext2D} g @param {number} grade @param {number} step @param {boolean} [cheer] arms up (summit party) */
+  function hiker(g, grade, step, cheer) {
+    if (cheer) grade = 0; // stands up straight to celebrate
     var lean = Math.max(-0.25, Math.min(0.45, grade / 100 * 0.9)), stride = step % 2 ? 1 : -1;
     g.save(); g.rotate(Math.atan(VERT * grade / 100) * 0.35); // tilts with the slope as drawn
     g.strokeStyle = INK; g.lineWidth = 3.2; g.lineCap = "round"; g.lineJoin = "round";
@@ -88,9 +96,12 @@ var HikeDraw = (function () {
     g.moveTo(hip[0], hip[1]); g.lineTo(-4 * stride, -11); g.lineTo(-13 * stride, -1); g.stroke();
     g.fillStyle = PAPER; g.lineWidth = 2; g.beginPath(); g.roundRect(neck[0] - 14, neck[1] + 1, 10, 18, 3); g.fill(); g.stroke(); g.lineWidth = 3.2; // pack
     g.beginPath(); g.moveTo(hip[0], hip[1]); g.lineTo(neck[0], neck[1]); g.stroke(); // body
-    g.beginPath(); g.moveTo(neck[0] + 1, neck[1] + 5); g.lineTo(neck[0] + 4 - stride * 6, neck[1] + 16); g.stroke(); // arm, swinging against the front leg
+    g.beginPath(); g.moveTo(neck[0] + 1, neck[1] + 5); g.lineTo(neck[0] + 4 - stride * 6, neck[1] + 16); if (!cheer) g.stroke(); // arm, swinging against the front leg
     g.lineWidth = 1.4;
-    g.beginPath(); g.moveTo(neck[0] + 4 - stride * 6, neck[1] + 14); g.lineTo(neck[0] + 9 - stride * 10, 1); g.stroke(); // pole
+    if (cheer) { // both arms up, pole held high
+      g.lineWidth = 3.2; g.beginPath(); g.moveTo(neck[0] - 12, neck[1] - 16); g.lineTo(neck[0], neck[1] + 3); g.lineTo(neck[0] + 14, neck[1] - 16); g.stroke();
+      g.lineWidth = 1.4; g.beginPath(); g.moveTo(neck[0] + 14, neck[1] - 16); g.lineTo(neck[0] + 22, neck[1] - 34); g.stroke();
+    } else { g.beginPath(); g.moveTo(neck[0] + 4 - stride * 6, neck[1] + 14); g.lineTo(neck[0] + 9 - stride * 10, 1); g.stroke(); } // pole
     g.fillStyle = INK; g.beginPath(); g.arc(neck[0] + 3, neck[1] - 7, 6, 0, Math.PI * 2); g.fill(); // head
     g.fillStyle = INK; g.beginPath(); g.moveTo(neck[0] + 3, neck[1] - 11); g.lineTo(neck[0] + 13, neck[1] - 9); g.lineTo(neck[0] + 3, neck[1] - 6); g.fill(); // cap brim
     g.restore();
