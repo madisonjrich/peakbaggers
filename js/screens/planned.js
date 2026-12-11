@@ -49,6 +49,8 @@ var Planned = (function () {
     return box;
   }
 
+  function section(title, content) { return h("section", { class: "plan-sec" }, h("h2", { class: "plan-step" }, title), h("div", { class: "sec-box" }, content)); }
+
   function view(args) {
     var t = tripOf(args[0]);
     if (!t) return { top: App.top("Plan not found", "", true), body: h("main", { class: "screen" }, h("p", null, "That trip isn't here. It may have been deleted.")) };
@@ -57,26 +59,21 @@ var Planned = (function () {
     var title = t.title ? "“" + t.title + "”" : peaks.map(function (p) { return p.short; }).join(", ");
     var body = h("main", { class: "screen planned" },
       h("p", { class: "trip-date" }, isPlan ? h("span", { class: "plan-badge inline" }, t.start && t.start >= U.today() ? "Upcoming" : "Planned") : null, " ", days),
-      // Section titles as big as Plan a trip's step titles; the info under them at normal size (owner, Dec 10 2026).
-      h("h2", { class: "plan-step" }, "Peaks"),
-      h("p", { class: "plan-big" }, peaks.map(function (p) { return p.name; }).join(", ")),
-      h("h2", { class: "plan-step" }, "Who's going"),
-      h("div", { class: "plan-who" }, who.map(function (id) { var x = App.person(id); return h("span", { class: "plan-person" }, Faces.head(x), name(id)); })),
-      // The trip doc in its own section (owner, Dec 10 2026).
-      h("h2", { class: "plan-step" }, "Trip doc"),
-      // Demo: the doc link opens a made-up white page inside the app (js/screens/tripdoc.js, owner Dec 10 2026).
-      Data.demo ? h("a", { class: "plan-line", href: "#tripdoc/" + t.id }, "Open the trip doc (packing, meals, rides)") :
-      t.doc ? link(t.doc, "Open the trip doc (packing, meals, rides)") :
-        h("p", { class: "small" }, "No trip doc yet: it's made when the plan reaches the sheet, or add a link in ", h("a", { class: "text-link", href: "#plan/" + t.id }, "Edit plan"), "."),
-      h("h2", { class: "plan-step" }, "Forecast"),
-      forecastBox(t) || h("p", { class: "small" }, "Set a date to see the forecast."),
-      h("h2", { class: "plan-step" }, "Links"),
-      // Numbered (owner, Dec 10 2026).
-      h("ol", { class: "plan-lines numbered" },
+      // Each section: a title (the same size as Plan a trip's step titles), then its content in a grey rounded box
+      // (owner, Dec 10-11 2026). Only the Links section is link blue; the trip doc is a button.
+      section("Peaks", h("p", { class: "plan-big" }, peaks.map(function (p) { return p.name; }).join(", "))),
+      section("Who's going", h("div", { class: "plan-who" }, who.map(function (id) { var x = App.person(id); return h("span", { class: "plan-person" }, Faces.head(x), name(id)); }))),
+      // Demo: the doc button opens a made-up white page inside the app (js/screens/tripdoc.js, owner Dec 10 2026).
+      section("Trip doc", Data.demo ? h("a", { class: "btn doc-btn", href: "#tripdoc/" + t.id }, "Open the trip doc") :
+        t.doc ? h("a", { class: "btn doc-btn", href: t.doc, target: "_blank", rel: "noopener" }, "Open the trip doc") :
+        h("p", { class: "plan-small" }, "No trip doc yet: it's made when the plan reaches the sheet, or add a link in ", h("a", { class: "text-link", href: "#plan/" + t.id }, "Edit plan"), ".")),
+      section("Forecast", forecastBox(t) || h("p", { class: "plan-small" }, "Set a date to see the forecast.")),
+      // Numbered, numbers in plain text and only the links blue (owner, Dec 11 2026).
+      section("Links", h("ol", { class: "plan-lines numbered" },
         forecasts(peaks).map(function (f) {
           return link(FORECAST_BASE + FORECAST_SLUGS[f.peak.id] + "/forecasts/latest", "Mountain Forecast: " + f.peak.short + (f.near ? " (nearest peak with a forecast)" : ""));
         }).concat([link(FORECAST_ALL, "Mountain Forecast: all Adirondack peaks"), link(CONDITIONS, "High Peaks conditions report")])
-          .map(function (a) { return h("li", null, a); })),
+          .map(function (a) { return h("li", null, a); }))),
       isPlan ? h("div", { class: "row trip-btns mt" },
         h("a", { class: "btn", href: "#log/" + t.id }, "Start the trip log"),
         h("a", { class: "btn light", href: "#plan/" + t.id }, "Edit plan")) : null);

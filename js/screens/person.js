@@ -41,6 +41,13 @@ var Person = (function () {
         onclick: function (e) { e.preventDefault(); if (t[0] !== here) location.replace(href); } }, t[1]);
     }));
   }
+  // The header: their name with their floating head cut-out beside it (owner, Dec 11 2026); a round face if no cut-out.
+  function top(p) {
+    var t = App.top(p.name, "", true), h1 = t.querySelector("h1");
+    if (h1) { h1.classList.add("name-with-head"); h1.appendChild(Faces.head(p)); }
+    return t;
+  }
+
   function view(args) {
     if (!Data.state.people.some(function (x) { return x.id === args[0]; })) {
       return { top: App.top("Not found", "", true), body: h("main", { class: "screen" }, h("p", null, "That person isn't on the crew list.")) };
@@ -51,7 +58,7 @@ var Person = (function () {
       var content = sub[0] === "peaks" ? Peaks.list(p) : sub[0] === "trips" ? Trips.list(p.id) :
         Badges.grid(p.id);
       // The tabs sit in the dock above the menu, in thumb reach (owner, Dec 9 2026, round 17).
-      return { top: App.top(p.name, "", true), body: h("main", { class: "screen person-sub" }, content), dock: tabs(p, sub[0]) };
+      return { top: top(p), body: h("main", { class: "screen person-sub" }, content), dock: tabs(p, sub[0]) };
     }
     var body = h("main", { class: "screen person" },
       h("div", { class: "row between" },
@@ -61,7 +68,7 @@ var Person = (function () {
       Stats.view(p.id),
       App.canActFor(p.id) ? h("button", { class: "btn light wide mt", onclick: function () { editProfile(p); } }, "Update profile") : null,
       p.id === Data.state.me ? h("button", { class: "btn light wide mt", onclick: signOut }, "Sign out of this phone") : null);
-    return { top: App.top(p.name, "", true), body: body, dock: tabs(p, "") };
+    return { top: top(p), body: body, dock: tabs(p, "") };
   }
   return { view: view };
 })();

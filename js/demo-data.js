@@ -5,7 +5,7 @@ var DEMO_DATA = (function () {
   var people = [
     { id: "d-ash", pic: "img/crew-demo/hiker-dolomites.jpg", name: "Ash", trail: "Switchback", color: "#B3362B", team: "couple", hiker: "Y" },
     { id: "d-birch", pic: "img/crew-demo/hiker-steel-bridge.jpg", name: "Birch", trail: "", color: "#2E5A87", team: "couple", hiker: "Y", tips: "Y" },
-    { id: "d-cedar", pic: "img/crew-demo/hiker-red-pack.jpg", name: "Cedar", trail: "Nine Lives", color: "#2F5D3A", hiker: "Y", finish: "allen" },
+    { id: "d-cedar", pic: "img/crew-demo/hiker-red-pack.jpg", name: "Cedar", trail: "Nine Lives", color: "#2F5D3A", hiker: "Y", finish: "allen", tips: "B" },
     { id: "d-fern", pic: "img/crew-demo/hiker-forest-backpack.jpg", name: "Fern", trail: "", color: "#8A6A4F", hiker: "Y" },
     { id: "d-hemlock", pic: "img/crew-demo/hiker-rocky-trail.jpg", name: "Hemlock", trail: "", color: "#6B4C8A", hiker: "Y" },
     { id: "d-sprout", pic: "img/crew-demo/hiker-teal-pack.jpg", name: "Sprout", trail: "Little Bean", color: "#D9932B", hiker: "Y", managed_by: "d-ash" }
@@ -44,7 +44,7 @@ var DEMO_DATA = (function () {
   var rest = all.filter(function (p) { return !ashDone[p]; });
   trips.push({ id: "demo-trip-old", start: "", title: "Old climbs, dates unknown", created_by: "d-ash", deleted: "" });
   rest.forEach(function (pk) { climbs.push({ id: "demo-old-" + pk, trip: "demo-trip-old", person: "d-ash", peak: pk, date: "", deleted: "" }); });
-  notes.push({ id: "demo-note-1", trip: "demo-trip-19", person: "d-cedar", text: "Mad that Fern won the race up Skylight.", updated_at: "1" });
+  notes.push({ id: "demo-note-1", trip: "demo-trip-19", person: "d-cedar", text: "Mad that Fern won the race up Skylight.", snack: "Cheddar and crackers", gear: "Microspikes", lessons: "Start before 6", leave: "The extra fleece", updated_at: "1" });
   notes.push({ id: "demo-note-2", trip: "demo-trip-5", person: "d-birch", text: "Frozen sandwich, best view.", updated_at: "1" });
   var ratings = [
     { id: "demo-r1", flavor: "f-mint-chip", person: "d-birch", score: "44", trip: "demo-trip-19", date: "2026-07-12", note: "Right mint to chip ratio.", updated_at: "1" },

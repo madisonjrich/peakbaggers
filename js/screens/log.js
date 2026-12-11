@@ -1,5 +1,6 @@
-// LOG: add or edit a trip. Pick the date, the peaks (tap a hike group to pick them all; peaks are A to Z), and who went.
-// If not everyone did every peak, tap them off under WHO DID WHICH. The trip's name is its peaks and date.
+// LOG: add or edit a trip, in numbered steps like Plan a trip (owner, Dec 11 2026). Type the date any way; pick the
+// peaks (hike groups first, then single peaks A to Z), who went (crew buttons, anyone else typed in), and your own
+// favorite snack, favorite gear, lessons and note. If not everyone did every peak, tap them off under Who did which.
 var Log = (function () {
   "use strict";
   var h = U.h;
@@ -28,10 +29,34 @@ var Log = (function () {
     var myOldNote = old && Rules.live(s.notes).filter(function (n) { return n.trip === editId && n.person === s.me; })[0];
 
     var d = draft || {};
-    var fuzzy = draft ? d.fuzzy : old && !plan && Rules.precisionOf(old.start) !== "day";
-    var dateIn = h("input", { type: "date", id: "date", value: draft ? d.date : old ? (fuzzy ? "" : old.start || U.today()) : U.today(), max: "2100-12-31" });
-    var fuzzyIn = h("input", { type: "text", id: "fuzzy", placeholder: "2012-08, 2012, or blank if unknown", value: draft ? d.fuzzyText : fuzzy ? old.start : "", inputmode: "numeric" });
-    var fuzzyBox = h("div", { class: fuzzy ? "" : "hidden" }, h("label", { for: "fuzzy" }, "Month or year (YYYY-MM or YYYY)"), fuzzyIn);
+    // The date is typed any way (owner, Dec 11 2026): "Sep 12 2026", "9/12/26", "August 2012", "2012" or blank.
+    // Rules.parseDate turns it into a real date; only a month or a year is kept as just that. The line under the
+    // box says what will be saved.
+    function shown(x) { return x ? U.niceDate(x) : ""; }
+    var TODAY_TEXT = shown(U.today());
+    var dateIn = h("input", { type: "text", id: "date", autocomplete: "off", maxlength: "40",
+      value: draft ? (d.dateText !== undefined ? d.dateText : d.fuzzy ? d.fuzzyText || "" : shown(d.date)) : old ? shown(old.start) : TODAY_TEXT });
+    var dateRead = h("p", { class: "small date-read", "aria-live": "polite" });
+    function readDate() {
+      var v = Rules.parseDate(dateIn.value), p = Rules.precisionOf(v);
+      dateRead.classList.toggle("bad", v === null);
+      dateRead.textContent = v === null ? "Can't read that date. Try 9/12/2026, Aug 2012 or 2012." : v === "" ? "Saves with no date"
+        : "Saves as " + U.niceDate(v) + (p === "month" ? " (month only)" : p === "year" ? " (year only)" : "");
+    }
+    dateIn.addEventListener("input", readDate);
+    // Whoever else went who isn't on the crew list (owner, Dec 11 2026), typed in, e.g. on older hikes. Trips `others` column.
+    var others = h("input", { type: "text", id: "others", maxlength: "500", autocomplete: "off", placeholder: "Names, with commas",
+      value: draft ? d.others || "" : old ? old.others || "" : "" });
+    // Your own favorite snack, favorite gear, lessons learned and what to leave behind next time (owner, Dec 11 2026).
+    // They go with your note (Notes tab columns snack, gear, lessons, leave), so each hiker has their own.
+    function mine(k) { return draft ? d[k] || "" : myOldNote ? myOldNote[k] || "" : ""; }
+    var snack = h("input", { type: "text", id: "snack", maxlength: "200", autocomplete: "off", value: mine("snack") });
+    var gear = h("input", { type: "text", id: "gear", maxlength: "200", autocomplete: "off", value: mine("gear") });
+    var lessons = h("textarea", { id: "lessons", maxlength: "2000" }, mine("lessons"));
+    var leave = h("textarea", { id: "leave", maxlength: "2000" }, mine("leave"));
+    function noteOf(id) { return { id: id, person: s.me, text: note.value.trim(), snack: snack.value.trim(), gear: gear.value.trim(),
+      lessons: lessons.value.trim(), leave: leave.value.trim() }; }
+    function anyNote() { return [note, snack, gear, lessons, leave].some(function (x) { return x.value.trim(); }); }
     // Stayed at: typing offers the DEC lean-to and campsite names, so the map can colour the ones you stayed at.
     // Anything else can still be typed (an Airbnb, a town).
     // Trip nickname (owner, Dec 9 2026): shown at the top of the trip card. Stored in the Trips tab's title column.
@@ -79,19 +104,18 @@ var Log = (function () {
           toggle(trailPick, n); drawTrails(); } }, n);
       })));
     }
-    var peakBox = h("div", { class: "chips" }), groupBox = h("div", { class: "chips" }), pickedBox = h("div", { class: "picked" }), peopleBox = h("div", { class: "chips" }), grid = h("div", { class: "mt" });
+    var peakBox = h("div", { class: "chips peak-pick" }), pickedBox = h("div", { class: "picked" }), peopleBox = h("div", { class: "chips" }), grid = h("div", { class: "mt" });
     var msg = h("p", { role: "status", class: "small save-msg" });
-    // Find a peak: type part of its name (old names work too, e.g. "South Dix"). The full A to Z list shows
-    // by default (owner, Dec 2026) and can be hidden.
+    // Find a peak: type part of its name (old names work too, e.g. "South Dix"); narrows the buttons below.
     var find = h("input", { type: "search", id: "peakFind", placeholder: "Find a peak", "aria-label": "Find a peak", autocomplete: "off", enterkeyhint: "done" });
-    var showAll = true;
-    var allBtn = h("button", { type: "button", class: "chip", "aria-expanded": "true", "aria-controls": "peakList", onclick: function () {
-      showAll = !showAll; find.value = ""; drawPeaks(); } }, "Hide A to Z");
     find.addEventListener("input", function () { drawPeaks(); });
 
     function toggle(list, v) { var i = list.indexOf(v); if (i < 0) list.push(v); else list.splice(i, 1); }
     var ABC = PEAKS.slice().sort(function (a, b) { return a.short < b.short ? -1 : 1; }); // A to Z
-    function redraw() { drawPicked(); drawGroups(); drawPeaks(); drawGrid(); drawTrails(); }
+    // Renamed peaks show their old name too (owner, Dec 11 2026): "Grace Peak (East Dix)". The old name is the part
+    // in brackets of the peak's full name in data/peaks.js.
+    function label(p) { var was = /\(([^)]+)\)/.exec(p.name); return p.short + (was ? " (" + was[1] + ")" : ""); }
+    function redraw() { drawPicked(); drawPeaks(); drawGrid(); drawTrails(); }
     // Picked peaks, A to Z, in one row at the top, so a tired hiker can check the list at a glance. Tap one to take it off.
     function drawPicked() {
       U.clear(pickedBox);
@@ -101,35 +125,33 @@ var Log = (function () {
       pickedBox.appendChild(h("p", { class: "picked-count" }, picked.length + (picked.length > 1 ? " PEAKS" : " PEAK")));
       pickedBox.appendChild(h("div", { class: "chips" }, picked.map(function (k) {
         return h("button", { type: "button", class: "chip", "aria-pressed": "true", "aria-label": "Remove " + k.short,
-          onclick: function () { toggle(sel.peaks, k.id); redraw(); } }, k.short);
+          onclick: function () { toggle(sel.peaks, k.id); redraw(); } }, label(k));
       })));
     }
-    // Hike groups. Pressed when all its peaks are picked, half-pressed ("mixed") when some are.
-    // Tap: picks the rest of the group, or, when all are picked, takes the whole group off.
-    function drawGroups() {
-      U.clear(groupBox);
-      GROUPS.forEach(function (g) {
+    // One block of buttons (owner, Dec 11 2026: no "Hike groups" / "One peak" subtitles): hike groups first, then the
+    // single peaks A to Z on their own below. A group is pressed when all its peaks are picked, half-pressed ("mixed")
+    // when some are; a tap picks the rest of the group, or, when all are picked, takes the whole group off.
+    // Typing in Find narrows both.
+    function drawPeaks() {
+      U.clear(peakBox);
+      var q = find.value.trim().toLowerCase();
+      function hit(text) { return !q || text.toLowerCase().indexOf(q) >= 0; }
+      var groups = GROUPS.filter(function (g) { return hit(g.name); });
+      var list = ABC.filter(function (p) { return hit(p.name + " " + p.short); });
+      if (q && !list.length && !groups.length) peakBox.appendChild(h("p", { class: "small" }, "No high peak matches “" + find.value.trim() + "”."));
+      groups.forEach(function (g) {
         var n = g.peaks.filter(function (k) { return sel.peaks.indexOf(k) >= 0; }).length;
-        groupBox.appendChild(h("button", { type: "button", class: "chip", "aria-pressed": n === g.peaks.length ? "true" : n ? "mixed" : "false",
+        peakBox.appendChild(h("button", { type: "button", class: "chip group-chip", "aria-pressed": n === g.peaks.length ? "true" : n ? "mixed" : "false",
           onclick: function () {
             var all = n === g.peaks.length;
             g.peaks.forEach(function (k) { var i = sel.peaks.indexOf(k); if (all && i >= 0) sel.peaks.splice(i, 1); if (!all && i < 0) sel.peaks.push(k); });
             redraw(); } }, g.name));
       });
-    }
-    // Single peaks: the ones matching what's typed, or all 46 when the A to Z list is open.
-    function drawPeaks() {
-      U.clear(peakBox);
-      var q = find.value.trim().toLowerCase();
-      allBtn.setAttribute("aria-expanded", String(showAll || !!q));
-      allBtn.textContent = showAll && !q ? "Hide A to Z" : "All 46 A to Z";
-      var list = q ? ABC.filter(function (p) { return (p.name + " " + p.short).toLowerCase().indexOf(q) >= 0; }) : showAll ? ABC : [];
-      peakBox.classList.toggle("hidden", !list.length && !q);
-      if (q && !list.length) peakBox.appendChild(h("p", { class: "small" }, "No high peak matches “" + find.value.trim() + "”."));
+      if (groups.length && list.length) peakBox.appendChild(h("span", { class: "chip-break", "aria-hidden": "true" }));
       list.forEach(function (p) {
-          peakBox.appendChild(h("button", { type: "button", class: "chip", "aria-pressed": String(sel.peaks.indexOf(p.id) >= 0),
-            onclick: function () { toggle(sel.peaks, p.id); redraw(); } }, p.short));
-        });
+        peakBox.appendChild(h("button", { type: "button", class: "chip", "aria-pressed": String(sel.peaks.indexOf(p.id) >= 0),
+          onclick: function () { toggle(sel.peaks, p.id); redraw(); } }, label(p)));
+      });
     }
     function drawPeople() {
       U.clear(peopleBox);
@@ -142,23 +164,23 @@ var Log = (function () {
     function drawGrid() {
       U.clear(grid);
       if (sel.peaks.length < 2 || sel.people.length < 2) return;
-      grid.appendChild(h("h2", { class: "caps" }, "Who did which"));
+      grid.appendChild(h("h3", { class: "sub" }, "Who did which"));
       sel.people.forEach(function (p) {
         grid.appendChild(h("div", { class: "who-did" }, h("b", null, App.person(p).name),
           h("div", { class: "chips" }, ABC.filter(function (k) { return sel.peaks.indexOf(k.id) >= 0; }).map(function (k) {
             var key = p + "|" + k.id;
             return h("button", { type: "button", class: "chip", "aria-pressed": String(!sel.skip[key]),
-              "aria-label": App.person(p).name + ": " + k.short, onclick: function (e) {
+              "aria-label": App.person(p).name + ": " + label(k), onclick: function (e) {
                 if (sel.skip[key]) delete sel.skip[key]; else sel.skip[key] = true;
-                e.currentTarget.setAttribute("aria-pressed", String(!sel.skip[key])); } }, k.short);
+                e.currentTarget.setAttribute("aria-pressed", String(!sel.skip[key])); } }, label(k));
           }))));
       });
     }
 
     function save(e) {
       if (saving) return;
-      var date = fuzzyBox.classList.contains("hidden") ? dateIn.value : fuzzyIn.value.trim();
-      if (date && Rules.precisionOf(date) === "unknown") { msg.textContent = "Date must look like 2026-09-12, 2026-08 or 2026."; return; }
+      var date = Rules.parseDate(dateIn.value);
+      if (date === null) { msg.textContent = "Can't read the date. Try 9/12/2026, Aug 2012 or 2012."; return; }
       if (!sel.peaks.length) { msg.textContent = "Pick at least one peak."; return; }
       if (!sel.people.length) { msg.textContent = "Pick who went."; return; }
       if (!sel.people.some(App.canActFor) && (!old || plan)) { msg.textContent = "Include yourself (or someone you log for)."; return; }
@@ -173,11 +195,11 @@ var Log = (function () {
       if (!climbs.length) { msg.textContent = "Every box is unticked."; return; }
       if (starOn && !forList().length) { msg.textContent = "Pick whose key event it is."; return; }
       // title: the trip's nickname (the trip is still listed by its peaks and date)
-      var payload = { trip: { id: tripId, start: date, end: old && old.end && (!date || old.end >= date) ? old.end : "", title: nick.value.trim(), stayed: stayed.value.trim(),
+      var payload = { trip: { id: tripId, start: date, end: old && old.end && (!date || old.end >= date) ? old.end : "", title: nick.value.trim(), stayed: stayed.value.trim(), others: others.value.trim(),
         key: starOn ? "Y" : "", keyLabel: starOn ? starLabel.value.trim() : "", keyFor: starOn ? forList().join(",") : "",
         trails: trailPick ? TrailUse.join(trailPick) : "", status: "" }, climbs: climbs,
         known: oldClimbs.map(function (c) { return c.id; }) };
-      if (note.value.trim() || myOldNote) payload.note = { id: myOldNote ? myOldNote.id : U.newId(), person: s.me, text: note.value.trim() };
+      if (anyNote() || myOldNote) payload.note = noteOf(myOldNote ? myOldNote.id : U.newId());
       var label = e.target.textContent; saving = true; e.target.disabled = true; e.target.textContent = "Saving...";
       if (!old) dropDraft(); // from here the trip is in the phone's outbox, so the draft isn't needed
       Data.send("saveTrip", payload).then(function (r) {
@@ -196,7 +218,7 @@ var Log = (function () {
       if (saving) return; saving = true; e.target.disabled = true;
       var peaks = sel.peaks.slice();
       Data.send("joinTrip", { trip: old.id, climbs: peaks.map(function (k) { return { id: U.newId(), person: s.me, peak: k, date: old.start }; }),
-        note: note.value.trim() ? { id: U.newId(), person: s.me, text: note.value.trim() } : null });
+        note: anyNote() ? noteOf(U.newId()) : null });
       location.replace("#person/" + s.me);
     }
     function del() {
@@ -208,10 +230,10 @@ var Log = (function () {
     function keepDraft() {
       if (old || saving) return;
       var blank = !sel.peaks.length && sel.people.length === 1 && sel.people[0] === s.me && !Object.keys(sel.skip).length &&
-        dateIn.value === U.today() && fuzzyBox.classList.contains("hidden") && !fuzzyIn.value.trim() &&
-        !stayed.value.trim() && !note.value.trim() && !starOn && !starLabel.value.trim() && keyFor === null && trailPick === null;
-      if (blank) dropDraft(); else put({ me: s.me, at: Date.now(), tripId: tripId, newIds: newIds, sel: sel, date: dateIn.value,
-        fuzzy: !fuzzyBox.classList.contains("hidden"), fuzzyText: fuzzyIn.value, stayed: stayed.value, nick: nick.value, note: note.value, starOn: starOn, starLabel: starLabel.value, keyFor: keyFor, trails: trailPick });
+        dateIn.value === TODAY_TEXT && !others.value.trim() && !nick.value.trim() &&
+        !stayed.value.trim() && !anyNote() && !starOn && !starLabel.value.trim() && keyFor === null && trailPick === null;
+      if (blank) dropDraft(); else put({ me: s.me, at: Date.now(), tripId: tripId, newIds: newIds, sel: sel, dateText: dateIn.value,
+        others: others.value, snack: snack.value, gear: gear.value, lessons: lessons.value, leave: leave.value, stayed: stayed.value, nick: nick.value, note: note.value, starOn: starOn, starLabel: starLabel.value, keyFor: keyFor, trails: trailPick });
       startOver.classList.toggle("hidden", blank);
     }
     var startOver = h("button", { type: "button", class: "btn light wide mt" + (draft ? "" : " hidden"), onclick: function (e) {
@@ -220,26 +242,33 @@ var Log = (function () {
       dropDraft(); App.route();
     } }, "Start over");
 
-    redraw(); drawPeople(); drawFor();
+    redraw(); drawPeople(); drawFor(); readDate();
     peakBox.id = "peakList";
+    function step(n, title) { return h("h2", { class: "plan-step" }, h("span", { class: "step-no" }, String(n)), title); }
     var mainBtn = canEdit ? h("button", { class: "btn wide", onclick: save }, old && !plan ? "Save changes" : "Save trip")
       : h("button", { class: "btn wide", onclick: joinIt }, "I was there: add me");
     var body = h("main", { class: "screen log" },
-      h("label", { for: "date" }, "Date"), dateIn,
-      h("button", { type: "button", class: "chip mt", onclick: function () { fuzzyBox.classList.toggle("hidden"); } }, "I only know the month or year"),
-      fuzzyBox,
-      h("h2", { class: "caps" }, "Peaks"),
+      step(1, "When"),
+      h("label", { for: "date", class: "sr-only" }, "Date"), dateIn, dateRead,
+      step(2, "Peaks"),
       pickedBox,
-      h("h3", { class: "sub" }, "Hike groups"), groupBox,
-      h("h3", { class: "sub" }, "One peak"),
-      h("div", { class: "find-row" }, find, allBtn),
+      find,
       h("div", { class: "mt" }, peakBox),
       trailBox,
-      h("h2", { class: "caps" }, "Who went"), peopleBox, grid,
+      step(3, "Who went"), peopleBox,
+      h("label", { for: "others" }, "Others who went"), others,
+      grid,
+      step(4, "Trip details"),
       h("label", { for: "nick" }, "Trip nickname"), nick,
       h("label", { for: "stayed" }, "Stayed at"), stayed, siteList,
-      h("label", { for: "note" }, "Your note"), note,
-      h("div", { class: "mt" }, starBtn), starLabel, forBox,
+      step(5, "Favorite snack"), h("label", { for: "snack", class: "sr-only" }, "Favorite snack"), snack,
+      step(6, "Favorite gear"), h("label", { for: "gear", class: "sr-only" }, "Favorite gear"), gear,
+      step(7, "Lessons learned"),
+      h("label", { for: "lessons", class: "sr-only" }, "Lessons learned"), lessons,
+      h("label", { for: "leave" }, "Leave behind next time"), leave,
+      step(8, "Your note"), h("label", { for: "note", class: "sr-only" }, "Your note"), note,
+      step(9, "Key event"),
+      starBtn, starLabel, forBox,
       // Save stays in reach at the bottom of the screen, with any problem shown right above it.
       old ? null : startOver,
       old && canEdit && !plan ? h("button", { class: "btn red wide mt", onclick: del }, "Delete trip") : null,
