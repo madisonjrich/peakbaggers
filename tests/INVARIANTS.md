@@ -29,6 +29,7 @@ Run everything with `npm test` (needs `npm install` once). Run `npx tsc` for the
 | 6 | Winter peaks are a subset of bagged peaks, and the winter count is never more than the 46 count. | |
 | 7 | A repeat climb adds a climb but never adds to the 46 count (CLAUDE.md rule). | |
 | 8 | Counts don't depend on the order rows come back from the sheet. | phones disagreeing |
+| 8b | Each person's peak order (first, 46th, first winter peak) doesn't depend on row order, and new peaks on the same day follow the hike group's climbing order. | phones disagreeing (problem B) |
 | 9 | Couple (team) peaks are peaks both people bagged, and team winter peaks are team peaks. | |
 | 10 | Every trip-planner suggestion gives someone a new peak, never includes a peak someone is saving for last, and comes in the stated order. | |
 | 11 | A flavor's crew score is the same whatever the row order, stays between 0 and 46, and counts one vote per person. | phones disagreeing |
@@ -56,13 +57,8 @@ Typing the last 17 files (Dec 11 2026) found no user-visible bugs. It did find d
 | | What | Status |
 |---|---|---|
 | A | **A trip note with only a snack or gear (no note text) disappeared from the phone** until the next download. The server kept it. The same thing happened when joining a trip: that note was dropped completely. Found by rule 14 and by the type checker. | **Fixed** Dec 11 2026 (data.js `applyNote`, signin.js `join`) |
-| B | **"First peak", "46th peak" and the key-event stars depend on row order when two climbs share a date** (or both have no date). Example: Marcy and Nippletop on the same day. Which one was the first? The app picks whichever row the sheet returns first, so two phones could disagree after rows are re-sorted. | **Open: needs the owner's decision** on what should decide (see below) |
+| B | **"First peak", "46th peak" and the key-event stars depended on row order when two climbs shared a date** (or both had no date). Example: Marcy and Nippletop on the same day. Two phones could disagree after rows were re-sorted. | **Fixed** Dec 11 2026, owner's choice: the hike group's climbing order (data/groups.js) decides, then group file order, then peak id (rules.js `byWhen`; rule 8b) |
 | C | **A change to a trip that is still waiting on the "Already logged, join it?" question gets refused.** The server answers "That trip is gone" or "No such trip". The phone shows "Not saved" and puts the change back. Nothing is silently wrong, but the change is lost. Example: log Whiteface Jul 4, log it again (the question pops up), then add Marcy to the second one before answering. | Open (rare) |
 | D | The phone trusted any "dddd-dd-dd" as a real day. Only the server checked it (for example, it refuses 2026-02-30). A date typed straight into the sheet by hand would have counted. | **Fixed** Dec 11 2026 (rules.js `precisionOf` uses the server's rule; proved by rule 4b) |
 | E | Two-digit years depend on today's date: in 2026, "9/12/26" is 2026 but "9/12/30" is 1930. | Known behaviour, not a bug for a hike log |
 | F | Crew flavor scores picked a different "latest" rating depending on row order when a rating had no timestamp. | Fixed while adding types (the server always stamps one, so no visible change) |
-
-**Decision needed for B:** when someone bags two or more new peaks on the same day, what makes one of them the "first" (or the 46th)? Options:
-1. The usual climbing order of that hike group (data/groups.js lists peaks mostly in climbing order).
-2. The tallest peak that day.
-3. Something arbitrary but the same on every phone, such as alphabetical.
