@@ -2,8 +2,8 @@
 const fs = require("fs"), path = require("path");
 const load = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
 // The data files are plain browser scripts that make globals; run them here the same way.
-new Function(load("data/peaks.js") + load("data/groups.js") + load("data/plangroups.js") +
-  "globalThis.PEAKS = PEAKS; globalThis.GROUPS = GROUPS; globalThis.PLAN_GROUPS = PLAN_GROUPS;")();
+new Function(load("data/peaks.js") + load("data/groups.js") + load("data/plangroups.js") + load("data/simpoints.js") +
+  "globalThis.PEAKS = PEAKS; globalThis.GROUPS = GROUPS; globalThis.PLAN_GROUPS = PLAN_GROUPS; globalThis.SIM_POINTS = SIM_POINTS;")();
 globalThis.U = { peak: id => PEAKS.find(p => p.id === id) };
 const S = require("../js/hikesim.js");
 let fails = 0;
@@ -23,7 +23,10 @@ S.routes().forEach(g => {
   ok(r.pts.every(p => p.ft >= r.startFt), name + ": never below the trailhead");
   const top = S.at(r, r.summitStep), end = S.at(r, r.steps);
   ok(top.bagged === r.peaks.length && top.toSummit < 1e-9, name + ": every summit bagged at the turnaround");
-  ok(near(r.peaks[r.peaks.length - 1].mi, g.miles / 2, 1e-9), name + ": last summit at half the miles");
+  // summits where the crew's track reaches them (data/simpoints.js), turning for home at the last one
+  ok(near(r.peaks[r.peaks.length - 1].mi, Math.max(...SIM_POINTS[g.id].tops) * g.miles, 1e-9), name + ": last summit where the track turns for home");
+  ok(r.peaks.every((p, i) => !i || p.mi > r.peaks[i - 1].mi), name + ": summits in the order the track reaches them");
+  ok(r.spots.every(s => s.mi >= 0 && s.mi <= g.miles && s.name), name + ": places sit along the way and have names");
   ok(end.hours >= g.miles / 3 - 1e-9 && end.hours <= g.miles / 1 + 1e-9, name + ": time between 3 mph and 1 mph the whole way");
   totMi += g.miles; totH += end.hours;
   ok(end.leg === "done" && near(end.toCar, 0, 1e-9), name + ": back at the car at the last step");

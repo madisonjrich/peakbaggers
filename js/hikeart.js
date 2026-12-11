@@ -44,6 +44,77 @@ var HikeArt = (function () {
     }
   }
 
+  // Known places along the route (owner, Dec 11 2026: "Add leantos and other known points"): data/simpoints.js puts
+  // DEC lean-tos and USGS-named falls, ponds, passes, rocks and lesser summits where the crew's track passes them.
+  // Each gets a trail sign with its real name (the only words in the picture, like a real trail sign), plus a
+  // drawing for lean-tos, falls, ponds and big rocks.
+  /** @param {CanvasRenderingContext2D} g @param {XY} xy @param {number} px @param {number} a @param {number} b @param {{ mi: number, kind: string, name: string }[]} spots */
+  function places(g, xy, px, a, b, spots) {
+    var k = px * 1.5;
+    spots.forEach(function (s) {
+      var at = s.mi * 5280;
+      if (at < a - 80 || at > b + 80) return;
+      var p = xy(at);
+      /** ground height (screen y, from this spot) x px to the right @param {number} x */
+      function gy(x) { return xy(at + x / px)[1] - p[1]; }
+      g.save(); g.translate(p[0], p[1]); pen(g, 1.6);
+      if (s.kind === "leanto") leanto(g, k, gy); else if (s.kind === "falls") falls(g, k, gy); else if (s.kind === "pond") pond(g, k, gy); else if (s.kind === "rock") boulder(g, k, gy);
+      g.restore();
+      // the sign stands just before the place, its board clear of the drawing
+      g.font = "500 " + Math.round(11 * px * 1.2) + "px Roboto, system-ui, sans-serif";
+      var half = (g.measureText(s.name).width + 12 * px) / 2, q = xy(at - (half + (s.kind === "pond" || s.kind === "gap" || s.kind === "summit" ? 0 : 22 * k)) / px);
+      named(g, q[0], q[1], px * 1.2, s.name);
+    });
+  }
+  // A sign post with the place's name on a board.
+  /** @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} k @param {string} text */
+  function named(g, x, y, k, text) {
+    pen(g, 1.6);
+    g.font = "500 " + Math.round(11 * k) + "px Roboto, system-ui, sans-serif";
+    var w = g.measureText(text).width + 10 * k, top = y - 46 * k, hgt = 16 * k;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x, top + hgt); g.stroke(); // post
+    g.beginPath(); g.rect(x - w / 2, top, w, hgt); g.fillStyle = PAPER; g.fill(); g.stroke(); // board
+    g.fillStyle = INK; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, x, top + hgt / 2 + 0.5);
+  }
+  /** ground height x px to the right of a place @typedef {(x: number) => number} GY */
+  // Lean-to from the side, sitting on the slope: open front (tall side) toward the way ahead, roof sloping down to
+  // the back, log walls.
+  /** @param {CanvasRenderingContext2D} g @param {number} k @param {GY} gy */
+  function leanto(g, k, gy) {
+    var L = -18 * k, R = 18 * k, yl = gy(L), yr = gy(R), base = Math.min(yl, yr); // walls stand on the slope
+    g.beginPath(); g.moveTo(L, base - 13 * k); g.lineTo(L, yl); g.lineTo(R, yr); g.lineTo(R, base - 26 * k); g.closePath();
+    g.fillStyle = PAPER; g.fill(); g.stroke(); // side wall
+    g.save(); g.clip(); g.lineWidth = 1; g.beginPath();
+    for (var y = 4; y < 24; y += 4) { g.moveTo(L, base - y * k); g.lineTo(R, base - y * k); } // logs
+    g.stroke(); g.restore(); g.lineWidth = 2.2;
+    g.beginPath(); g.moveTo(L - 4 * k, base - 11 * k); g.lineTo(R + 4 * k, base - 28 * k); g.stroke(); // roof, sticking out a little
+  }
+  // Falls: a ledge beside the trail with water dropping off it, a splash at the bottom.
+  /** @param {CanvasRenderingContext2D} g @param {number} k @param {GY} gy */
+  function falls(g, k, gy) {
+    var y0 = Math.min(gy(-8 * k), gy(14 * k));
+    g.beginPath(); g.moveTo(-10 * k, y0 - 40 * k); g.lineTo(10 * k, y0 - 40 * k); g.lineTo(14 * k, y0 - 32 * k); g.stroke(); // ledge
+    g.lineWidth = 1.2; g.beginPath();
+    [-6, -1, 4].forEach(function (x) { g.moveTo(x * k, y0 - 39 * k); g.quadraticCurveTo((x + 3) * k, y0 - 20 * k, x * k, y0 - 3 * k); });
+    g.moveTo(-10 * k, y0 - 2 * k); g.quadraticCurveTo(-6 * k, y0 - 7 * k, -2 * k, y0 - 2 * k); g.moveTo(2 * k, y0 - 2 * k); g.quadraticCurveTo(6 * k, y0 - 7 * k, 10 * k, y0 - 2 * k);
+    g.stroke();
+  }
+  // Pond: flat water lines just in front of (below) the trail.
+  /** @param {CanvasRenderingContext2D} g @param {number} k @param {GY} gy */
+  function pond(g, k, gy) {
+    var y0 = Math.max(gy(-36 * k), gy(36 * k)) + 8 * k; // below the trail at both ends
+    g.lineWidth = 1.2; g.beginPath();
+    [[-36, 26, 0], [-26, 8, 6], [14, 38, 6], [-18, 22, 12]].forEach(function (l) { g.moveTo(l[0] * k, y0 + l[2] * k); g.lineTo(l[1] * k, y0 + l[2] * k); });
+    g.stroke();
+  }
+  // A big named rock (Slant Rock), sitting on the slope.
+  /** @param {CanvasRenderingContext2D} g @param {number} k @param {GY} gy */
+  function boulder(g, k, gy) {
+    var yl = gy(-18 * k), yr = gy(18 * k);
+    g.beginPath(); g.moveTo(-18 * k, yl); g.lineTo(-14 * k, Math.min(yl, yr) - 14 * k); g.lineTo(4 * k, Math.min(yl, yr) - 30 * k); g.lineTo(16 * k, Math.min(yl, yr) - 20 * k);
+    g.lineTo(18 * k, yr); g.closePath(); g.fillStyle = PAPER; g.fill(); g.stroke();
+  }
+
   // Animals: about one in three 700 ft stretches has one: a deer, a chipmunk, two birds overhead, a moose or a black
   // bear (owner, Dec 11 2026: "Moose and bear").
   /** @param {CanvasRenderingContext2D} g @param {XY} xy @param {number} px @param {number} a @param {number} b @param {number} end */
@@ -136,5 +207,5 @@ var HikeArt = (function () {
   /** Jump height (px) of the hiker t seconds into the party: three hops, smaller each time. @param {number} t */
   function hop(t) { return t >= PARTY_S ? 0 : Math.abs(Math.sin(t / PARTY_S * Math.PI * 3)) * 16 * (1 - t / PARTY_S); }
 
-  return { signs: signs, noise: noise, zoo: [deer, chipmunk, birds, moose, bear], rocks: rocks, animals: animals, flags: flags, confetti: confetti, hop: hop, PARTY_S: PARTY_S };
+  return { places: places, signs: signs, noise: noise, zoo: [deer, chipmunk, birds, moose, bear], rocks: rocks, animals: animals, flags: flags, confetti: confetti, hop: hop, PARTY_S: PARTY_S };
 })();
