@@ -17,6 +17,19 @@
 .telev { font: 9.5px var(--stamp-font); }
 .ttally { position: absolute; top: -2px; right: 0; font: 700 9px var(--stamp-font); background: var(--text); color: var(--bg); padding: 0 3px; border-radius: 0; }
 
+/* THE GRID (owner, Dec 11 2026): peaks down the side, the 12 months across. Green = climbed that month, winter blue =
+   a winter climb that month (logo colours), quiet outline = not yet. This month's letter is yellow. */
+.grid-head { display: flex; align-items: baseline; justify-content: space-between; }
+.grid-count { font-size: 15px; font-weight: 400; color: var(--j-yellow); }
+.grid-table { width: 100%; border-collapse: separate; border-spacing: 3px 3px; table-layout: fixed; margin: 0 -3px; }
+.grid-table th { font: 400 11px/1 var(--body-font); color: var(--quiet); padding: 0 0 2px; text-align: center; }
+.grid-table th.now { color: var(--j-yellow); font-weight: 500; }
+.grid-table .g-peak { width: 92px; text-align: left; font: 300 13px/18px var(--body-font); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 4px 0 0; }
+.grid-table td { padding: 0; height: 18px; }
+.grid-table td i { display: block; height: 18px; border-radius: 4px; border: 1px solid var(--j-border2); }
+.grid-table td.on i { background: var(--done); border-color: var(--done); }
+.grid-table td.on.w i { background: #3A9FD8; border-color: #3A9FD8; }
+
 /* PATCHES: round embroidered-style patches. Faded until bagged. */
 .patches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .patch { background: none; border: 0; padding: 0; min-width: 0; }
