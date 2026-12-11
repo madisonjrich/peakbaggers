@@ -119,14 +119,14 @@ function headFilesFor(person) {
 // The person the request is about, if the caller may act for them; otherwise an error.
 function headPerson(me, p) {
   var roster = readTable("Roster"), person = roster.filter(function (r) { return r.id === p.person; })[0];
-  if (!person || !canActFor(me, person.id, roster)) throw userError("You can only change your own head picture.", "forbidden");
+  if (!person || !canActFor(me, person.id, roster)) throw userError("You can only change your own avatar.", "forbidden");
   return person;
 }
 
 // One ready-made head file for this person, or an error if it isn't one of theirs.
 function headFile(person, fileId) {
   var f = headFilesFor(person).filter(function (x) { return x.getId() === fileId; })[0];
-  if (!f) throw userError("That head picture isn't there any more.", "gone");
+  if (!f) throw userError("That avatar isn't there any more.", "gone");
   return f;
 }
 
@@ -144,7 +144,7 @@ function getHead(me, p) {
 // payload: {person, file}. Makes that ready-made head their head cut-out (replaces the old one).
 function pickHead(me, p) {
   var person = headPerson(me, p), bytes = headFile(person, String(p.file)).getBlob().getBytes();
-  if (bytes.length > PHOTO_MAX_BYTES) throw userError("That head picture is too big.");
+  if (bytes.length > PHOTO_MAX_BYTES) throw userError("That avatar is too big.");
   var copy = photoFolder().createFile(Utilities.newBlob(bytes, "image/png", person.id + "-head.png"));
   return replacePhoto(me, person.id, "head", copy);
 }
