@@ -36,15 +36,23 @@ var MapScreen = (function () {
   // Round 16 (owner, Dec 9 2026): trails this hiker has used are light green, the rest ghost grey (js/trailuse.js
   // decides which). group.mark(used) recolours them; used ones are drawn on top.
   var TRAIL_USED = "#8EE0A8"; // light tint of the logo green #047A3B (Claude's pick of "light green")
+  // Dec 11 2026 (owner): once the crew's own 19 routes load (js/routes.js, private), they replace the DEC trails.
+  // A route is light green when the hiker has bagged every peak of its hike group (Claude's call).
   function trailLayer() {
     var paint = L.canvas({ padding: 0.5, tolerance: 10 }), group = L.layerGroup(), lines = [];
-    TRAILS.forEach(function (t) {
-      var pts = []; for (var i = 0; i < t[1].length; i += 2) pts.push([t[1][i], t[1][i + 1]]);
+    function draw(name, key, label, flat) {
+      var pts = []; for (var i = 0; i < flat.length; i += 2) pts.push([flat[i], flat[i + 1]]);
       var edge = L.polyline(pts, { renderer: paint, color: "#1a1206", weight: 2.6, opacity: 0.5, interactive: false }).addTo(group);
       var line = L.polyline(pts, { renderer: paint, color: GHOST, weight: 1.3, opacity: 0.85 })
-        .on("click", function () { App.toast((t[0] || "Trail (no name)") + (line.used ? " (you've used it)" : "")); }).addTo(group);
-      line.name = t[0]; line.edge = edge; lines.push(line);
-    });
+        .on("click", function () { App.toast(label + (line.used ? " (" + (group.routes ? "done" : "you've used it") + ")" : "")); }).addTo(group);
+      line.name = key; line.edge = edge; lines.push(line);
+    }
+    TRAILS.forEach(function (t) { draw(t[0], t[0], t[0] || "Trail (no name)", t[1]); });
+    group.useRoutes = function (routes) {
+      group.clearLayers(); lines = []; group.routes = true;
+      routes.forEach(function (r) { r.lines.forEach(function (flat) { draw(r.name, r.group, r.name, flat); }); });
+      group.last = null;
+    };
     group.mark = function (used) {
       group.last = used;
       lines.forEach(function (l) {
@@ -176,6 +184,9 @@ var MapScreen = (function () {
         ["Lean-tos", pointLayer(LEANTOS, "leanto", "Lean-to"), 12.5], ["Campsites", pointLayer(CAMPSITES, "camp", "Backcountry campsite"), 12.5],
         ["Place names", placeLayer(), 13]
       ], thOn = true, switches = {}, sites = [layers[2][1], layers[3][1]], trailsLayer = layers[0][1];
+      // The crew's own routes, when they load (private; js/routes.js), take the DEC trails' place.
+      Routes.load().then(function (r) { if (r && r.length) { trailsLayer.useRoutes(r);
+        map.attributionControl.removeAttribution("Trails: NYS DEC").addAttribution("Routes: AllTrails"); if (trailsLayer.who) trailsLayer.mark(Routes.done(trailsLayer.who)); } });
       layers.forEach(function (l) {
         var sw = L.layerGroup().addTo(map), want = true;
         var check = showFrom(map, l[1], l[2], function () { return want; });
@@ -263,7 +274,8 @@ var MapScreen = (function () {
         Rules.live(s.trips).forEach(function (t) { var k = siteKey(t.stayed); if (myTrips[t.id] && k) (stayed[k] = stayed[k] || []).push(t); });
         Object.keys(stayed).forEach(function (k) { stayed[k].sort(function (a, b) { return Rules.sortKey(a.start || "") < Rules.sortKey(b.start || "") ? -1 : 1; }); });
         sites.forEach(function (g) { g.mark(stayed); });
-        trailsLayer.mark(TrailUse.forPerson(who));
+        trailsLayer.mark(trailsLayer.routes ? Routes.done(who) : TrailUse.forPerson(who));
+        trailsLayer.who = who;
         var later = [];
         PEAKS.forEach(function (p) {
           // Every peak shows: bagged green, winter blue, not bagged yet light grey (owner, Dec 8 2026)

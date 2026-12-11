@@ -1,29 +1,25 @@
-// Hike groups for Plan a trip: the crew's groups (data/groups.js), each with round-trip miles from one of two
-// trail guides. Read Dec 10 2026:
-//   TT = https://adktrailtalesandtails.com/46er-peak-summary-and-guide/ ("46 Ways To Get Home")
-//   AR = https://www.adirondackregion.com/guides/high-peaks
-// Each group's numbers come from ONE guide so miles, climb and trailhead describe the same route: AR where
-// its table names that exact group (it also gives elevation gain), otherwise TT (miles only). Where AR's
-// table gives no trailhead, TT's is used. Giant and Rocky Peak Ridge stays on TT: AR gives 13.4 mi, TT 10.4 mi
-// from Roaring Brook Falls, and AR doesn't say from where. The guides disagree on several distances (routes
-// differ): Seward-Donaldson-Emmons 15.9 TT / 18 AR (AR via Calkins Brook), Marshall ~14 / 11.2, Allen 20 / 18.2,
-// Santanoni Range 17 / 15.8, Dix Range ~16 / 15, Colden 12 / 10.6, Cascade and Porter 6.2 / 5.6.
-// "~" or "minimum" distances in TT are used as given. Seward Range (with Seymour): TT "over 21 miles".
+// Hike groups for Plan a trip: the crew's 19 groups (data/groups.js), each with the round-trip miles, elevation
+// gain and trailhead of the route the owner picked for it (owner, Dec 11 2026). Miles and gain are the AllTrails
+// listing figures the owner copied into the trail-groupings review sheet; Claude measured each downloaded track
+// to check them (track length within about 4% of the listing on every route). Exceptions:
+//   street-and-nye: the sheet reads ".7 mi" (a typo); 8.6 is Claude's measurement of the track.
+//   marshall: listing gain 2,864 ft; the track's own elevations add up to about 4,050 ft (flagged to the owner).
+// Earlier (Dec 10) the numbers came from two trail guides; their links stay here for reference:
 var GUIDE_SRC = { TT: "https://adktrailtalesandtails.com/46er-peak-summary-and-guide/", AR: "https://www.adirondackregion.com/guides/high-peaks" };
 
-// The crew's groups: group id -> [round-trip miles, elevation gain ft (0 = not given), source, trailhead].
-// Trailheads as the guides write them; St Huberts and AMR (the Ausable Club lot) are the same place, so one name.
+// group id -> [round-trip miles, elevation gain ft, source ("AT" = the owner's AllTrails route), trailhead].
+// Trailhead names match TRAILHEAD_POINTS below; St Huberts and AMR (the Ausable Club lot) are the same place.
 var GROUP_MILES = {
-  "cascade-and-porter": [5.6, 2200, "AR", "Cascade, Route 73"], "big-slide": [8.6, 2800, "AR", "The Garden, via the Brothers"],
-  "street-and-nye": [8.4, 2725, "AR", "Adirondack Loj"], "whiteface-and-esther": [9.5, 0, "TT", "ASRC"],
-  "giant-and-rocky-peak-ridge": [10.4, 0, "TT", "Roaring Brook Falls"], "wright-algonquin-iroquois": [10.2, 0, "TT", "Adirondack Loj"],
-  "colden": [10.6, 2950, "AR", "Adirondack Loj"], "tabletop-and-phelps": [12.3, 0, "TT", "Adirondack Loj"],
-  "nippletop-and-dial": [13, 4300, "AR", "AMR (St Huberts)"], "colvin-and-blake": [13.2, 3800, "AR", "AMR (St Huberts)"],
-  "marshall": [11.2, 3200, "AR", "Adirondack Loj or Upper Works"], "marcy-skylight-gray": [18, 0, "TT", "Adirondack Loj or Upper Works"],
-  "panther-couchsachraga-santanoni": [15.8, 4600, "AR", "Tahawus Rd, before Upper Works"], "cliff-and-redfield": [17.6, 4500, "AR", "Upper Works"],
-  "lower-great-range": [17, 0, "TT", "AMR (St Huberts)"], "seward-range": [21, 0, "TT", "Coreys Rd"],
-  "dix-hough-south-dix-grace-macomb": [15, 5800, "AR", "Elk Lake Rd"],
-  "allen": [18.2, 3400, "AR", "Upper Works"], "haystack-basin-and-saddleback": [18.7, 0, "TT", "The Garden"]
+  "wright-algonquin-iroquois": [10.6, 4399, "AT", "Adirondack Loj"], "cliff-and-redfield": [18.6, 4051, "AT", "Upper Works"],
+  "colden": [13.2, 3087, "AT", "Adirondack Loj"], "marcy-skylight-gray": [18.3, 5003, "AT", "Adirondack Loj"],
+  "tabletop-and-phelps": [12.6, 3763, "AT", "Adirondack Loj"], "haystack-basin-and-saddleback": [17.1, 5055, "AT", "The Garden"],
+  "lower-great-range": [15.6, 5564, "AT", "AMR (St Huberts)"], "cascade-and-porter": [5.8, 2329, "AT", "Cascade, Route 73"],
+  "giant-and-rocky-peak-ridge": [9.6, 4852, "AT", "Roaring Brook Falls"], "big-slide": [7.6, 3120, "AT", "The Garden, via the Brothers"],
+  "dix-hough-south-dix-grace-macomb": [15, 5144, "AT", "Elk Lake Rd"], "whiteface-and-esther": [9.6, 3664, "AT", "ASRC"],
+  "colvin-and-blake": [14.2, 4087, "AT", "AMR (St Huberts)"], "nippletop-and-dial": [13.4, 4160, "AT", "AMR (St Huberts)"],
+  "street-and-nye": [8.6, 2729, "AT", "Adirondack Loj"], "panther-couchsachraga-santanoni": [15.5, 4583, "AT", "Tahawus Rd, before Upper Works"],
+  "marshall": [14, 2864, "AT", "Upper Works"], "seward-range": [21.9, 6499, "AT", "Coreys Rd"],
+  "allen": [18.2, 3458, "AT", "Upper Works"]
 };
 
 // The planner uses exactly the crew's 19 groups (owner, Dec 11 2026: "These are the trails and groups I want to
