@@ -1,10 +1,10 @@
 // @ts-check
-// HIKING SIMULATOR DRAWINGS: the side view (the hiker on the slope) and the whole-route strip. Black and white only,
-// as plain as possible (owner, Dec 11 2026), with heights drawn VERT times taller than they are (owner: "exaggerate
-// the vertical scale"), like a vertical exaggeration on a profile sheet. Numbers come from js/hikesim.js.
+// HIKING SIMULATOR DRAWING: the side view. Owner, Dec 11 2026: white background, one black line, a black stick
+// hiker ("think Line Rider"), no text. Heights are drawn VERT times taller than they are (owner: "exaggerate the
+// vertical scale"), like a vertical exaggeration on a profile sheet. Numbers come from js/hikesim.js.
 var HikeDraw = (function () {
   "use strict";
-  var INK = "#ffffff", AHEAD = "#5c5c5c", QUIET = "#9a9a9a";
+  var INK = "#000000", PAPER = "#ffffff", TICK = "#d4d4d4";
   var VIEW_FT = 320; // feet of trail across the side view
   var VERT = 3; // vertical exaggeration of the side view (the strip is squeezed to fit, so it has its own)
   /** @typedef {NonNullable<ReturnType<typeof HikeSim.route>>} HikeRoute */
@@ -31,11 +31,10 @@ var HikeDraw = (function () {
     function xy(ft) { return [hx + (ft - ftNow) * px, hy - (HikeSim.groundAt(r, ft / 5280) - here.ft) * px * VERT]; }
     g.clearRect(0, 0, w, h);
     /** @type {SceneView} */ var v = { g: g, r: r, ftNow: ftNow, px: px, xy: xy };
-    // the trail: a white line behind the hiker, grey ahead; a dot every 25 ft so each step shows as movement
+    // the trail: one black line; a faint tick every 25 ft under it so each step shows as movement on the flat
     var from = ftNow - VIEW_FT, to = ftNow + VIEW_FT;
-    line(v, from, ftNow, INK); line(v, ftNow, to, AHEAD);
     dots(v, from, to);
-    markers(v, from, to);
+    line(v, from, to, INK);
     g.save(); g.translate(hx, hy); hiker(g, here.grade, step); g.restore();
   }
 
@@ -50,28 +49,8 @@ var HikeDraw = (function () {
   // Small marks under the trail every 25 ft (fixed to the ground, so they slide past as you walk).
   /** @param {SceneView} v @param {number} a @param {number} b */
   function dots(v, a, b) {
-    v.g.fillStyle = AHEAD;
+    v.g.fillStyle = TICK;
     for (var f = Math.ceil(a / 25) * 25; f <= b; f += 25) { if (f < 0) continue; var p = v.xy(f); v.g.fillRect(p[0] - 0.5, p[1] + 6, 1, 4); }
-  }
-
-  // Mile posts and summit signs that are in view.
-  /** @param {SceneView} v @param {number} a @param {number} b */
-  function markers(v, a, b) {
-    var g = v.g, r = v.r, xy = v.xy;
-    g.font = "400 12px Roboto, sans-serif"; g.textAlign = "center";
-    for (var m = Math.ceil(a / 5280); m * 5280 <= b; m++) {
-      if (m <= 0 || m >= r.miles) continue;
-      var p = xy(m * 5280);
-      g.fillStyle = QUIET; g.fillRect(p[0] - 0.5, p[1] + 4, 1, 22);
-      g.fillText(m + " mi", p[0], p[1] + 40);
-    }
-    r.peaks.forEach(function (pk) {
-      var ft = pk.mi * 5280;
-      if (ft < a || ft > b) return;
-      var p = xy(ft);
-      g.fillStyle = INK; g.fillRect(p[0] - 0.5, p[1] - 64, 1, 58);
-      g.fillText(pk.name, p[0], p[1] - 72); // above the hiker's head when they stand on the summit
-    });
   }
 
   // The hiker from the side, facing right (the way the trail goes): pack, two legs that swap each step, a pole.
@@ -84,7 +63,7 @@ var HikeDraw = (function () {
     g.strokeStyle = INK; g.lineWidth = 3.2; g.lineCap = "round"; g.lineJoin = "round";
     var hip = [0, -24], neck = [lean * 22, -46];
     g.beginPath(); g.moveTo(hip[0], hip[1]); g.lineTo(9 * stride, 0); g.moveTo(hip[0], hip[1]); g.lineTo(-8 * stride, -1); g.stroke(); // legs
-    g.fillStyle = "#000"; g.lineWidth = 2; g.beginPath(); g.roundRect(neck[0] - 14, neck[1] + 1, 10, 18, 3); g.fill(); g.stroke(); g.lineWidth = 3.2; // pack
+    g.fillStyle = PAPER; g.lineWidth = 2; g.beginPath(); g.roundRect(neck[0] - 14, neck[1] + 1, 10, 18, 3); g.fill(); g.stroke(); g.lineWidth = 3.2; // pack
     g.beginPath(); g.moveTo(hip[0], hip[1]); g.lineTo(neck[0], neck[1]); g.stroke(); // body
     g.beginPath(); g.moveTo(neck[0] + 1, neck[1] + 5); g.lineTo(neck[0] + 9, neck[1] + 15 + stride * 2); g.stroke(); // arm
     g.lineWidth = 1.4;
@@ -94,23 +73,5 @@ var HikeDraw = (function () {
     g.restore();
   }
 
-  /** The whole route, squashed to fit, walked part green. @param {HTMLCanvasElement} c @param {HikeRoute} r @param {number} step */
-  function strip(c, r, step) {
-    var s = fit(c), g = s.g, w = s.w, h = s.h, lo = r.startFt, hi = Math.max(...r.pts.map(function (p) { return p.ft; }));
-    var here = HikeSim.at(r, step);
-    /** @param {number} mi @returns {[number, number]} */
-    function xy(mi) { return [6 + mi / r.miles * (w - 12), h - 6 - (HikeSim.groundAt(r, mi) - lo) / (hi - lo) * (h - 18)]; }
-    g.clearRect(0, 0, w, h);
-    /** @param {number} a @param {number} b @param {string} col */
-    function seg(a, b, col) {
-      g.beginPath(); g.moveTo(xy(a)[0], xy(a)[1]);
-      r.pts.forEach(function (p) { if (p.mi > a && p.mi < b) g.lineTo(xy(p.mi)[0], xy(p.mi)[1]); });
-      g.lineTo(xy(b)[0], xy(b)[1]); g.strokeStyle = col; g.lineWidth = 1.5; g.stroke();
-    }
-    seg(0, here.mi, INK); seg(here.mi, r.miles, AHEAD);
-    var me = xy(here.mi);
-    g.fillStyle = INK; g.beginPath(); g.arc(me[0], me[1], 4, 0, Math.PI * 2); g.fill();
-  }
-
-  return { scene: scene, strip: strip, VERT: VERT };
+  return { scene: scene, VERT: VERT };
 })();
