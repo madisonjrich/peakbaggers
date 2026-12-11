@@ -1,44 +1,17 @@
-/* THEME: the shared look. Every color and font is a "variable" (--name) set at the top.
-   A SKIN (css/skins/*.css) only changes these variables, plus a few special touches.
-   Default skin: "Trailhead Register". Brown routed-sign wood, yellow letters, paper, trail-marker colors. */
+/* THEME: shared shapes and spacing for every screen. Colours and fonts are variables (--name) set in css/juice.css,
+   which loads last and also adds the Juice shapes. */
 :root {
-  /* palette */
-  --brown: #4A3421; --brown2: #5A3F28; --yellow: #F2C230; --paper: #F4EBD9; --paper2: #FBF5E8;
-  --ink: #2B2118; --tan: #8A6A4F; --tan2: #D9C38C; --green: #2F5D3A; --red: #B3362B; --blue: #2E5A87;
-  --snow: #E9EEF2; --lake: #2C4A5A;
-  /* jobs (what each color is FOR). Skins override these. */
-  --bg: var(--paper); --surface: var(--paper2); --text: var(--ink); --line: var(--tan); --line2: var(--tan2);
-  --bar-bg: var(--brown); --bar-fg: var(--yellow); --bar-sub: var(--tan2); --bar-edge: var(--ink);
-  --btn-bg: var(--brown); --btn-fg: var(--yellow); --btn-edge: var(--ink);
-  --accent: var(--yellow); --accent-ink: var(--ink); --danger: var(--red); --link: var(--blue); --focus: var(--blue);
-  --heading: var(--brown); --count: var(--red);
-  --sign-bg: var(--brown2); --sign-fg: var(--yellow); --sign-sub: var(--tan2); --sign-edge: var(--ink);
-  --sign-grain: rgba(0,0,0,.07);
-  --done: var(--yellow); --winter: var(--snow); --todo: var(--tan);
-  --stamp-paper: #FBF9F2; --stamp-1: var(--lake); --stamp-2: var(--red); --stamp-3: var(--green);
-  --stamp-empty: #A99B85; --stamp-empty-line: #CBBDA8; --stamp-winter: #E3ECF0;
-  --bar-fill: var(--green); --radius: 0;
-  /* quieter text (small print, not-tried flavors, empty stamps): a solid mix of text and page colors, readable in every skin */
-  --quiet: color-mix(in srgb, var(--text) 76%, var(--bg));
-  --sign-font: "National Park", "Arial Narrow", sans-serif;
-  --body-font: "Bitter", Georgia, serif;
-  --stamp-font: "Courier Prime", "Courier New", monospace;
+  --paper: #F4EBD9;
+  --ink: #2B2118;
 }
 body { background: var(--bg); color: var(--text); }
 .top { background: var(--bar-bg); color: var(--bar-fg); border-bottom: 4px solid var(--bar-edge); position: relative; }
-.top h1 { font: 800 26px/1.05 var(--sign-font); letter-spacing: 1px; padding-right: 112px; text-transform: uppercase; }
+.top h1 { padding-right: 112px; }
 .top p { font: 700 12px var(--sign-font); color: var(--bar-sub); letter-spacing: .5px; margin-top: 2px; padding-right: 112px; }
-.top .back { color: var(--bar-fg); background: none; border: 0; font: 700 15px var(--sign-font); min-height: 44px; padding-right: 10px; }
-/* Top right of the header: LOOK (DEMO only) and the + that opens LOG */
-.top-actions { position: absolute; right: 12px; top: calc(env(safe-area-inset-top) + 10px); display: flex; gap: 8px; }
-.top .skin-btn { min-height: 44px; min-width: 44px;
-  background: none; border: 2px solid var(--bar-sub); color: var(--bar-fg); border-radius: var(--radius); font: 700 11px var(--sign-font); }
-.log-btn { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; background: var(--btn-fg);
-  color: var(--btn-bg); border: 2px solid var(--btn-edge); border-radius: var(--radius); }
-.log-btn svg { width: 22px; height: 22px; }
+.top .back { color: var(--bar-fg); background: none; }
+/* The yellow + in the bottom row */
+.log-btn { display: flex; align-items: center; justify-content: center; }
 .log-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-/* Text written in sentence case (for the Juice look) shows in capitals in the sign-style skins */
-.caps, .plank .sub, .top .back, .btn, .seg button, .unsent, .log h3.sub { text-transform: uppercase; }
 /* "NOT SENT YET" strip under the header (js/app.js), on every screen while the outbox has changes */
 .unsent { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 44px;
   padding: 8px 16px; background: var(--surface); color: var(--text); border: 0; border-bottom: 2px dashed var(--line);
@@ -47,59 +20,30 @@ body { background: var(--bg); color: var(--text); }
 .unsent span { text-decoration: underline; text-underline-offset: 3px; }
 .unsent:disabled { opacity: .6; }
 .unsent:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
-.tabs { background: var(--bar-bg); border-top: 3px solid var(--bar-edge); }
-.tabs a { color: var(--bar-sub); font: 700 12px var(--sign-font); letter-spacing: .5px; text-transform: uppercase; }
-.tabs a[aria-current=page] { color: var(--bar-fg); }
-
-input, select, textarea { border: 2px solid var(--line); background: #fffdf6; color: #222; }
+.tabs a { color: var(--bar-sub); }
 input:focus, select:focus, textarea:focus, .btn:focus-visible, .chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 .btn { background: var(--btn-bg); color: var(--btn-fg); border: 2px solid var(--btn-edge); font-family: var(--sign-font); letter-spacing: .5px; border-radius: var(--radius); }
-.btn.light { background: var(--surface); color: var(--text); border-color: var(--line); }
 .btn.red { background: var(--danger); color: #fff; }
-.chip { background: var(--surface); border: 2px solid var(--line); color: var(--text); border-radius: var(--radius); }
-.chip[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); border-color: var(--btn-edge); }
-h2 { font: 800 19px var(--sign-font); letter-spacing: .5px; margin: 16px 2px 8px; color: var(--heading); }
-.sheet { background: var(--bg); border-top: 4px solid var(--bar-bg); }
 .toast { background: var(--text); color: var(--bg); }
 a { color: var(--link); }
-a.btn { display: block; text-align: center; text-decoration: none; line-height: 28px; } /* a link that looks like a button */
+a.btn { text-align: center; text-decoration: none; } /* a link that looks like a button */
 .trail-name { font: 700 18px var(--body-font); color: var(--heading); }
 .leaflet-bar a { width: 44px !important; height: 44px !important; line-height: 44px !important; font-size: 22px !important; } /* map zoom: 44 pt to tap */
 
 /* Crew screen: one routed sign (plank) per person */
-.plank { display: block; width: 100%; text-align: left; background: var(--sign-bg); color: var(--sign-fg);
-  border: 2px solid var(--sign-edge); border-radius: var(--radius); padding: 9px 12px 10px; margin-bottom: 9px; position: relative;
-  background-image: repeating-linear-gradient(90deg, var(--sign-grain) 0 2px, transparent 2px 23px); }
-.plank::before, .plank::after { content: ""; position: absolute; top: 8px; width: 6px; height: 6px; border-radius: 50%;
-  background: var(--sign-edge); box-shadow: inset 1px 1px 0 var(--sign-sub); }
-.plank::before { left: 4px; } .plank::after { right: 4px; }
-.plank .nm { font: 800 19px var(--sign-font); text-transform: uppercase; }
-.plank .tn { font: 700 12px var(--sign-font); color: var(--sign-sub); margin-left: 6px; }
-.plank .ct { font: 800 19px var(--sign-font); white-space: nowrap; }
-.plank .ct small { font-size: 12px; color: var(--sign-sub); }
-.plank .sub { font: 700 12px var(--sign-font); color: var(--sign-sub); letter-spacing: .3px; }
-.bars { margin: 7px 0 5px; }
-.pbar { position: relative; height: 16px; background: var(--bar-track, rgba(0,0,0,.28)); border: 1.5px solid var(--todo); border-radius: 0; overflow: hidden; }
-.pbar.thin { height: 7px; margin-top: 3px; border-width: 1px; }
-.pbar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--done); }
+.pbar { position: relative; background: var(--bar-track, rgba(0,0,0,.28)); border: 1.5px solid var(--todo); border-radius: 0; overflow: hidden; }
+.pbar .fill { position: absolute; top: 0; bottom: 0; background: var(--done); }
 .pbar .fill.w { background: var(--winter); }
-.pbar .ticks { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 46 * 5 - 1px), var(--sign-bg) 0 calc(100% / 46 * 5)); opacity: .55; }
-.legend { font: 700 11px var(--sign-font); color: var(--quiet); display: flex; gap: 12px; margin: 0 2px 8px; flex-wrap: wrap; }
-.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; border: 1.5px solid var(--todo); }
-.note { font: 14px/1.4 var(--body-font); border: 2px dashed var(--line); padding: 9px 11px; background: var(--surface); margin-top: 8px; }
-.note b { font-family: var(--sign-font); color: var(--danger); letter-spacing: .5px; }
+.note { padding: 9px 11px; margin-top: 8px; }
 .card { background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 8px; }
 .card h3 { font: 800 16px var(--sign-font); color: var(--heading); }
-.badge-sign { font: 700 11px var(--sign-font); background: var(--btn-bg); color: var(--btn-fg); padding: 2px 6px; border-radius: 0; }
 
 /* Person page: passport stamps */
 .passport { background: var(--stamp-paper); border: 2px solid var(--line); padding: 10px; color: var(--text); }
-.stamps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
 .stamp { aspect-ratio: 1; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-align: center;
   font: 700 7.5px/1.05 var(--stamp-font); padding: 3px; overflow: hidden; word-break: break-word;
   border: 1.5px dashed var(--stamp-empty-line); color: var(--quiet); background: none; }
 .stamp.on { border: 2px solid currentColor; box-shadow: inset 0 0 0 2px var(--stamp-paper), inset 0 0 0 3px currentColor; text-transform: uppercase; }
-.stamp.c0 { color: var(--stamp-1); } .stamp.c1 { color: var(--stamp-2); } .stamp.c2 { color: var(--stamp-3); }
 .stamp.w { background: var(--stamp-winter); }
 .big-count { font: 800 30px var(--sign-font); color: var(--count); }
 
@@ -115,29 +59,18 @@ a.btn { display: block; text-align: center; text-decoration: none; line-height: 
 /* Scoops */
 .flavor { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line2);
   background: none; padding: 10px 2px; min-height: 52px; color: var(--text); }
-.flavor .rating { font: 700 13px var(--sign-font); white-space: nowrap; text-align: right; }
-.flavor.unrated .rating { color: var(--danger); }            /* tried, no rating yet */
+.flavor .rating { font: 700 13px var(--sign-font); white-space: nowrap; text-align: right; }            /* tried, no rating yet */
 .flavor.untried { filter: grayscale(1); color: var(--quiet); } /* not tried yet */
 .flavor.just-rated { background: var(--accent); color: var(--accent-ink); filter: none; } /* the one you just saved */
 /* Flavor buttons as cards; ones with a Stewart's picture show it zoomed in as wallpaper (owner, Dec 8 2026) */
-.flavors-list .flavor, .pic-rows .pic-row { min-height: 64px; margin-bottom: 8px; padding: 12px 14px; border: 0; border-radius: var(--radius);
+.flavors-list .flavor { min-height: 64px; margin-bottom: 8px; padding: 12px 14px; border: 0; border-radius: var(--radius);
   background-color: var(--surface); }
-.flavors-list .flavor.pic, .pic-rows .pic-row.pic { background-color: #2a2c33; background-size: 220% auto; background-position: center 40%;
+.flavors-list .flavor.pic { background-color: #2a2c33; background-size: 220% auto; background-position: center 40%;
   background-repeat: no-repeat; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .9), 0 0 10px rgba(0, 0, 0, .75); }
-.flavors-list .flavor.pic .grow, .pic-rows .pic-row.pic .grow { font-weight: 500; }
-.flavors-list .flavor.pic.unrated .rating { color: #ffb4b4; }
+.flavors-list .flavor.pic .grow { font-weight: 500; }
 .flavors-list .flavor.pic.untried { filter: none; color: #fff; } /* photos stay in colour (owner); "_/46" marks untried */
 
-/* Skin picker (each card shows the skin's own colors, set in js/skins.js) */
-.skins { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.skin-card { border: 3px solid var(--line); border-radius: 0; overflow: hidden; text-align: left; padding: 0; background: #fff; }
-.skin-card[aria-pressed=true] { border-color: var(--focus); outline: 3px solid var(--focus); }
-.skin-card .sw { height: 54px; display: flex; align-items: flex-end; padding: 6px; gap: 4px; }
-.skin-card .sw i { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid rgba(0,0,0,.35); }
-.skin-card b { display: block; padding: 6px 8px 0; font: 800 14px var(--sign-font); color: #222; }
-.skin-card span { display: block; padding: 0 8px 8px; font-size: 12px; color: #444; line-height: 1.25; }
-
-/* Map. Pins and labels use fixed colors so they read on aerial photos in every skin. */
+/* Map. Pins and labels use fixed colors so they read on aerial photos. */
 #map { position: absolute; inset: 0; background: #2a3324; }
 /* Map name chips: all fit across the top, no sideways scrolling (owner Dec 8 2026). They share the width;
    a long crew list wraps to a second row rather than cutting a name off. */
@@ -154,7 +87,7 @@ a.btn { display: block; text-align: center; text-decoration: none; line-height: 
 .leaflet-ghosts-pane { opacity: .55; } /* not-bagged "ghost" peaks fade as one sheet, so overlaps don't darken (owner Dec 8 2026); names stay full strength */
 .leaflet-control-layers { font: 14px var(--body-font); }
 .leaflet-control-layers label { margin: 0; font-size: 14px; }
-html[data-skin] .top.bare.over-map, .top.bare.over-map { position: absolute; height: 0; padding: 0; overflow: hidden; }
+:root .top.bare.over-map, .top.bare.over-map { position: absolute; height: 0; padding: 0; overflow: hidden; }
 .screen.full .leaflet-top.leaflet-right { top: calc(env(safe-area-inset-top, 0px) + 16px); } /* layer button in the top right corner, just clear of the blur under the phone status bar (owner, Dec 10 2026: no text or buttons in the blur area) */
 
 /* Map buttons (zoom, layers) square too, like the rest of the app */
@@ -173,9 +106,6 @@ html[data-skin] .top.bare.over-map, .top.bare.over-map { position: absolute; hei
 .log h3.sub { font: 700 13px var(--sign-font); letter-spacing: 1px; color: var(--text); margin: 14px 2px 6px; }
 .picked { border: 2px solid var(--btn-edge); background: var(--surface); padding: 8px 8px 10px; border-radius: var(--radius); }
 .picked-count { font: 800 14px var(--sign-font); letter-spacing: .5px; color: var(--heading); margin: 0 2px 6px; }
-.find-row { display: flex; gap: 6px; }
-.find-row input { flex: 1; min-width: 0; }
-.find-row .chip { flex: none; }
 .save-bar { position: sticky; bottom: 0; z-index: 5; margin: 16px -12px 0; padding: 10px 12px 12px; background: var(--bg); border-top: 2px solid var(--line); }
 .save-msg { color: var(--danger); font-weight: 700; margin: 0 2px 8px; }
 .save-msg:empty { display: none; }
@@ -187,10 +117,9 @@ html[data-skin] .top.bare.over-map, .top.bare.over-map { position: absolute; hei
 
 /* Read by screen readers, not shown (the main screens' titles) */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-/* Main screens: no title in the header (owner Dec 8 2026), just the small line and LOOK if there are any */
 /* Main screens: no header, just room for the phone's status bar. iOS 26 also softens (blurs) a strip just below the
    status bar of home-screen apps, so content starts 16px lower to stay clear of it (owner's iPhone screenshot, Dec 8 2026). */
-html[data-skin] .top.bare, html .top.bare { padding: calc(env(safe-area-inset-top) + 16px) 0 0; border: 0; min-height: 0; }
+:root .top.bare, html .top.bare { padding: calc(env(safe-area-inset-top) + 16px) 0 0; border: 0; min-height: 0; }
 /* The yellow + in the middle of the bottom row, and its menu */
 .tabs .log-btn { flex: none; align-self: center; margin: 0 6px; width: 48px; height: 48px; }
 .new-menu { display: grid; gap: 10px; margin-top: 12px; }
@@ -200,21 +129,14 @@ html[data-skin] .top.bare, html .top.bare { padding: calc(env(safe-area-inset-to
 .flavor .rating { display: inline-flex; align-items: center; gap: 6px; }
 
 /* PEAKS page rows (js/screens/peaks.js): like the flavor buttons, the peak's photo zoomed in behind; not climbed = grey */
-.pic-rows .pic-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; color: var(--text); }
-.pic-rows .pic-row.pic { background-size: cover; background-position: center 40%; color: #fff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, .9), 0 0 10px rgba(0, 0, 0, .75); }
-.pic-rows .pic-row.todo { filter: grayscale(1); }
-.pic-rows .pic-row .rating { font-size: 13px; white-space: nowrap; }
-.pic-rows .rank { opacity: .75; font-size: 13px; }
-.pic-rows .stamp-dot.off { background: #C9CCD1; }
 .list-tools { margin: 10px 2px 8px; min-height: 28px; }
 
 /* TRIP tiles: star and winter mark at the top right; every peak name shown (wraps); heads of who went */
-html[data-skin] .peak-tile.trip-tile, .peak-tile.trip-tile { height: auto; min-height: 176px; }
+:root .peak-tile.trip-tile, .peak-tile.trip-tile { height: auto; min-height: 176px; }
 .trip-marks { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; }
 .trip-marks .mark { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
   background: rgba(24, 26, 33, .62); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-html[data-skin] .peak-tile.trip-tile .peak-foot, .peak-tile.trip-tile .peak-foot { position: relative; margin: 120px 10px 10px; left: auto; right: auto; bottom: auto; }
+:root .peak-tile.trip-tile .peak-foot, .peak-tile.trip-tile .peak-foot { position: relative; margin: 120px 10px 10px; left: auto; right: auto; bottom: auto; }
 .trip-tile .peak-name.wrap { white-space: normal; overflow: visible; text-overflow: clip; }
 .trip-tile .faces { margin-top: 6px; }
 .inline-mark { display: inline-flex; align-items: center; gap: 4px; font-weight: 400; }
@@ -236,7 +158,7 @@ html[data-skin] .peak-tile.trip-tile .peak-foot, .peak-tile.trip-tile .peak-foot
 .rating svg { width: 18px; height: 18px; flex: none; vertical-align: -4px; }
 /* The scoop card: the flavor's picture behind, one block per crew member. */
 .sheet.scoop-sheet.pic { background-size: cover; background-position: center 40%; color: #f7f7f7; }
-html[data-skin] .sheet.scoop-sheet.pic { background-color: #15171c; }
+:root .sheet.scoop-sheet.pic { background-color: #15171c; }
 .rate-block { margin-top: 14px; }
 .rate-line { display: flex; width: 100%; min-height: 44px; align-items: center; padding: 0; border: 0; background: none; color: inherit;
   font: inherit; font-size: 16px; text-align: left; }
@@ -250,21 +172,21 @@ button.rate-line[aria-expanded="true"] .rating::after { content: "Drag"; }
 .rate-block p.review { margin-bottom: 0; }
 .review-trip { margin: 4px 0 0 18px; opacity: .75; }
 /* Trip tiles (owner, Dec 9 2026): date and marks sit straight on the photo, no shaded box; the date is bigger. */
-html[data-skin] .trip-tile .peak-stamp { background: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0;
+:root .trip-tile .peak-stamp { background: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0;
   height: auto; font-size: 17px; font-weight: 500; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.85), 0 0 8px rgba(0,0,0,.5); }
-html[data-skin] .trip-marks .mark { width: auto; height: auto; background: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+:root .trip-marks .mark { width: auto; height: auto; background: none; -webkit-backdrop-filter: none; backdrop-filter: none;
   filter: drop-shadow(0 1px 2px rgba(0,0,0,.8)); }
 .trip-keys { display: block; margin-top: 4px; font-size: 13px; font-weight: 400; color: #fff; }
 .trip-keys span { display: flex; align-items: center; gap: 5px; }
 .trip-keys svg { flex: none; }
-/* The 0-46 slider: a plain track and a big yellow knob (the skins' text-box look turned off). */
-html[data-skin] input.scoop-slider { -webkit-appearance: none; appearance: none; height: 36px; padding: 0; border: 0; background: transparent; box-shadow: none; outline-offset: 4px; }
-html[data-skin] input.scoop-slider::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: rgba(255,255,255,.35); }
-html[data-skin] input.scoop-slider::-moz-range-track { height: 6px; border-radius: 3px; background: rgba(255,255,255,.35); }
-html[data-skin] input.scoop-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -11px; border-radius: 50%;
+/* The 0-46 slider: a plain track and a big yellow knob (the text-box look turned off). */
+:root input.scoop-slider { -webkit-appearance: none; appearance: none; height: 36px; padding: 0; border: 0; background: transparent; box-shadow: none; outline-offset: 4px; }
+:root input.scoop-slider::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: rgba(255,255,255,.35); }
+:root input.scoop-slider::-moz-range-track { height: 6px; border-radius: 3px; background: rgba(255,255,255,.35); }
+:root input.scoop-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -11px; border-radius: 50%;
   background: var(--accent, #F8BA0F); border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
-html[data-skin] input.scoop-slider::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: var(--accent, #F8BA0F); border: 2px solid #fff; }
-html[data-skin] input.scoop-slider:focus { box-shadow: none; }
+:root input.scoop-slider::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: var(--accent, #F8BA0F); border: 2px solid #fff; }
+:root input.scoop-slider:focus { box-shadow: none; }
 /* A flavor picture that arrives after the list is drawn fades in over its average colour instead of popping in. */
 .flavors-list .flavor.pic { position: relative; }
 .flavors-list .flavor.pic > * { position: relative; z-index: 1; }
@@ -279,105 +201,102 @@ html[data-skin] input.scoop-slider:focus { box-shadow: none; }
   -webkit-mask-image: linear-gradient(90deg, #000 60%, transparent); mask-image: linear-gradient(90deg, #000 60%, transparent); }
 .flavors-list .flavor.pic-small .rating { text-shadow: none; font-weight: 500; }
 /* The crew rating as a score chip on every flavor button (owner, Dec 10 2026). */
-html[data-skin] .flavors-list .flavor .crew-chip { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 1px;
+:root .flavors-list .flavor .crew-chip { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 1px;
   min-width: 92px; padding: 6px 10px 7px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .12); background: rgba(20, 21, 25, .88); color: #fff; text-shadow: none; font-weight: 400; }
 .flavors-list .flavor .crew-chip .chip-label { font: 500 10px/1 var(--sign-font); letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
 .flavors-list .flavor .crew-chip .chip-score { display: inline-flex; align-items: baseline; gap: 2px; line-height: 1; }
 .flavors-list .flavor .crew-chip b { font: 700 20px/1 var(--sign-font); font-variant-numeric: tabular-nums; }
 .flavors-list .flavor .crew-chip small { font-size: 12px; opacity: .75; }
 .flavors-list .flavor .crew-chip svg { width: 14px; height: 14px; align-self: center; color: var(--accent, #F8BA0F); }
-html[data-skin] .flavors-list .flavor.unrated .crew-chip b { color: #ffb4b4; }
 @media (prefers-reduced-motion: reduce) { .flavors-list .flavor.fade-in::after { animation-duration: .01s; } }
 .slider-wrap { display: flex; align-items: center; gap: 10px; }
 .slider-wrap[hidden] { display: none; }
 .slider-wrap .scoop-slider { flex: 1; }
 .slider-clear { flex: none; }
-html[data-skin] .top .back.sr-only { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+:root .top .back.sr-only { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 /* Trip buttons (owner, Dec 9 2026): the peak names are the heavier text, the key-event lines lighter. */
-html[data-skin] .trip-tile .peak-name { font-weight: 400; }
-html[data-skin] .trip-tile .trip-keys { font-weight: 300; color: rgba(255,255,255,.88); }
+:root .trip-tile .peak-name { font-weight: 400; }
+:root .trip-tile .trip-keys { font-weight: 300; color: rgba(255,255,255,.88); }
 
 /* Scoops (owner, Dec 9 2026): the Scoops icon sits in the line like a typed character, same size as the text. */
-html[data-skin] .flavor .rating, html[data-skin] .rate-line .rating { display: inline; }
-html[data-skin] .rating svg { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.2em; margin-left: .1em; }
+:root .flavor .rating, :root .rate-line .rating { display: inline; }
+:root .rating svg { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.2em; margin-left: .1em; }
 /* The slider's knob is the Scoops icon itself. */
-html[data-skin] input.scoop-slider::-webkit-slider-thumb { width: 34px; height: 34px; margin-top: -14px; border: 0; border-radius: 0; box-shadow: none;
+:root input.scoop-slider::-webkit-slider-thumb { width: 34px; height: 34px; margin-top: -14px; border: 0; border-radius: 0; box-shadow: none;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 11a5 5 0 0 1 10 0z' fill='%23F8BA0F' stroke='%23fff' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M7 11l5 10 5-10z' fill='%23D9A35B' stroke='%23fff' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; filter: drop-shadow(0 1px 3px rgba(0,0,0,.6)); }
-html[data-skin] input.scoop-slider::-moz-range-thumb { width: 34px; height: 34px; border: 0; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 11a5 5 0 0 1 10 0z' fill='%23F8BA0F' stroke='%23fff' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M7 11l5 10 5-10z' fill='%23D9A35B' stroke='%23fff' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+:root input.scoop-slider::-moz-range-thumb { width: 34px; height: 34px; border: 0; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 11a5 5 0 0 1 10 0z' fill='%23F8BA0F' stroke='%23fff' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M7 11l5 10 5-10z' fill='%23D9A35B' stroke='%23fff' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; }
 
 /* Round 16 (owner, Dec 9 2026): Peaks = board of outline tiles; peak card top = the same outline, big. */
-.board .board-empty { grid-column: 1 / -1; }
-html[data-skin] .peak-hero { margin: 0 0 10px; display: block; background: none; }
-html[data-skin] .peak-hero .hero-art { height: 130px; }
-html[data-skin] .peak-hero .hero-art .mtn { fill: rgba(201, 204, 209, .18); stroke: #C9CCD1; stroke-width: 2; }
-html[data-skin] .peak-hero.on .hero-art .mtn { fill: #047A3B; stroke: #f7f7f7; }
-html[data-skin] .peak-hero.on.w .hero-art .mtn { fill: #3A9FD8; }
+:root .peak-hero { margin: 0 0 10px; display: block; background: none; }
+:root .peak-hero .hero-art { height: 130px; }
+:root .peak-hero .hero-art .mtn { fill: rgba(201, 204, 209, .18); stroke: #C9CCD1; stroke-width: 2; }
+:root .peak-hero.on .hero-art .mtn { fill: #047A3B; stroke: #f7f7f7; }
+:root .peak-hero.on.w .hero-art .mtn { fill: #3A9FD8; }
 
 /* Trip card weather (round 17): compact, top right corner of the card where the x was. */
-html[data-skin] .trip-sheet { position: relative; }
-html[data-skin] .wx-corner { position: absolute; top: 40px; right: 16px; width: 30%; display: grid; gap: 4px; z-index: 1; } /* skinny and tall so it clears the title (owner, Dec 11 2026) */
-html[data-skin] .sheet.has-wx > h2, html[data-skin] .sheet.has-wx .trip-date { padding-right: 34%; }
-html[data-skin] .wx-corner .wx-day { display: flex; flex-direction: column; gap: 2px; align-items: center; text-align: center; padding: 6px 6px 7px; border-radius: 10px;
+:root .trip-sheet { position: relative; }
+:root .wx-corner { position: absolute; top: 40px; right: 16px; width: 30%; display: grid; gap: 4px; z-index: 1; } /* skinny and tall so it clears the title (owner, Dec 11 2026) */
+:root .sheet.has-wx > h2, :root .sheet.has-wx .trip-date { padding-right: 34%; }
+:root .wx-corner .wx-day { display: flex; flex-direction: column; gap: 2px; align-items: center; text-align: center; padding: 6px 6px 7px; border-radius: 10px;
   background: rgba(24, 26, 33, .74); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: #f7f7f7; }
-html[data-skin] .wx-icon { width: 30px; height: 30px; flex: none; }
-html[data-skin] .wx-icon .wx-sun { fill: #F8BA0F; }
-html[data-skin] .wx-icon .wx-ray { stroke: #F8BA0F; stroke-width: 2.2; stroke-linecap: round; }
-html[data-skin] .wx-icon .wx-cloud { fill: #dfe3e8; }
-html[data-skin] .wx-icon.wx-storm .wx-cloud, html[data-skin] .wx-icon.wx-rain .wx-cloud { fill: #aab1bb; }
-html[data-skin] .wx-icon .wx-drop { stroke: #3A9FD8; stroke-width: 2.2; stroke-linecap: round; }
-html[data-skin] .wx-icon .wx-flake { stroke: #ffffff; stroke-width: 1.6; stroke-linecap: round; }
-html[data-skin] .wx-icon .wx-fog { stroke: #c9ccd1; stroke-width: 2.4; stroke-linecap: round; }
-html[data-skin] .wx-icon .wx-bolt { fill: #F8BA0F; }
-html[data-skin] .wx-corner .wx-text { min-width: 0; line-height: 1.2; }
-html[data-skin] .wx-corner .wx-temps b { font-size: 16px; font-weight: 500; }
-html[data-skin] .wx-corner .wx-temps span { font-size: 11px; color: rgba(247,247,247,.75); }
-html[data-skin] .wx-corner .wx-line { font-size: 10px; color: rgba(247,247,247,.8); margin-top: 1px; }
-html[data-skin] .trip-sheet .trip-fine { font-size: 10px; line-height: 1.35; }
-html[data-skin] .trip-sheet .trip-date { margin: -2px 0 0; font-size: 15px; color: rgba(247,247,247,.85); text-shadow: 0 1px 6px rgba(0,0,0,.7); }
+:root .wx-icon { width: 30px; height: 30px; flex: none; }
+:root .wx-icon .wx-sun { fill: #F8BA0F; }
+:root .wx-icon .wx-ray { stroke: #F8BA0F; stroke-width: 2.2; stroke-linecap: round; }
+:root .wx-icon .wx-cloud { fill: #dfe3e8; }
+:root .wx-icon.wx-storm .wx-cloud, :root .wx-icon.wx-rain .wx-cloud { fill: #aab1bb; }
+:root .wx-icon .wx-drop { stroke: #3A9FD8; stroke-width: 2.2; stroke-linecap: round; }
+:root .wx-icon .wx-flake { stroke: #ffffff; stroke-width: 1.6; stroke-linecap: round; }
+:root .wx-icon .wx-fog { stroke: #c9ccd1; stroke-width: 2.4; stroke-linecap: round; }
+:root .wx-icon .wx-bolt { fill: #F8BA0F; }
+:root .wx-corner .wx-text { min-width: 0; line-height: 1.2; }
+:root .wx-corner .wx-temps b { font-size: 16px; font-weight: 500; }
+:root .wx-corner .wx-temps span { font-size: 11px; color: rgba(247,247,247,.75); }
+:root .wx-corner .wx-line { font-size: 10px; color: rgba(247,247,247,.8); margin-top: 1px; }
+:root .trip-sheet .trip-fine { font-size: 10px; line-height: 1.35; }
+:root .trip-sheet .trip-date { margin: -2px 0 0; font-size: 15px; color: rgba(247,247,247,.85); text-shadow: 0 1px 6px rgba(0,0,0,.7); }
 /* Trip card notes in the app's own style (owner, Dec 11 2026; replaced the round 17 journal paper). */
-html[data-skin] .trip-notes .notes-head { margin: 0 0 8px; font-size: 16px; font-weight: 500; }
-html[data-skin] .trip-notes .note { margin: 0; padding: 10px 12px; font-size: 15px; line-height: 1.45; }
-html[data-skin] .trip-notes .note + .note { margin-top: 8px; }
-html[data-skin] .trip-notes .note b { font-weight: 500; }
+:root .trip-notes .notes-head { margin: 0 0 8px; font-size: 16px; font-weight: 500; }
+:root .trip-notes .note { margin: 0; padding: 10px 12px; font-size: 15px; line-height: 1.45; }
+:root .trip-notes .note + .note { margin-top: 8px; }
+:root .trip-notes .note b { font-weight: 500; }
 /* Trip card: the same gap between every block (owner, Dec 11 2026). */
-html[data-skin] .trip-sheet .sheet-stats, html[data-skin] .trip-sheet .trip-notes, html[data-skin] .trip-sheet .photo-strip,
-html[data-skin] .trip-sheet .trip-btns, html[data-skin] .trip-sheet .trip-fine { margin-top: 20px; }
+:root .trip-sheet .sheet-stats, :root .trip-sheet .trip-notes, :root .trip-sheet .trip-btns, :root .trip-sheet .trip-fine { margin-top: 20px; }
 /* Add photos / Edit trip: set apart from the notes and centred (round 17). */
-html[data-skin] .trip-btns { justify-content: center; }
+:root .trip-btns { justify-content: center; }
 /* Trip buttons: nickname first, the peaks under it (round 17). */
-html[data-skin] .trip-tile .trip-nick { display: block; font-weight: 400; font-size: 18px; line-height: 22px; color: #fff; white-space: normal; }
-html[data-skin] .trip-tile .peak-name.under { display: block; font-weight: 300; font-size: 14px; line-height: 18px; color: rgba(255,255,255,.85); }
+:root .trip-tile .trip-nick { display: block; font-weight: 400; font-size: 18px; line-height: 22px; color: #fff; white-space: normal; }
+:root .trip-tile .peak-name.under { display: block; font-weight: 300; font-size: 14px; line-height: 18px; color: rgba(255,255,255,.85); }
 
 
 /* Round 17 (owner, Dec 9 2026): no x on cards; swipe down closes them (js/swipeback.js). The button stays for
    screen readers and keyboards, just not drawn. */
-html[data-skin] .veil .sheet > .close { position: absolute; width: 1px; height: 1px; min-width: 0; min-height: 0; padding: 0; margin: -1px;
+:root .veil .sheet > .close { position: absolute; width: 1px; height: 1px; min-width: 0; min-height: 0; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); border: 0; }
 /* No glow around the + (owner, round 17). */
-html[data-skin] .tabs .log-btn { box-shadow: none; }
+:root .tabs .log-btn { box-shadow: none; }
 /* The dock: a screen's own buttons frozen above the menu (round 17). */
 .dock { flex: none; padding: 8px 12px; }
-html[data-skin] .dock { background: rgba(24, 25, 30, .84); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-top: 1px solid rgba(255,255,255,.08); }
+:root .dock { background: rgba(24, 25, 30, .84); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-top: 1px solid rgba(255,255,255,.08); }
 .dock > * { margin: 0; }
 .dock .chips { flex-wrap: wrap; }
 .dock .map-chips { position: static; }
-html[data-skin] .dock .person-tabs { margin: 0; padding: 0; border: 0; background: none; }
+:root .dock .person-tabs { margin: 0; padding: 0; border: 0; background: none; }
 .dock .chips .chip { flex: 1 1 auto; white-space: nowrap; padding-left: 6px; padding-right: 6px; }
 /* Peaks: winter peaks on light blue, a tint of the logo's winter blue #3A9FD8 (owner, round 17). */
-html[data-skin] .board .tile.w { background: #A9D6F0; border-color: #A9D6F0; color: #15171c; }
-html[data-skin] .board .tile.w .tname, html[data-skin] .board .tile.w .telev { color: #15171c; }
+:root .board .tile.w { background: #A9D6F0; border-color: #A9D6F0; color: #15171c; }
+:root .board .tile.w .tname, :root .board .tile.w .telev { color: #15171c; }
 /* Scoop card (round 17): bright like its button, each hiker's block on dark glass; trip line is a link. */
 /* Much lighter mask per hiker (owner, Dec 9 2026); a text shadow keeps the words readable on the picture. */
-html[data-skin] .sheet.scoop-sheet.pic .rate-block { background: rgba(20, 22, 28, .22); text-shadow: 0 1px 4px rgba(0,0,0,.7);
+:root .sheet.scoop-sheet.pic .rate-block { background: rgba(20, 22, 28, .22); text-shadow: 0 1px 4px rgba(0,0,0,.7);
   border-radius: 12px; padding: 10px 12px; margin-top: 8px; }
-html[data-skin] .review-trip.link { display: block; background: none; border: 0; padding: 0; color: #F8BA0F; text-decoration: underline; text-align: left; min-height: 32px; }
+:root .review-trip.link { display: block; background: none; border: 0; padding: 0; color: #F8BA0F; text-decoration: underline; text-align: left; min-height: 32px; }
 /* Snowflakes on the light blue winter tiles (owner, Dec 9 2026). */
-html[data-skin] .board .tile.w { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2264%22%20height%3D%2264%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%3E%3Cg%20opacity%3D%220.9%22%3E%3Cpath%20d%3D%22M6.0%2012.0L14.0%2012.0%22/%3E%3Cpath%20d%3D%22M8.0%208.5L12.0%2015.5%22/%3E%3Cpath%20d%3D%22M12.0%208.5L8.0%2015.5%22/%3E%3C/g%3E%3Cg%20opacity%3D%220.7%22%3E%3Cpath%20d%3D%22M41.0%208.0L47.0%208.0%22/%3E%3Cpath%20d%3D%22M42.5%205.4L45.5%2010.6%22/%3E%3Cpath%20d%3D%22M45.5%205.4L42.5%2010.6%22/%3E%3C/g%3E%3Cg%20opacity%3D%220.85%22%3E%3Cpath%20d%3D%22M25.0%2034.0L35.0%2034.0%22/%3E%3Cpath%20d%3D%22M27.5%2029.7L32.5%2038.3%22/%3E%3Cpath%20d%3D%22M32.5%2029.7L27.5%2038.3%22/%3E%3C/g%3E%3Cg%20opacity%3D%220.75%22%3E%3Cpath%20d%3D%22M50.5%2040.0L57.5%2040.0%22/%3E%3Cpath%20d%3D%22M52.2%2037.0L55.8%2043.0%22/%3E%3Cpath%20d%3D%22M55.8%2037.0L52.2%2043.0%22/%3E%3C/g%3E%3Cg%20opacity%3D%220.7%22%3E%3Cpath%20d%3D%22M11.0%2052.0L17.0%2052.0%22/%3E%3Cpath%20d%3D%22M12.5%2049.4L15.5%2054.6%22/%3E%3Cpath%20d%3D%22M15.5%2049.4L12.5%2054.6%22/%3E%3C/g%3E%3C/svg%3E"); background-size: 64px 64px; }
+:root .board .tile.w { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2264%22%20height%3D%2264%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%3E%3Cg%20opacity%3D%220.9%22%3E%3Cpath%20d%3D%22M6.0%2012.0L14.0%2012.0%22/%3E%3Cpath%20d%3D%22M8.0%208.5L12.0%2015.5%22/%3E%3Cpath%20d%3D%22M12.0%208.5L8.0%2015.5%22/%3E%3C/g%3E%3Cg%20opacity%3D%220.7%22%3E%3Cpath%20d%3D%22M41.0%208.0L47.0%208.0%22/%3E%3Cpath%20d%3D%22M42.5%205.4L45.5%2010.6%22/%3E%3Cpath%20d%3D%22M45.5%205.4L42.5%2010.6%22/%3E%3C/g%3E%3Cg%20opacity%3D%220.85%22%3E%3Cpath%20d%3D%22M25.0%2034.0L35.0%2034.0%22/%3E%3Cpath%20d%3D%22M27.5%2029.7L32.5%2038.3%22/%3E%3Cpath%20d%3D%22M32.5%2029.7L27.5%2038.3%22/%3E%3C/g%3E%3Cg%20opacity%3D%220.75%22%3E%3Cpath%20d%3D%22M50.5%2040.0L57.5%2040.0%22/%3E%3Cpath%20d%3D%22M52.2%2037.0L55.8%2043.0%22/%3E%3Cpath%20d%3D%22M55.8%2037.0L52.2%2043.0%22/%3E%3C/g%3E%3Cg%20opacity%3D%220.7%22%3E%3Cpath%20d%3D%22M11.0%2052.0L17.0%2052.0%22/%3E%3Cpath%20d%3D%22M12.5%2049.4L15.5%2054.6%22/%3E%3Cpath%20d%3D%22M15.5%2049.4L12.5%2054.6%22/%3E%3C/g%3E%3C/svg%3E"); background-size: 64px 64px; }
 /* Map pop-ups sit above the dock; a stay's date is a link to its trip card (owner, Dec 9 2026). */
-html[data-skin] .toast { bottom: calc(env(safe-area-inset-bottom) + 140px); }
+:root .toast { bottom: calc(env(safe-area-inset-bottom) + 140px); }
 .toast-link { background: none; border: 0; padding: 0; font: inherit; color: #F8BA0F; text-decoration: underline; cursor: pointer; }
 .toast-line { display: block; }
-html[data-skin] .stamp-snow { display: inline-flex; margin-left: 6px; }
+:root .stamp-snow { display: inline-flex; margin-left: 6px; }
 
 /* Round 19 (owner, Dec 9 2026): planned trips. Yellow tag top right of the tile ("Upcoming" / "Planned"),
    the same tag inline on the plan card. Plan screen: first and last day side by side. */
@@ -402,7 +321,7 @@ html[data-skin] .stamp-snow { display: inline-flex; margin-left: 6px; }
 .trip-notes .note-extra { display: block; margin-top: 4px; color: var(--quiet); }
 .step-no { flex: none; width: 28px; height: 28px; border-radius: 50%; background: #F8BA0F; color: #1b1b1b; display: inline-flex;
   align-items: center; justify-content: center; font-size: 15px; font-weight: 700; }
-html[data-skin] .plan h3.sub { font-size: 15px; font-weight: 500; margin: 18px 2px 8px; letter-spacing: 0; }
+:root .plan h3.sub { font-size: 15px; font-weight: 500; margin: 18px 2px 8px; letter-spacing: 0; }
 .plan label, .plan .small, .criteria, .criteria-note { font-size: 14px; }
 .criteria { margin: 0 0 6px; padding-left: 22px; line-height: 1.45; }
 .criteria-note { opacity: .75; margin: 0 2px 10px; }
@@ -429,14 +348,14 @@ html[data-skin] .plan h3.sub { font-size: 15px; font-weight: 500; margin: 18px 2
   text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .text-link { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
 /* Trip plan links in the standard hyperlink blue (owner, Dec 10 2026; iOS's own link blue for dark screens), numbered. */
-html[data-skin] .planned .plan-line { color: #0A84FF; }
+:root .planned .plan-line { color: #0A84FF; }
 ol.plan-lines.numbered { margin: 0 0 8px; padding-left: 24px; list-style: decimal; }
 ol.plan-lines.numbered li { padding-left: 4px; color: var(--text); font-size: 16px; font-weight: 400; }
 ol.plan-lines.numbered li::marker { color: var(--text); }
 ol.plan-lines.numbered .plan-line { display: inline-flex; }
 
 /* FAKE TRIP DOC (demo only, js/screens/tripdoc.js): a plain white page like a Google Doc. */
-html[data-skin] .screen.fake-doc { background: #f1f3f4; color: #202124; margin: 0; padding: calc(env(safe-area-inset-top) + 16px) 0 24px;
+:root .screen.fake-doc { background: #f1f3f4; color: #202124; margin: 0; padding: calc(env(safe-area-inset-top) + 16px) 0 24px;
   min-height: 100%; font-family: Arial, Roboto, sans-serif; }
 .doc-bar { display: flex; align-items: center; gap: 10px; padding: 12px 16px 8px; font-size: 18px; color: #202124; }
 .doc-icon { width: 18px; height: 24px; border-radius: 2px; background: #4285F4; position: relative; flex: none; }

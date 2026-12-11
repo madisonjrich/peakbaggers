@@ -5,6 +5,7 @@
 // Great Range), others written "A, B and C", peaks listed in the same order as the name,
 // following the order in the 46 Ways To Get Home guide (data/plangroups.js) where it lists the group, which
 // is mostly its suggested climbing order. Peak names as the app shows them (Carson, Grace). ids never change.
+/** @type {Group[]} */
 var GROUPS = [
  {
   "id": "wright-algonquin-iroquois",

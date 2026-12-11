@@ -1,9 +1,13 @@
+// @ts-check
 // APP: start-up, the tab bar, and switching screens. Each screen lives in js/screens/.
 // The address after "#" says which screen is showing: #crew (home), #trips, #log, #map, #scoops, #plan, #person/ID[/peaks|trips|badges].
 var App = (function () {
   "use strict";
-  var h = U.h, root, screens = {};
+  var h = U.h;
+  /** @type {HTMLElement} */ var root;
+  /** @type {Record<string, ScreenFn>} */ var screens = {};
 
+  /** @type {Record<string, string>} */
   var ICONS = { // small hand-drawn icons (SVG paths), no icon library
     peaks: "M4 19 10.5 6 15 14l2.5-3.5L21 19z", // from the Juice design
     trips: "M5 20c3-1 4-4 6-6s5-2 6-5 1-4 2-5 M4 20h3 M17 4h3", // a winding trail
@@ -21,6 +25,7 @@ var App = (function () {
   var TABS = [["map", "Map"], ["trips", "Trips"], ["crew", "Crew"], ["scoops", "Scoops"]];
   var NEW = [["plan", "Plan a trip"], ["log", "Log a hike"], ["scoops", "Log some Stewart's Scoops"]];
 
+  /** @param {string} name */
   function icon(name) {
     var s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), p = document.createElementNS(s.namespaceURI, "path");
     s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true");
@@ -32,7 +37,7 @@ var App = (function () {
   // Header for a screen. back = true shows a "< BACK" button.
   // The four main screens have no visible header at all, so they start at the top of the screen: the highlighted
   // icon in the bottom row already says where you are (owner, Dec 8 2026). The title stays for screen readers.
-  // The LOOK button is gone (owner happy with the Juice look, Dec 8 2026); the #skins picker is still there by address.
+  /** @param {string} title @param {string} [sub] @param {boolean} [back] */
   function top(title, sub, back) {
     var here = location.hash.replace(/^#/, "").split("/")[0] || "crew";
     if (!back && TABS.some(function (t) { return t[0] === here; })) return h("header", { class: "top bare" }, h("h1", { class: "sr-only" }, title));
@@ -57,7 +62,7 @@ var App = (function () {
   function route() {
     depth++;
     var hash = location.hash.replace(/^#/, "") || "crew", parts = hash.split("/"), name = parts[0];
-    Array.prototype.forEach.call(document.querySelectorAll(".veil"), function (v) { v.remove(); }); // close open panels
+    document.querySelectorAll(".veil").forEach(function (v) { v.remove(); }); // close open panels
     clearToasts(); // a map pop-up doesn't linger on the next screen
     if (!Data.signedIn()) return SignIn.show(root);
     if (!Object.prototype.hasOwnProperty.call(screens, name)) name = "crew";
@@ -68,6 +73,7 @@ var App = (function () {
     drawUnsent();
     root.appendChild(view.body);
     var tab = TABS.some(function (t) { return t[0] === name; }) ? name : (name === "person" ? "crew" : name === "planned" || name === "tripdoc" ? "trips" : "");
+    /** @type {HTMLElement[]} */
     var links = TABS.map(function (t) { return h("a", { href: "#" + t[0], "aria-current": t[0] === tab ? "page" : null }, icon(t[0]), t[1]); });
     links.splice(2, 0, h("button", { type: "button", class: "log-btn", "aria-label": "Add: plan a trip, log a hike, or log Stewart's", onclick: newMenu }, icon("plus")));
     // dock: a screen's own buttons, frozen just above the menu where a thumb reaches them (owner, Dec 9 2026, round 17).
@@ -77,7 +83,7 @@ var App = (function () {
   }
 
   // A strip under the header on every screen while changes are still on this phone only. Tap to try sending now.
-  var unsent = null;
+  /** @type {HTMLButtonElement | null} */ var unsent = null;
   function drawUnsent() {
     if (!unsent) return;
     var n = Data.pending().length;
@@ -86,14 +92,18 @@ var App = (function () {
     if (n) { unsent.appendChild(h("b", null, n + " change" + (n > 1 ? "s" : "") + " not sent yet")); unsent.appendChild(h("span", null, "Send now")); }
   }
   function sendNow() {
-    unsent.disabled = true;
+    var btn = unsent;
+    if (!btn) return;
+    btn.disabled = true;
     Data.flush().then(function () {
-      unsent.disabled = false; drawUnsent();
+      if (btn) btn.disabled = false;
+      drawUnsent();
       if (Data.pending().length) toast("Still not sent. It will keep trying when there's signal.");
     });
   }
 
   // Slide-up panel. Returns a close() function; close.panel is the panel itself (for a background picture).
+  /** @param {string} title @param {Child} content @param {string} [cls] */
   function sheet(title, content, cls) {
     var veil = h("div", { class: "veil", role: "dialog", "aria-modal": "true", "aria-label": title });
     function close() { if (veil.parentNode) veil.parentNode.removeChild(veil); }
@@ -108,15 +118,19 @@ var App = (function () {
   }
 
   // ms: how long it stays (default 3.5 s). Gone at once when the screen changes (owner, Dec 9 2026).
+  /** @param {Child} msg text, or a few pieces (a line with links) @param {number} [ms] */
   function toast(msg, ms) {
     var t = h("div", { class: "toast", role: "status" }, msg);
     document.body.appendChild(t);
     setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, ms || 3500);
   }
-  function clearToasts() { Array.prototype.forEach.call(document.querySelectorAll(".toast"), function (t) { t.remove(); }); }
+  function clearToasts() { document.querySelectorAll(".toast").forEach(function (t) { t.remove(); }); }
 
-  function person(id) { return Data.state.people.filter(function (p) { return p.id === id; })[0] || { id: id, name: "Someone" }; }
+  // Someone not on the roster (or no id at all) shows as "Someone".
+  /** @param {Id | undefined} id @returns {Person} */
+  function person(id) { return Data.state.people.filter(function (p) { return p.id === id; })[0] || { id: /** @type {Id} */ (id), name: "Someone" }; }
   function hikers() { return Data.state.people.filter(function (p) { return p.hiker !== "N"; }); }
+  /** @param {Id} id */
   function canActFor(id) {
     var me = Data.state.me;
     return id === me || Data.state.people.some(function (p) { return p.id === id && p.managed_by === me; });
@@ -125,15 +139,15 @@ var App = (function () {
   // Problems that came back from the server after sending the outbox.
   function showNotices() {
     Data.takeNotices().forEach(function (n) {
-      if (n.result.code === "duplicate") return Join.offer(n.item, n.result);
+      if (!n.result.ok && n.result.code === "duplicate" && n.item.action === "saveTrip") return Join.offer(n.item, n.result); // only trips can be duplicates
       if (n.retry) return toast("Kept on this phone. It will send when the server answers.");
       toast("Not saved: " + (n.result.error || "the server said no."));
     });
   }
 
   function start() {
-    root = document.getElementById("app");
-    screens = { trips: Trips.view, crew: Crew.view, person: Person.view, log: Log.view, plan: Plan.view, planned: Planned.view, tripdoc: TripDoc.view, map: MapScreen.view, scoops: Scoops.view, skins: Skins.view };
+    root = /** @type {HTMLElement} */ (document.getElementById("app"));
+    screens = { trips: Trips.view, crew: Crew.view, person: Person.view, log: Log.view, plan: Plan.view, planned: Planned.view, tripdoc: TripDoc.view, map: MapScreen.view, scoops: Scoops.view };
     Data.load();
     Data.onChange(function () { showNotices(); drawUnsent(); });
     window.addEventListener("hashchange", route);

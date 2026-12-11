@@ -1,3 +1,4 @@
+// @ts-check
 // PEAK CARD: the one panel for a peak, opened the same way from Peaks, the Map and trip cards.
 // Top: the peak's elevation outline, the same drawing as its Peaks tile, filled in once this hiker has bagged it
 // (owner, Dec 9 2026, round 16: photos are kept for trips only, so the photo background and Add photo buttons went).
@@ -6,11 +7,15 @@ var PeakCard = (function () {
   "use strict";
   var h = U.h;
 
+  /** @param {number} n */
   function two(n) { return (n < 10 ? "0" : "") + n; }
+  /** @param {Person} p */
   function nameOf(p) { return p.id === Data.state.me ? "You" : p.name; }
+  /** @param {string} label @param {Child} value */
   function row(label, value) { return h("div", { class: "stat-row" }, h("span", null, label), h("b", null, value)); }
 
   // person: whose climbs the card is about (the hiker picked on the map or passport; "you" on Peaks)
+  /** @param {Person} person @param {Peak} peak */
   function open(person, peak) {
     var s = Data.state, st = Rules.personStats(s, person.id);
     var cs = Rules.climbsOf(s, person.id).filter(function (c) { return c.peak === peak.id; });
@@ -19,7 +24,7 @@ var PeakCard = (function () {
     var crewClimbs = Rules.liveClimbs(s).filter(function (c) { return c.peak === peak.id; }).length;
     // This hiker's key events on this peak (the star on the map), shown at the top of the stats (owner, Dec 8 2026)
     var events = Rules.personKeyEvents(s, person.id, function (id) { return U.peak(id).short; }).filter(function (ev) { return ev.peak === peak.id; });
-    var close = App.sheet(peak.name, h("div", null,
+    App.sheet(peak.name, h("div", null,
       h("div", { class: "hero peak-hero" + (times ? " on" : "") + (wt ? " w" : ""), role: "img",
         "aria-label": "Outline of " + peak.name + (times ? ", bagged" : ", not bagged yet") }, PeakArt.hero(peak)),
       h("div", { class: "sheet-stats" },

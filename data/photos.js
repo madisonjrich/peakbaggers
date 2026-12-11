@@ -1,6 +1,7 @@
 // Peak photos (img/peaks/<id>.jpg) from Wikimedia Commons / Wikipedia. Only public-domain or Creative Commons
 // (CC BY / CC BY-SA) photos, each credited on its peak card as the license requires. Resized to 900 px wide.
 // Picked by hand: each was checked to be a photo OF that peak. Peaks missing here show their outline instead.
+/** @type {Record<string, { what: string, by: string, license: string, page: string }>} */
 var PHOTOS = {
  "marcy": {
   "what": "Marcy from Skylight",

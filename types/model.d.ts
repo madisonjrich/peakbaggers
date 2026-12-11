@@ -1,0 +1,119 @@
+// THE DATA MODEL, as types the checker (npx tsc) enforces in every file that starts with // @ts-check.
+// Each sheet tab is one type. Where a record can be one of several KINDS, the kind is a field with fixed values
+// (a "discriminated union"), so code that reads `trip.status === "plan"` is then only allowed to use plan fields.
+
+/** Dates are text: "2026-09-12" (day), "2026-09" (month), "2026" (year) or "" (unknown). Never Date objects. */
+type DateText = string;
+type Id = string;
+/** "Y" = yes (the sheet's convention), "" = no. */
+type YesBlank = "Y" | "";
+
+interface Person {
+  id: Id; name: string; trail?: string; color?: string; team?: string; hiker?: string; managed_by?: Id;
+  finish?: string; club_number?: string; tips?: string; pic?: string;
+}
+
+/** Shared by both kinds of trip. Every Trips row has every column, so a plan's log columns are just empty. */
+interface TripBase {
+  id: Id; start: DateText; end?: DateText; title?: string; deleted?: YesBlank | string;
+  created_by?: Id; updated_by?: Id; updated_at?: string;
+  stayed?: string; others?: string; trails?: string;
+  key?: YesBlank | string; keyLabel?: string; keyFor?: string;
+}
+/** A hike that happened: its peaks are its climbs. */
+interface LoggedTrip extends TripBase {
+  status?: "" | undefined;
+  /** Kept from the plan it started as (every Trips row has every column). */ plan?: string; going?: string; doc?: string;
+}
+/** A planned trip (owner, Dec 9 2026): no climbs yet, just the plan's peaks and who's going. */
+interface PlannedTrip extends TripBase {
+  status: "plan";
+  /** peak ids, comma separated */ plan: string;
+  /** person ids, comma separated */ going: string;
+  doc?: string;
+}
+type Trip = LoggedTrip | PlannedTrip;
+
+interface Climb { id: Id; trip: Id; person: Id; peak: string; date: DateText; deleted?: YesBlank | string; }
+interface Note { id: Id; trip: Id; person: Id; text?: string; snack?: string; gear?: string; lessons?: string; leave?: string; updated_at?: string; deleted?: YesBlank | string; }
+interface Rating { id: Id; flavor: string; person: Id; score: string | number; trip?: Id; date?: DateText; note?: string; updated_at?: string; deleted?: YesBlank | string; }
+interface CrewFlavor { id: string; name: string; added_by?: Id; added_at?: string; }
+interface PhotoRec { id: Id; person: Id; peak: string; file?: string; trip?: Id; by?: Id; updated_at?: string; deleted?: YesBlank | string; }
+
+/** Everything the phone knows: the sheet's tabs plus who's signed in. */
+interface AppState {
+  me: Id; people: Person[]; trips: Trip[]; climbs: Climb[]; notes: Note[]; ratings: Rating[];
+  flavors: CrewFlavor[]; photos: PhotoRec[]; asOf: string;
+}
+
+// ---- Changes the phone sends (the outbox). `action` says which kind, and fixes the payload's shape. ----
+interface ClimbIn { id: Id; person: Id; peak: string; date?: DateText; }
+interface NoteIn { id: Id; person: Id; text?: string; snack?: string; gear?: string; lessons?: string; leave?: string; }
+type Change =
+  | { action: "saveTrip"; payload: { trip: Omit<LoggedTrip, "deleted">; climbs: ClimbIn[]; known?: Id[]; note?: NoteIn; force?: boolean } }
+  | { action: "savePlan"; payload: { trip: Omit<PlannedTrip, "status" | "deleted"> } }
+  | { action: "joinTrip"; payload: { trip: Id; climbs: ClimbIn[]; note?: NoteIn } }
+  | { action: "deleteTrip"; payload: { id: Id } }
+  | { action: "saveNote"; payload: { note: Note } }
+  | { action: "saveRating"; payload: { rating: Rating } }
+  | { action: "saveFlavor"; payload: { flavor: CrewFlavor } }
+  | { action: "saveProfile"; payload: { person: Id; trail?: string; color?: string; finish?: string } };
+type Action = Change["action"];
+type PayloadOf<A extends Action> = Extract<Change, { action: A }>["payload"];
+/** A change waiting in the outbox. held = the server asked a question (join that trip?) that isn't answered yet. */
+type OutboxItem = Change & { id: Id; me: Id; at: number; held?: ServerResult };
+
+/** What the server answers. ok: false always comes with a code saying what kind of "no" it is. */
+type ServerResult =
+  | { ok: true; queued?: boolean; updated_at?: string; added?: number; doc?: string; [k: string]: unknown }
+  | { ok: false; code: "duplicate"; trip: Id; by?: Id; error?: string }
+  | { ok: false; code: "forbidden" | "bad" | "error" | "signin" | undefined; error?: string };
+
+// ---- Reference data (data/*.js) ----
+interface Peak { id: string; name: string; short: string; elev: number; lat: number; lon: number; diff?: number; ascent?: number; miles?: number; hours?: number; }
+interface Group { id: string; name: string; peaks: string[]; miles?: number; gain?: number; src?: string; trailhead?: string; }
+interface Flavor { id: string; name: string; onSite?: boolean; }
+
+// ---- What the counting rules (js/rules.js) give back ----
+type DatePrecision = "day" | "month" | "year" | "unknown";
+interface PersonStats {
+  id: Id; climbs: number; done: Record<string, boolean>; winter: Record<string, Climb>; first: Record<string, Climb>;
+  order: Climb[]; tally: Record<string, number>; winterTally: Record<string, number>; count: number; winterCount: number;
+}
+interface TeamPeak { date: DateText; people: Record<Id, boolean>; allWinter: boolean; }
+interface TeamStats { done: Record<string, TeamPeak>; winter: Record<string, TeamPeak>; order: { peak: string; date: DateText }[]; count: number; winterCount: number; }
+interface Badge { id: string; name: string; got: boolean; have: number; need: number; hint: string; }
+type MilestoneKind = "first" | "finish" | "winter" | "winter46";
+type KeyEvent =
+  | { kind: MilestoneKind; person: Id; peak: string; trip: Id; date: DateText; label: string }
+  | { kind: "star"; trip: Id; date: DateText; keyFor: Id[]; label: string };
+interface PersonKeyEvent { kind: MilestoneKind | "star"; trip: Id; date: DateText; peak: string; what: string; }
+interface PlanPick { group: Group; newFor: { id: Id; n: number }[]; firstPeople: number; firstPeaks: number; extra: number; blocked: string | null; }
+interface FlavorScore { latest: Record<Id, Rating>; avg: number | null; n: number; tried: boolean; }
+
+// Screen building (js/util.js h()): a child is text, an element, nothing, or a list of those.
+type Child = string | number | Node | null | undefined | false | any[];
+// Attributes for h(): on* = event handler; style = inline style text; true = present with no value.
+type Attrs = Record<string, any>;
+
+// Map data (data/trails.js, made by tools/build-trails.py): a trail is [name, [lat, lon, lat, lon, ...]].
+type TrailLine = [name: string, coords: number[]];
+// A map point (trailhead parking, lean-to, campsite): [name, lat, lon].
+type MapPoint = [name: string, lat: number, lon: number];
+// The numbers PeakArt draws a peak tile or patch with.
+interface ArtInfo { bagged?: boolean; winter?: boolean; times?: number; winterTimes?: number; }
+
+// Weather (js/weather.js, Open-Meteo): one day at one spot (°F, inches, mph), and a trip's answer.
+interface WxDay { date: DateText; code: number; what: string; hi: number; lo: number; rain: number; snow: number; wind: number; gust: number; }
+interface WxResult { peak: string; days: WxDay[]; base: { name: string; days: WxDay[] } | null; }
+// Which summit and days to ask about; a forecast asked too early says when it opens instead.
+interface WxQuestion { peak: Peak; start: DateText; end: DateText; }
+type WxForecastQuestion = (WxQuestion & { tooFar?: undefined }) | { tooFar: true; opens: DateText };
+
+// A screen (js/screens/*.js view(args)): its header, its page, buttons frozen above the menu, and work to do once shown.
+interface View { top: HTMLElement; body: HTMLElement; dock?: Child; after?: () => void; }
+type ScreenFn = (args: string[]) => View;
+// The crew's own map routes (js/routes.js, private): lines are [lat, lon, lat, lon, ...] lists.
+interface Route { group: string; name: string; route?: string; lines: number[][]; }
+// A planner trailhead (data/plangroups.js): its name in the guides, the matching DEC lot, and where it is.
+interface TrailheadPoint { name: string; dec?: string; lat: number; lon: number; }

@@ -1,0 +1,151 @@
+/* THE LOOK (Juice): built from the owner's Juice design, kept as close to it as the app allows. Dark ground, Roboto
+   Light, one accent, rounded corners, frosted panels. Loaded last, so it wins over base.css and theme.css.
+   Accent colours come from the ADK 46-R logo (owner, Dec 8 2026; adk46er.org logo.png, sampled):
+   yellow #F8BA0F (replaced the Juice orange), green #047A3B, red #D21219. See PRODUCT.md "Colours".
+   Owner chose this on Dec 8 2026 knowing it breaks the old "no frosted glass / no soft corners" rule (PRODUCT.md updated).
+   Rules start with ":root" only to keep the weight they had when this was one of several skins (html[data-skin]);
+   dropping it changes which rule wins in about 20 places, which the look check (tests/look-test.js) catches. */
+:root {
+  --j-ground: #111318; --j-surface: #1c1d21; --j-raised: #222226; --j-pill: #2b2d32; --j-control: #303035;
+  --j-border: rgba(255, 255, 255, .09); --j-border2: rgba(255, 255, 255, .14); --j-ink: #f7f7f7; --j-muted: #91949b;
+  --j-yellow: #F8BA0F; --j-glow: rgba(248, 186, 15, .45); --adk-green: #047A3B;
+  --bg: var(--j-ground); --surface: var(--j-surface); --text: var(--j-ink); --line: var(--j-control); --line2: var(--j-border);
+  --bar-bg: var(--j-ground); --bar-fg: var(--j-ink); --bar-sub: var(--j-muted); --bar-edge: transparent;
+  --btn-bg: #ffffff; --btn-fg: #111113; --btn-edge: transparent;
+  --accent: var(--j-yellow); --accent-ink: #15171c; --danger: #ff7a66; --link: #FFCB45; --focus: #FFCB45;
+  --heading: var(--j-ink); --count: var(--j-yellow);
+  --sign-bg: var(--j-surface); --sign-fg: var(--j-ink); --sign-edge: var(--j-border);
+  --done: var(--adk-green); /* bagged = logo green (owner's colour set, Dec 8 2026) */ --winter: #cfe0f2; --todo: var(--j-control); --bar-track: var(--j-control);
+  --stamp-paper: var(--j-surface);
+  --stamp-empty: #6b6e76; --stamp-empty-line: #3a3b41; --stamp-winter: #22314a;
+  --bar-fill: var(--j-yellow); --radius: 12px;
+  --quiet: var(--j-muted);
+  --sign-font: "Roboto", -apple-system, BlinkMacSystemFont, sans-serif;
+  --body-font: "Roboto", -apple-system, BlinkMacSystemFont, sans-serif;
+  --stamp-font: "Roboto", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+:root body { font-weight: 300; -webkit-font-smoothing: antialiased; }
+:root { color-scheme: dark; } /* dark date pickers and scrollbars */
+:root .caps, :root .top h1, :root .tabs a, :root .top .back, :root .btn, :root .unsent, :root .log h3.sub { text-transform: none; }
+
+/* Header: no bar, big light title, muted count under it; the yellow + (bottom row) has a glow */
+:root .top { border-bottom: 0; padding: calc(env(safe-area-inset-top) + 12px) 20px 14px; }
+:root .top h1 { font: 300 28px/32px var(--sign-font); letter-spacing: -.7px; }
+:root .top p { font: 300 13px/18px var(--body-font); letter-spacing: 0; color: var(--j-muted); }
+:root .top .back { font: 400 15px var(--body-font); }
+:root .log-btn { background: var(--j-yellow); color: #15171c; border: 0; border-radius: 12px; box-shadow: 0 0 18px var(--j-glow); }
+:root .log-btn:active { transform: scale(.95); }
+
+/* Tab bar: frosted, a pill behind the current tab */
+:root .tabs { background: rgba(24, 25, 30, .84); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  border-top: 1px solid var(--j-border); justify-content: space-around; padding: 8px 12px max(8px, env(safe-area-inset-bottom)); } /* as low as the home bar allows (owner, Dec 10 2026) */
+:root .tabs a { flex: 0 1 80px; min-height: 46px; border-radius: 12px; font: 300 11px var(--body-font); letter-spacing: 0; gap: 3px; }
+:root .tabs a[aria-current=page] { background: var(--j-pill); color: #fff; }
+:root .tabs svg { width: 20px; height: 20px; }
+:root .unsent { border-bottom: 1px solid var(--j-border); font: 400 13px var(--body-font); letter-spacing: 0; }
+
+/* Screens, headings, notes */
+:root .screen { padding: 4px 20px 28px; }
+:root .screen.full { padding: 0; }
+:root .screen.log { padding-bottom: 0; }
+:root h2 { font: 300 22px/28px var(--sign-font); letter-spacing: -.4px; margin: 20px 0 10px; }
+:root .note { border: 1px solid var(--j-border); border-radius: 16px; background: var(--j-surface); font: 300 14px/1.45 var(--body-font); }
+:root .note b { color: var(--j-yellow); font-weight: 400; letter-spacing: 0; }
+:root .card, :root .trip-row, :root .picked { border: 1px solid var(--j-border); border-radius: 16px; }
+:root .card h3, :root .picked-count, :root .log h3.sub,
+:root .who-did > b { font-weight: 400; letter-spacing: 0; }
+:root .trip-row { font-weight: 300; }
+
+/* Buttons, chips and fields (values from the Juice page) */
+:root .btn { border: 0; border-radius: 7px; min-height: 46px; font: 400 14px var(--body-font); letter-spacing: 0; }
+:root .btn:active { transform: scale(.98); }
+:root .btn.light { background: var(--j-control); color: var(--j-ink); border: 1px solid var(--j-border); }
+:root .btn.red { background: #c2412f; }
+:root .chip { border: 1px solid var(--j-control); border-radius: 8px; background: transparent; color: var(--j-muted);
+  padding: 0 18px; font: 300 14px/20px var(--body-font); }
+:root .chip[aria-pressed=true] { background: var(--j-pill); border-color: var(--j-border2); color: #fff; font-weight: 400; }
+:root .chip[aria-pressed=mixed] { background: var(--j-raised); color: var(--j-ink); border-color: var(--j-border2); }
+:root input, :root select, :root textarea {
+  background-color: var(--j-surface); color: var(--j-ink); border: 1px solid var(--j-control); border-radius: 8px; }
+:root input[type=checkbox] { border-radius: 6px; }
+:root input[type=checkbox]:checked { border-color: var(--j-yellow); }
+:root .save-bar { border-top: 1px solid var(--j-border); margin: 16px -20px 0; padding: 10px 20px 12px; }
+:root a.btn { display: flex; align-items: center; justify-content: center; }
+
+/* Slide-up panels: frosted, rounded top, a grab handle */
+:root .veil { background: rgba(10, 11, 15, .68); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+:root .sheet { background: rgba(28, 30, 38, .86); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  border-top: 1px solid var(--j-border2); border-radius: 18px 18px 0 0; padding: 12px 20px calc(env(safe-area-inset-bottom) + 24px); }
+:root .sheet::before { content: ""; display: block; width: 36px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .2); margin: 0 auto 16px; }
+:root .sheet .close { width: 44px; border-radius: 10px; background: var(--j-control); border: 1px solid var(--j-border); font-weight: 300; }
+:root .sheet h2 { margin-top: 6px !important; min-height: 44px; display: flex; align-items: center; }
+:root .sheet > :not(.close):not(h2) { clear: both; } /* content starts under the close button, as in the Juice panel */
+:root .sheet-stats .stat-row { border-radius: 8px; background: rgba(48, 49, 53, .72); font-size: 13px; }
+:root .sheet-stats .stat-row b { font-weight: 300; color: var(--j-muted); }
+:root .peak-sheet.photo-bg { background: linear-gradient(180deg, rgba(17,19,24,0) 0, rgba(17,19,24,0) 45vw, rgba(17,19,24,.85) 75vw, var(--j-ground) 100vw),
+  var(--photo) center top / 100% auto no-repeat, var(--j-ground); }
+:root .peak-sheet.photo-bg .stat-row { background: rgba(33, 35, 43, .62); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, .12); }
+:root .peak-sheet.photo-bg::before { background: rgba(255, 255, 255, .7); }
+:root .peak-sheet .trip-row, :root .peak-sheet .card { background: rgba(33, 35, 43, .72); }
+:root .toast { background: var(--j-pill); color: var(--j-ink); border-radius: 12px; border: 1px solid var(--j-border); }
+
+/* Peaks screen: photo cards with a frosted badge and a frosted footer */
+:root .peak-tile { height: 176px; border: 1px solid var(--j-border); border-radius: 16px; background: #1c1e26;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .38); animation: j-rise 520ms cubic-bezier(.22, 1, .36, 1) both; }
+:root .peak-tile:active { transform: scale(.985); }
+:root .peak-shade { background: linear-gradient(180deg, rgba(17,19,24,.14) 0%, rgba(17,19,24,.08) 45%, rgba(17,19,24,.45) 100%); }
+:root .peak-stamp { top: 12px; left: 12px; border-radius: 8px; background: rgba(24, 26, 33, .56); color: #fff;
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, .12); font: 400 12px var(--body-font); }
+:root .stamp-dot { width: 8px; height: 8px; }
+:root .peak-foot { left: 10px; right: 10px; bottom: 10px; padding: 12px 14px; border-radius: 12px;
+  background: rgba(33, 35, 43, .62); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, .12); }
+:root .peak-name { font: 300 18px/22px var(--body-font); letter-spacing: -.2px; color: #fff; }
+:root .peak-list { gap: 14px; }
+:root .peak-list .peak-tile:nth-child(2) { animation-delay: 70ms; }
+:root .peak-list .peak-tile:nth-child(3) { animation-delay: 140ms; }
+:root .peak-list .peak-tile:nth-child(4) { animation-delay: 210ms; }
+@keyframes j-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* Crew screen: dark cards instead of wooden signs */
+:root .pbar { border: 0; border-radius: 4px; height: 10px; }
+:root .pbar .fill { border-radius: inherit; }
+:root .pbar .fill:not(.w) { box-shadow: 0 0 10px var(--j-glow); }
+
+/* Person page, badges, scoops */
+:root .passport { border: 1px solid var(--j-border); border-radius: 16px; }
+:root .tile { border-radius: 8px; }
+:root .tname, :root .bdg b { font-weight: 400; }
+:root .big-count { font-weight: 300; }
+:root .trail-name { font-weight: 400; }
+:root .bdg { border: 1px solid var(--j-border); border-radius: 12px; }
+:root .bar { background: var(--j-control); border: 0; border-radius: 3px; }
+:root .bar i { border-radius: 3px; }
+:root .flavor .rating { font-weight: 400; }
+:root .flavor.just-rated { border-radius: 8px; }
+:root .leaflet-bar, :root .leaflet-bar a,
+:root .leaflet-control-layers { border-radius: 8px !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root .peak-tile { animation: none; }
+}
+/* Map: name chips sit on the aerial photo, so they get the frosted badge look to stay readable */
+:root .map-chips .chip { padding: 0 4px; font-size: 13px; } /* all names fit across the top */
+:root .map-chips .chip:not([aria-pressed=true]) { background: rgba(24, 26, 33, .72); color: var(--j-ink);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-color: rgba(255, 255, 255, .12); }
+/* Map zoom buttons: see-through frosted glass (owner Dec 8 2026) */
+:root .leaflet-bar { border: 0; box-shadow: none; }
+:root .leaflet-bar a { background: rgba(255, 255, 255, .45); color: #111; border-color: rgba(0, 0, 0, .12);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+:root .sheet-stats .stat-row.key-event b { color: #fff; font-weight: 400; } /* key event stands out from the plain stats */
+:root .person-subs { margin: 16px -20px 0; padding: 10px 20px 12px; background: rgba(17, 19, 24, .9); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+:root .screen.person { padding-bottom: 0; }
+
+/* TYPE SCALE (owner, Dec 10 2026: "review font size for consistency, make the hierarchy clear"). One size per level:
+   page title 28 light · section heading 20 medium · subheading 15 medium · content 16 · secondary 14 · small print 12-13
+   · tab labels 11. These rules bring the screens that had drifted (Log's 22 light sections, Stats' "By year" at 18.7
+   bold, Log's 13 subheadings) onto it. The trip plan page labels its sections small on purpose (14, quiet) so the big
+   content under them leads. */
+:root .log h2.caps, :root .stats h3.caps, :root h3.mt.caps {
+  font: 500 20px/1.25 var(--body-font); letter-spacing: 0; margin: 26px 0 10px; }
+:root .log h3.sub, :root .plan h3.sub { font: 500 15px var(--body-font); letter-spacing: 0; margin: 18px 2px 8px; }

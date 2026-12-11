@@ -10,3 +10,4 @@ tests/screenshots/
 .impeccable/config.local.json
 .impeccable/live/
 .claude/skills/impeccable/scripts/bin/
+tests/look/

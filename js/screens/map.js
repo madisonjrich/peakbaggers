@@ -1,21 +1,25 @@
+// @ts-check
 // MAP: aerial photo (or topo) with the trails to the high peaks, trailhead parking, lean-tos and backcountry
 // campsites, and the peaks one hiker has bagged: a small mountain (js/peakicon.js) with its name just to the right.
 // Winter peaks are blue; a key event puts a star on its mountain. Lean-tos and campsites the hiker stayed at (the
 // trip's "Stayed at", matched to the DEC name) turn the logo red. Tap a peak for the peak card (js/screens/peakcard.js).
 var MapScreen = (function () {
   "use strict";
-  var h = U.h, who = null;
+  var h = U.h;
+  /** The hiker whose peaks show (picked with the chips). @type {Id | null} */ var who = null;
   var USGS = "https://basemap.nationalmap.gov/arcgis/rest/services/";
   // Map symbols, each its own shape so they can be told apart at a glance (drawn here, no icon library)
   // Lean-tos and campsites (owner, Dec 9 2026): the ones this hiker stayed at in the original lean-to brown; the rest
   // in the see-through "ghost" grey of the not-yet-bagged peaks (css: .site.ghost).
   var STAYED = "#8a4b16", GHOST = "#C9CCD1";
+  /** @type {Record<string, (on: boolean) => string>} */
   var SYMBOL = {
     parking: function () { return '<div class="th-main small">P</div>'; }, // same yellow P as the planner trailheads, smaller
     leanto: function (on) { return '<svg class="' + (on ? "site on" : "site ghost") + '" width="16" height="14" viewBox="0 0 16 14"><path d="M1 13V6l14-5v12z" fill="' + (on ? STAYED : GHOST) + '" stroke="#fff" stroke-width="1.5"/></svg>'; },
     camp: function (on) { return '<svg class="' + (on ? "site on" : "site ghost") + '" width="16" height="14" viewBox="0 0 16 14"><path d="M1 13L8 1l7 12z" fill="' + (on ? STAYED : GHOST) + '" stroke="#fff" stroke-width="1.5"/><path d="M8 13V8" stroke="#fff" stroke-width="1.5"/></svg>'; }
   };
   // "Duck Hole #2 Lean-To" and "duck hole 2 lean-to" match; generic names like "Campsite" never match anything.
+  /** @param {string | undefined} name */
   function siteKey(name) {
     return String(name || "").toLowerCase().replace(/lean[\s-]*to|campsite|primitive|#/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
   }
@@ -39,23 +43,27 @@ var MapScreen = (function () {
   // Dec 11 2026 (owner): once the crew's own 19 routes load (js/routes.js, private), they replace the DEC trails.
   // A route is light green when the hiker has bagged every peak of its hike group (Claude's call).
   function trailLayer() {
-    var paint = L.canvas({ padding: 0.5, tolerance: 10 }), group = L.layerGroup(), lines = [];
+    var paint = L.canvas({ padding: 0.5, tolerance: 10 }), group = L.layerGroup();
+    /** Leaflet polylines, with .name (what marks them used), .edge and .used added. @type {any[]} */ var lines = [];
+    /** @param {string} name @param {string} key @param {string} label @param {number[]} flat */
     function draw(name, key, label, flat) {
-      var pts = []; for (var i = 0; i < flat.length; i += 2) pts.push([flat[i], flat[i + 1]]);
+      /** @type {number[][]} */ var pts = []; for (var i = 0; i < flat.length; i += 2) pts.push([flat[i], flat[i + 1]]);
       var edge = L.polyline(pts, { renderer: paint, color: "#1a1206", weight: 2.6, opacity: 0.5, interactive: false }).addTo(group);
       var line = L.polyline(pts, { renderer: paint, color: GHOST, weight: 1.3, opacity: 0.85 })
         .on("click", function () { App.toast(label + (line.used ? " (" + (group.routes ? "done" : "you've used it") + ")" : "")); }).addTo(group);
       line.name = key; line.edge = edge; lines.push(line);
     }
     TRAILS.forEach(function (t) { draw(t[0], t[0], t[0] || "Trail (no name)", t[1]); });
+    /** @param {Route[]} routes */
     group.useRoutes = function (routes) {
       group.clearLayers(); lines = []; group.routes = true;
       routes.forEach(function (r) { r.lines.forEach(function (flat) { draw(r.name, r.group, r.name, flat); }); });
       group.last = null;
     };
+    /** @param {Record<string, boolean>} used */
     group.mark = function (used) {
       group.last = used;
-      lines.forEach(function (l) {
+      lines.forEach(/** @param {any} l */ function (l) {
         var on = !!used[l.name];
         l.used = on;
         l.setStyle(on ? { color: TRAIL_USED, weight: 2, opacity: 1 } : { color: GHOST, weight: 1.3, opacity: 0.85 });
@@ -79,6 +87,7 @@ var MapScreen = (function () {
   //   16-18 (interstate, US and state route number signs) are left out.
   var CARTO = "https://carto.nationalmap.gov/arcgis/rest/services/";
   var SharpTiles = L.TileLayer.extend({
+    /** @param {{ x: number, y: number, z: number }} c */
     getTileUrl: function (c) {
       var R = 20037508.342789244, size = 2 * R / Math.pow(2, c.z), r = Math.min(3, Math.max(1, Math.round(window.devicePixelRatio || 1)));
       var minx = -R + c.x * size, maxy = R - c.y * size;
@@ -97,8 +106,11 @@ var MapScreen = (function () {
 
   // Points (parking, lean-tos). Their names come from a file in this repo, but are still shown as text only.
   // group.mark(keys) recolours the points whose name is in keys (siteKey -> the trips that stayed there).
+  /** @param {MapPoint[]} list @param {string} symbol @param {string} word */
   function pointLayer(list, symbol, word) {
-    var group = L.layerGroup(), markers = [];
+    var group = L.layerGroup();
+    /** Leaflet markers, with .key, .trips and .stayed added. @type {any[]} */ var markers = [];
+    /** @param {boolean} on */
     function icon(on) { return L.divIcon({ className: "", iconSize: [32, 32], iconAnchor: [16, 16],
       html: '<div style="width:32px;height:32px;display:flex;align-items:center;justify-content:center">' + SYMBOL[symbol](on) + "</div>" }); }
     list.forEach(function (p) {
@@ -106,17 +118,18 @@ var MapScreen = (function () {
         .on("click", function () {
           // Stayed here: each stay's date links to its trip card (owner, Dec 9 2026).
           if (!m.trips || !m.trips.length) return App.toast(word + ": " + p[0]);
-          var links = [];
-          m.trips.forEach(function (t, i) {
+          /** @type {Child[]} */ var links = [];
+          m.trips.forEach(/** @param {Trip} t @param {number} i */ function (t, i) {
             if (i) links.push(i === m.trips.length - 1 ? " and " : ", ");
             links.push(U.h("button", { type: "button", class: "toast-link", onclick: function () { App.clearToasts(); Trips.open(t.id); } },
               t.start ? U.niceDate(t.start) : "an unknown date"));
           });
           // Two lines, no full stops (owner, Dec 9 2026).
-          App.toast([U.h("span", { class: "toast-line" }, word + ": " + p[0]), U.h("span", { class: "toast-line" }, ["Stayed here on "].concat(links))], 6000);
+          App.toast([U.h("span", { class: "toast-line" }, word + ": " + p[0]), U.h("span", { class: "toast-line" }, /** @type {Child[]} */ (["Stayed here on "]).concat(links))], 6000);
         }).addTo(group);
       m.key = siteKey(p[0]); markers.push(m);
     });
+    /** @param {Record<string, Trip[]>} keys */
     group.mark = function (keys) {
       markers.forEach(function (m) {
         var on = !!(m.key && keys[m.key]);
@@ -127,6 +140,7 @@ var MapScreen = (function () {
     return group;
   }
   // Show a layer only when zoomed in far enough (so the whole-region view isn't cluttered).
+  /** @param {any} map @param {any} layer @param {number} zoom @param {() => boolean} wanted */
   function showFrom(map, layer, zoom, wanted) {
     function check() {
       var want = wanted() && map.getZoom() >= zoom;
@@ -137,11 +151,14 @@ var MapScreen = (function () {
   }
 
   // A peak name that would overlap another mountain icon or a taller peak's name is hidden until you zoom in.
+  /** @type {Record<string, string>} */
   var TH_SIDE = { "AMR (St Huberts)": "bottom", "Upper Works": "left", "Elk Lake Rd": "left", "Adirondack Loj": "top" };
+  /** @type {Record<string, number[]>} */
   var TH_OFFSET = { right: [10, 0], left: [-10, 0], top: [0, -10], bottom: [0, 10] };
   var SPLIT_ZOOM = 15; // AMR and Roaring Brook Falls get their own Ps from here in
 
   // DEC trailhead parking lots, leaving out any lot within 150 m of a planner trailhead (that one already has a P).
+  /** @param {any} map */
   function decParking(map) {
     return TRAILHEADS.filter(function (p) {
       return !TRAILHEAD_POINTS.some(function (t) { return map.distance([t.lat, t.lon], [p[1], p[2]]) < 150; });
@@ -149,8 +166,9 @@ var MapScreen = (function () {
   }
 
   // Labels in `always` (the trailhead names) are never hidden; other names give way to them.
+  /** Elements may carry _dot (a town's dot). @param {any[]} labels @param {(Element | null)[]} icons @param {(Element | null)[]} [always] */
   function declutter(labels, icons, always) {
-    var kept = icons.filter(Boolean).map(function (el) { return el.getBoundingClientRect(); });
+    var kept = icons.map(function (el) { return el ? el.getBoundingClientRect() : null; }).filter(/** @returns {r is DOMRect} */ function (r) { return !!r; });
     (always || []).forEach(function (el) { if (el) { el.classList.remove("hide"); kept.push(el.getBoundingClientRect()); } });
     labels.forEach(function (el) { // PEAKS are sorted tallest first, so taller peaks win
       if (!el) return;
@@ -162,6 +180,7 @@ var MapScreen = (function () {
     });
   }
 
+  /** @returns {View} */
   function view() {
     var s = Data.state;
     who = who || s.me;
@@ -174,8 +193,8 @@ var MapScreen = (function () {
     function after() {
       if (typeof L === "undefined") { holder.appendChild(h("p", { class: "note" }, "Map library didn't load.")); return; }
       var map = L.map(holder, { zoomControl: false, attributionControl: true, zoomSnap: 0.25 });
-      holder.leafletMap = map; // for tests (tests/ui-test.js)
-      map.fitBounds(PEAKS.concat(TRAILHEAD_POINTS).map(function (p) { return [p.lat, p.lon]; }), { paddingTopLeft: [24, 70], paddingBottomRight: [24, 40] }); // peaks and trailheads all in view
+      /** @type {any} */ (holder).leafletMap = map; // for tests (tests/ui-test.js)
+      map.fitBounds(/** @type {{ lat: number, lon: number }[]} */ (PEAKS).concat(TRAILHEAD_POINTS).map(function (p) { return [p.lat, p.lon]; }), { paddingTopLeft: [24, 70], paddingBottomRight: [24, 40] }); // peaks and trailheads all in view
       var bases = baseLayers(); bases["Aerial photo"].addTo(map);
       // Trails, parking, lean-tos and campsites only appear once you zoom in, so the whole-region view stays clean.
       // The layer switcher (top right) turns each on and off with a stand-in layer; showFrom adds the real one when zoomed in.
@@ -183,14 +202,14 @@ var MapScreen = (function () {
         ["Trails", trailLayer(), 11.5], ["Trailhead parking", pointLayer(decParking(map), "parking", "Trailhead parking"), 11.5],
         ["Lean-tos", pointLayer(LEANTOS, "leanto", "Lean-to"), 12.5], ["Campsites", pointLayer(CAMPSITES, "camp", "Backcountry campsite"), 12.5],
         ["Place names", placeLayer(), 13]
-      ], thOn = true, switches = {}, sites = [layers[2][1], layers[3][1]], trailsLayer = layers[0][1];
+      ], thOn = true, /** @type {Record<string, any>} */ switches = {}, sites = [layers[2][1], layers[3][1]], trailsLayer = layers[0][1];
       // The crew's own routes, when they load (private; js/routes.js), take the DEC trails' place.
       Routes.load().then(function (r) { if (r && r.length) { trailsLayer.useRoutes(r);
         map.attributionControl.removeAttribution("Trails: NYS DEC").addAttribution("Routes: AllTrails"); if (trailsLayer.who) trailsLayer.mark(Routes.done(trailsLayer.who)); } });
       layers.forEach(function (l) {
         var sw = L.layerGroup().addTo(map), want = true;
         var check = showFrom(map, l[1], l[2], function () { return want; });
-        map.on("overlayadd overlayremove", function (e) {
+        map.on("overlayadd overlayremove", /** @param {any} e */ function (e) {
           if (e.layer !== sw) return;
           want = e.type === "overlayadd"; check();
           if (l[0] === "Trailhead parking") { thOn = want; syncTrailheads(); } // one switch for all trailhead parking (owner, Dec 10 2026)
@@ -203,11 +222,16 @@ var MapScreen = (function () {
       L.control.scale({ position: "bottomleft", imperial: true, metric: false }).addTo(map);
       // Not-bagged "ghost" peaks get their own pane, faded as one sheet, so overlapping ghosts don't get darker (owner, Dec 8 2026)
       map.createPane("ghosts").style.zIndex = 590; // just under the coloured peaks (markerPane is 600)
-      var layer = L.layerGroup().addTo(map), labels = [], icons = [];
+      var layer = L.layerGroup().addTo(map);
+      /** @type {any[]} */ var labels = [];
+      /** @type {(Element | null)[]} */ var icons = [];
       // The planner's trailheads (data/plangroups.js), shown at every zoom (owner, Dec 10 2026). Tap: which hike groups start there.
       // They share the "Trailhead parking" switch with the DEC lots (decParking leaves out lots a planner P already marks).
       map.createPane("trailheads").style.zIndex = 650;
-      var thGroup = L.layerGroup(), thSplit = [], thJoined = [];
+      var thGroup = L.layerGroup();
+      /** @type {any[]} */ var thSplit = [];
+      /** @type {any[]} */ var thJoined = [];
+      /** @param {string[]} names @param {number} lat @param {number} lon */
       function thMarker(names, lat, lon) {
         var m = L.marker([lat, lon], { title: names.join(" · "), alt: "Trailhead: " + names.join(" · "), pane: "trailheads",
           icon: L.divIcon({ className: "", iconSize: [20, 20], iconAnchor: [10, 10], tooltipAnchor: [0, 0], html: '<div class="th-main">P</div>' }) });
@@ -220,7 +244,7 @@ var MapScreen = (function () {
       }
       // Trailheads closer than 200 m (AMR and Roaring Brook Falls, about 80 m apart) share one P zoomed out and split
       // into their own Ps from zoom 15 (owner, Dec 10 2026).
-      var spots = [];
+      /** @type {{ lat: number, lon: number, list: TrailheadPoint[] }[]} */ var spots = [];
       TRAILHEAD_POINTS.forEach(function (t) {
         var near = spots.filter(function (sp) { return map.distance([sp.lat, sp.lon], [t.lat, t.lon]) < 200; })[0];
         if (near) near.list.push(t); else spots.push({ lat: t.lat, lon: t.lon, list: [t] });
@@ -233,16 +257,17 @@ var MapScreen = (function () {
       });
       function syncTrailheads() {
         var split = map.getZoom() >= SPLIT_ZOOM;
-        thJoined.forEach(function (m) { if (split) thGroup.removeLayer(m); else thGroup.addLayer(m); });
-        thSplit.forEach(function (m) { if (split) thGroup.addLayer(m); else thGroup.removeLayer(m); });
+        thJoined.forEach(/** @param {any} m */ function (m) { if (split) thGroup.removeLayer(m); else thGroup.addLayer(m); });
+        thSplit.forEach(/** @param {any} m */ function (m) { if (split) thGroup.addLayer(m); else thGroup.removeLayer(m); });
         if (thOn && !map.hasLayer(thGroup)) thGroup.addTo(map);
         if (!thOn && map.hasLayer(thGroup)) map.removeLayer(thGroup);
         setTimeout(tidy, 30);
       }
       // The trailhead Ps and names showing right now (Leaflet makes new elements each time a marker is added back).
+      /** @param {"icon" | "label"} kind @returns {(Element | null)[]} */
       function thEls(kind) {
-        var out = [];
-        if (map.hasLayer(thGroup)) thGroup.eachLayer(function (m) { out.push(kind === "icon" ? m.getElement() : m.getTooltip().getElement()); });
+        /** @type {(Element | null)[]} */ var out = [];
+        if (map.hasLayer(thGroup)) thGroup.eachLayer(/** @param {any} m */ function (m) { out.push(kind === "icon" ? m.getElement() : m.getTooltip().getElement()); });
         return out;
       }
 
@@ -264,27 +289,30 @@ var MapScreen = (function () {
           chips.appendChild(h("button", { type: "button", class: "chip", "aria-pressed": String(p.id === who),
             onclick: function () { who = p.id; draw(); } }, p.name));
         });
-        var st = Rules.personStats(s, who), mine = Rules.climbsOf(s, who);
+        var me = /** @type {Id} */ (who); // set at the top of view()
+        var st = Rules.personStats(s, me), mine = Rules.climbsOf(s, me);
         // Key events: only this hiker's own (owner, Dec 8 2026), each starred on its peak (see Rules.personKeyEvents)
-        var starred = {};
-        Rules.personKeyEvents(s, who, function (id) { return U.peak(id).short; }).forEach(function (ev) { starred[ev.peak] = true; });
+        /** @type {Record<string, boolean>} */ var starred = {};
+        Rules.personKeyEvents(s, me, function (id) { return U.peak(id).short; }).forEach(function (ev) { starred[ev.peak] = true; });
         // Lean-tos and campsites this hiker stayed at
-        var stayed = {}, myTrips = {};
+        /** @type {Record<string, Trip[]>} */ var stayed = {};
+        /** @type {Record<Id, boolean>} */ var myTrips = {};
         mine.forEach(function (c) { myTrips[c.trip] = true; });
         Rules.live(s.trips).forEach(function (t) { var k = siteKey(t.stayed); if (myTrips[t.id] && k) (stayed[k] = stayed[k] || []).push(t); });
         Object.keys(stayed).forEach(function (k) { stayed[k].sort(function (a, b) { return Rules.sortKey(a.start || "") < Rules.sortKey(b.start || "") ? -1 : 1; }); });
         sites.forEach(function (g) { g.mark(stayed); });
-        trailsLayer.mark(trailsLayer.routes ? Routes.done(who) : TrailUse.forPerson(who));
-        trailsLayer.who = who;
-        var later = [];
+        trailsLayer.mark(trailsLayer.routes ? Routes.done(me) : TrailUse.forPerson(me));
+        trailsLayer.who = me;
+        /** @type {any[]} */ var later = [];
         PEAKS.forEach(function (p) {
           // Every peak shows: bagged green, winter blue, not bagged yet light grey (owner, Dec 8 2026)
+          /** @type {"todo" | "winter" | "bagged"} */
           var kind = !st.done[p.id] ? "todo" : st.winter[p.id] ? "winter" : "bagged", ghost = kind === "todo";
           var W = ghost ? PeakIcon.GW : PeakIcon.W, H = ghost ? PeakIcon.GH : PeakIcon.H; // ghosts are a bit smaller
           var m = L.marker([p.lat, p.lon], { title: p.name, alt: p.name, pane: ghost ? "ghosts" : "markerPane", icon: L.divIcon({ className: "peak-marker", iconSize: [W, H], iconAnchor: [W / 2, H / 2],
             tooltipAnchor: [W / 2, 0], html: PeakIcon.svg(kind, !!starred[p.id]) }) });
           m.bindTooltip(p.short, { permanent: true, direction: "right", offset: [-3, 0], className: "peak-label" + (kind === "todo" ? " todo" : "") });
-          m.on("click", function () { PeakCard.open(App.person(who), p); });
+          m.on("click", function () { PeakCard.open(App.person(me), p); });
           m.addTo(layer);
           icons.push(m.getElement());
           (kind === "todo" ? later : labels).push(m.getTooltip().getElement()); // bagged names win a clash

@@ -1,5 +1,6 @@
 // Towns shown on the map for finding your way (owner, Dec 10 2026: the owner gave these points).
 // Each: [name, lat, lon].
+/** @type {MapPoint[]} */
 var MAP_TOWNS = [
   ["Lake Placid", 44.27962, -73.98198],
   ["Keene Valley", 44.18977, -73.78597],

@@ -1,3 +1,4 @@
+// @ts-check
 // PEAK ICONS for the map: a small mountain instead of a dot (owner, Dec 8 2026).
 // Bagged = green from the ADK 46-R patch. Winter = the blue from the Winter 46-R patch, in one of four styles
 // (the owner picks one; WINTER sets it). Not bagged yet = light grey. A key event puts a star over the
@@ -12,6 +13,7 @@ var PeakIcon = (function () {
   var MTN = "M1.5 20.5 9.5 5l3.6 6.2L15.8 8l8.7 12.5z"; // two summits, the left one taller
   var CAP = "M9.5 5 6.1 11.4l1.5-1 1.3 1.2 1.5-1.4 1.2 1 1.15-.6z M15.8 8 14.55 9.8l.8-.5.6.6.8-.6.35.5z"; // snow on both summits, jagged lower edge
 
+  /** @param {number} x @param {number} y @param {number} r */
   function star(x, y, r) { // five-pointed star centred on x, y
     var pts = [];
     for (var i = 0; i < 10; i++) {
@@ -22,6 +24,7 @@ var PeakIcon = (function () {
   }
 
   // kind: "bagged", "winter" or "todo" (not bagged yet). key: true adds the star. style: a winter style (defaults to WINTER).
+  /** @param {"bagged" | "winter" | "todo"} kind @param {boolean} [key] @param {string} [style] */
   function svg(kind, key, style) {
     var winter = kind === "winter", st = style || WINTER;
     var fill = winter ? WINTER_BLUE : kind === "todo" ? TODO_GREY : GREEN, extra = "";

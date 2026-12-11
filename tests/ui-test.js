@@ -6,6 +6,10 @@ const ROOT = path.join(__dirname, ".."), OUT = path.join(__dirname, "screenshots
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2" };
 fs.mkdirSync(OUT, { recursive: true });
 const server = http.createServer((req, res) => {
+  if (req.url.startsWith("/sw-next.js")) { // sw.js as the next app version would be (for the update test)
+    res.writeHead(200, { "Content-Type": "text/javascript" });
+    return res.end(fs.readFileSync(path.join(ROOT, "sw.js"), "utf8").replace(/var CACHE = "pb-v\d+"/, 'var CACHE = "pb-v-next"'));
+  }
   const f = path.join(ROOT, decodeURIComponent(req.url.split("?")[0]).replace(/\/$/, "/index.html"));
   if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(res);
@@ -162,6 +166,16 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       } catch (e) { return { error: String(e) }; }
     });
     ok(sw.state === "activated" && sw.files > 40, "service worker installs and copies the app " + JSON.stringify(sw));
+    // A peak photo opened once survives the next app update (Dec 11 2026: updates used to wipe them all).
+    await page.reload(); await page.evaluate(() => fetch("img/peaks/marcy.jpg").then(r => r.blob()));
+    await page.waitForTimeout(300);
+    const kept = await page.evaluate(async () => {
+      await navigator.serviceWorker.register("sw-next.js");
+      for (let i = 0; i < 50 && !(await caches.keys()).includes("pb-v-next"); i++) await new Promise(r => setTimeout(r, 100));
+      for (let i = 0; i < 50 && (await caches.keys()).some(k => /^pb-v\d/.test(k)); i++) await new Promise(r => setTimeout(r, 100));
+      return { keys: await caches.keys(), photo: !!(await caches.match("img/peaks/marcy.jpg")) };
+    });
+    ok(kept.photo && kept.keys.includes("pb-v-next") && !kept.keys.some(k => /^pb-v\d/.test(k)), "app update keeps the peak photos, drops the old app copy " + JSON.stringify(kept));
     await ctx.close();
   }
 
@@ -245,7 +259,6 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const page = await ctx.newPage(), errors = [];
     page.on("pageerror", e => errors.push(String(e)));
     await page.goto(base); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(300);
-    ok(await page.evaluate(() => document.documentElement.getAttribute("data-skin")) === "juice", "Juice is the default look");
     ok(await page.locator(".crew-tile").count() === await page.evaluate(() => App.hikers().length), "home is Crew: one tile per hiker");
     const cols = await page.locator(".crew-tile").evaluateAll(ts => new Set(ts.map(t => Math.round(t.getBoundingClientRect().left))).size);
     ok(cols === 2, "crew tiles: two columns (" + cols + ")");
@@ -407,30 +420,17 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await ctx.close();
   }
 
-  // --- Every skin: every screen fits and has no script errors ---
+  // --- The Juice look on the smallest iPhone: every screen fits and has no script errors ---
   {
     const ctx = await browser.newContext({ ...devices["iPhone SE"] });
     await ctx.route(/opentopomap|nationalmap/, r => r.abort());
     const page = await ctx.newPage(), errors = [];
     page.on("pageerror", e => errors.push(String(e)));
-    await page.goto(base);
-    for (const skin of ["juice", "trailhead", "topo", "poster", "notebook", "night", "lodge", "marker"]) {
-      await page.evaluate(k => { localStorage.clear(); localStorage.setItem("pb.skin", k); }, skin);
-      for (const screen of ["peaks", "crew", "person/d-cedar", "person/d-cedar/stats", "person/d-cedar/trips", "log", "map", "scoops", "skins"]) {
-        await page.goto(base + "#" + screen); await page.reload(); await page.waitForTimeout(150);
-        const w = await page.evaluate(() => { const m = document.querySelector("main"); return [document.documentElement.scrollWidth, innerWidth, m.scrollWidth, m.clientWidth]; });
-        ok(w[0] <= w[1] && w[2] <= w[3], `skin ${skin} ${screen}: fits (${w})`);
-      }
-      ok(await page.evaluate(k => (document.documentElement.getAttribute("data-skin") || "trailhead") === k, skin), `skin ${skin} applied`);
-      // Square corners in the sign-style skins (only stamps, patches, pins and dots are round).
-      // The Juice skin is rounded on purpose: the owner chose the Juice design as-is (Dec 8 2026).
-      if (skin !== "juice") for (const screen of ["crew", "person/d-cedar", "log", "skins"]) {
-        await page.goto(base + "#" + screen); await page.waitForTimeout(100);
-        const round = await page.evaluate(() => [...document.querySelectorAll("button, input, select, textarea, .card, .plank, .tile, .seg, .pbar, .note, .bdg, .skin-card, .top .skin-btn")]
-          .filter(el => !el.matches(".stamp, .patch") && getComputedStyle(el).borderTopLeftRadius !== "0px")
-          .map(el => el.className || el.tagName));
-        ok(round.length === 0, `skin ${skin} ${screen}: square corners (${round.slice(0, 5)})`);
-      }
+    await page.goto(base); await page.evaluate(() => localStorage.clear());
+    for (const screen of ["peaks", "crew", "person/d-cedar", "person/d-cedar/stats", "person/d-cedar/trips", "log", "map", "scoops"]) {
+      await page.goto(base + "#" + screen); await page.reload(); await page.waitForTimeout(150);
+      const w = await page.evaluate(() => { const m = document.querySelector("main"); return [document.documentElement.scrollWidth, innerWidth, m.scrollWidth, m.clientWidth]; });
+      ok(w[0] <= w[1] && w[2] <= w[3], `iPhone SE ${screen}: fits (${w})`);
     }
     // Crew: one tile per hiker, most peaks first, each showing peaks / 46
     await page.goto(base + "#crew"); await page.waitForTimeout(200);
@@ -445,7 +445,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await page.locator(".tile").first().click();
     ok(await page.locator(".sheet.photo-bg").count() === 0 && await page.locator(".sheet .peak-hero.on").count() === 1, "peak card: bagged outline, no photo");
     ok(/^Marcy$/.test((await page.locator(".sheet h2").innerText()).trim()) && /5,344 ft/.test(await page.locator(".sheet").innerText()), "peak card is Marcy");
-    ok(errors.length === 0, "skins: no script errors " + errors.join(" | "));
+    ok(errors.length === 0, "iPhone SE: no script errors " + errors.join(" | "));
     await ctx.close();
   }
 
@@ -482,6 +482,17 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       await page.goto(base + "#" + r); await page.waitForTimeout(200);
       ok(await page.locator("nav.tabs").isVisible(), `#${r} shows a screen`);
     }
+    // Property versions of two past bugs (fast-check makes up the inputs; same seed every run):
+    // any address shows a screen (was: #constructor showed a blank page), and any typed text shows as plain text
+    // (was checked with one <img onerror> example only).
+    const fc = require("fast-check");
+    for (const r of fc.sample(fc.oneof(fc.string(), fc.stringMatching(/^[a-z_\/]{0,20}$/), fc.constantFrom("__proto__/x", "person/__proto__", "planned/constructor")), { numRuns: 40, seed: 46 })) {
+      await page.goto(base + "#" + encodeURI(r)); await page.waitForTimeout(60);
+      if (!(await page.locator("nav.tabs").isVisible())) { ok(false, "any address shows a screen: " + JSON.stringify(r)); break; }
+    }
+    const texts = fc.sample(fc.oneof(fc.string(), fc.string({ unit: "grapheme" }), fc.constantFrom("<b>x</b>", "<img src=x onerror=alert(1)>", "&amp;", "<script>1</script>")), { numRuns: 200, seed: 46 });
+    const bad = await page.evaluate(ts => ts.filter(t => { const el = U.h("p", { title: t }, t, U.h("span", null, t)); return el.textContent !== t + t || el.querySelectorAll("*").length !== 1 || el.title !== t; }), texts);
+    ok(bad.length === 0, "any typed text shows as plain text, never as page code " + JSON.stringify(bad.slice(0, 3)));
     ok(errors.length === 0, "320px: no script errors " + errors.join(" | "));
     // Double-tapping SAVE TRIP makes one trip
     await page.evaluate(() => { const s = JSON.parse(JSON.stringify(DEMO_DATA)); localStorage.setItem("pb.demo", JSON.stringify(s)); localStorage.removeItem("pb.draft"); });
