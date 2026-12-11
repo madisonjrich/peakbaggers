@@ -34,9 +34,30 @@ var HikeDraw = (function () {
     // the trail: one black line; a faint tick every 25 ft under it so each step shows as movement on the flat
     var from = ftNow - VIEW_FT, to = ftNow + VIEW_FT;
     dots(v, from, to);
+    trees(v, from, to);
     line(v, from, to, INK);
     g.save(); g.translate(hx, hy); hiker(g, here.grade, step); g.restore();
   }
+
+  // A few line-drawn spruces beside the trail (owner, Dec 11 2026: "a few sparse trees to pass"). Each 60 ft stretch
+  // gets one about a third of the time, always at the same spot; none on the bare summits (top 300 ft of the route).
+  /** @param {SceneView} v @param {number} a @param {number} b */
+  function trees(v, a, b) {
+    var g = v.g, top = Math.max.apply(null, v.r.peaks.map(function (p) { return p.ft; }));
+    g.strokeStyle = INK; g.lineWidth = 1.5; g.lineCap = "round"; g.lineJoin = "round";
+    for (var i = Math.floor(a / 60); i <= b / 60; i++) {
+      var at = i * 60 + noise(i + 0.3) * 40;
+      if (noise(i) > 0.35 || at < 0 || at > v.r.miles * 5280 || HikeSim.groundAt(v.r, at / 5280) > top - 300) continue;
+      var p = v.xy(at), tall = (30 + noise(i + 0.7) * 30) * v.px, wide = tall * 0.28;
+      g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(p[0], p[1] - tall); // trunk
+      for (var k = 0; k < 3; k++) { var y = p[1] - tall * (0.25 + k * 0.27), w = wide * (1 - k * 0.28); // three tiers of branches
+        g.moveTo(p[0] - w, y + w * 0.6); g.lineTo(p[0], y - w * 0.35); g.lineTo(p[0] + w, y + w * 0.6); }
+      g.stroke();
+    }
+  }
+  // Same made-up number every time for the same spot (trees don't move between taps).
+  /** @param {number} n */
+  function noise(n) { var x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); }
 
   /** @param {SceneView} v @param {number} a @param {number} b @param {string} col */
   function line(v, a, b, col) {
@@ -62,12 +83,14 @@ var HikeDraw = (function () {
     g.save(); g.rotate(Math.atan(VERT * grade / 100) * 0.35); // tilts with the slope as drawn
     g.strokeStyle = INK; g.lineWidth = 3.2; g.lineCap = "round"; g.lineJoin = "round";
     var hip = [0, -24], neck = [lean * 22, -46];
-    g.beginPath(); g.moveTo(hip[0], hip[1]); g.lineTo(9 * stride, 0); g.moveTo(hip[0], hip[1]); g.lineTo(-8 * stride, -1); g.stroke(); // legs
+    // legs: a long stride with bent knees, front and back foot swapping each step (owner: "move the legs a little more")
+    g.beginPath(); g.moveTo(hip[0], hip[1]); g.lineTo(8 * stride, -12); g.lineTo(15 * stride, 0);
+    g.moveTo(hip[0], hip[1]); g.lineTo(-4 * stride, -11); g.lineTo(-13 * stride, -1); g.stroke();
     g.fillStyle = PAPER; g.lineWidth = 2; g.beginPath(); g.roundRect(neck[0] - 14, neck[1] + 1, 10, 18, 3); g.fill(); g.stroke(); g.lineWidth = 3.2; // pack
     g.beginPath(); g.moveTo(hip[0], hip[1]); g.lineTo(neck[0], neck[1]); g.stroke(); // body
-    g.beginPath(); g.moveTo(neck[0] + 1, neck[1] + 5); g.lineTo(neck[0] + 9, neck[1] + 15 + stride * 2); g.stroke(); // arm
+    g.beginPath(); g.moveTo(neck[0] + 1, neck[1] + 5); g.lineTo(neck[0] + 4 - stride * 6, neck[1] + 16); g.stroke(); // arm, swinging against the front leg
     g.lineWidth = 1.4;
-    g.beginPath(); g.moveTo(neck[0] + 9, neck[1] + 13); g.lineTo(neck[0] + 14 + stride * 4, 1); g.stroke(); // pole
+    g.beginPath(); g.moveTo(neck[0] + 4 - stride * 6, neck[1] + 14); g.lineTo(neck[0] + 9 - stride * 10, 1); g.stroke(); // pole
     g.fillStyle = INK; g.beginPath(); g.arc(neck[0] + 3, neck[1] - 7, 6, 0, Math.PI * 2); g.fill(); // head
     g.fillStyle = INK; g.beginPath(); g.moveTo(neck[0] + 3, neck[1] - 11); g.lineTo(neck[0] + 13, neck[1] - 9); g.lineTo(neck[0] + 3, neck[1] - 6); g.fill(); // cap brim
     g.restore();
