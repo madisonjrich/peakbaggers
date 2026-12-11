@@ -21,7 +21,7 @@ const PANELS = [
   ["peak-card", "person/d-cedar/peaks", p => p.locator(".board .tile").first().click()],
   ["trip-card", "trips", p => p.locator(".trip-tile").first().click()],
   ["scoop-card", "scoops", p => p.locator(".flavor").first().click()],
-  ["log-picked", "log", async p => { await p.fill("#peakFind", "Cliff"); await p.getByRole("button", { name: "Cliff", exact: true }).click(); await p.fill("#date", "Sept 12 2026"); }],
+  ["log-picked", "log", async p => { await p.getByRole("button", { name: "Cliff", exact: true }).click(); await p.fill("#date", "Sept 12 2026"); }],
   ["unsent-strip", "crew", p => p.evaluate(() => { localStorage.setItem("pb.outbox", JSON.stringify([{ id: "x1", me: Data.state.me, action: "saveNote", payload: { note: { id: "n1", text: "" } } }])); App.route(); })],
   ["toast", "trips", p => p.evaluate(() => App.toast("Trip saved."))],
   ["sign-in", "crew", p => p.evaluate(() => { const r = document.getElementById("app"); U.clear(r); SignIn.show(r); })],

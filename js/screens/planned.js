@@ -68,13 +68,14 @@ var Planned = (function () {
     var body = h("main", { class: "screen planned" },
       h("p", { class: "trip-date" }, isPlan ? h("span", { class: "plan-badge inline" }, t.start && t.start >= U.today() ? "Upcoming" : "Planned") : null, " ", days),
       // Each section: a title (the same size as Plan a trip's step titles), then its content in a grey rounded box
-      // (owner, Dec 10-11 2026). Only the Links section is link blue; the trip doc is a button.
+      // (owner, Dec 10-11 2026). Only the Links section is link blue; the trip doc is a button,
+      // titled "Trip plan" (owner, Dec 11 2026; sentence case per the app's label rule).
       section("Peaks", h("p", { class: "plan-big" }, peaks.map(function (p) { return p.name; }).join(", "))),
       section("Who's going", h("div", { class: "plan-who" }, who.map(function (id) { var x = App.person(id); return h("span", { class: "plan-person" }, Faces.head(x), name(id)); }))),
       // Demo: the doc button opens a made-up white page inside the app (js/screens/tripdoc.js, owner Dec 10 2026).
-      section("Trip doc", Data.demo ? h("a", { class: "btn doc-btn", href: "#tripdoc/" + t.id }, "Open the trip doc") :
-        t.doc ? h("a", { class: "btn doc-btn", href: t.doc, target: "_blank", rel: "noopener" }, "Open the trip doc") :
-        h("p", { class: "plan-small" }, "No trip doc yet: it's made when the plan reaches the sheet, or add a link in ", h("a", { class: "text-link", href: "#plan/" + t.id }, "Edit plan"), ".")),
+      section("Trip plan", Data.demo ? h("a", { class: "btn doc-btn", href: "#tripdoc/" + t.id }, "Open the trip plan Google Doc") :
+        t.doc ? h("a", { class: "btn doc-btn", href: t.doc, target: "_blank", rel: "noopener" }, "Open the trip plan Google Doc") :
+        h("p", { class: "plan-small" }, "No trip plan yet: it's made when the plan reaches the sheet, or add a link in ", h("a", { class: "text-link", href: "#plan/" + t.id }, "Edit plan"), ".")),
       section("Forecast", forecastBox(t) || h("p", { class: "plan-small" }, "Set a date to see the forecast.")),
       // Numbered, numbers in plain text and only the links blue (owner, Dec 11 2026).
       section("Links", h("ol", { class: "plan-lines numbered" },

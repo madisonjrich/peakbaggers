@@ -16,6 +16,10 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 .hike-route span { grid-column: 1; font-size: 13px; color: #6b6b6b; }
 .hike-route .hike-taps { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: #000; font-size: 15px; font-variant-numeric: tabular-nums; }
 .hike-route:active { opacity: .5; }
+/* Sore Thumbs badge on a route you've finished, between the name and the step count (owner, Dec 11 2026). */
+#app .hike-route.done { grid-template-columns: 1fr auto auto; }
+.hike-route .hike-badge { grid-column: 2; grid-row: 1 / span 2; align-self: center; display: block; width: 40px; height: 40px; }
+.hike-route.done .hike-taps { grid-column: 3; }
 .hike-route .hike-bar { grid-column: 1 / -1; display: block; height: 3px; margin-top: 8px; background: #e4e4e4; }
 .hike-bar i { display: block; height: 100%; min-width: 2px; background: #000; }
 

@@ -46,22 +46,33 @@ var Hike = (function () {
       .sort(function (a, b) { return going(b) - going(a) || a.steps - b.steps; }); // the hike in progress on top, then fewest taps
     /** @param {Route} r */
     function going(r) { return current && current.r.id === r.id ? 1 : 0; }
+    // Routes you've finished show the Sore Thumbs badge (owner, Dec 11 2026: "If you complete a hike add the badge to
+    // the simulator hike list"), from your own finishes on the SimHikes tab.
+    /** @type {Record<string, boolean>} */ var done = {};
+    (Data.state.simhikes || []).forEach(function (x) { if (x.person === Data.state.me) done[x.route] = true; });
+    /** @param {Route} r */
+    function patch(r) {
+      if (!done[r.id]) return null;
+      var p = Badges.patch(badge(Data.state.me)); p.setAttribute("width", "40"); p.setAttribute("height", "40");
+      return h("span", { class: "hike-badge", title: "Sore Thumbs" }, p);
+    }
     var body = h("main", { class: "screen hike-pick" },
       h("ul", { class: "hike-routes" }, list.map(function (r) {
         var mine = current && current.r.id === r.id ? current.game : null; // the hike in progress: its progress, tap to keep going
-        return h("li", null, h("button", { type: "button", class: "hike-route" + (mine ? " going" : ""),
+        return h("li", null, h("button", { type: "button", class: "hike-route" + (mine ? " going" : "") + (done[r.id] ? " done" : ""),
+          "aria-label": done[r.id] ? r.name + ", finished" : undefined,
           onclick: function () { if (mine) location.hash = "#hike"; else start(r.id, current); } },
-          h("b", null, r.name), h("span", { class: "hike-taps" }, (mine ? n(mine.steps) + " / " + n(r.steps) : n(r.steps)) + " steps"),
+          h("b", null, r.name), patch(r), h("span", { class: "hike-taps" }, (mine ? n(mine.steps) + " / " + n(r.steps) : n(r.steps)) + " steps"),
           h("span", null, r.miles + " mi · " + n(r.gain) + " ft up"),
           mine ? h("span", { class: "hike-bar", role: "progressbar", "aria-valuenow": String(Math.round(mine.steps / r.steps * 100)), "aria-valuemin": "0", "aria-valuemax": "100" },
             h("i", { style: "width:" + (mine.steps / r.steps * 100).toFixed(2) + "%" })) : null));
       })));
     return { top: withX(App.top("Hiking Simulator", TAGLINE, true)), body: body };
   }
-  // The X: leaves the simulator for the Crew page (the main screen).
-  /** @param {HTMLElement} top @returns {HTMLElement} */
-  function withX(top) {
-    top.appendChild(h("a", { class: "hike-x", href: "#crew", "aria-label": "Close the Hiking Simulator" }, App.icon("close")));
+  // X on the list closes the Simulator (to Crew); X on a hike goes back to the hike list, hike kept (owner, Dec 11 2026).
+  /** @param {HTMLElement} top @param {boolean} [inHike] @returns {HTMLElement} */
+  function withX(top, inHike) {
+    top.appendChild(h("a", { class: "hike-x", href: inHike ? "#hike/pick" : "#crew", "aria-label": inHike ? "Back to the hike list" : "Close the Hiking Simulator" }, App.icon("close")));
     return top;
   }
   /** @param {Route | null} r @returns {r is Route} */
@@ -89,7 +100,7 @@ var Hike = (function () {
     pad.addEventListener("pointerdown", function (e) { e.preventDefault(); step(parts); });
     pad.addEventListener("keydown", function (e) { if (e.key === " " || e.key === "Enter") { e.preventDefault(); step(parts); } });
     var body = h("main", { class: "screen hike" }, h("div", { class: "hike-count" }, h("p", null, steps, h("small", null, "steps")), time), pad);
-    return { top: withX(App.top(r.name, "", true)), body: body, after: function () { draw(parts); window.addEventListener("resize", function () { draw(parts); }, { once: true }); } };
+    return { top: withX(App.top(r.name, "", true), true), body: body, after: function () { draw(parts); window.addEventListener("resize", function () { draw(parts); }, { once: true }); } };
   }
 
   /** @param {Parts} p */

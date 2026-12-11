@@ -102,28 +102,12 @@ var Log = (function () {
           toggle(keyFor, id); drawFor(); } }, App.person(id).name);
       })));
     }
-    // Trails taken (owner, Dec 9 2026, round 16: "guess, then correct"). Chips for the named DEC trails near the picked
-    // peaks; the map's guess (js/trailuse.js) starts pressed. Untouched = save nothing and keep guessing; a tap saves the list.
+    // Trails taken: the picker is gone (owner, Dec 11 2026: "Delete trails taken section"). A trip that already has a
+    // saved list keeps it; others save nothing, and the map keeps guessing from the peaks (js/trailuse.js).
     /** @type {string[] | null} */
     var trailPick = draft ? d.trails || null : old && TrailUse.saved(old).length ? TrailUse.saved(old) : null;
-    var trailBox = h("div", { class: "trail-pick" });
-    function drawTrails() {
-      U.clear(trailBox);
-      var on = trailPick || TrailUse.guess(sel.peaks), names = TrailUse.near(sel.peaks).slice(0, 16);
-      on.forEach(function (n) { if (names.indexOf(n) < 0) names.push(n); });
-      trailBox.classList.toggle("hidden", !names.length);
-      trailBox.appendChild(h("h3", { class: "sub" }, "Trails taken"));
-      trailBox.appendChild(h("div", { class: "chips" }, names.map(function (n) {
-        return h("button", { type: "button", class: "chip", "aria-pressed": String(on.indexOf(n) >= 0), onclick: function () {
-          if (trailPick === null) trailPick = on.slice();
-          toggle(trailPick, n); drawTrails(); } }, n);
-      })));
-    }
     var peakBox = h("div", { class: "chips peak-pick" }), pickedBox = h("div", { class: "picked" }), peopleBox = h("div", { class: "chips" }), grid = h("div", { class: "mt" });
     var msg = h("p", { role: "status", class: "small save-msg" });
-    // Find a peak: type part of its name (old names work too, e.g. "South Dix"); narrows the buttons below.
-    var find = h("input", { type: "search", id: "peakFind", placeholder: "Find a peak", "aria-label": "Find a peak", autocomplete: "off", enterkeyhint: "done" });
-    find.addEventListener("input", function () { drawPeaks(); });
 
     /** @param {string[]} list @param {string} v */
     function toggle(list, v) { var i = list.indexOf(v); if (i < 0) list.push(v); else list.splice(i, 1); }
@@ -132,7 +116,7 @@ var Log = (function () {
     // in brackets of the peak's full name in data/peaks.js.
     /** @param {Peak} p */
     function label(p) { var was = /\(([^)]+)\)/.exec(p.name); return p.short + (was ? " (" + was[1] + ")" : ""); }
-    function redraw() { drawPicked(); drawPeaks(); drawGrid(); drawTrails(); }
+    function redraw() { drawPicked(); drawPeaks(); drawGrid(); }
     // Picked peaks, A to Z, in one row at the top, so a tired hiker can check the list at a glance. Tap one to take it off.
     function drawPicked() {
       U.clear(pickedBox);
@@ -148,27 +132,32 @@ var Log = (function () {
     // One block of buttons (owner, Dec 11 2026: no "Hike groups" / "One peak" subtitles): hike groups first, then the
     // single peaks A to Z on their own below. A group is pressed when all its peaks are picked, half-pressed ("mixed")
     // when some are; a tap picks the rest of the group, or, when all are picked, takes the whole group off.
-    // Typing in Find narrows both.
+    // Owner, Dec 11 2026: groups of one peak (Colden, Big Slide, Marshall, Allen) aren't group buttons, just their
+    // peak button; each group and its peaks below share one light colour (TINTS, Claude's picks; no yellow, which means
+    // picked); "Find a peak" removed.
+    var TINTS = ["#f6c9c4", "#c9e4f6", "#cdeccf", "#e2d3f3", "#f7d5b5", "#c2ece6", "#f3cde3", "#d9e6c0", "#cfd5f5", "#efd9cb",
+      "#bfe3d0", "#e8c9d0", "#d2e2ec", "#e0e0b8", "#d7cde9", "#f0c8b8", "#c8e0e0", "#e6d0c0", "#d0d8c8"];
+    var BIG = GROUPS.filter(function (g) { return g.peaks.length > 1; });
+    /** @type {Record<string, string>} */ var tintOf = {};
+    BIG.forEach(function (g, i) { g.peaks.forEach(function (k) { tintOf[k] = TINTS[i % TINTS.length]; }); });
     function drawPeaks() {
       U.clear(peakBox);
-      var q = find.value.trim().toLowerCase();
-      /** @param {string} text */
-      function hit(text) { return !q || text.toLowerCase().indexOf(q) >= 0; }
-      var groups = GROUPS.filter(function (g) { return hit(g.name); });
-      var list = ABC.filter(function (p) { return hit(p.name + " " + p.short); });
-      if (q && !list.length && !groups.length) peakBox.appendChild(h("p", { class: "small" }, "No high peak matches “" + find.value.trim() + "”."));
-      groups.forEach(function (g) {
+      BIG.forEach(function (g, i) {
         var n = g.peaks.filter(function (k) { return sel.peaks.indexOf(k) >= 0; }).length;
-        peakBox.appendChild(h("button", { type: "button", class: "chip group-chip", "aria-pressed": n === g.peaks.length ? "true" : n ? "mixed" : "false",
+        var b = h("button", { type: "button", class: "chip group-chip tinted", "aria-pressed": n === g.peaks.length ? "true" : n ? "mixed" : "false",
           onclick: function () {
             var all = n === g.peaks.length;
             g.peaks.forEach(function (k) { var i = sel.peaks.indexOf(k); if (all && i >= 0) sel.peaks.splice(i, 1); if (!all && i < 0) sel.peaks.push(k); });
-            redraw(); } }, g.name));
+            redraw(); } }, g.name);
+        b.style.setProperty("--tint", TINTS[i % TINTS.length]);
+        peakBox.appendChild(b);
       });
-      if (groups.length && list.length) peakBox.appendChild(h("span", { class: "chip-break", "aria-hidden": "true" }));
-      list.forEach(function (p) {
-        peakBox.appendChild(h("button", { type: "button", class: "chip", "aria-pressed": String(sel.peaks.indexOf(p.id) >= 0),
-          onclick: function () { toggle(sel.peaks, p.id); redraw(); } }, label(p)));
+      peakBox.appendChild(h("span", { class: "chip-break", "aria-hidden": "true" }));
+      ABC.forEach(function (p) {
+        var b = h("button", { type: "button", class: "chip tinted", "aria-pressed": String(sel.peaks.indexOf(p.id) >= 0),
+          onclick: function () { toggle(sel.peaks, p.id); redraw(); } }, label(p));
+        b.style.setProperty("--tint", tintOf[p.id] || "#dcdde0");
+        peakBox.appendChild(b);
       });
     }
     function drawPeople() {
@@ -273,26 +262,24 @@ var Log = (function () {
     var mainBtn = canEdit ? h("button", { class: "btn wide", onclick: save }, old && !plan ? "Save changes" : "Save trip")
       : h("button", { class: "btn wide", onclick: joinIt }, "I was there: add me");
     var body = h("main", { class: "screen log" },
-      step(1, "When"),
+      // Owner, Dec 11 2026: nickname is step 1; snack, gear, lessons, note and key event all sit under Trip details.
+      step(1, "Trip nickname"), h("label", { for: "nick", class: "sr-only" }, "Trip nickname"), nick,
+      step(2, "When"),
       h("label", { for: "date", class: "sr-only" }, "Date"), dateIn, dateRead,
-      step(2, "Peaks"),
+      step(3, "Peaks"),
       pickedBox,
-      find,
       h("div", { class: "mt" }, peakBox),
-      trailBox,
-      step(3, "Who went"), peopleBox,
+      step(4, "Who went"), peopleBox,
       h("label", { for: "others" }, "Others who went"), others,
       grid,
-      step(4, "Trip details"),
-      h("label", { for: "nick" }, "Trip nickname"), nick,
+      step(5, "Trip details"),
       h("label", { for: "stayed" }, "Stayed at"), stayed, siteList,
-      step(5, "Favorite snack"), h("label", { for: "snack", class: "sr-only" }, "Favorite snack"), snack,
-      step(6, "Favorite gear"), h("label", { for: "gear", class: "sr-only" }, "Favorite gear"), gear,
-      step(7, "Lessons learned"),
-      h("label", { for: "lessons", class: "sr-only" }, "Lessons learned"), lessons,
-      h("label", { for: "leave" }, "Leave behind next time"), leave,
-      step(8, "Your note"), h("label", { for: "note", class: "sr-only" }, "Your note"), note,
-      step(9, "Key event"),
+      h("label", { for: "snack" }, "Favorite snack"), snack,
+      h("label", { for: "gear" }, "Favorite gear"), gear,
+      h("label", { for: "lessons" }, "Lessons learned"), lessons,
+      h("label", { for: "leave" }, "Gear you would leave behind next time"), leave,
+      h("label", { for: "note" }, "Your note"), note,
+      h("label", { for: "starLabel", class: "key-label" }, "Key event"),
       starBtn, starLabel, forBox,
       // Save stays in reach at the bottom of the screen, with any problem shown right above it.
       old ? null : startOver,
