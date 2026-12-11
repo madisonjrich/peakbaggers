@@ -136,6 +136,41 @@ var Photos = (function () {
     }).then(function (blob) { patchUrls[name] = URL.createObjectURL(blob); return patchUrls[name]; });
   }
 
+  // Ready-made heads (owner, Dec 11 2026): head cut-outs made from the crew's photos, kept in the owner's Drive (never
+  // in the public repo). heads() lists the ones named for this hiker; headUrl() shows one; pickHead() makes it theirs.
+  // None in DEMO mode.
+  /** @param {Id} personId @returns {Promise<string[]>} */
+  function heads(personId) {
+    if (Data.demo) return Promise.resolve([]);
+    return Data.call("listHeads", { person: personId }).then(function (r) {
+      if (!r.ok) throw new Error(r.error || "Couldn't load the head pictures.");
+      return /** @type {string[]} */ (r.heads || []);
+    });
+  }
+  /** @param {Id} personId @param {string} fileId @returns {Promise<string>} */
+  function headUrl(personId, fileId) {
+    var k = "head-" + fileId;
+    if (urls[k]) return Promise.resolve(urls[k]);
+    return fromPhone(k).then(function (blob) {
+      if (blob) return blob;
+      return Data.call("getHead", { person: personId, file: fileId }).then(function (r) {
+        if (!r.ok) throw new Error(r.error || "Couldn't load that head picture.");
+        var b = fromBase64(r.data); keep(k, b); return b;
+      });
+    }).then(function (blob) { urls[k] = URL.createObjectURL(blob); return urls[k]; });
+  }
+  /** @param {Id} personId @param {string} fileId @returns {Promise<PhotoRec>} */
+  function pickHead(personId, fileId) {
+    return Data.call("pickHead", { person: personId, file: fileId }).then(function (r) {
+      if (!r.ok) throw new Error(r.error || "Couldn't use that head picture.");
+      /** @type {PhotoRec} */ var rec = r.photo;
+      // The phone already has the picture: keep it under the new file id too, so it shows at once with no signal.
+      return headUrl(personId, fileId).then(function (u) { urls[rec.file || ""] = u; return fetch(u); })
+        .then(function (res) { return res.blob(); }).then(function (b) { return keep(rec.file || "", b); })
+        .catch(function () {}).then(function () { Data.setPhoto(rec); return rec; });
+    });
+  }
+
   // A trip's photos, oldest first.
   /** @param {Id} tripId @returns {PhotoRec[]} */
   function ofTrip(tripId) {
@@ -183,5 +218,5 @@ var Photos = (function () {
     });
   }
 
-  return { find: find, ofTrip: ofTrip, url: url, patch: patch, save: save, saveTrip: saveTrip, remove: remove };
+  return { find: find, ofTrip: ofTrip, url: url, patch: patch, save: save, saveTrip: saveTrip, remove: remove, heads: heads, headUrl: headUrl, pickHead: pickHead };
 })();
