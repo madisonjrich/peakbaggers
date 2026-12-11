@@ -1,10 +1,10 @@
 // SERVICE WORKER: keeps a copy of the app's files on the phone so it opens with no signal.
 // When you change ANY file in FILES, bump CACHE (pb-v1 -> pb-v2) or phones keep the old copy.
-var CACHE = "pb-v99";
+var CACHE = "pb-v100";
 var FILES = [
   "./", "index.html", "manifest.json",
   "css/fonts.css", "css/base.css", "css/theme.css", "css/passport.css", "css/peaks.css",
-  "css/skins/juice.css",
+  "css/juice.css",
   "vendor/leaflet/leaflet.css", "vendor/leaflet/leaflet.js", "vendor/leaflet/images/layers.png", "vendor/leaflet/images/layers-2x.png",
   "fonts/NationalPark-800.woff2", "fonts/Roboto-var.woff2",
   "icons/icon-180.png", "icons/icon-192.png",
