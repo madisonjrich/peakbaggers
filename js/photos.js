@@ -31,7 +31,7 @@ var Photos = (function () {
         var g = /** @type {CanvasRenderingContext2D} */ (c.getContext("2d")); g.drawImage(img, 0, 0, c.width, c.height);
         var px = g.getImageData(0, 0, c.width, c.height).data, clear = 0;
         for (var i = 3; i < px.length; i += 4) if (px[i] < 20) clear++;
-        if (clear < px.length / 4 * 0.05) return fail(new Error("That picture has no see-through background. Use the iPhone cut-out (press and hold the person in Photos)."));
+        if (clear < px.length / 4 * 0.05) return fail(new Error("An avatar needs a see-through background. Use the iPhone cut-out (press and hold the person in Photos)."));
         c.toBlob(function (blob) {
           if (!blob) return fail(new Error("This phone couldn't read that picture."));
           if (blob.size > MAX_BYTES) return fail(new Error("That picture is too big."));
@@ -143,7 +143,7 @@ var Photos = (function () {
   function heads(personId) {
     if (Data.demo) return Promise.resolve([]);
     return Data.call("listHeads", { person: personId }).then(function (r) {
-      if (!r.ok) throw new Error(r.error || "Couldn't load the head pictures.");
+      if (!r.ok) throw new Error(r.error || "Couldn't load the avatars.");
       return /** @type {string[]} */ (r.heads || []);
     });
   }
@@ -154,7 +154,7 @@ var Photos = (function () {
     return fromPhone(k).then(function (blob) {
       if (blob) return blob;
       return Data.call("getHead", { person: personId, file: fileId }).then(function (r) {
-        if (!r.ok) throw new Error(r.error || "Couldn't load that head picture.");
+        if (!r.ok) throw new Error(r.error || "Couldn't load that avatar.");
         var b = fromBase64(r.data); keep(k, b); return b;
       });
     }).then(function (blob) { urls[k] = URL.createObjectURL(blob); return urls[k]; });
@@ -162,7 +162,7 @@ var Photos = (function () {
   /** @param {Id} personId @param {string} fileId @returns {Promise<PhotoRec>} */
   function pickHead(personId, fileId) {
     return Data.call("pickHead", { person: personId, file: fileId }).then(function (r) {
-      if (!r.ok) throw new Error(r.error || "Couldn't use that head picture.");
+      if (!r.ok) throw new Error(r.error || "Couldn't use that avatar.");
       /** @type {PhotoRec} */ var rec = r.photo;
       // The phone already has the picture: keep it under the new file id too, so it shows at once with no signal.
       return headUrl(personId, fileId).then(function (u) { urls[rec.file || ""] = u; return fetch(u); })
