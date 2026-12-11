@@ -49,7 +49,7 @@ var Hike = (function () {
         var mine = current && current.r.id === r.id ? current.game : null; // the hike in progress: its progress, tap to keep going
         return h("li", null, h("button", { type: "button", class: "hike-route" + (mine ? " going" : ""),
           onclick: function () { if (mine) location.hash = "#hike"; else start(r.id, current); } },
-          h("b", null, r.name), h("span", { class: "hike-taps" }, mine ? n(mine.steps) + " / " + n(r.steps) : n(r.steps)),
+          h("b", null, r.name), h("span", { class: "hike-taps" }, (mine ? n(mine.steps) + " / " + n(r.steps) : n(r.steps)) + " steps"),
           h("span", null, r.miles + " mi · " + n(r.gain) + " ft up"),
           mine ? h("span", { class: "hike-bar", role: "progressbar", "aria-valuenow": String(Math.round(mine.steps / r.steps * 100)), "aria-valuemin": "0", "aria-valuemax": "100" },
             h("i", { style: "width:" + (mine.steps / r.steps * 100).toFixed(2) + "%" })) : null));
