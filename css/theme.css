@@ -232,10 +232,9 @@ button.rate-line[aria-expanded="true"] .rating::after { content: "Drag"; }
 :root .peak-hero .hero-art .mtn { fill: rgba(201, 204, 209, .18); stroke: #C9CCD1; stroke-width: 2; }
 :root .peak-hero.on .hero-art .mtn { fill: #047A3B; stroke: #f7f7f7; }
 :root .peak-hero.on.w .hero-art .mtn { fill: #3A9FD8; }
-/* Bagged: the peak's own patch to the right of the outline (owner, Dec 11 2026). Takes no room until it loads. */
-:root .peak-hero.on { display: flex; align-items: center; gap: 12px; }
-:root .peak-hero.on .hero-art { flex: 1; min-width: 0; }
-:root .peak-patch { flex: none; width: 116px; height: 116px; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .55)); }
+/* Bagged: the peak's own patch laid over the outline's top right corner; the outline keeps its full width (owner, Dec 11 2026). */
+:root .peak-hero { position: relative; }
+:root .peak-patch { position: absolute; top: 0; right: 0; width: 96px; height: 96px; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .55)); }
 :root .peak-patch[hidden] { display: none; }
 
 /* Trip card weather (round 17): compact, top right corner of the card where the x was. */
