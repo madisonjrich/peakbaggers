@@ -31,3 +31,11 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
   -webkit-tap-highlight-color: transparent; cursor: pointer; }
 .hike-pad:focus-visible { outline: 1px solid #000; outline-offset: -2px; }
 .hike-scene { display: block; width: 100%; height: 100%; }
+
+/* The X top right: closes the simulator back to Crew (owner, Dec 11 2026). Below the blur, like all controls. */
+#app:has(.hike) .top, #app:has(.hike-pick) .top { display: flex; align-items: center; }
+#app:has(.hike) .top h1, #app:has(.hike-pick) .top h1 { flex: 1; min-width: 0; padding-right: 8px; }
+#app .hike-x { flex: none; margin: -6px -12px -6px auto; width: 44px; height: 44px;
+  display: flex; align-items: center; justify-content: center; color: #000; }
+#app .hike-x svg { width: 26px; height: 26px; }
+#app .hike-x:active { opacity: .5; }
