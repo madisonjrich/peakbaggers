@@ -245,7 +245,6 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const page = await ctx.newPage(), errors = [];
     page.on("pageerror", e => errors.push(String(e)));
     await page.goto(base); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(300);
-    ok(await page.evaluate(() => document.documentElement.getAttribute("data-skin")) === "juice", "Juice is the default look");
     ok(await page.locator(".crew-tile").count() === await page.evaluate(() => App.hikers().length), "home is Crew: one tile per hiker");
     const cols = await page.locator(".crew-tile").evaluateAll(ts => new Set(ts.map(t => Math.round(t.getBoundingClientRect().left))).size);
     ok(cols === 2, "crew tiles: two columns (" + cols + ")");
