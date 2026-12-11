@@ -186,7 +186,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const page = await ctx.newPage(), errors = [];
     page.on("pageerror", e => errors.push(String(e)));
     await page.goto(base); await page.evaluate(() => localStorage.clear());
-    ok(await page.locator("nav.tabs a").count() === 4 && await page.locator("nav.tabs button.log-btn").count() === 1, "4 bottom tabs (no BADGES) and the + in the middle");
+    ok(await page.locator("nav.tabs a").count() === 5 && await page.locator("nav.tabs > :nth-child(3).log-btn").count() === 1, "5 bottom tabs (Simulator last, owner Dec 11 2026) and the + third");
     await page.goto(base + "#person/d-ash"); await page.reload(); await page.waitForTimeout(200);
     // Hiker page (owner, Dec 8 2026): stats on the main page, three buttons across the bottom open Peaks / Past trips / Badges
     ok(await page.locator("main .stat-row").count() > 0, "hiker page shows stats");
