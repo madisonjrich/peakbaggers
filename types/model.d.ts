@@ -109,3 +109,7 @@ interface WxResult { peak: string; days: WxDay[]; base: { name: string; days: Wx
 // Which summit and days to ask about; a forecast asked too early says when it opens instead.
 interface WxQuestion { peak: Peak; start: DateText; end: DateText; }
 type WxForecastQuestion = (WxQuestion & { tooFar?: undefined }) | { tooFar: true; opens: DateText };
+
+// A screen (js/screens/*.js view(args)): its header, its page, buttons frozen above the menu, and work to do once shown.
+interface View { top: HTMLElement; body: HTMLElement; dock?: Child; after?: () => void; }
+type ScreenFn = (args: string[]) => View;
