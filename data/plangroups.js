@@ -1,5 +1,5 @@
-// Hike groups for Plan a trip: the crew's groups (data/groups.js) plus common splits and combos from two
-// trail guides, each with round-trip miles where a guide gives them. Read Dec 10 2026:
+// Hike groups for Plan a trip: the crew's groups (data/groups.js), each with round-trip miles from one of two
+// trail guides. Read Dec 10 2026:
 //   TT = https://adktrailtalesandtails.com/46er-peak-summary-and-guide/ ("46 Ways To Get Home")
 //   AR = https://www.adirondackregion.com/guides/high-peaks
 // Each group's numbers come from ONE guide so miles, climb and trailhead describe the same route: AR where
@@ -8,8 +8,7 @@
 // from Roaring Brook Falls, and AR doesn't say from where. The guides disagree on several distances (routes
 // differ): Seward-Donaldson-Emmons 15.9 TT / 18 AR (AR via Calkins Brook), Marshall ~14 / 11.2, Allen 20 / 18.2,
 // Santanoni Range 17 / 15.8, Dix Range ~16 / 15, Colden 12 / 10.6, Cascade and Porter 6.2 / 5.6.
-// "~" or "minimum" distances in TT are used as given. Only used by the planner: badges and the
-// Log keep data/groups.js, so these extra groups don't add badges.
+// "~" or "minimum" distances in TT are used as given. Seward Range (with Seymour): TT "over 21 miles".
 var GUIDE_SRC = { TT: "https://adktrailtalesandtails.com/46er-peak-summary-and-guide/", AR: "https://www.adirondackregion.com/guides/high-peaks" };
 
 // The crew's groups: group id -> [round-trip miles, elevation gain ft (0 = not given), source, trailhead].
@@ -22,29 +21,17 @@ var GROUP_MILES = {
   "nippletop-and-dial": [13, 4300, "AR", "AMR (St Huberts)"], "colvin-and-blake": [13.2, 3800, "AR", "AMR (St Huberts)"],
   "marshall": [11.2, 3200, "AR", "Adirondack Loj or Upper Works"], "marcy-skylight-gray": [18, 0, "TT", "Adirondack Loj or Upper Works"],
   "panther-couchsachraga-santanoni": [15.8, 4600, "AR", "Tahawus Rd, before Upper Works"], "cliff-and-redfield": [17.6, 4500, "AR", "Upper Works"],
-  "lower-great-range": [17, 0, "TT", "AMR (St Huberts)"], "seward-donaldson-emmons": [18, 5400, "AR", "Coreys Rd, via Calkins Brook"],
-  "seymour": [14, 4000, "AR", "Coreys Rd"], "dix-hough-south-dix-grace-macomb": [15, 5800, "AR", "Elk Lake Rd"],
-  "allen": [18.2, 3400, "AR", "Upper Works"], "haystack-basin-and-saddleback": [18.7, 0, "TT", "The Garden"],
-  "marcy": [14.8, 3166, "AR", "Adirondack Loj"], "skylight-gray": [17.8, 4200, "AR", "Adirondack Loj or Upper Works"]
+  "lower-great-range": [17, 0, "TT", "AMR (St Huberts)"], "seward-range": [21, 0, "TT", "Coreys Rd"],
+  "dix-hough-south-dix-grace-macomb": [15, 5800, "AR", "Elk Lake Rd"],
+  "allen": [18.2, 3400, "AR", "Upper Works"], "haystack-basin-and-saddleback": [18.7, 0, "TT", "The Garden"]
 };
 
-// Extra groups from the guides (not in the crew's sheet).
-var EXTRA_GROUPS = [
-  { id: "x-sawteeth-gothics-armstrong", name: "Sawteeth, Gothics and Armstrong", peaks: ["sawteeth", "gothics", "armstrong"], trailhead: "AMR (St Huberts)" }, // TT split
-  { id: "x-wolfjaws", name: "Upper and Lower Wolfjaw", peaks: ["upper-wolfjaw", "lower-wolfjaw"], miles: 11.6, gain: 3200, src: "AR", trailhead: "AMR (St Huberts)" },             // TT split
-  { id: "x-dix-range-no-dix", name: "Macomb, Carson, Grace and Hough", peaks: ["macomb", "carson", "grace", "hough"], trailhead: "Elk Lake Rd" }, // TT split
-  { id: "x-dix", name: "Dix", peaks: ["dix"], trailhead: "Elk Lake Rd" },                                                                  // TT split ("come back for Dix")
-  { id: "x-seward-range-all", name: "Seward Range with Seymour", peaks: ["seward", "donaldson", "emmons", "seymour"], miles: 21, src: "TT", trailhead: "Coreys Rd" }, // TT "over 21 miles"
-];
-
-// Crew groups left out of the planner (owner, Dec 10 2026): Seward, Donaldson and Emmons (use the Seward
-// Range with Seymour, or Seymour alone).
-var PLAN_SKIP = ["seward-donaldson-emmons"];
-
-var PLAN_GROUPS = GROUPS.filter(function (g) { return PLAN_SKIP.indexOf(g.id) < 0; }).map(function (g) {
+// The planner uses exactly the crew's 19 groups (owner, Dec 11 2026: "These are the trails and groups I want to
+// use"). The guides' extra splits (Wolfjaws, Sawteeth-Gothics-Armstrong, Dix alone ...) were dropped.
+var PLAN_GROUPS = GROUPS.map(function (g) {
   var m = GROUP_MILES[g.id];
   return m ? { id: g.id, name: g.name, peaks: g.peaks, miles: m[0], gain: m[1], src: m[2], trailhead: m[3] } : g;
-}).concat(EXTRA_GROUPS);
+});
 
 // Trailheads on the map (owner, Dec 10 2026: every trailhead in the planner, visible zoomed out). Locations are
 // NY DEC parking lots (data/trails.js, same source). name = the planner's trailhead name, dec = the DEC lot name.
