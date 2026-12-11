@@ -36,6 +36,7 @@ var HikeDraw = (function () {
     // the trail: one black line; a faint tick every 25 ft under it so each step shows as movement on the flat
     var from = ftNow - VIEW_FT, to = ftNow + VIEW_FT;
     var end = r.miles * 5280;
+    HikeArt.lakes(g, xy, px, from, to, r.spots);
     dots(v, from, to);
     trees(v, from, to);
     HikeArt.rocks(g, xy, px, from, to, end);
