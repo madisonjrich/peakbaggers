@@ -40,13 +40,16 @@ function makeWorld() {
     MailApp: { sendEmail: (to, subject, body) => sent.push({ to, subject, body }) },
     // Fake Google Drive: files kept in memory. Bytes are signed (-128..127) like in Apps Script.
     DriveApp: (() => {
-      let n = 0; const file = (id) => ({ getId: () => id, getBlob: () => ({ getBytes: () => drive[id].bytes, getDataAsString: () => drive[id].text }), setTrashed: v => { drive[id].trashed = v; },
+      let n = 0; const file = (id) => ({ getId: () => id, getName: () => drive[id].name, getMimeType: () => drive[id].type || "", getBlob: () => ({ getBytes: () => drive[id].bytes, getDataAsString: () => drive[id].text }), setTrashed: v => { drive[id].trashed = v; },
         getUrl: () => "https://docs.google.com/document/d/" + id + "/edit", getOwner: () => ({ getEmail: () => "owner@x.com" }),
         getEditors: () => (drive[id].editors || []).map(e => ({ getEmail: () => e })),
         addEditors: list => { drive[id].editors = (drive[id].editors || []).concat(list); },
         makeCopy: name => { const c = "doc" + (++n); drive[c] = { text: drive[id].text, name, editors: [] }; return file(c); } });
       const folder = { getId: () => "folder1", createFile: blob => { const id = "file" + (++n); drive[id] = { bytes: blob.bytes, name: blob.name, trashed: false }; return file(id); } };
-      return { createFolder: () => folder, getFolderById: () => folder,
+      // Any other folder id lists the files whose drive entry has that folder as parent (ready-made heads).
+      const listing = fid => ({ getFiles: () => { const ids = Object.keys(drive).filter(k => drive[k].parent === fid && !drive[k].trashed); let i = 0;
+        return { hasNext: () => i < ids.length, next: () => file(ids[i++]) }; } });
+      return { createFolder: () => folder, getFolderById: fid => fid === "folder1" || !fid ? folder : listing(fid),
         getFileById: id => { if (!drive[id]) throw new Error("no file"); return file(id); } };
     })(),
     // Fake Docs: a doc's body is one run of text; findText / deleteText / insertText work on it like Apps Script's.
