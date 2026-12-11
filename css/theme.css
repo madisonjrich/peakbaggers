@@ -87,6 +87,8 @@ a.btn { text-align: center; text-decoration: none; } /* a link that looks like a
 .leaflet-ghosts-pane { opacity: .55; } /* not-bagged "ghost" peaks fade as one sheet, so overlaps don't darken (owner Dec 8 2026); names stay full strength */
 .leaflet-control-layers { font: 14px var(--body-font); }
 .leaflet-control-layers label { margin: 0; font-size: 14px; }
+.leaflet-control-layers-base label, .leaflet-control-layers-overlays label { padding: 3px 0; } /* room for the radio rings (owner, Dec 11 2026) */
+.leaflet-control-layers-base label > span { display: flex; align-items: center; }
 :root .top.bare.over-map, .top.bare.over-map { position: absolute; height: 0; padding: 0; overflow: hidden; }
 .screen.full .leaflet-top.leaflet-right { top: calc(env(safe-area-inset-top, 0px) + 16px); } /* layer button in the top right corner, just clear of the blur under the phone status bar (owner, Dec 10 2026: no text or buttons in the blur area) */
 
@@ -194,11 +196,13 @@ button.rate-line[aria-expanded="true"] .rating::after { content: "Drag"; }
   background-color: inherit; animation: pb-fade-out .35s ease-out forwards; }
 @keyframes pb-fade-out { to { opacity: 0; } }
 /* Small Stewart's pictures: behind the flavor name, about their own sharpness, cropped to the button and faded into
-   the dark tint of the rest of the button (owner, Dec 10-11 2026). */
-.flavors-list .flavor.pic-small::before { content: ""; position: absolute; top: 0; left: 0; bottom: 0; width: 58%;
+   the dark tint of the rest of the button (owner, Dec 10-11 2026). The fade is an eased curve from the left edge, so there's
+   no visible start line, and the right side is nearly see-through (owner, Dec 11 2026: "make it smoother and the right
+   side more transparent"). */
+.flavors-list .flavor.pic-small::before { content: ""; position: absolute; top: 0; left: 0; bottom: 0; width: 66%;
   border-radius: inherit; pointer-events: none;
   background: linear-gradient(90deg, rgba(14, 15, 19, .3), rgba(14, 15, 19, .1)), var(--pic) var(--pic-pos, 50% 35%) / var(--pic-size, cover) no-repeat;
-  -webkit-mask-image: linear-gradient(90deg, #000 60%, transparent); mask-image: linear-gradient(90deg, #000 60%, transparent); }
+  --fade: linear-gradient(90deg, #000 0%, rgba(0,0,0,.96) 14%, rgba(0,0,0,.86) 28%, rgba(0,0,0,.7) 40%, rgba(0,0,0,.5) 52%, rgba(0,0,0,.32) 63%, rgba(0,0,0,.18) 74%, rgba(0,0,0,.08) 85%, rgba(0,0,0,.02) 94%, transparent 100%); -webkit-mask-image: var(--fade); mask-image: var(--fade); }
 .flavors-list .flavor.pic-small .rating { text-shadow: none; font-weight: 500; }
 /* The crew rating as a score chip on every flavor button (owner, Dec 10 2026). */
 :root .flavors-list .flavor .crew-chip { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 1px;

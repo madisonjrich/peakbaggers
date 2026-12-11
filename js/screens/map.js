@@ -195,14 +195,14 @@ var MapScreen = (function () {
       var map = L.map(holder, { zoomControl: false, attributionControl: true, zoomSnap: 0.25 });
       /** @type {any} */ (holder).leafletMap = map; // for tests (tests/ui-test.js)
       map.fitBounds(/** @type {{ lat: number, lon: number }[]} */ (PEAKS).concat(TRAILHEAD_POINTS).map(function (p) { return [p.lat, p.lon]; }), { paddingTopLeft: [24, 70], paddingBottomRight: [24, 40] }); // peaks and trailheads all in view
-      var bases = baseLayers(); bases["Aerial photo"].addTo(map);
+      var bases = baseLayers(); bases["Topo (USGS)"].addTo(map); // topo first (owner, Dec 11 2026; USGS of the two topos = Claude's pick)
       // Trails, parking, lean-tos and campsites only appear once you zoom in, so the whole-region view stays clean.
       // The layer switcher (top right) turns each on and off with a stand-in layer; showFrom adds the real one when zoomed in.
       var layers = [
         ["Trails", trailLayer(), 11.5], ["Trailhead parking", pointLayer(decParking(map), "parking", "Trailhead parking"), 11.5],
         ["Lean-tos", pointLayer(LEANTOS, "leanto", "Lean-to"), 12.5], ["Campsites", pointLayer(CAMPSITES, "camp", "Backcountry campsite"), 12.5],
         ["Place names", placeLayer(), 13]
-      ], thOn = true, /** @type {Record<string, any>} */ switches = {}, sites = [layers[2][1], layers[3][1]], trailsLayer = layers[0][1];
+      ], thOn = true, townsOn = true, /** @type {Record<string, any>} */ switches = {}, sites = [layers[2][1], layers[3][1]], trailsLayer = layers[0][1];
       // The crew's own routes, when they load (private; js/routes.js), take the DEC trails' place.
       Routes.load().then(function (r) { if (r && r.length) { trailsLayer.useRoutes(r);
         map.attributionControl.removeAttribution("Trails: NYS DEC").addAttribution("Routes: AllTrails"); if (trailsLayer.who) trailsLayer.mark(Routes.done(trailsLayer.who)); } });
@@ -213,6 +213,7 @@ var MapScreen = (function () {
           if (e.layer !== sw) return;
           want = e.type === "overlayadd"; check();
           if (l[0] === "Trailhead parking") { thOn = want; syncTrailheads(); } // one switch for all trailhead parking (owner, Dec 10 2026)
+          if (l[0] === "Place names") { townsOn = want; var tp = map.getPane("towns"); if (tp) tp.style.display = want ? "" : "none"; draw(); } // towns go with place names (owner, Dec 11 2026)
         });
         switches[l[0]] = sw;
       });
@@ -271,7 +272,8 @@ var MapScreen = (function () {
         return out;
       }
 
-      // Towns, for finding your way (owner, Dec 10 2026): plain white names, always shown, under everything else.
+      // Towns, for finding your way (owner, Dec 10 2026): plain white names at every zoom, under everything else. The
+      // "Place names" switch turns them off too (owner, Dec 11 2026: "Make town names turn off with place names").
       map.createPane("towns").style.zIndex = 580;
       var townLabels = MAP_TOWNS.map(function (t) {
         var m = L.marker([t[1], t[2]], { pane: "towns", interactive: false, keyboard: false,
@@ -317,7 +319,7 @@ var MapScreen = (function () {
           icons.push(m.getElement());
           (kind === "todo" ? later : labels).push(m.getTooltip().getElement()); // bagged names win a clash
         });
-        labels = labels.concat(later, townLabels);
+        labels = labels.concat(later, townsOn ? townLabels : []);
         tidy();
       }
       // Trailhead names always show (owner: visible zoomed out); other names give way to them.

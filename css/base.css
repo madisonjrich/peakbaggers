@@ -56,6 +56,12 @@ input[type=checkbox] { width: 26px; height: 26px; margin: 0; vertical-align: mid
 input[type=checkbox]:checked { background-color: var(--accent, #F2C230); border-color: var(--btn-edge, #2B2118);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 8.5l4 4 8-9' fill='none' stroke='%23111' stroke-width='2.6'/%3E%3C/svg%3E"); }
 input[type=checkbox]:focus-visible { outline: 3px solid var(--focus, #2E5A87); outline-offset: 1px; }
+/* Radio buttons (the map's background choice): a ring, filled with the accent around a dark dot when chosen
+   (owner, Dec 11 2026: the map buttons worked but didn't show which was selected; appearance: none above had hidden them). */
+:root input[type=radio] { width: 22px; height: 22px; margin: 0 8px 0 0; vertical-align: middle; flex: none; border-radius: 50%; cursor: pointer;
+  border: 2px solid #8a8d94; background: #fff; }
+:root input[type=radio]:checked { border-color: var(--accent, #F2C230); background: radial-gradient(circle, #15171c 0 4px, var(--accent, #F2C230) 4.5px); }
+input[type=radio]:focus-visible { outline: 3px solid var(--focus, #2E5A87); outline-offset: 1px; }
 select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M0 0h12L6 8z' fill='%23555'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
 .btn { padding: 8px 16px; }
