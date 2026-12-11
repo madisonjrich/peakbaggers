@@ -1,0 +1,91 @@
+// THE DATA MODEL, as types the checker (npx tsc) enforces in every file that starts with // @ts-check.
+// Each sheet tab is one type. Where a record can be one of several KINDS, the kind is a field with fixed values
+// (a "discriminated union"), so code that reads `trip.status === "plan"` is then only allowed to use plan fields.
+
+/** Dates are text: "2026-09-12" (day), "2026-09" (month), "2026" (year) or "" (unknown). Never Date objects. */
+type DateText = string;
+type Id = string;
+/** "Y" = yes (the sheet's convention), "" = no. */
+type YesBlank = "Y" | "";
+
+interface Person {
+  id: Id; name: string; trail?: string; color?: string; team?: string; hiker?: string; managed_by?: Id;
+  finish?: string; club_number?: string; tips?: string; pic?: string;
+}
+
+/** Shared by both kinds of trip. */
+interface TripBase {
+  id: Id; start: DateText; end?: DateText; title?: string; deleted?: YesBlank | string;
+  created_by?: Id; updated_by?: Id; updated_at?: string;
+}
+/** A hike that happened: its peaks are its climbs. */
+interface LoggedTrip extends TripBase {
+  status?: "" | undefined;
+  stayed?: string; others?: string; trails?: string;
+  key?: YesBlank | string; keyLabel?: string; keyFor?: string;
+}
+/** A planned trip (owner, Dec 9 2026): no climbs yet, just the plan's peaks and who's going. */
+interface PlannedTrip extends TripBase {
+  status: "plan";
+  /** peak ids, comma separated */ plan: string;
+  /** person ids, comma separated */ going: string;
+  doc?: string;
+}
+type Trip = LoggedTrip | PlannedTrip;
+
+interface Climb { id: Id; trip: Id; person: Id; peak: string; date: DateText; deleted?: YesBlank | string; }
+interface Note { id: Id; trip: Id; person: Id; text?: string; snack?: string; gear?: string; lessons?: string; leave?: string; updated_at?: string; deleted?: YesBlank | string; }
+interface Rating { id: Id; flavor: string; person: Id; score: string | number; trip?: Id; date?: DateText; note?: string; updated_at?: string; deleted?: YesBlank | string; }
+interface CrewFlavor { id: string; name: string; added_by?: Id; added_at?: string; }
+interface PhotoRec { id: Id; person: Id; peak: string; file?: string; trip?: Id; by?: Id; updated_at?: string; deleted?: YesBlank | string; }
+
+/** Everything the phone knows: the sheet's tabs plus who's signed in. */
+interface AppState {
+  me: Id; people: Person[]; trips: Trip[]; climbs: Climb[]; notes: Note[]; ratings: Rating[];
+  flavors: CrewFlavor[]; photos: PhotoRec[]; asOf: string;
+}
+
+// ---- Changes the phone sends (the outbox). `action` says which kind, and fixes the payload's shape. ----
+interface ClimbIn { id: Id; person: Id; peak: string; date?: DateText; }
+interface NoteIn { id: Id; person: Id; text?: string; snack?: string; gear?: string; lessons?: string; leave?: string; }
+type Change =
+  | { action: "saveTrip"; payload: { trip: Omit<LoggedTrip, "deleted">; climbs: ClimbIn[]; known?: Id[]; note?: NoteIn; force?: boolean } }
+  | { action: "savePlan"; payload: { trip: Omit<PlannedTrip, "status" | "deleted"> } }
+  | { action: "joinTrip"; payload: { trip: Id; climbs: ClimbIn[]; note?: NoteIn } }
+  | { action: "deleteTrip"; payload: { id: Id } }
+  | { action: "saveNote"; payload: { note: Note } }
+  | { action: "saveRating"; payload: { rating: Rating } }
+  | { action: "saveFlavor"; payload: { flavor: CrewFlavor } }
+  | { action: "saveProfile"; payload: { person: Id; trail?: string; color?: string; finish?: string } };
+type Action = Change["action"];
+type PayloadOf<A extends Action> = Extract<Change, { action: A }>["payload"];
+/** A change waiting in the outbox. held = the server asked a question (join that trip?) that isn't answered yet. */
+type OutboxItem = Change & { id: Id; me: Id; at: number; held?: ServerResult };
+
+/** What the server answers. ok: false always comes with a code saying what kind of "no" it is. */
+type ServerResult =
+  | { ok: true; queued?: boolean; updated_at?: string; added?: number; doc?: string; [k: string]: unknown }
+  | { ok: false; code: "duplicate"; trip: Id; by?: Id; error?: string }
+  | { ok: false; code: "forbidden" | "bad" | "error" | "signin" | undefined; error?: string };
+
+// ---- Reference data (data/*.js) ----
+interface Peak { id: string; name: string; short: string; elev: number; lat: number; lon: number; [k: string]: unknown; }
+interface Group { id: string; name: string; peaks: string[]; miles?: number; gain?: number; trailhead?: string; [k: string]: unknown; }
+interface Flavor { id: string; name: string; [k: string]: unknown; }
+
+// ---- What the counting rules (js/rules.js) give back ----
+type DatePrecision = "day" | "month" | "year" | "unknown";
+interface PersonStats {
+  id: Id; climbs: number; done: Record<string, boolean>; winter: Record<string, Climb>; first: Record<string, Climb>;
+  order: Climb[]; tally: Record<string, number>; winterTally: Record<string, number>; count: number; winterCount: number;
+}
+interface TeamPeak { date: DateText; people: Record<Id, boolean>; allWinter: boolean; }
+interface TeamStats { done: Record<string, TeamPeak>; winter: Record<string, TeamPeak>; order: { peak: string; date: DateText }[]; count: number; winterCount: number; }
+interface Badge { id: string; name: string; got: boolean; have: number; need: number; hint: string; }
+type MilestoneKind = "first" | "finish" | "winter" | "winter46";
+type KeyEvent =
+  | { kind: MilestoneKind; person: Id; peak: string; trip: Id; date: DateText; label: string }
+  | { kind: "star"; trip: Id; date: DateText; keyFor: Id[]; label: string };
+interface PersonKeyEvent { kind: MilestoneKind | "star"; trip: Id; date: DateText; peak: string; what: string; }
+interface PlanPick { group: Group; newFor: { id: Id; n: number }[]; firstPeople: number; firstPeaks: number; extra: number; blocked: string | null; }
+interface FlavorScore { latest: Record<Id, Rating>; avg: number | null; n: number; tried: boolean; }
