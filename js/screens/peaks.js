@@ -2,7 +2,7 @@
 // PEAKS: one hiker's page of all 46 peaks (#person/ID/peaks). Owner's overhaul, Dec 9 2026 (round 16): the board of
 // elevation-outline tiles that used to sit on Badges (js/peakart.js tile), bagged ones filled in. Replaced the photo rows.
 // Tallest first; no Sort / filter (owner, Dec 9 2026, round 17). Winter peaks on light blue.
-// Tap a peak for the peak card (js/screens/peakcard.js).
+// Tap a peak for the peak card (js/screens/peakcard.js). Under the board: the bonus lists (js/screens/bonus.js).
 var Peaks = (function () {
   "use strict";
   var h = U.h;
@@ -21,7 +21,8 @@ var Peaks = (function () {
   function list(person) {
     var st = Rules.personStats(Data.state, person.id);
     return h("section", { "aria-label": person.name + "'s peaks" },
-      h("div", { class: "board" }, PEAKS.map(function (p) { return tileFor(p, st, person); })));
+      h("div", { class: "board" }, PEAKS.map(function (p) { return tileFor(p, st, person); })),
+      Bonus.section(person)); // bonus peak lists, ticked by hand (js/screens/bonus.js, owner Dec 11 2026)
   }
   return { list: list };
 })();
