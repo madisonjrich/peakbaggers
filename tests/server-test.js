@@ -200,6 +200,28 @@ ok(JSON.stringify(pk.PEAKS.map(p => p.id).sort()) === JSON.stringify(W.ctx.PEAK_
   ok(hd.ok && hd.photo.peak === "head", "member saves own head cut-out (PNG)");
   ok(!call("savePhoto", { person: "p3", peak: "head", jpeg: jpeg(3000) }, t3).ok, "head cut-out must be a PNG");
   ok(!call("savePhoto", { person: "p3", peak: "profile", jpeg: png(3000) }, t3).ok, "profile picture must be a JPEG");
+  // Ready-made heads (owner, Dec 11 2026): a Drive folder (Script Property HEADS_FOLDER) of "<first name> - ....png" files.
+  ok(call("listHeads", { person: "p3" }, t3).heads.length === 0, "no heads folder set up: empty list");
+  W.props.HEADS_FOLDER = "heads1";
+  const bytes = Array.from(Buffer.from(png(2000), "base64")).map(b => b > 127 ? b - 256 : b);
+  W.drive.hc1 = { name: "Cedar - IMG_1.png", type: "image/png", parent: "heads1", bytes };
+  W.drive.hc2 = { name: "cedar - IMG_2.png", type: "image/png", parent: "heads1", bytes };
+  W.drive.hb1 = { name: "Birch - IMG_1.png", type: "image/png", parent: "heads1", bytes };
+  W.drive.hcj = { name: "Cedar - notes.jpg", type: "image/jpeg", parent: "heads1", bytes };
+  W.drive.hx1 = { name: "Cedar - IMG_9.png", type: "image/png", parent: "elsewhere", bytes };
+  const lh = call("listHeads", { person: "p3" }, t3);
+  ok(lh.ok && JSON.stringify(lh.heads) === JSON.stringify(["hc1", "hc2"]), "lists only that hiker's PNGs from the heads folder " + JSON.stringify(lh));
+  ok(call("listHeads", { person: "p4" }, t3).code === "forbidden", "can't list heads for someone you don't log for");
+  ok(call("getHead", { person: "p3", file: "hc1" }, t3).data === Buffer.from(bytes.map(b => b & 255)).toString("base64"), "gets one of their heads");
+  ok(call("getHead", { person: "p3", file: "hb1" }, t3).code === "gone", "can't read someone else's head through your name");
+  ok(call("getHead", { person: "p3", file: "hx1" }, t3).code === "gone", "can't read a file outside the heads folder");
+  ok(call("getHead", { person: "p3", file: s1.photo.file }, t3).code === "gone", "can't read any other Drive file");
+  const before = call("readAll", {}, t1).data.photos.filter(x => x.person === "p3" && x.peak === "head")[0];
+  const pk1 = call("pickHead", { person: "p3", file: "hc2" }, t3);
+  ok(pk1.ok && pk1.photo.peak === "head" && pk1.photo.file !== "hc2" && W.drive[pk1.photo.file], "picking copies it in as their head cut-out");
+  ok(W.drive[before.file].trashed && !W.drive.hc2.trashed, "the old head goes to the trash; the ready-made one stays");
+  ok(call("pickHead", { person: "p3", file: "hb1" }, t3).code === "gone", "can't pick someone else's head");
+  ok(call("pickHead", { person: "p2", file: "hb1" }, t1).ok, "owner can pick for anyone");
   const pt = call("saveTrip", { trip: { id: "trip0077", start: "2026-10-04" }, climbs: [{ id: "c0000199", person: "p3", peak: "cascade", date: "2026-10-04" }] }, t3); ok(pt.ok, "a trip for the photo tests " + JSON.stringify(pt));
   const tp1 = call("savePhoto", { person: "p3", trip: "trip0077", jpeg: jpeg(5000) }, t3);
   const tp2 = call("savePhoto", { person: "p3", trip: "trip0077", jpeg: jpeg(5100) }, t3);
