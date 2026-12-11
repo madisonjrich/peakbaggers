@@ -6,6 +6,8 @@ var Scoops = (function () {
   var h = U.h, filter = "all";
   var fromTrip = "";    // trip picked by the address, if any
   /** @type {((justRated?: string) => void) | null} */ var redraw = null;    // redraws the list in place (keeps your scroll spot); set by view()
+  // Tagline under the Tried bar (owner asked for a funny one, Dec 11 2026; wording is Claude's, to confirm).
+  var TAGLINE = "Calories burned, calories returned. One scoop per peak, minimum.";
 
   /** A flavor on Stewart's list, or one the crew added (custom). @typedef {Flavor & { custom?: boolean }} AnyFlavor */
   /** @returns {AnyFlavor[]} */
@@ -193,7 +195,7 @@ var Scoops = (function () {
     var flavors = allFlavors();
     var t = args && args[0] ? s.trips.filter(function (x) { return x.id === args[0] && x.deleted !== "Y"; })[0] : null;
     fromTrip = t ? t.id : "";
-    var triedCount = h("b"), fill = h("div", { class: "fill" }), bar = h("div", { class: "pbar", role: "img" }, fill);
+    var triedCount = h("span"), fill = h("div", { class: "fill" }), bar = h("div", { class: "pbar", role: "img" }, fill);
     // justRated: the flavor just saved, briefly marked so you can see it took.
     /** @param {string} [justRated] */
     function draw(justRated) {
@@ -231,8 +233,9 @@ var Scoops = (function () {
     redraw = draw;
     draw();
     var body = h("main", { class: "screen" },
-      h("div", { class: "row between" }, h("b", { class: "caps" }, "Tried"), triedCount),
+      h("div", { class: "row between page-hint-row" }, h("span", { class: "page-hint" }, "Tried"), h("span", { class: "page-hint" }, triedCount)), // same top line as Crew and Trips (owner, Dec 11 2026)
       bar,
+      h("p", { class: "scoops-tagline" }, TAGLINE),
       h("div", { class: "mt" }, list),
       h("button", { class: "btn light wide mt", onclick: addFlavor }, "Add a flavor"),
       h("p", { class: "fine" }, "Flavor list: ", h("a", { href: FLAVOR_SOURCE, target: "_blank", rel: "noopener" }, "Stewart's"), " (seasonal flavors may be missing)."));
