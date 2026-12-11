@@ -46,7 +46,12 @@ var HikeDraw = (function () {
     line(v, from, to, INK);
     passers(v, step, end);
     HikeArt.flags(g, xy, r.peaks, here.mi, t < 0 ? 1 : Math.min(1, t * 2));
-    g.save(); g.translate(hx, hy - (t < 0 ? 0 : HikeArt.hop(t))); hiker(g, here.grade, step, t >= 0); g.restore();
+    // Your hiker as set up on the "Your hiker" page (js/hikegear.js): head, backpack, BIGFOOT, BLACKFLIES.
+    var me = { head: HikeGear.head(function () { scene(c, r, step, party); }), pack: HikeGear.look().pack };
+    g.save(); g.translate(hx, hy - (t < 0 ? 0 : HikeArt.hop(t))); if (HikeGear.on("BIGFOOT")) g.scale(2, 2);
+    hiker(g, here.grade, step, t >= 0, me);
+    if (HikeGear.on("BLACKFLIES")) flies(g, step);
+    g.restore();
     if (t >= 0) HikeArt.confetti(g, w, h, t);
   }
 
@@ -101,8 +106,9 @@ var HikeDraw = (function () {
   // The hiker from the side, facing right (the way the trail goes): pack, two legs that swap each step, a pole.
   // Leans into the slope going up, back a little coming down.
   // Drawn around (0, 0) = where the boots touch the trail.
-  /** @param {CanvasRenderingContext2D} g @param {number} grade @param {number} step @param {boolean} [cheer] arms up (summit party) */
-  function hiker(g, grade, step, cheer) {
+  /** Your own hiker's head and pack. @typedef {{ head: { img: HTMLImageElement, round: boolean } | null, pack: string }} Me */
+  /** @param {CanvasRenderingContext2D} g @param {number} grade @param {number} step @param {boolean} [cheer] arms up (summit party) @param {Me} [me] */
+  function hiker(g, grade, step, cheer, me) {
     if (cheer) grade = 0; // stands up straight to celebrate
     var lean = Math.max(-0.25, Math.min(0.45, grade / 100 * 0.9)), stride = step % 2 ? 1 : -1;
     g.save(); g.rotate(Math.atan(VERT * grade / 100) * 0.35); // tilts with the slope as drawn
@@ -114,7 +120,7 @@ var HikeDraw = (function () {
     if (stride > 0) { g.moveTo(hip[0], hip[1]); g.lineTo(12, -20); g.lineTo(15, -8); g.moveTo(hip[0], hip[1]); g.lineTo(-4, -11); g.lineTo(-13, -1); }
     else { g.moveTo(hip[0], hip[1]); g.lineTo(7, -12); g.lineTo(14, 0); g.moveTo(hip[0], hip[1]); g.lineTo(3, -16); g.lineTo(-5, -9); }
     g.stroke();
-    g.fillStyle = PAPER; g.lineWidth = 2; g.beginPath(); g.roundRect(neck[0] - 14, neck[1] + 1, 10, 18, 3); g.fill(); g.stroke(); g.lineWidth = 3.2; // pack
+    pack(g, neck, me ? me.pack : "day"); g.lineWidth = 3.2;
     g.beginPath(); g.moveTo(hip[0], hip[1]); g.lineTo(neck[0], neck[1]); g.stroke(); // body
     g.beginPath(); g.moveTo(neck[0] + 1, neck[1] + 5); g.lineTo(neck[0] + 4 - stride * 6, neck[1] + 16); if (!cheer) g.stroke(); // arm, swinging against the front leg
     g.lineWidth = 1.4;
@@ -122,9 +128,50 @@ var HikeDraw = (function () {
       g.lineWidth = 3.2; g.beginPath(); g.moveTo(neck[0] - 12, neck[1] - 16); g.lineTo(neck[0], neck[1] + 3); g.lineTo(neck[0] + 14, neck[1] - 16); g.stroke();
       g.lineWidth = 1.4; g.beginPath(); g.moveTo(neck[0] + 14, neck[1] - 16); g.lineTo(neck[0] + 22, neck[1] - 34); g.stroke();
     } else { g.beginPath(); g.moveTo(neck[0] + 4 - stride * 6, neck[1] + 14); g.lineTo(neck[0] + 9 - stride * 10, 1); g.stroke(); } // pole
-    g.fillStyle = INK; g.beginPath(); g.arc(neck[0] + 3, neck[1] - 7, 6, 0, Math.PI * 2); g.fill(); // head
-    g.fillStyle = INK; g.beginPath(); g.moveTo(neck[0] + 3, neck[1] - 11); g.lineTo(neck[0] + 13, neck[1] - 9); g.lineTo(neck[0] + 3, neck[1] - 6); g.fill(); // cap brim
+    if (me && me.head) { // a crew member's picture for a head (owner, Dec 11 2026), a bit bigger than the stick head
+      var S = 22, y0 = neck[1] - 7 - S / 2 - 2;
+      g.save();
+      if (me.head.round) { g.beginPath(); g.arc(neck[0] + 3, neck[1] - 9, S / 2, 0, Math.PI * 2); g.clip(); }
+      var im = me.head.img, k = Math.max(S / im.naturalWidth, S / im.naturalHeight); // cover the square, keep the shape
+      g.drawImage(im, neck[0] + 3 - im.naturalWidth * k / 2, y0 + S / 2 - im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k);
+      g.restore();
+      if (me.head.round) { g.lineWidth = 1.4; g.beginPath(); g.arc(neck[0] + 3, neck[1] - 9, S / 2, 0, Math.PI * 2); g.stroke(); }
+    } else {
+      g.fillStyle = INK; g.beginPath(); g.arc(neck[0] + 3, neck[1] - 7, 6, 0, Math.PI * 2); g.fill(); // head
+      g.fillStyle = INK; g.beginPath(); g.moveTo(neck[0] + 3, neck[1] - 11); g.lineTo(neck[0] + 13, neck[1] - 9); g.lineTo(neck[0] + 3, neck[1] - 6); g.fill(); // cap brim
+    }
     g.restore();
+  }
+
+  // Backpacks (js/hikegear.js): daypack, fanny pack, overnight pack, bear canister on top, guitar. Line drawings.
+  /** @param {CanvasRenderingContext2D} g @param {number[]} neck @param {string} kind */
+  function pack(g, neck, kind) {
+    var x = neck[0], y = neck[1];
+    g.fillStyle = PAPER; g.strokeStyle = INK; g.lineWidth = 2;
+    /** @param {number} a @param {number} b @param {number} w @param {number} ht @param {number} r */
+    function box(a, b, w, ht, r) { g.beginPath(); g.roundRect(a, b, w, ht, r); g.fill(); g.stroke(); }
+    if (kind === "fanny") { box(x - 9, y + 17, 8, 6, 2); return; }
+    if (kind === "big" || kind === "bear" || kind === "guitar") {
+      box(x - 17, y - 4, 13, 24, 3); // tall pack
+      g.beginPath(); g.moveTo(x - 17, y + 8); g.lineTo(x - 4, y + 8); g.stroke(); // lid strap
+      box(x - 18, y + 20, 15, 5, 2.5); // sleeping pad roll
+    } else box(x - 14, y + 1, 10, 18, 3); // daypack
+    if (kind === "bear") { box(x - 16, y - 13, 11, 9, 2); g.beginPath(); g.moveTo(x - 16, y - 9); g.lineTo(x - 5, y - 9); g.stroke(); }
+    if (kind === "guitar") { // neck up over the shoulder, body at the bottom of the pack
+      g.beginPath(); g.moveTo(x - 12, y + 12); g.lineTo(x - 26, y - 22); g.stroke();
+      g.beginPath(); g.ellipse(x - 9, y + 16, 5, 7, -0.4, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = INK; g.beginPath(); g.arc(x - 9, y + 15, 1.5, 0, Math.PI * 2); g.fill();
+    }
+  }
+
+  // BLACKFLIES: a small cloud of flies buzzing around the hiker's head; they move every step.
+  /** @param {CanvasRenderingContext2D} g @param {number} step */
+  function flies(g, step) {
+    g.fillStyle = INK;
+    for (var i = 0; i < 14; i++) {
+      var a = noise(i * 3.1 + step * 0.37) * Math.PI * 2, d = 10 + noise(i + step * 0.11) * 18;
+      g.fillRect(4 + Math.cos(a) * d, -56 + Math.sin(a) * d * 0.8, 1.6, 1.6);
+    }
   }
 
   return { scene: scene, VERT: VERT };
