@@ -9,11 +9,11 @@ var HikeSim = (function () {
   // Steps: 2,000 a mile (a stride of about 2.6 ft), the same on climbs and on the flat. A round number often quoted
   // for walking; not measured on Adirondack trails. Change it here if the crew's phones say otherwise.
   var STEPS_PER_MILE = 2000;
-  // Time: hours = 0.66 x miles + 0.79 x (thousands of feet climbed). Fitted by Claude (least squares, Dec 2026) to the
-  // "hours" column of data/peaks.js (adirondack.net's round-trip times for all 46 peaks): about 40 minutes a mile plus
-  // 47 minutes per 1,000 ft up. Typical miss on those 46: 1.5 hours. Naismith's rule (3 mph + 1 h per 2,000 ft) came
-  // out 5 hours short on average there, so it was not used. Climb time is spent going up; the way down costs miles only.
-  var HOURS_PER_MILE = 0.66, HOURS_PER_1000FT = 0.79;
+  // Time: the crew's own pace (owner, Dec 11 2026): 3 mph on the flats, 1 mph on steep ground, about 2 mph for the
+  // day. Grade up to FLAT_GRADE % walks at 3 mph, STEEP_GRADE % or more (up or down) at 1 mph, in between slows evenly.
+  // The two grades are Claude's choice: with them, the 19 routes average 2.0 mph overall, matching the crew's day pace.
+  // (Before Dec 11 2026: 40 min a mile + 47 min per 1,000 ft, fitted to adirondack.net's times.)
+  var FLAT_MPH = 3, STEEP_MPH = 1, FLAT_GRADE = 5, STEEP_GRADE = 25;
 
   // Trailhead ground heights (feet), USGS Elevation Point Query Service (epqs.nationalmap.gov, 3DEP), read Dec 11 2026
   // at the TRAILHEAD_POINTS spots in data/plangroups.js. Matched by the start of the planner's trailhead name.
@@ -74,12 +74,18 @@ var HikeSim = (function () {
       peaks: peaks.map(function (p, i) { return { id: p.id, name: p.name, mi: shape.at[i], ft: p.elev }; }) };
   }
 
+  // Walking speed (mph) on a stretch with this grade (%), up or down.
+  /** @param {number} grade */
+  function mph(grade) {
+    var f = Math.max(0, Math.min(1, (Math.abs(grade) - FLAT_GRADE) / (STEEP_GRADE - FLAT_GRADE)));
+    return FLAT_MPH - f * (FLAT_MPH - STEEP_MPH);
+  }
   // Hours on the trail at each point of the shape.
   /** @param {ProfilePoint[]} pts */
   function clock(pts) {
     var t = 0;
     return pts.map(function (p, i) {
-      if (i > 0) { var q = pts[i - 1]; t += (p.mi - q.mi) * HOURS_PER_MILE + Math.max(0, p.ft - q.ft) / 1000 * HOURS_PER_1000FT; }
+      if (i > 0) { var q = pts[i - 1], d = p.mi - q.mi; if (d > 0) t += d / mph((p.ft - q.ft) / (d * 5280) * 100); }
       return t;
     });
   }
@@ -119,7 +125,7 @@ var HikeSim = (function () {
     return Math.floor(m / 60) + " h " + ("0" + (m % 60)).slice(-2) + " min";
   }
 
-  return { STEPS_PER_MILE: STEPS_PER_MILE, HOURS_PER_MILE: HOURS_PER_MILE, HOURS_PER_1000FT: HOURS_PER_1000FT,
+  return { STEPS_PER_MILE: STEPS_PER_MILE, mph: mph,
     routes: routes, route: route, at: at, groundAt: groundAt, dur: dur, trailheadFt: trailheadFt };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = HikeSim; // for the tests (Node)

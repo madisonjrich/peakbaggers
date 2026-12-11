@@ -23,7 +23,7 @@ var App = (function () {
   // hiker's page). Crew is the starting page. The yellow + sits in the middle of the bottom row and opens
   // a menu: Plan a trip, Log a hike, Log some Stewart's Scoops (owner, Dec 8 2026).
   var TABS = [["map", "Map"], ["trips", "Trips"], ["crew", "Crew"], ["scoops", "Scoops"]];
-  var NEW = [["plan", "Plan a trip"], ["log", "Log a hike"], ["scoops", "Log some Stewart's Scoops"], ["hike", "Hiking Simulator"]];
+  var NEW = [["plan", "Plan a trip"], ["log", "Log a hike"], ["scoops", "Log some Stewart's Scoops"], ["hike/pick", "Hiking Simulator"]]; // the list of hikes, with "Keep going" on top
 
   /** @param {string} name */
   function icon(name) {

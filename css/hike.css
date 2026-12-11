@@ -1,37 +1,30 @@
-/* HIKING SIMULATOR (#hike, js/screens/hike.js). Owner, Dec 11 2026: "extremely minimalist black and white".
-   Pure black page, white type, one grey for secondary text, no boxes, no colour. Only these two screens: the rest of
-   the app keeps the Juice look. Loads before juice.css, so the rules carry a #app to win. */
-body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike-pick) { background: #000; }
-#app:has(.hike) .top, #app:has(.hike-pick) .top { background: #000; }
-#app .hike, #app .hike-pick { background: #000; color: #fff; }
-#app .hike ::selection, #app .hike-pick ::selection { background: #fff; color: #000; }
+/* HIKING SIMULATOR (#hike, js/screens/hike.js). Owner, Dec 11 2026: white background, black line, black hiker
+   ("think Line Rider"), no extra text. Only these screens: the rest of the app keeps the Juice look.
+   Loads before juice.css, so the rules carry #app to win. */
+body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike-pick) { background: #fff; color-scheme: light; }
+#app:has(.hike) .top, #app:has(.hike-pick) .top { background: #fff; color: #000; }
+#app:has(.hike) .top h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } /* name for screen readers only */
+#app:has(.hike) .tabs, #app:has(.hike-pick) .tabs, #app:has(.hike) .unsent { display: none; } /* whole screen; swipe back to leave */
+#app .hike, #app .hike-pick { background: #fff; color: #000; }
+#app .hike ::selection, #app .hike-pick ::selection { background: #000; color: #fff; }
 
-/* Route list: hairlines, name left, taps right */
-.hike-routes { list-style: none; margin: 0; padding: 0; border-top: 1px solid #262626; }
+/* The list of hikes: hairlines, name left, taps right */
+.hike-routes { list-style: none; margin: 0; padding: 0; border-top: 1px solid #e4e4e4; }
 #app .hike-route { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; text-align: left; min-height: 60px;
-  padding: 12px 0; border: 0; border-bottom: 1px solid #262626; border-radius: 0; background: none; color: #fff; font: inherit; cursor: pointer; }
+  padding: 12px 0; border: 0; border-bottom: 1px solid #e4e4e4; border-radius: 0; background: none; color: #000; font: inherit; cursor: pointer; }
 .hike-route b { font-weight: 400; font-size: 16px; }
-.hike-route span { grid-column: 1; font-size: 13px; color: #8c8c8c; }
-.hike-route .hike-taps { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: #fff; font-size: 15px; font-variant-numeric: tabular-nums; }
-.hike-route:active { opacity: .6; }
-.hike-resume { display: block; padding: 14px 0; color: #fff; font-size: 15px; text-decoration: underline; text-underline-offset: 4px; }
+.hike-route span { grid-column: 1; font-size: 13px; color: #6b6b6b; }
+.hike-route .hike-taps { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: #000; font-size: 15px; font-variant-numeric: tabular-nums; }
+.hike-route:active { opacity: .5; }
+.hike-resume { display: block; padding: 14px 0; color: #000; font-size: 15px; text-decoration: underline; text-underline-offset: 4px; }
 
-/* Tracker */
-.hike-count { margin: 0 0 14px; font-size: 14px; color: #8c8c8c; font-variant-numeric: tabular-nums; }
-.hike-count b { display: block; font: 200 56px/58px var(--sign-font); letter-spacing: -1.5px; color: #fff; }
-.hike-stats { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 4px 12px; margin: 0; }
-.hike-stats dt { font-size: 12px; color: #8c8c8c; }
-.hike-stats dd { margin: 0; font-size: 17px; line-height: 24px; color: #fff; font-variant-numeric: tabular-nums; }
-.hike-strip { display: block; width: 100%; height: 48px; margin: 16px 0 4px; }
-
-/* The whole picture is the tap target. No double-tap zoom, no text selection, no grey flash on iPhone. */
-#app .hike-pad { position: relative; display: block; width: 100%; height: clamp(240px, calc(100dvh - 450px), 420px); padding: 0;
-  border: 0; border-radius: 0; background: #000; overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none;
+/* The game: two numbers, then the picture fills the rest of the screen and is the tap target */
+#app .hike { display: flex; flex-direction: column; flex: 1; min-height: 0; padding-bottom: env(safe-area-inset-bottom); }
+.hike-count { flex: none; margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; font-variant-numeric: tabular-nums; }
+.hike-count b { font: 300 44px/48px var(--sign-font); letter-spacing: -1px; }
+.hike-count span { font-size: 17px; }
+#app .hike-pad { position: relative; display: block; flex: 1; min-height: 240px; width: calc(100% + 40px); margin: 0 -20px; padding: 0;
+  border: 0; border-radius: 0; background: #fff; overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none;
   -webkit-tap-highlight-color: transparent; cursor: pointer; }
-.hike-pad:focus-visible { outline: 1px solid #fff; outline-offset: 2px; }
+.hike-pad:focus-visible { outline: 1px solid #000; outline-offset: -2px; }
 .hike-scene { display: block; width: 100%; height: 100%; }
-.hike-hint { position: absolute; left: 0; right: 0; top: 12px; margin: 0; text-align: center; font-size: 14px; color: #fff; transition: opacity .4s ease-out; }
-.hike-hint.gone { opacity: 0; }
-.hike-height { position: absolute; left: 0; bottom: 8px; margin: 0; font-size: 12px; color: #8c8c8c; font-variant-numeric: tabular-nums; }
-.hike-other { display: inline-block; margin-top: 14px; padding: 10px 0; color: #fff; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
-#app .hike .fine { color: #8c8c8c; }

@@ -44,7 +44,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       const inner = await page.evaluate(() => { const m = document.querySelector("main"); return m ? [m.scrollWidth, m.clientWidth] : [0, 0]; });
       ok(inner[0] <= inner[1], `${label} ${screen}: nothing sticks out inside the screen (${inner})`);
       const tabsVisible = await page.locator("nav.tabs").isVisible();
-      ok(tabsVisible, `${label} ${screen}: tab bar visible`);
+      ok(tabsVisible === !/^hike/.test(screen), `${label} ${screen}: tab bar visible (hidden on the Hiking Simulator, owner Dec 11 2026)`);
       if (label === "iphone-15") await page.screenshot({ path: path.join(OUT, screen.replace("/", "-") + ".png") });
     }
     ok(errors.length === 0, `${label}: no script errors: ${errors.join(" | ")}`);
@@ -321,7 +321,8 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     for (let i = 0; i < 5; i++) await page.locator(".hike-pad").dispatchEvent("pointerdown");
     await page.reload(); await page.waitForTimeout(300);
     ok((await page.locator(".hike-count b").innerText()) === "5", "hike: 5 taps = 5 steps, still there after closing");
-    ok(/of 5,800 steps to the summit/.test(await page.locator(".hike-count").innerText()), "hike: 5.8 mi round trip = 5,800 steps up");
+    ok(/ to the top$/.test(await page.locator(".hike-count span").innerText()) && !(await page.locator(".tabs").isVisible()) &&
+      await page.locator(".hike").evaluate(el => getComputedStyle(el).backgroundColor === "rgb(255, 255, 255)"), "hike: white page, just steps and time to the top, no bottom row (owner, Dec 11 2026)");
     await page.evaluate(() => { const g = JSON.parse(localStorage.getItem("pb-hike")); g.steps = 11599; localStorage.setItem("pb-hike", JSON.stringify(g)); });
     await page.reload(); await page.waitForTimeout(300);
     await page.locator(".hike-pad").dispatchEvent("pointerdown"); await page.waitForTimeout(200);

@@ -1,6 +1,6 @@
 // SERVICE WORKER: keeps a copy of the app's files on the phone so it opens with no signal.
 // When you change ANY file in FILES, bump CACHE (pb-v1 -> pb-v2) or phones keep the old copy.
-var CACHE = "pb-v112";
+var CACHE = "pb-v113";
 // Peak photos and demo crew photos live in their own copy, kept across app updates: before Dec 11 2026 every CACHE
 // bump threw away every peak photo the phone had opened (about 4 MB) and they downloaded again. If a photo file is ever
 // REPLACED under the same name, bump PICS too.

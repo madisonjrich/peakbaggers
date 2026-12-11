@@ -10,6 +10,7 @@ let fails = 0;
 function ok(cond, what) { if (!cond) { fails++; console.log("FAIL:", what); } }
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
 
+let totMi = 0, totH = 0;
 ok(S.routes().length === 19, "all 19 of the crew's routes are playable (" + S.routes().length + ")");
 S.routes().forEach(g => {
   const r = S.route(g.id), name = g.id;
@@ -23,13 +24,17 @@ S.routes().forEach(g => {
   const top = S.at(r, r.summitStep), end = S.at(r, r.steps);
   ok(top.bagged === r.peaks.length && top.toSummit < 1e-9, name + ": every summit bagged at the turnaround");
   ok(near(r.peaks[r.peaks.length - 1].mi, g.miles / 2, 1e-9), name + ": last summit at half the miles");
-  ok(near(end.hours, g.miles * 0.66 + g.gain / 1000 * 0.79, 1e-6), name + ": total time = 0.66 h/mi + 0.79 h per 1,000 ft");
+  ok(end.hours >= g.miles / 3 - 1e-9 && end.hours <= g.miles / 1 + 1e-9, name + ": time between 3 mph and 1 mph the whole way");
+  totMi += g.miles; totH += end.hours;
   ok(end.leg === "done" && near(end.toCar, 0, 1e-9), name + ": back at the car at the last step");
   ok(S.at(r, 0).leg === "up" && S.at(r, r.summitStep).leg === "down", name + ": legs switch at the summit");
   let last = -1, mono = true;
   for (let k = 0; k <= r.steps; k += 97) { const h = S.at(r, k).hours; if (h < last) mono = false; last = h; }
   ok(mono, name + ": the clock never runs backwards");
 });
+// The crew's pace (owner, Dec 11 2026): 3 mph flat, 1 mph steep, about 2 mph over a day
+ok(S.mph(0) === 3 && S.mph(5) === 3 && S.mph(-30) === 1 && S.mph(25) === 1 && S.mph(15) === 2, "3 mph flat, 1 mph steep (up or down), even in between");
+ok(Math.abs(totMi / totH - 2) < 0.1, "the 19 routes average about 2 mph (" + (totMi / totH).toFixed(2) + ")");
 ok(S.dur(0.01) === "36 s" && S.dur(0.5) === "30 min" && S.dur(3.0833) === "3 h 05 min", "durations read plainly");
 console.log(fails ? fails + " FAILED" : "ALL GOOD");
 process.exit(fails ? 1 : 0);
