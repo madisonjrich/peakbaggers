@@ -41,6 +41,7 @@ var HikeDraw = (function () {
     HikeArt.rocks(g, xy, px, from, to, end);
     HikeArt.animals(g, xy, px, from, to, end);
     HikeArt.signs(g, xy, px, from, to, end);
+    HikeArt.places(g, xy, px, from, to, r.spots);
     line(v, from, to, INK);
     passers(v, step, end);
     HikeArt.flags(g, xy, r.peaks, here.mi, t < 0 ? 1 : Math.min(1, t * 2));
@@ -106,9 +107,12 @@ var HikeDraw = (function () {
     g.save(); g.rotate(Math.atan(VERT * grade / 100) * 0.35); // tilts with the slope as drawn
     g.strokeStyle = INK; g.lineWidth = 3.2; g.lineCap = "round"; g.lineJoin = "round";
     var hip = [0, -24], neck = [lean * 22, -46];
-    // legs: a long stride with bent knees, front and back foot swapping each step (owner: "move the legs a little more")
-    g.beginPath(); g.moveTo(hip[0], hip[1]); g.lineTo(8 * stride, -12); g.lineTo(15 * stride, 0);
-    g.moveTo(hip[0], hip[1]); g.lineTo(-4 * stride, -11); g.lineTo(-13 * stride, -1); g.stroke();
+    // legs: a long stride with bent knees (owner: "move the legs a little more"), and a high knee lift (owner, Dec 11
+    // 2026: "lift his knees more"). Two poses swap each step: front knee up high, then the back leg coming through.
+    g.beginPath();
+    if (stride > 0) { g.moveTo(hip[0], hip[1]); g.lineTo(12, -20); g.lineTo(15, -8); g.moveTo(hip[0], hip[1]); g.lineTo(-4, -11); g.lineTo(-13, -1); }
+    else { g.moveTo(hip[0], hip[1]); g.lineTo(7, -12); g.lineTo(14, 0); g.moveTo(hip[0], hip[1]); g.lineTo(3, -16); g.lineTo(-5, -9); }
+    g.stroke();
     g.fillStyle = PAPER; g.lineWidth = 2; g.beginPath(); g.roundRect(neck[0] - 14, neck[1] + 1, 10, 18, 3); g.fill(); g.stroke(); g.lineWidth = 3.2; // pack
     g.beginPath(); g.moveTo(hip[0], hip[1]); g.lineTo(neck[0], neck[1]); g.stroke(); // body
     g.beginPath(); g.moveTo(neck[0] + 1, neck[1] + 5); g.lineTo(neck[0] + 4 - stride * 6, neck[1] + 16); if (!cheer) g.stroke(); // arm, swinging against the front leg

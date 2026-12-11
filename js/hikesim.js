@@ -1,8 +1,9 @@
 // @ts-check
 // HIKING SIMULATOR: the numbers behind the mini game (no screen code, so tests/hikesim-test.js can run it in Node).
 // One tap = one step. A route is one of the crew's 19 picked hikes (data/plangroups.js: round-trip miles, total
-// climb, trailhead). The hike goes out over the group's peaks in the listed order, turns around at the last one,
-// and walks back down to the car. Every number below is an ASSUMPTION, stated so the owner can change it:
+// climb, trailhead). Where each summit sits along the way comes from the crew's own route tracks (data/simpoints.js,
+// a share of the way, scaled to the sheet's miles; Dec 11 2026); the hike turns for home at the last summit reached
+// and walks back down to the car. Every other number below is an ASSUMPTION, stated so the owner can change it:
 var HikeSim = (function () {
   "use strict";
 
@@ -23,7 +24,12 @@ var HikeSim = (function () {
 
   /** @typedef {{ mi: number, ft: number, peak?: string }} ProfilePoint */
   /** @typedef {{ id: string, name: string, trailhead: string, startFt: number, miles: number, gain: number, steps: number,
-   *   summitStep: number, pts: ProfilePoint[], hrs: number[], peaks: { id: string, name: string, mi: number, ft: number }[] }} HikeRoute */
+   *   summitStep: number, pts: ProfilePoint[], hrs: number[], peaks: { id: string, name: string, mi: number, ft: number }[],
+   *   spots: { mi: number, kind: string, name: string }[] }} HikeRoute */
+
+  // Summits and named places along a route (data/simpoints.js), if that file is loaded.
+  /** @param {string} id */
+  function places(id) { return typeof SIM_POINTS !== "undefined" && SIM_POINTS[id] ? SIM_POINTS[id] : null; }
 
   /** @param {string} name */
   function trailheadFt(name) {
@@ -36,16 +42,15 @@ var HikeSim = (function () {
     return PLAN_GROUPS.filter(function (g) { return g.miles && g.gain && g.trailhead && trailheadFt(g.trailhead) !== null; });
   }
 
-  // The side-view shape. Real: trailhead height, summit heights, miles, total climb. MADE UP (a sketch): where along
-  // the way each summit sits, and the dips. The first summit is 60% of the way out, the rest evenly spread over the
-  // last 40%. Any climb the guide lists beyond trailhead-to-summits goes into the dips between summits (or, with one
-  // summit, a dip on the approach), so the climbing adds up to the guide's figure. The way back is all downhill.
-  /** @param {number} start @param {number[]} tops @param {number} gain @param {number} out @returns {{ pts: ProfilePoint[], at: number[] }} */
-  function outbound(start, tops, gain, out) {
+  // The side-view shape. Real: trailhead height, summit heights, miles, total climb, and where along the way each
+  // summit is (`at`, from the route tracks). MADE UP (a sketch): the dips. Any climb the sheet lists beyond
+  // trailhead-to-summits goes into the dips between summits (or, with one summit, a dip on the approach), so the
+  // climbing adds up to the sheet's figure. The way back from the last summit is all downhill.
+  /** @param {number} start @param {number[]} tops @param {number} gain @param {number[]} at miles of each summit, in order @returns {{ pts: ProfilePoint[], at: number[] }} */
+  function outbound(start, tops, gain, at) {
     var net = 0, prev = start;
     tops.forEach(function (e) { if (e > prev) net += e - prev; prev = e; });
-    var extra = Math.max(0, gain - net), n = tops.length;
-    var at = tops.map(function (_, i) { return n === 1 ? out : out * (0.6 + 0.4 * i / (n - 1)); });
+    var extra = Math.max(0, gain - net), n = tops.length, out = at[n - 1];
     /** @type {ProfilePoint[]} */
     var pts = [{ mi: 0, ft: start }];
     if (n === 1) {
@@ -63,15 +68,19 @@ var HikeSim = (function () {
   function route(id) {
     var g = routes().filter(function (r) { return r.id === id; })[0];
     if (!g || !g.miles || !g.gain || !g.trailhead) return null;
-    var start = /** @type {number} */ (trailheadFt(g.trailhead)), miles = g.miles, out = miles / 2;
-    var peaks = g.peaks.map(function (pid) { return U.peak(pid); });
-    var shape = outbound(start, peaks.map(function (p) { return p.elev; }), g.gain, out), pts = shape.pts;
-    var top = pts[pts.length - 1].ft;
-    pts.push({ mi: out * 1.3, ft: top - 0.75 * (top - start) }, { mi: miles, ft: start });
+    var start = /** @type {number} */ (trailheadFt(g.trailhead)), miles = g.miles, sp = places(g.id);
+    // Summits in the order the track reaches them (no track: evenly spread over the way out, turning at half way).
+    var peaks = g.peaks.map(function (pid, i) {
+      return { p: U.peak(pid), share: sp ? sp.tops[i] : 0.5 * (0.6 + 0.4 * (g.peaks.length > 1 ? i / (g.peaks.length - 1) : 1)) };
+    }).sort(function (a, b) { return a.share - b.share; });
+    var shape = outbound(start, peaks.map(function (x) { return x.p.elev; }), g.gain, peaks.map(function (x) { return x.share * miles; }));
+    var pts = shape.pts, top = pts[pts.length - 1].ft, out = shape.at[shape.at.length - 1];
+    pts.push({ mi: out + 0.3 * (miles - out), ft: top - 0.75 * (top - start) }, { mi: miles, ft: start });
     var steps = Math.round(miles * STEPS_PER_MILE);
     return { id: g.id, name: g.name, trailhead: g.trailhead, startFt: start, miles: miles, gain: g.gain, steps: steps,
-      summitStep: Math.round(steps / 2), pts: pts, hrs: clock(pts),
-      peaks: peaks.map(function (p, i) { return { id: p.id, name: p.name, mi: shape.at[i], ft: p.elev }; }) };
+      summitStep: Math.ceil(steps * out / miles - 1e-9), pts: pts, hrs: clock(pts),
+      peaks: peaks.map(function (x, i) { return { id: x.p.id, name: x.p.name, mi: shape.at[i], ft: x.p.elev }; }),
+      spots: (sp ? sp.spots : []).map(function (s) { return { mi: s[0] * miles, kind: s[1], name: s[2] }; }) };
   }
 
   // Walking speed (mph) on a stretch with this grade (%), up or down.
@@ -104,7 +113,7 @@ var HikeSim = (function () {
   /** @param {HikeRoute} r @param {number} step */
   function at(r, step) {
     var k = Math.max(0, Math.min(r.steps, step)), mi = r.miles * k / r.steps, here = along(r, mi);
-    var summitHours = along(r, r.miles / 2).hours, total = r.hrs[r.hrs.length - 1];
+    var summitHours = along(r, r.miles * r.summitStep / r.steps).hours, total = r.hrs[r.hrs.length - 1];
     return { step: k, mi: mi, ft: here.ft, grade: here.grade, hours: here.hours,
       toSummit: Math.max(0, summitHours - here.hours), toCar: total - here.hours,
       leg: k >= r.steps ? "done" : k >= r.summitStep ? "down" : "up",

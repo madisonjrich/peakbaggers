@@ -297,7 +297,13 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const wt = await page.locator(".board .tile.w").count();
     ok(wt === 0 || await page.locator(".board .tile.w").first().evaluate(el => getComputedStyle(el).backgroundColor) === "rgb(169, 214, 240)", "Peaks: winter tiles light blue");
     // Bonus lists (owner, Dec 11 2026): under the board, one row per list; a list's page is a checklist you tap
-    ok(await page.locator(".bonus .bonus-row").count() === await page.evaluate(() => BONUS_LISTS.length) + 1, "Peaks: the Grid + one row per bonus list");
+    ok(await page.locator(".bonus .bonus-row").count() === await page.evaluate(() => BONUS_LISTS.length) + 2, "Peaks: the Grid, Hiking Simulator + one row per bonus list");
+    // Hiking Simulator peaks (owner, Dec 11 2026): ticked from finished simulator hikes, 46 rows under the 19 routes
+    await page.evaluate(() => { Data.state.simhikes = [{ id: "s1", person: "d-ash", route: "cascade-and-porter", steps: 11600, date: "2026-12-11" }]; });
+    await page.evaluate(() => { location.hash = "#person/d-ash/bonus/sim"; }); await page.waitForTimeout(250);
+    ok(await page.locator(".bonus-page .bonus-peak").count() === 46 && await page.locator(".bonus-page .bonus-peak.on").count() === 2 &&
+      (await page.locator(".bonus-title .bonus-count").innerText()) === "2 / 46", "Hiking Simulator list: 46 peaks, a finished Cascade and Porter ticks 2");
+    await page.evaluate(() => { Data.state.simhikes = []; history.back(); }); await page.waitForTimeout(250);
     await page.locator(".bonus .bonus-row", { hasText: "Saranac Lake 6" }).click(); await page.waitForTimeout(250);
     ok(/#person\/d-ash\/bonus\/saranac-6$/.test(page.url()) && await page.locator(".bonus-page .bonus-peak").count() === 6, "bonus list opens as a 6-row checklist");
     const sl6 = async () => (await page.locator(".bonus-title .bonus-count").innerText()).trim();
