@@ -254,6 +254,12 @@ var Trips = (function () {
     return box;
   }
 
+  // One hiker's note with their favorite snack, favorite gear, lessons and leave-behind under it (owner, Dec 11 2026).
+  var EXTRAS = [["snack", "Favorite snack"], ["gear", "Favorite gear"], ["lessons", "Lessons learned"], ["leave", "Leave behind next time"]];
+  function noteBlock(n) {
+    return h("p", { class: "note" }, h("b", null, (App.person(n.person).trail || App.person(n.person).name) + ": "), n.text || "",
+      EXTRAS.filter(function (x) { return n[x[0]]; }).map(function (x) { return h("span", { class: "note-extra" }, x[1] + ": " + n[x[0]]); }));
+  }
   // personId: opened from that hiker's page, so only their notes and numbers.
   function open(tripId, personId) {
     var s = Data.state, t = tripOf(tripId);
@@ -274,12 +280,12 @@ var Trips = (function () {
         key ? h("div", { class: "stat-row key-event" }, h("span", null, U.star(true, 16), " Key event"), h("b", null, t.keyLabel || "Milestone")) : null,
         row("Peaks", U.tripPeaks(t.id).map(function (p) { return p.name; }).join(", ")),
         h("div", { class: "stat-row" }, h("span", null, "Who went"), h("b", { class: "who-went" }, Faces.row(who.map(App.person)),
-          " ", who.map(function (id) { return App.person(id).trail || App.person(id).name; }).join(", "))),
+          " ", who.map(function (id) { return App.person(id).trail || App.person(id).name; }).concat(t.others ? [t.others] : []).join(", "))),
         t.stayed ? row("Stayed at", t.stayed) : null,
         numbers(t, personId, who)),
-      // Notes on trail-journal paper (round 17).
-      notes.length ? h("div", { class: "journal mt" }, h("h3", { class: "journal-head" }, personId ? "Notes" : "Everyone's notes"),
-        notes.map(function (n) { return h("p", { class: "note" }, h("b", null, (App.person(n.person).trail || App.person(n.person).name) + ": "), n.text); })) : null,
+      // Notes in the app's own style (owner, Dec 11 2026: the trail-journal paper of round 17 is gone).
+      notes.length ? h("div", { class: "trip-notes" }, h("h3", { class: "notes-head" }, personId ? "Notes" : "Everyone's notes"),
+        notes.map(noteBlock)) : null,
       photoStrip(t),
       // Set apart from the notes and centred (round 17).
       h("div", { class: "row photo-btns trip-btns" }, addPhotos(t, function () { close(); open(tripId, personId); }),

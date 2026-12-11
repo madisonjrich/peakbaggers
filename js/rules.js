@@ -38,6 +38,50 @@
     return "9999";
   }
 
+  // Read a date typed any way (owner, Dec 11 2026: "let people fill in whatever and filter it to be an actual date").
+  // Gives "2026-09-12", "2026-09" (month only), "2026" (year only), "" (left blank) or null (can't read it).
+  // Numbers with slashes are read the US way, month first: 9/12/2026 is September 12. A year is required.
+  // Works: 2026-09-12, 9/12/2026, 9/12/26, 9/2026, Sept 12 2026, 12 September 2026, Sep 12th, 2026, August 2012,
+  // Aug '12, summer 2012 (year only), 2012.
+  var MONTH_WORDS = {};
+  "january february march april may june july august september october november december".split(" ").forEach(function (w, i) {
+    MONTH_WORDS[w] = MONTH_WORDS[w.slice(0, 3)] = i + 1; });
+  MONTH_WORDS.sept = 9;
+  function pad(n) { return ("0" + n).slice(-2); }
+  function fullYear(y) { // two-digit years: up to this year's two digits = 2000s, else 1900s
+    if (y.length === 4) return +y;
+    var now = new Date().getFullYear() % 100;
+    return +y <= now ? 2000 + +y : 1900 + +y;
+  }
+  function build(y, m, d) {
+    if (!(y >= 1900 && y <= 2100)) return null;
+    if (m === undefined) return String(y);
+    if (!(m >= 1 && m <= 12)) return null;
+    if (d === undefined) return y + "-" + pad(m);
+    var last = [31, (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0)) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
+    if (!(d >= 1 && d <= last)) return null;
+    return y + "-" + pad(m) + "-" + pad(d);
+  }
+  function parseDate(text) {
+    var t = String(text || "").trim().toLowerCase();
+    if (!t) return "";
+    var x;
+    if ((x = /^(\d{4})[-\/.](\d{1,2})(?:[-\/.](\d{1,2}))?$/.exec(t))) return build(+x[1], +x[2], x[3] === undefined ? undefined : +x[3]);
+    if ((x = /^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2}|\d{4})$/.exec(t))) return build(fullYear(x[3]), +x[1], +x[2]);
+    if ((x = /^(\d{1,2})[-\/.](\d{4})$/.exec(t))) return build(+x[2], +x[1]);
+    // Words: find a month name, a year (4 digits or '12) and maybe a day (1 or 2 digits).
+    var words = t.replace(/(\d)(st|nd|rd|th)\b/g, "$1").replace(/[,.]/g, " ").split(/\s+/), m, y, d, bad = false;
+    words.forEach(function (w) {
+      if (MONTH_WORDS.hasOwnProperty(w)) { if (m) bad = true; m = MONTH_WORDS[w]; }
+      else if (/^\d{4}$/.test(w)) { if (y) bad = true; y = +w; }
+      else if (/^'\d{2}$/.test(w)) { if (y) bad = true; y = fullYear(w.slice(1)); }
+      else if (/^\d{1,2}$/.test(w)) { if (d) bad = true; d = +w; }
+      else if (/\d/.test(w)) bad = true; // numbers we can't place
+    });
+    if (bad || !y || (d && !m)) return null;
+    return build(y, m, m ? d : undefined);
+  }
+
   // ---------- Who did what ----------
   function live(list) { return (list || []).filter(function (x) { return x.deleted !== "Y"; }); }
   // Climbs that count: not deleted, and their trip not deleted either.
@@ -221,7 +265,7 @@
     return { latest: latest, avg: avg, n: scored.length, tried: Object.keys(latest).length > 0 };
   }
 
-  var Rules = { precisionOf: precisionOf, isWinter: isWinter, sortKey: sortKey, live: live, liveClimbs: liveClimbs, climbsOf: climbsOf,
+  var Rules = { precisionOf: precisionOf, parseDate: parseDate, isWinter: isWinter, sortKey: sortKey, live: live, liveClimbs: liveClimbs, climbsOf: climbsOf,
     personStats: personStats, teamStats: teamStats, teamMembers: teamMembers, badgeList: badgeList,
     keyEvents: keyEvents, personKeyEvents: personKeyEvents, plan: plan, flavorScores: flavorScores };
   if (typeof module !== "undefined" && module.exports) module.exports = Rules; else root.Rules = Rules;

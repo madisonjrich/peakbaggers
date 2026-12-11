@@ -2,8 +2,9 @@
 // The acting person always comes from the session, never from what the phone says.
 
 // Save a whole trip (new, or an edit by someone on it): shared details + one row per (person, peak).
-// payload: { trip: {id,start,end,title,stayed,key,keyLabel,keyFor,trails,status}, climbs: [{id,person,peak,date}],
-//            known: [climb ids the phone showed when editing], note: {id,person,text}, force }
+// payload: { trip: {id,start,end,title,stayed,others,key,keyLabel,keyFor,trails,status}, climbs: [{id,person,peak,date}],
+//            known: [climb ids the phone showed when editing], note: {id,person,text,snack,gear,lessons,leave}, force }
+// others: names of people who went but aren't on the crew list, typed in (owner, Dec 11 2026).
 // Only climbs listed in `known` can be removed, so a phone with an old copy can't erase new climbs.
 function saveTrip(me, p) {
   var t = p.trip || {}, climbs = checkClimbs(p.climbs);
@@ -35,7 +36,7 @@ function saveTrip(me, p) {
       if (dup) return { ok: false, code: "duplicate", trip: dup.id, by: dup.created_by, error: "Someone already logged this trip." };
     }
     var now = nowIso();
-    upsert("Trips", { id: t.id, start: t.start || "", end: t.end || "", title: text(t.title, 120), stayed: text(t.stayed, 120),
+    upsert("Trips", { id: t.id, start: t.start || "", end: t.end || "", title: text(t.title, 120), stayed: text(t.stayed, 120), others: text(t.others, 500),
       key: t.key === "Y" ? "Y" : "", keyLabel: text(t.keyLabel, 200), keyFor: t.key === "Y" ? keyFor(t.keyFor, climbs) : "", trails: text(t.trails, 1000), status: "", created_by: old ? old.created_by : me.id,
       updated_by: me.id, updated_at: now, deleted: "" });
     var rows = climbs.map(function (c) { return { id: c.id, trip: t.id, person: c.person, peak: c.peak, date: c.date || "", deleted: "" }; });
@@ -143,14 +144,17 @@ function sameTripOnly(all, climbs, tripId) {
   });
 }
 
-// The note that comes with a trip. Empty text deletes your existing note.
+// The note that comes with a trip, with that hiker's favorite snack, favorite gear, lessons learned and what to
+// leave behind next time (owner, Dec 11 2026). All empty deletes your existing note.
 function noteWithTrip(me, n, tripId, roster, now) {
   if (!n || !isId(n.id) || !canActFor(me, n.person, roster)) return;
-  var body = text(n.text, 5000).trim();
+  var rec = { text: text(n.text, 5000).trim(), snack: text(n.snack, 200).trim(), gear: text(n.gear, 200).trim(),
+    lessons: text(n.lessons, 2000).trim(), leave: text(n.leave, 2000).trim() };
+  var any = Object.keys(rec).some(function (k) { return rec[k]; });
   var old = readTable("Notes").filter(function (x) { return x.id === n.id; })[0];
   if (old && (old.person !== n.person || old.trip !== tripId)) return;
-  if (!body && !old) return;
-  upsert("Notes", { id: n.id, trip: tripId, person: n.person, text: body, updated_at: now, deleted: body ? "" : "Y" });
+  if (!any && !old) return;
+  upsert("Notes", Object.assign(rec, { id: n.id, trip: tripId, person: n.person, updated_at: now, deleted: any ? "" : "Y" }));
 }
 
 function deleteTrip(me, p) {

@@ -21,6 +21,14 @@ eq(R.isWinter("2012"), null, "year-only is unknown");
 eq(R.isWinter(""), null, "blank is unknown");
 eq(R.precisionOf("2026-8-1"), "unknown", "badly formatted date is not trusted");
 
+// --- Typed dates (owner, Dec 11 2026: type anything, saved as a real date) ---
+[["2026-09-12", "2026-09-12"], ["2026-9-2", "2026-09-02"], ["9/12/2026", "2026-09-12"], ["9/12/26", "2026-09-12"], ["9-12-2026", "2026-09-12"],
+ ["9/2026", "2026-09"], ["2012-08", "2012-08"], ["2012", "2012"], ["Sept 12 2026", "2026-09-12"], ["12 September 2026", "2026-09-12"],
+ ["Sep 12th, 2026", "2026-09-12"], ["August 2012", "2012-08"], ["Aug '12", "2012-08"], ["summer 2012", "2012"], ["Dec 11, 2026", "2026-12-11"],
+ ["  ", ""], ["", ""], ["9/12", null], ["Sept 12", null], ["2/30/2026", null], ["13/1/2026", null], ["2024-02-29", "2024-02-29"],
+ ["2023-02-29", null], ["12 2026", null], ["1850", null], ["sometime", null], ["Aug 2012 2013", null]
+].forEach(([typed, want]) => eq(R.parseDate(typed), want, "parseDate " + JSON.stringify(typed)));
+
 // --- Sorting with fuzzy dates ---
 eq(["2012", "", "2012-08", "2012-08-31"].sort((a, b) => R.sortKey(a) < R.sortKey(b) ? -1 : 1), ["2012-08-31", "2012-08", "2012", ""], "fuzzy dates sort after exact ones");
 

@@ -44,7 +44,7 @@ var DEMO_DATA = (function () {
   var rest = all.filter(function (p) { return !ashDone[p]; });
   trips.push({ id: "demo-trip-old", start: "", title: "Old climbs, dates unknown", created_by: "d-ash", deleted: "" });
   rest.forEach(function (pk) { climbs.push({ id: "demo-old-" + pk, trip: "demo-trip-old", person: "d-ash", peak: pk, date: "", deleted: "" }); });
-  notes.push({ id: "demo-note-1", trip: "demo-trip-19", person: "d-cedar", text: "Mad that Fern won the race up Skylight.", updated_at: "1" });
+  notes.push({ id: "demo-note-1", trip: "demo-trip-19", person: "d-cedar", text: "Mad that Fern won the race up Skylight.", snack: "Cheddar and crackers", gear: "Microspikes", lessons: "Start before 6", leave: "The extra fleece", updated_at: "1" });
   notes.push({ id: "demo-note-2", trip: "demo-trip-5", person: "d-birch", text: "Frozen sandwich, best view.", updated_at: "1" });
   var ratings = [
     { id: "demo-r1", flavor: "f-mint-chip", person: "d-birch", score: "44", trip: "demo-trip-19", date: "2026-07-12", note: "Right mint to chip ratio.", updated_at: "1" },
