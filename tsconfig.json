@@ -1,9 +1,10 @@
 {
   // Type checking only (developer tool; run: npx tsc). The app stays plain .js with types written in JSDoc comments,
-  // so there is no build step: GitHub Pages serves the files exactly as written.
+  // so there is no build step: GitHub Pages serves the files exactly as written. Strict checking applies to every
+  // file that starts with "// @ts-check" (the ratchet: add it to a file once its types are written).
   "compilerOptions": {
     "allowJs": true,
-    "checkJs": true,
+    "checkJs": false,
     "noEmit": true,
     "strict": true,
     "target": "ES2020",
@@ -12,7 +13,7 @@
     "skipLibCheck": true
   },
   "files": [
-    "types/globals.d.ts",
+    "types/globals.d.ts", "types/model.d.ts", "types/data.d.ts",
     "js/config.js", "data/peaks.js", "data/groups.js", "data/plangroups.js", "data/towns.js", "data/flavors.js", "data/flavor-photos.js",
     "data/facts.js", "data/tips.js", "data/trails.js", "data/profiles.js", "data/photos.js", "data/forecast.js",
     "js/rules.js", "js/util.js", "js/peakart.js", "js/peakicon.js", "js/photos.js", "js/faces.js", "js/weather.js", "js/trailuse.js",

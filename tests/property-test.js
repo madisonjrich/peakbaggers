@@ -181,10 +181,12 @@ async function outboxProperty() {
   const project = st => JSON.stringify({
     trips: st.trips.map(t => [t.id, t.start || "", t.deleted || "", t.title || ""]).sort(),
     climbs: st.climbs.map(c => [c.id, c.trip, c.person, c.peak, c.date || "", c.deleted || ""]).sort(),
-    ratings: st.ratings.map(r => [r.id, r.person, r.flavor, String(r.score), r.deleted || ""]).sort() });
+    ratings: st.ratings.map(r => [r.id, r.person, r.flavor, String(r.score), r.deleted || ""]).sort(),
+    notes: st.notes.filter(n => n.deleted !== "Y").map(n => [n.id, n.trip, n.person, n.text || "", n.snack || "", n.gear || ""]).sort() });
   const net = fc.constantFrom("ok", "ok", "ok", "lost-before", "lost-after");
   const step = fc.oneof(
-    fc.record({ kind: fc.constant("new"), peaks: fc.subarray(PEAK_IDS.slice(0, 6), { minLength: 1, maxLength: 3 }), date: fc.constantFrom("2026-01-02", "2026-07-04"), title: fc.string({ maxLength: 8 }), net, force: fc.boolean() }),
+    fc.record({ kind: fc.constant("new"), peaks: fc.subarray(PEAK_IDS.slice(0, 6), { minLength: 1, maxLength: 3 }), date: fc.constantFrom("2026-01-02", "2026-07-04"), title: fc.string({ maxLength: 8 }), net, force: fc.boolean(),
+      note: fc.option(fc.record({ text: fc.constantFrom("", "Great day", " "), snack: fc.constantFrom("", "Pretzels"), gear: fc.constantFrom("", "Spikes") })) }),
     fc.record({ kind: fc.constant("edit"), pick: fc.nat(), drop: fc.nat(), title: fc.string({ maxLength: 8 }), net }),
     fc.record({ kind: fc.constant("join"), pick: fc.nat(), peak: fc.constantFrom(...PEAK_IDS.slice(0, 6)), net }),
     fc.record({ kind: fc.constant("del"), pick: fc.nat(), net }),
@@ -210,7 +212,8 @@ async function outboxProperty() {
     for (const s of steps) {
       mode = s.net; const trips = mine(), t = trips.length ? trips[s.pick % trips.length] : null;
       if (s.kind === "new") { const id = ctx.U.newId();
-        await D.send("saveTrip", { trip: { id, start: s.date, end: "", title: s.title }, climbs: s.peaks.map(p => ({ id: ctx.U.newId(), person: "p1", peak: p, date: s.date })), known: [], force: s.force }); }
+        await D.send("saveTrip", { trip: { id, start: s.date, end: "", title: s.title }, climbs: s.peaks.map(p => ({ id: ctx.U.newId(), person: "p1", peak: p, date: s.date })), known: [], force: s.force,
+          note: s.note ? Object.assign({ id: ctx.U.newId(), person: "p1" }, s.note) : undefined }); }
       if (s.kind === "edit" && t) { const cs = D.state.climbs.filter(c => c.trip === t.id && c.deleted !== "Y"); if (cs.length < 2) continue;
         const keep = cs.filter((c, i) => i !== s.drop % cs.length);
         await D.send("saveTrip", { trip: { id: t.id, start: t.start, end: t.end || "", title: s.title }, climbs: keep.map(c => ({ id: c.id, person: c.person, peak: c.peak, date: c.date })), known: cs.map(c => c.id) }); }
