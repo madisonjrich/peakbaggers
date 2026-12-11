@@ -100,6 +100,14 @@ ok(call("saveRating", { rating: { id: "rate0002", flavor: "f-mint-chip", person:
   W.sheets.Ratings.rows.some(r => r[0] === "rate0002" && r[3] === "1" && r[6] === "Ash loved it" && r[7] === "p3"), "anyone can rate and review for someone else (and it records who)");
 ok(call("saveRating", { rating: { id: "rate0002", flavor: "f-mint-chip", person: "p1", score: 1, deleted: "Y" } }, t3).code === "forbidden", "can't delete someone else's rating");
 ok(call("saveRating", { rating: { id: "rate0004", flavor: "f-mint-chip", person: "nobody1", score: 3 } }, t3).ok === false, "rating for someone not on the Roster refused");
+// Hiking Simulator finishes (owner, Dec 11 2026): saved for whoever is signed in, seen by everyone
+ok(call("saveSimHike", { hike: { id: "sim00001", route: "cascade-and-porter", steps: 11600, date: "2026-12-11", person: "p1" } }, t3).ok &&
+  call("readAll", {}, t1).data.simhikes.some(x => x.id === "sim00001" && x.person === "p3" && x.route === "cascade-and-porter"),
+  "simulator finish saved for the signed-in person (not who the phone says) and everyone can read it");
+ok(call("saveSimHike", { hike: { id: "sim00001", route: "cascade-and-porter", steps: 11600, date: "2026-12-11" } }, t3).ok &&
+  W.sheets.SimHikes.rows.filter(r => r[0] === "sim00001").length === 1, "simulator finish sent twice = one row");
+ok(call("saveSimHike", { hike: { id: "sim00002", route: "=HYPERLINK(1)", steps: 5, date: "" } }, t3).ok === false, "simulator route must be a plain id");
+ok(call("saveSimHike", { hike: { id: "sim00003", route: "allen", steps: 0, date: "" } }, t3).ok === false, "simulator steps must be over 0");
 ok(call("saveProfile", { person: "p3", trail: "Nutner", color: "#aa3322" }, t3).ok, "edit own trail name");
 ok(call("saveProfile", { person: "p1", trail: "x" }, t3).code === "forbidden", "can't edit others' profile");
 // Managed person: p2 manages p4 (a baby)
