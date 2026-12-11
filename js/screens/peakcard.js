@@ -2,7 +2,7 @@
 // PEAK CARD: the one panel for a peak, opened the same way from Peaks, the Map and trip cards.
 // Top: the peak's elevation outline, the same drawing as its Peaks tile, filled in once this hiker has bagged it
 // (owner, Dec 9 2026, round 16: photos are kept for trips only, so the photo background and Add photo buttons went).
-// Bagged: that peak's own patch sits at the right of the outline (owner, Dec 11 2026). The patch pictures are store
+// Bagged: that peak's own patch sits over the outline's top right corner (owner, Dec 11 2026). The patch pictures are store
 // photos kept in the owner's Drive, never in this public repo; they come through Photos.patch("peak-<id>").
 // Numbers: elevation and ascent from data/peaks.js (adirondack.net); crew numbers worked out from the log.
 var PeakCard = (function () {
