@@ -5,6 +5,7 @@
 // (an old "Y" counts as "A"). by "" (the owner's bonus tips) shows TIPS_LABEL. With nobody marked for a letter,
 // those tips show TIPS_LABEL too.
 var TIPS_LABEL = "Trail tip";
+/** @type {(string | { by?: string, text: string })[]} */
 var TIPS = [
   { by: "A", text: "Line your pack with a large garbage bag, and put your sleeping bag in its own. Keeping your sleeping gear dry is the top priority." },
   { by: "A", text: "Bring camp shoes for after the hike, like Crocs or slides rather than flip-flops, so you can wear socks with them. They can double as shower and water shoes." },

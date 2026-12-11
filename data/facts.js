@@ -21,6 +21,7 @@ var SRC = {
   champ: "https://en.wikipedia.org/wiki/Champ_(folklore)"
 };
 
+/** @type {{ text: string, src: string }[]} */
 var FACTS = [
   // High Peaks
   { text: "Esther Mountain is named for Esther McComb, who climbed it in 1839 at age 15. She was trying to climb Whiteface at the time.", src: SRC.esther },

@@ -1,3 +1,4 @@
+// @ts-check
 // CREW (the starting page, owner's layout Dec 8 2026): one tile per hiker, two columns. Each person taps their own
 // tile to open their page. The tile shows their profile picture (js/faces.js), their trail name (owner, Dec 9 2026:
 // the photo already shows who it is; real name if they have no trail name yet) and peaks bagged out of 46.
@@ -8,6 +9,7 @@ var Crew = (function () {
 
   // One "choose / remove" pair for a picture slot: "profile" (the tile photo) or "head" (the cut-out head that floats on
   // trips; made with the iPhone's own cut-out: press and hold the person in Photos, then Share > Save Image).
+  /** @param {Person} p @param {"profile" | "head"} peak @param {string[]} labels @param {() => void} done */
   function slot(p, peak, labels, done) {
     var mine = Photos.find(p.id, peak);
     var pick = h("input", { type: "file", accept: peak === "head" ? "image/png,image/*" : "image/*", "aria-hidden": "true", tabindex: "-1", hidden: true });
@@ -27,6 +29,7 @@ var Crew = (function () {
   }
 
   // Picture controls for "Update profile" on the hiker's page: the tile photo and the head cut-out. done() redraws.
+  /** @param {Person} p @param {() => void} done */
   function pictureControls(p, done) {
     return h("div", null,
       h("div", { class: "row center mt" }, Faces.paint(h("span", { class: "face big", "aria-hidden": "true" }), p),
@@ -43,6 +46,7 @@ var Crew = (function () {
     svg.appendChild(path); return svg;
   }
 
+  /** @param {string} name @param {string} cls @param {string} alt */
   function patchImg(name, cls, alt) {
     var img = h("img", { class: cls, alt: alt, hidden: true });
     img.onload = function () { img.hidden = false; };
@@ -50,11 +54,13 @@ var Crew = (function () {
     Photos.patch(name).then(function (u) { img.src = u; }).catch(function () { img.remove(); });
     return img;
   }
+  /** @param {boolean} winter */
   function patches(winter) {
     return h("span", { class: "crew-patches" + (winter ? " has-winter" : "") },
       patchImg("46r", "crew-patch", "46-R"), winter ? patchImg("winter", "crew-rocker", "Winter 46-R") : null);
   }
 
+  /** @param {Person} p */
   function tile(p) {
     var s = Rules.personStats(Data.state, p.id), shown = p.trail || p.name;
     var t = h("a", { class: "crew-tile", href: "#person/" + p.id,
@@ -75,27 +81,34 @@ var Crew = (function () {
   // next one. Facts that talk about the app itself are skipped. The source sits under it as a small link.
   // Trail tips (data/tips.js, owner Dec 10-11 2026) are mixed in: one tip after every two facts, under their own label.
   var factAt = -1;
+  /** A fact or a tip as the Crew page shows it. @typedef {{ text: string, src?: string, tip?: boolean, by?: string }} Item */
+  /** @returns {Item[]} */
   function mixed() {
     var fs = (typeof FACTS !== "undefined" ? FACTS : []).filter(function (f) { return !/this app/i.test(f.text); });
     // Tips from different people take turns, then tips and facts are spread evenly through the list.
-    var groups = {}, order = [], ts = [];
+    /** @type {Record<string, Item[]>} */ var groups = {};
+    /** @type {string[]} */ var order = [];
+    /** @type {Item[]} */ var ts = [];
     (typeof TIPS !== "undefined" ? TIPS : []).map(tip).forEach(function (x) {
       if (!groups[x.by]) { groups[x.by] = []; order.push(x.by); }
       groups[x.by].push(x);
     });
     for (var more = true; more;) {
       more = false;
-      order.forEach(function (k) { if (groups[k].length) { ts.push(groups[k].shift()); more = true; } });
+      order.forEach(function (k) { var next = groups[k].shift(); if (next) { ts.push(next); more = true; } });
     }
-    var out = [], fi = 0, ti = 0, F = fs.length, T = ts.length;
+    /** @type {Item[]} */ var out = [];
+    var fi = 0, ti = 0, F = fs.length, T = ts.length;
     while (fi < F || ti < T) {
       if (ti < T && (fi >= F || ti * F <= fi * T - T)) out.push(ts[ti++]); else out.push(fs[fi++]);
     }
     return out;
   }
+  /** @param {string | { by?: string, text: string }} x */
   function tip(x) { return typeof x === "string" ? { text: x, tip: true, by: "A" } : { text: x.text, tip: true, by: x.by || "" }; }
   // "Tips from <trail name>" for the crew member whose Roster `tips` cell holds the tip's letter (an old "Y" = "A"),
   // else the plain label. Names stay on the private sheet (owner, Dec 10 2026).
+  /** @param {string | undefined} letter */
   function tipsLabel(letter) {
     if (!letter) return TIPS_LABEL;
     var by = Data.state.people.filter(function (p) {

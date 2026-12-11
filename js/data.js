@@ -10,7 +10,7 @@ var Data = (function () {
   var demo = !PB_CONFIG.API_URL || /[?&]demo=1/.test(location.search);
   var state = empty(), flushing = false;
   /** @type {(() => void)[]} */ var listeners = [];
-  /** @typedef {{ item: { action: Action, payload: any }, result: ServerResult, retry?: boolean }} Notice */
+  /** @typedef {{ item: Change & { id?: Id }, result: ServerResult, retry?: boolean }} Notice */
   /** @type {Notice[]} */ var notices = []; // things to tell the person: duplicates found, refused changes
 
   /** @returns {AppState} */
