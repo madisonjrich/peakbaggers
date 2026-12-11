@@ -40,7 +40,9 @@ var HikeDraw = (function () {
     trees(v, from, to);
     HikeArt.rocks(g, xy, px, from, to, end);
     HikeArt.animals(g, xy, px, from, to, end);
+    HikeArt.signs(g, xy, px, from, to, end);
     line(v, from, to, INK);
+    passers(v, step, end);
     HikeArt.flags(g, xy, r.peaks, here.mi, t < 0 ? 1 : Math.min(1, t * 2));
     g.save(); g.translate(hx, hy - (t < 0 ? 0 : HikeArt.hop(t))); hiker(g, here.grade, step, t >= 0); g.restore();
     if (t >= 0) HikeArt.confetti(g, w, h, t);
@@ -65,6 +67,19 @@ var HikeDraw = (function () {
   // Same made-up number every time for the same spot (trees don't move between taps).
   /** @param {number} n */
   function noise(n) { var x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); }
+
+  // Other hikers coming down (owner, Dec 11 2026): about one in three 900 ft stretches sends one your way. They walk
+  // toward you at your own pace, so each one passes you once (when you've walked half of where it started).
+  /** @param {SceneView} v @param {number} step @param {number} end */
+  function passers(v, step, end) {
+    for (var i = Math.floor(2 * (v.ftNow - VIEW_FT) / 900); i <= 2 * (v.ftNow + VIEW_FT) / 900 + 1; i++) {
+      var start = i * 900 + HikeArt.noise(i + 0.15) * 500, at = start - v.ftNow; // where it is now
+      if (HikeArt.noise(i + 0.71) > 0.33 || start < 300 || at < 0 || at > end || Math.abs(at - v.ftNow) > VIEW_FT || Math.abs(at - v.ftNow) < 6) continue;
+      var p = v.xy(at), gr = (HikeSim.groundAt(v.r, (at + 10) / 5280) - HikeSim.groundAt(v.r, (at - 10) / 5280)) / 20 * 100;
+      v.g.save(); v.g.translate(p[0], p[1]); v.g.scale(-0.9, 0.9); // facing you, a little smaller (further off the trail)
+      hiker(v.g, -gr, step + i, false); v.g.restore();
+    }
+  }
 
   /** @param {SceneView} v @param {number} a @param {number} b @param {string} col */
   function line(v, a, b, col) {
