@@ -183,7 +183,7 @@ var Plan = (function () {
       h("p", { class: "small criteria-note" }, "Heads show who's going and still needs that peak. Miles, climb (total elevation gain) and trailheads are for the crew's picked route for each group (AllTrails)."),
       peaksBox,
       step(4, "Trip nickname"), h("label", { for: "pnick", class: "sr-only" }, "Trip nickname"), nick,
-      step(5, "Trip doc"), h("label", { for: "pdoc" }, "Link to this trip's Google Doc (packing, meals, rides)"), doc,
+      step(5, "Trip plan"), h("label", { for: "pdoc" }, "Link to this trip's Google Doc (packing, meals, rides)"), doc,
       h("p", { class: "small criteria-note" }, "Left empty, a copy of the trip doc template is made and shared with who's going."),
       old ? h("button", { class: "btn red wide mt", onclick: del }, "Delete plan") : null,
       h("div", { class: "save-bar" }, pickedLine, msg, h("button", { class: "btn wide", onclick: save }, "Save plan")));

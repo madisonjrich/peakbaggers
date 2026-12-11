@@ -318,7 +318,7 @@ button.rate-line[aria-expanded="true"] .rating::after { content: "Drag"; }
 .date-pair input { width: 100%; }
 
 /* Crew: "Select your profile" above the tiles (owner, Dec 9 2026). */
-.crew-hint { margin: 0 2px 10px; font-size: 15px; color: var(--j-muted, #91949b); }
+.crew-hint { margin: 12px 2px 10px; font-size: 15px; color: var(--j-muted, #91949b); } /* starts about where page titles do (safe area + 32px), clear of the iPhone's top fade (owner, Dec 11 2026) */
 
 /* Plan a trip (owner, Dec 10 2026): numbered steps; tappable rows with the heads of who still needs each peak.
    One type scale: step titles 20px, sub-heads 15px, row names 16px, row details and notes 14px. */
@@ -424,3 +424,26 @@ ol.plan-lines.numbered .plan-line { display: inline-flex; }
 .planned .plan-small { margin: 0; font-size: 14px; color: var(--muted, rgba(247,247,247,.7)); }
 .planned .doc-btn { display: flex; justify-content: center; width: 100%; }
 .planned .trip-btns { margin-top: 32px; }
+/* Log peak buttons (owner, Dec 11 2026): each hike group and its peaks share one light colour (set as --tint in
+   js/screens/log.js), dark text; picked = the yellow accent with a tick, half-picked group = its colour with a yellow ring. */
+:root .log .peak-pick .chip.tinted { background: var(--tint); border-color: transparent; color: #15171c; font-weight: 500; }
+:root .log .peak-pick .chip.tinted[aria-pressed=true] { background: var(--j-yellow); border-color: var(--j-yellow); color: #15171c; }
+:root .log .peak-pick .chip.tinted[aria-pressed=true]::before { content: "✓ "; }
+:root .log .peak-pick .chip.tinted[aria-pressed=mixed] { background: var(--tint); border: 2px solid var(--j-yellow); color: #15171c; }
+.log .key-label { display: block; }
+
+/* Rating card, condensed (owner, Dec 11 2026): the whole scoop on top, then per hiker one line (avatar, name, score,
+   Rate button), the slider under it when open, and a one-line review that grows. Sizes match the flavor list:
+   names 16px, small text 13px. */
+:root .sheet.scoop-sheet .scoop-pic { height: 150px; margin: 4px 0 6px; border-radius: 12px; background: #fff center / contain no-repeat; } /* Stewart's pictures are on white */
+:root .sheet.scoop-sheet .rate-block { margin-top: 6px; padding: 8px 10px; border-radius: 12px; background: var(--j-raised, #222226); }
+.rate-head { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.rate-head .face, .rate-head img, .rate-head .head { flex: none; }
+.rate-name { flex: 1; min-width: 0; font-size: 16px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rate-score { font-size: 13px; color: var(--j-muted, #91949b); font-variant-numeric: tabular-nums; }
+.rate-score b { font-size: 16px; font-weight: 500; color: var(--j-ink, #f7f7f7); }
+:root .chip.rate-btn { min-height: 34px; padding: 0 14px; font-size: 15px; background: var(--j-yellow); border-color: var(--j-yellow); color: #15171c; font-weight: 500; }
+:root .chip.rate-btn[aria-expanded=true] { background: var(--j-pill); border-color: var(--j-border2); color: #fff; }
+:root .rate-block .slider-wrap { padding: 2px 0 4px; }
+:root .rate-block textarea.review { margin: 4px 0 0; width: 100%; min-height: 40px; height: 40px; padding: 8px 12px; font-size: 15px; resize: none; }
+:root .review-trip.link { margin: 2px 0 0; min-height: 28px; font-size: 13px; }
