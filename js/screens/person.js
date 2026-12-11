@@ -2,7 +2,7 @@
 // PERSON: one hiker's page (owner's layout, Dec 8 2026). The main page shows their trail name, count and STATS,
 // with Stats / Peaks / Past trips / Badges frozen above the menu (owner, Dec 9 2026, round 17) for sub-pages: PEAKS (board of all 46 outlines),
 // PAST TRIPS, and BADGES (achievement badges only; the board of 46 moved to Peaks, Dec 9 2026). Also the trail-name editor and sign-out.
-// Addresses: #person/ID (main), #person/ID/peaks, #person/ID/trips, #person/ID/badges.
+// Addresses: #person/ID (main), #person/ID/peaks, #person/ID/bonus/LIST (a bonus list's checklist), #person/ID/trips, #person/ID/badges.
 var Person = (function () {
   "use strict";
   var h = U.h;
@@ -41,7 +41,7 @@ var Person = (function () {
     return h("nav", { class: "person-subs person-tabs", "aria-label": p.name + "'s pages" }, [["", "Stats"]].concat(SUBS).map(function (t) {
       var href = "#person/" + p.id + (t[0] ? "/" + t[0] : "");
       return h("a", { class: "btn light", href: href, "aria-current": t[0] === here ? "page" : null,
-        onclick: function (/** @type {Event} */ e) { e.preventDefault(); if (t[0] !== here) location.replace(href); } }, t[1]);
+        onclick: function (/** @type {Event} */ e) { e.preventDefault(); if (location.hash !== href) location.replace(href); } }, t[1]);
     }));
   }
   // The header: their name with their floating head cut-out beside it (owner, Dec 11 2026); a round face if no cut-out.
@@ -58,6 +58,10 @@ var Person = (function () {
       return { top: App.top("Not found", "", true), body: h("main", { class: "screen" }, h("p", null, "That person isn't on the crew list.")) };
     }
     var p = App.person(args[0]), s = Rules.personStats(Data.state, p.id);
+    // A bonus list's checklist (#person/ID/bonus/LIST, owner Dec 11 2026): a page under Peaks, so Peaks stays lit below.
+    if (args[1] === "bonus") {
+      return { top: top(p), body: h("main", { class: "screen person-sub" }, Bonus.page(p, args[2] || "")), dock: tabs(p, "peaks") };
+    }
     var sub = SUBS.filter(function (t) { return t[0] === args[1]; })[0];
     if (sub) {
       var content = sub[0] === "peaks" ? Peaks.list(p) : sub[0] === "trips" ? Trips.list(p.id) :

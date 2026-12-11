@@ -108,6 +108,15 @@ ok(call("saveSimHike", { hike: { id: "sim00001", route: "cascade-and-porter", st
   W.sheets.SimHikes.rows.filter(r => r[0] === "sim00001").length === 1, "simulator finish sent twice = one row");
 ok(call("saveSimHike", { hike: { id: "sim00002", route: "=HYPERLINK(1)", steps: 5, date: "" } }, t3).ok === false, "simulator route must be a plain id");
 ok(call("saveSimHike", { hike: { id: "sim00003", route: "allen", steps: 0, date: "" } }, t3).ok === false, "simulator steps must be over 0");
+// Bonus-list ticks (owner, Dec 11 2026): one row per person + peak, untick keeps the row, only for yourself
+ok(call("saveBonus", { tick: { id: "bon00001", person: "p3", peak: "ampersand-mountain-3352", on: "Y" } }, t3).ok &&
+  call("readAll", {}, t1).data.bonus.some(x => x.person === "p3" && x.peak === "ampersand-mountain-3352" && x.on === "Y"), "bonus tick saved and everyone can read it");
+ok(call("saveBonus", { tick: { id: "bon00002", person: "p3", peak: "ampersand-mountain-3352", on: "" } }, t3).ok &&
+  W.sheets.Bonus.rows.filter(r => r[1] === "p3" && r[2] === "ampersand-mountain-3352").length === 1 &&
+  W.sheets.Bonus.rows.some(r => r[0] === "bon00001" && r[3] === ""), "untick reuses the same row (one row per person + peak)");
+ok(call("saveBonus", { tick: { id: "bon00003", person: "p1", peak: "ampersand-mountain-3352", on: "Y" } }, t3).code === "forbidden", "can't tick someone else's list");
+ok(call("saveBonus", { tick: { id: "bon00004", person: "p3", peak: "=HYPERLINK(1)", on: "Y" } }, t3).ok === false, "bonus peak must be a plain key");
+ok(call("saveBonus", { tick: { id: "bon00005", person: "p3", peak: "ampersand-mountain-3352", on: "yes" } }, t3).ok === false, "bonus on must be Y or blank");
 ok(call("saveProfile", { person: "p3", trail: "Nutner", color: "#aa3322" }, t3).ok, "edit own trail name");
 ok(call("saveProfile", { person: "p1", trail: "x" }, t3).code === "forbidden", "can't edit others' profile");
 // Managed person: p2 manages p4 (a baby)

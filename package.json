@@ -3,7 +3,7 @@
   "private": true,
   "description": "Developer tools only (tests, checks). The app itself has no build step and needs none of these.",
   "scripts": {
-    "test": "node tests/rules-test.js && node tests/hikesim-test.js && node tests/property-test.js && node tests/server-test.js && node tests/ui-test.js",
+    "test": "node tests/rules-test.js && node tests/bonus-test.js && node tests/hikesim-test.js && node tests/property-test.js && node tests/server-test.js && node tests/ui-test.js",
     "check": "tsc -p . && eslint js sw.js",
     "look": "node tests/look-test.js",
     "speed": "node tests/perf-test.js"

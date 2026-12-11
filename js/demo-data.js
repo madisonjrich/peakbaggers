@@ -63,5 +63,11 @@ var DEMO_DATA = (function () {
   function inDays(n) { var d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   trips.push({ id: "demo-plan-1", start: inDays(7), end: inDays(9), title: "Redfield Me Softly", status: "plan", plan: "redfield,cliff,marcy,skylight,gray",
     going: "d-ash,d-cedar,d-fern", doc: "https://docs.google.com/document/d/DEMO-trip-doc-not-real", created_by: "d-ash", deleted: "" });
-  return { me: "d-ash", people: people, trips: trips, climbs: climbs, notes: notes, ratings: ratings, flavors: [], simhikes: [], asOf: "" };
+  // Bonus-list ticks (made up): the demo hiker has done most of the Saranac Lake 6 and a few fire towers.
+  /** @type {BonusTick[]} */
+  var bonus = ["mckenzie-mountain-3861", "ampersand-mountain-3352", "baker-mountain-2459", "haystack-mountain-2880", "saint-regis-mountain-2880",
+    "hurricane-mountain-3697", "bald-mountain-2352", "arab-mountain-2550", "goodnow-mountain-2702"].map(function (k, i) {
+    return { id: "demo-b" + (i + 1), person: "d-ash", peak: k, on: "Y", updated_at: "1" };
+  });
+  return { me: "d-ash", people: people, trips: trips, climbs: climbs, notes: notes, ratings: ratings, flavors: [], simhikes: [], bonus: bonus, asOf: "" };
 })();

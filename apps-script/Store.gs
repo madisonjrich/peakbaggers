@@ -11,7 +11,8 @@ var TABS = {
   Ratings:  ["id", "flavor", "person", "score", "trip", "date", "note", "updated_by", "updated_at", "deleted"],
   Flavors:  ["id", "name", "added_by", "added_at"],
   Photos:   ["id", "person", "peak", "trip", "file", "updated_at", "by", "deleted"],
-  SimHikes: ["id", "person", "route", "steps", "date", "updated_at"] // Hiking Simulator finishes (apps-script/SimHikes.gs)
+  SimHikes: ["id", "person", "route", "steps", "date", "updated_at"], // Hiking Simulator finishes (apps-script/SimHikes.gs)
+  Bonus:    ["id", "person", "peak", "on", "updated_at"] // bonus peak-list ticks (apps-script/Bonus.gs)
 };
 
 function tab(name) {
@@ -87,6 +88,6 @@ function readAll(me) {
   return { ok: true, data: {
     me: me.id, people: publicRoster(),
     trips: strip(readTable("Trips")), climbs: strip(readTable("Climbs")), notes: strip(readTable("Notes")),
-    ratings: strip(readTable("Ratings")), flavors: strip(readTable("Flavors")), photos: photoList(), simhikes: strip(readTable("SimHikes")), serverTime: nowIso()
+    ratings: strip(readTable("Ratings")), flavors: strip(readTable("Flavors")), photos: photoList(), simhikes: strip(readTable("SimHikes")), bonus: strip(readTable("Bonus")), serverTime: nowIso()
   } };
 }
