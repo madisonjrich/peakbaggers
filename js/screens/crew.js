@@ -35,7 +35,39 @@ var Crew = (function () {
       h("div", { class: "row center mt" }, Faces.paint(h("span", { class: "face big", "aria-hidden": "true" }), p),
         Photos.find(p.id, "head") ? h("span", { class: "face-big-gap" }, Faces.head(p)) : null),
       slot(p, "profile", ["Choose a profile picture", "Choose a new profile picture", "Remove profile picture"], done),
-      slot(p, "head", ["Add a head cut-out", "Change head cut-out", "Remove head cut-out"], done));
+      slot(p, "head", ["Add a head cut-out", "Change head cut-out", "Remove head cut-out"], done),
+      Data.demo ? null : readyHeads(p, done));
+  }
+
+  // Ready-made heads (owner, Dec 11 2026): cut from the crew's photos and kept in the owner's Drive. A button opens a
+  // grid of the ones named for this hiker; tapping one makes it their head cut-out. No button if they have none.
+  /** @param {Person} p @param {() => void} done */
+  function readyHeads(p, done) {
+    var box = h("div", null), open = false;
+    var btn = h("button", { type: "button", class: "btn light wide mt", hidden: true, "aria-expanded": "false", onclick: function () {
+      open = !open; btn.setAttribute("aria-expanded", String(open)); box.hidden = !open;
+      if (open && !box.firstChild) fill();
+    } }, "Pick a ready-made head");
+    box.hidden = true;
+    /** @type {string[]} */ var ids = [];
+    Photos.heads(p.id).then(function (list) { ids = list; btn.hidden = !ids.length; }).catch(function () {});
+    function fill() {
+      box.appendChild(h("div", { class: "head-grid" }, ids.map(function (id) {
+        var img = h("img", { alt: "", hidden: true });
+        img.onload = function () { img.hidden = false; };
+        Photos.headUrl(p.id, id).then(function (u) { img.src = u; }).catch(function () { b.disabled = true; });
+        var b = h("button", { type: "button", class: "head-pick", "aria-label": "Use this head" }, img);
+        b.addEventListener("click", function () {
+          b.disabled = true; b.classList.add("busy");
+          Photos.pickHead(p.id, id).then(done, function (e) {
+            b.disabled = false; b.classList.remove("busy");
+            App.toast(e && e.name === "TypeError" ? "No signal. Try again when you have signal." : (e && e.message) || "That didn't work.");
+          });
+        });
+        return b;
+      })));
+    }
+    return h("div", null, btn, box);
   }
 
   // A small mountain drawn as a picture for the peaks tag.

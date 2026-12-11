@@ -100,6 +100,15 @@ Delete their row in **Sessions** (signs them out everywhere) and clear their ema
   (the long part of its Drive link). Copies are in the project files folder `patches/`.
 - Only signed-in crew can fetch them, and only these two files. Without the properties, tiles show no patch.
 
+## Ready-made heads (kept out of the public repo)
+- "Update profile" can offer head cut-outs already made from the crew's photos. They live only in your Drive: the
+  folder "App heads" (inside "PeakBagger Head Pics"; copies in the project files folder `heads/app-heads/`). Each file is
+  a see-through PNG named "<first name> - anything.png", where the first name matches the Roster `name` column (or its
+  first word). In the Apps Script editor open Project Settings > Script Properties and add `HEADS_FOLDER` = that
+  folder's id (the long part of its Drive link). Redeploy after updating Photos.gs and Code.gs.
+- Each hiker (or whoever logs for them) sees only the heads named for them. To add more later, drop PNGs with the
+  right name into that folder; to hide one, move it out. Without the property the button doesn't show.
+
 ## Map routes (kept out of the public repo)
 - The map draws the crew's 19 picked routes (one per hike group) instead of the DEC trail lines. They come from
   AllTrails downloads, so they live only in your Drive: the file `peak-baggers-routes.json` (in the "My GeoJSON
