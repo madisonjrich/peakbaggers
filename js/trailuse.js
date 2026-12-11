@@ -57,9 +57,8 @@ var TrailUse = (function () {
     return Object.keys(best).sort(function (a, b) { return best[a] - best[b] || (a < b ? -1 : 1); });
   }
 
-  // Any trip row can carry the trails column (planned trips just leave it empty).
   /** @param {Trip | null | undefined} t */
-  function saved(t) { return String((t && /** @type {{ trails?: string }} */ (t).trails) || "").split("|").map(function (x) { return x.trim(); }).filter(Boolean); }
+  function saved(t) { return String((t && t.trails) || "").split("|").map(function (x) { return x.trim(); }).filter(Boolean); }
   /** @param {string[]} list */
   function join(list) { return list.join(SEP); }
 

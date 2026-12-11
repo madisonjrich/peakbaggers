@@ -1,15 +1,19 @@
+// @ts-check
 // SCOOPS: Stewart's hard ice cream. Each flavor shows the crew's average; its card shows everyone's rating and review.
 // #scoops/<tripId> (the button after saving a trip) picks that trip for new ratings.
 var Scoops = (function () {
   "use strict";
   var h = U.h, filter = "all";
   var fromTrip = "";    // trip picked by the address, if any
-  var redraw = null;    // redraws the list in place (keeps your scroll spot); set by view()
+  /** @type {((justRated?: string) => void) | null} */ var redraw = null;    // redraws the list in place (keeps your scroll spot); set by view()
 
+  /** A flavor on Stewart's list, or one the crew added (custom). @typedef {Flavor & { custom?: boolean }} AnyFlavor */
+  /** @returns {AnyFlavor[]} */
   function allFlavors() {
     return FLAVORS.concat(Data.state.flavors.map(function (f) { return { id: f.id, name: f.name, custom: true }; }))
       .sort(function (a, b) { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; });
   }
+  /** @param {string} fid */
   function myRating(fid) {
     return Rules.flavorScores(Data.state, fid).latest[Data.state.me];
   }
@@ -18,44 +22,50 @@ var Scoops = (function () {
   // "Ash's rating: 32/46 Scoops", their review tucked in under it, and the trip it was tried on (only if there is one).
   // Tap your own rating to get a slider from 0 to 46. 0 is a real (terrible) score; "_" means not scored yet, and
   // "Clear" sets it back to "_" (owner, Dec 9 2026).
+  /** @param {Id} id */
   function tripOf(id) { return Data.state.trips.filter(function (x) { return x.id === id && x.deleted !== "Y"; })[0]; }
+  /** @param {Id} personId */
   function autoTrip(personId) {
     // A new rating goes with the trip you came from, else a trip you were on today.
     var s = Data.state, mine = Rules.climbsOf(s, personId).map(function (c) { return c.trip; });
     if (fromTrip && mine.indexOf(fromTrip) >= 0) return fromTrip;
     return mine.filter(function (id) { var t = tripOf(id); return t && t.start === U.today(); })[0] || "";
   }
+  /** @param {string} label @param {number | null} val */
   function scoreLine(label, val) {
     return h("span", { class: "rating" }, label + ": " + (val === null ? "_" : val) + "/46 Scoops ", App.icon("scoops"));
   }
 
   // The trip a rating came from, as a link to its trip card (owner, Dec 9 2026, round 17).
+  /** @param {Trip} t */
   function tripLink(t) {
     return h("button", { type: "button", class: "review-trip small link", onclick: function () { Trips.open(t.id); } }, U.tripTitle(t));
   }
 
+  /** One hiker's rating as it's being changed on the card. @typedef {{ val: number | null, p: Person, prev: Rating | undefined, note: HTMLTextAreaElement, trip: Id | undefined, t: Trip | null }} Edit */
+  /** @param {AnyFlavor} f */
   function rate(f) {
-    var s = Data.state, latest = Rules.flavorScores(s, f.id).latest, edits = [];
+    var s = Data.state, latest = Rules.flavorScores(s, f.id).latest;
+    /** @type {Edit[]} */ var edits = [];
     var blocks = App.hikers().map(function (p) {
       var prev = latest[p.id], who = (p.trail || p.name) + "'s rating"; // anyone can rate and review for anyone (owner, Dec 9 2026)
       var tripId = prev ? prev.trip : autoTrip(p.id), t = tripId ? tripOf(tripId) : null;
       var val = prev && prev.score !== "" && prev.score != null ? +prev.score : null;
       var line = h("span", null, scoreLine(who, val));
       var box = h("div", { class: "rate-block" });
-      var ed = { val: val };
+      var note = h("textarea", { class: "review", maxlength: "1000", placeholder: "Review", "aria-label": (p.trail || p.name) + "'s review" }, prev ? prev.note : "");
+      /** @type {Edit} */ var ed = { val: val, p: p, prev: prev, note: note, trip: tripId, t: t };
       var slider = h("input", { type: "range", min: "0", max: "46", step: "1", value: String(val === null ? 23 : val), class: "scoop-slider", "aria-label": who + ", 0 to 46" });
       function show() { U.clear(line); line.appendChild(scoreLine(who, ed.val)); }
       var clear = h("button", { type: "button", class: "chip slider-clear", onclick: function () { ed.val = null; show(); } }, "Clear");
       var wrap = h("div", { class: "slider-wrap", hidden: "" }, slider, clear);
       slider.addEventListener("input", function () { ed.val = +slider.value; show(); });
-      var note = h("textarea", { class: "review", maxlength: "1000", placeholder: "Review", "aria-label": (p.trail || p.name) + "'s review" }, prev ? prev.note : "");
       box.appendChild(h("button", { type: "button", class: "rate-line", "aria-expanded": "false", onclick: function () {
-        wrap.hidden = !wrap.hidden; this.setAttribute("aria-expanded", String(!wrap.hidden)); if (!wrap.hidden) slider.focus();
+        wrap.hidden = !wrap.hidden; /** @type {HTMLElement} */ (this).setAttribute("aria-expanded", String(!wrap.hidden)); if (!wrap.hidden) slider.focus();
       } }, line));
       box.appendChild(wrap);
       box.appendChild(note);
       if (t) box.appendChild(tripLink(t));
-      ed.p = p; ed.prev = prev; ed.note = note; ed.trip = tripId; ed.t = t;
       edits.push(ed);
       return box;
     });
@@ -100,6 +110,7 @@ var Scoops = (function () {
   }
 
   // The link to Stewart's picture of a flavor (data/flavor-photos.js), only if it really is on Stewart's image server.
+  /** @param {string} id */
   function photoOf(id) {
     var u = typeof FLAVOR_PHOTOS !== "undefined" && Object.prototype.hasOwnProperty.call(FLAVOR_PHOTOS, id) ? FLAVOR_PHOTOS[id] : "";
     return /^https:\/\/e2rvpv7nqoq\.exactdn\.com\/[^"'()\\\s]+$/.test(u) ? u : "";
@@ -107,11 +118,15 @@ var Scoops = (function () {
 
   // One line per flavor: its name and the crew's average rating, "Crew rating: 32/46 Scoops" plus the Scoops icon
   // from the bottom bar (owner, Dec 9 2026). Nobody has scored it yet: "_/46".
-  function crewText(sc) { return "Crew rating: " + (sc.n ? String(Math.round(sc.avg * 10) / 10) : "_") + "/46 Scoops "; }
+  /** The crew's average to one decimal, or "_" when nobody has scored it. @param {FlavorScore} sc */
+  function avgText(sc) { return sc.n && sc.avg !== null ? String(Math.round(sc.avg * 10) / 10) : "_"; }
+  /** @param {FlavorScore} sc */
+  function crewText(sc) { return "Crew rating: " + avgText(sc) + "/46 Scoops "; }
   // On the button the crew rating is a score chip (owner, Dec 10 2026: "a trendy way to show the crew rating"):
   // a small "Rating" label over a big number and "/46" (owner, Dec 10 2026: no icon). Screen readers get the full sentence.
+  /** @param {FlavorScore} sc */
   function crewChip(sc) {
-    var n = sc.n ? String(Math.round(sc.avg * 10) / 10) : "_";
+    var n = avgText(sc);
     return h("span", { class: "rating crew-chip", "aria-label": crewText(sc).trim() },
       h("span", { class: "chip-label", "aria-hidden": "true" }, "Rating"),
       h("span", { class: "chip-score", "aria-hidden": "true" }, h("b", null, n), h("small", null, "/46")));
@@ -120,20 +135,24 @@ var Scoops = (function () {
   // Pictures load in the background a moment after the app opens (owner, Dec 9 2026: on first open the buttons were
   // black and the pictures popped in one by one). Each button shows its picture's average colour until the picture is
   // ready, then the picture fades in over it; once loaded they come straight from the phone's cache.
-  var loaded = {}, warming = null;
+  /** @type {Record<string, boolean>} */ var loaded = {};
+  /** @type {Record<string, HTMLImageElement> | null} */ var warming = null;
   function warm() {
     if (warming || typeof FLAVOR_PHOTOS === "undefined") return;
-    warming = {};
+    /** @type {Record<string, HTMLImageElement>} */ var w = {};
+    warming = w;
     Object.keys(FLAVOR_PHOTOS).forEach(function (id) {
       var u = photoOf(id); if (!u) return;
       var img = new Image(); img.decoding = "async";
-      img.onload = function () { loaded[u] = true; }; img.src = u; warming[u] = img;
+      img.onload = function () { loaded[u] = true; }; img.src = u; w[u] = img;
     });
   }
+  /** @param {string} id */
   function colourOf(id) {
     var c = typeof FLAVOR_COLORS !== "undefined" && Object.prototype.hasOwnProperty.call(FLAVOR_COLORS, id) ? FLAVOR_COLORS[id] : "";
     return /^#[0-9a-f]{6}$/i.test(c) ? c : "";
   }
+  /** @param {HTMLElement} row @param {string} id @param {string} pic @param {string} wash */
   function paintRow(row, id, pic, wash) {
     var bg = wash + ", url(\"" + pic + "\")";
     row.dataset.pic = pic;
@@ -163,6 +182,7 @@ var Scoops = (function () {
     if (img.complete && img.naturalWidth) show(); else { img.addEventListener("load", show); if (!img.src) img.src = pic; }
   }
 
+  /** @param {string[]} args @returns {View} */
   function view(args) {
     var s = Data.state, list = h("div", { class: "flavors-list" }), chips = h("div", { class: "chips" });
     var flavors = allFlavors();
@@ -170,6 +190,7 @@ var Scoops = (function () {
     fromTrip = t ? t.id : "";
     var triedCount = h("b"), fill = h("div", { class: "fill" }), bar = h("div", { class: "pbar", role: "img" }, fill);
     // justRated: the flavor just saved, briefly marked so you can see it took.
+    /** @param {string} [justRated] */
     function draw(justRated) {
       flavors = allFlavors();
       var tried = flavors.filter(function (f) { return myRating(f.id); }).length;
@@ -183,7 +204,7 @@ var Scoops = (function () {
       var rows = flavors.map(function (f) { return { f: f, sc: Rules.flavorScores(s, f.id), mine: myRating(f.id) }; });
       if (filter === "untried") rows = rows.filter(function (r) { return !r.mine; });
       if (filter === "mine") rows = rows.filter(function (r) { return r.mine; });
-      if (filter === "top") rows = rows.filter(function (r) { return r.sc.n; }).sort(function (a, b) { return b.sc.avg - a.sc.avg; });
+      if (filter === "top") rows = rows.filter(function (r) { return r.sc.n; }).sort(function (a, b) { return (b.sc.avg || 0) - (a.sc.avg || 0); }); // all have an average here
       rows.forEach(function (r) {
         var cls = "flavor" + (r.mine ? "" : " untried") + (r.f.id === justRated ? " just-rated" : "");
         var pic = photoOf(r.f.id);
