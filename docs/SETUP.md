@@ -99,3 +99,11 @@ Delete their row in **Sessions** (signs them out everywhere) and clear their ema
   editor open Project Settings > Script Properties and add `PATCH_46R` and `PATCH_WINTER`, each = that file's id
   (the long part of its Drive link). Copies are in the project files folder `patches/`.
 - Only signed-in crew can fetch them, and only these two files. Without the properties, tiles show no patch.
+
+## Map routes (kept out of the public repo)
+- The map draws the crew's 19 picked routes (one per hike group) instead of the DEC trail lines. They come from
+  AllTrails downloads, so they live only in your Drive: the file `peak-baggers-routes.json` (in the "My GeoJSON
+  Tracks" folder; a copy is in the project files folder `routes/`). In the Apps Script editor open Project Settings >
+  Script Properties and add `ROUTES_FILE` = that file's id (the long part of its Drive link). Redeploy after adding Routes.gs.
+- Only signed-in crew can fetch it. Without the property the map shows the DEC trails.
+- For local screenshots, a copy at `img/private/routes.json` (git-ignored) makes the demo draw them.
