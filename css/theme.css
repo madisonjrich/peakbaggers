@@ -309,13 +309,6 @@ button.rate-line[aria-expanded="true"] .rating::after { content: "Drag"; }
 
 /* Crew: "Select your profile" above the tiles (owner, Dec 9 2026). */
 .crew-hint { margin: 0 2px 10px; font-size: 15px; color: var(--j-muted, #91949b); }
-/* Hiking Simulator button across from the hint (owner, Dec 11 2026). */
-.crew-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
-.crew-head .crew-hint { margin: 0 2px; }
-.crew-sim { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px 0 10px; border-radius: 999px;
-  background: rgba(255,255,255,.1); color: inherit; font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap; }
-.crew-sim svg { width: 20px; height: 20px; }
-.crew-sim:active { opacity: .6; }
 
 /* Plan a trip (owner, Dec 10 2026): numbered steps; tappable rows with the heads of who still needs each peak.
    One type scale: step titles 20px, sub-heads 15px, row names 16px, row details and notes 14px. */

@@ -18,12 +18,12 @@ var App = (function () {
     map: "M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z M9 4v14 M15 6v14",
     badges: "M12 4a6 6 0 1 0 0.01 0z M8 15l-2 6 6-3 6 3-2-6",
     scoops: "M7 11a5 5 0 0 1 10 0z M7 11l5 10 5-10",
-    hiker: "M12 3.5a1.8 1.8 0 1 0 .01 0z M11 8l-2 5 3 2 1 6 M11 8l3 3 3 1 M9 13l-3 7 M14 9l-1 5" // a stick hiker: the Hiking Simulator button
+    hike: "M12 3.5a1.8 1.8 0 1 0 .01 0z M11 8l-2 5 3 2 1 6 M11 8l3 3 3 1 M9 13l-3 7 M14 9l-1 5" // a stick hiker: the Hiking Simulator tab
   };
   // Juice design (Dec 2026): Map, Trips, Crew, Scoops (Trips replaced Peaks, owner Dec 8 2026; Peaks moved to each
   // hiker's page). Crew is the starting page. The yellow + sits in the middle of the bottom row and opens
   // a menu: Plan a trip, Log a hike, Log some Stewart's Scoops (owner, Dec 8 2026).
-  var TABS = [["map", "Map"], ["trips", "Trips"], ["crew", "Crew"], ["scoops", "Scoops"]];
+  var TABS = [["map", "Map"], ["trips", "Trips"], ["crew", "Crew"], ["scoops", "Scoops"], ["hike", "Simulator"]]; // Hiking Simulator last (owner, Dec 11 2026); #hike resumes a hike in progress
   var NEW = [["plan", "Plan a trip"], ["log", "Log a hike"], ["scoops", "Log some Stewart's Scoops"]]; // Hiking Simulator moved to a button on Crew (owner, Dec 11 2026)
 
   /** @param {string} name */
