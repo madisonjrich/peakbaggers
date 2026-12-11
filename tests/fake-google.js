@@ -40,12 +40,13 @@ function makeWorld() {
     MailApp: { sendEmail: (to, subject, body) => sent.push({ to, subject, body }) },
     // Fake Google Drive: files kept in memory. Bytes are signed (-128..127) like in Apps Script.
     DriveApp: (() => {
-      let n = 0; const file = (id) => ({ getId: () => id, getBlob: () => ({ getBytes: () => drive[id].bytes, getDataAsString: () => drive[id].text }), setTrashed: v => { drive[id].trashed = v; },
+      let n = 0; const file = (id) => ({ getId: () => id, getBlob: () => ({ getBytes: () => drive[id].bytes, getDataAsString: () => drive[id].text, getContentType: () => drive[id].type || "image/png" }), setTrashed: v => { drive[id].trashed = v; },
         getUrl: () => "https://docs.google.com/document/d/" + id + "/edit", getOwner: () => ({ getEmail: () => "owner@x.com" }),
         getEditors: () => (drive[id].editors || []).map(e => ({ getEmail: () => e })),
         addEditors: list => { drive[id].editors = (drive[id].editors || []).concat(list); },
         makeCopy: name => { const c = "doc" + (++n); drive[c] = { text: drive[id].text, name, editors: [] }; return file(c); } });
-      const folder = { getId: () => "folder1", createFile: blob => { const id = "file" + (++n); drive[id] = { bytes: blob.bytes, name: blob.name, trashed: false }; return file(id); } };
+      const folder = { getId: () => "folder1", createFile: blob => { const id = "file" + (++n); drive[id] = { bytes: blob.bytes, name: blob.name, type: blob.type, trashed: false }; return file(id); },
+        getFilesByName: name => { const ids = Object.keys(drive).filter(k => drive[k].name === name && !drive[k].trashed); return { hasNext: () => ids.length > 0, next: () => file(ids.shift()) }; } };
       return { createFolder: () => folder, getFolderById: () => folder,
         getFileById: id => { if (!drive[id]) throw new Error("no file"); return file(id); } };
     })(),

@@ -176,6 +176,17 @@ ok(call("saveTrip", { trip: { id: "x" } }, t3).code === "bad", "bad input says b
 const pk = {}; vm.runInNewContext(fs.readFileSync(path.join(__dirname, "..", "data", "peaks.js"), "utf8"), pk);
 ok(JSON.stringify(pk.PEAKS.map(p => p.id).sort()) === JSON.stringify(W.ctx.PEAK_IDS.slice().sort()), "server peak list matches data/peaks.js");
 
+// --- 46er patches from the owner's Drive (never in the repo) ---
+{
+  ok(call("getPatch", { name: "peak-marcy" }, t1).code === "gone", "peak patches: not set up yet says so");
+  W.ctx.PropertiesService.getScriptProperties().setProperty("PATCH_PEAKS_FOLDER", "folder1");
+  W.ctx.DriveApp.getFolderById("folder1").createFile({ bytes: [1, 2, 3], type: "image/webp", name: "marcy.webp" });
+  const g = call("getPatch", { name: "peak-marcy" }, t1);
+  ok(g.ok && g.type === "image/webp" && g.data === Buffer.from([1, 2, 3]).toString("base64"), "a peak's patch loads from the patch folder");
+  ok(call("getPatch", { name: "peak-dix" }, t1).code === "gone", "a missing peak patch says so");
+  ok(call("getPatch", { name: "peak-../x" }, t1).ok === false && call("getPatch", { name: "other" }, t1).ok === false, "odd patch names refused");
+}
+
 // --- Personal peak photos ---
 {
   const jpeg = n => Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.alloc(n, 7)]).toString("base64");

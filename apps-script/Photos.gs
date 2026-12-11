@@ -85,14 +85,25 @@ function getPhoto(me, p) {
 
 // payload: {name}. The 46er patch pictures live in the owner's Drive, never in the public repo (owner, Dec 10 2026).
 // Their Drive file ids are Script Properties (Project Settings > Script Properties): PATCH_46R for the round 46-R
-// patch, PATCH_WINTER for the winter rocker. Only those two files can be read this way.
+// patch, PATCH_WINTER for the winter rocker. Each peak's own patch (name "peak-<peak id>", owner Dec 11 2026) is a
+// file named "<peak id>.webp" in the Drive folder whose id is PATCH_PEAKS_FOLDER. Only those files can be read this way.
 function getPatch(me, p) {
   var keys = { "46r": "PATCH_46R", "winter": "PATCH_WINTER" };
-  if (!Object.prototype.hasOwnProperty.call(keys, p.name)) throw userError("Bad patch.");
-  var id = PropertiesService.getScriptProperties().getProperty(keys[p.name]);
-  if (!id) throw userError("That patch isn't set up yet.", "gone");
-  var blob = DriveApp.getFileById(id).getBlob();
-  return { ok: true, name: p.name, type: blob.getContentType(), data: Utilities.base64Encode(blob.getBytes()) };
+  var props = PropertiesService.getScriptProperties(), name = String(p.name || ""), blob;
+  var peak = /^peak-([a-z]+(-[a-z]+)*)$/.exec(name);
+  if (peak) {
+    var folder = props.getProperty("PATCH_PEAKS_FOLDER");
+    if (!folder) throw userError("Peak patches aren't set up yet.", "gone");
+    var files = DriveApp.getFolderById(folder).getFilesByName(peak[1] + ".webp");
+    if (!files.hasNext()) throw userError("No patch for that peak.", "gone");
+    blob = files.next().getBlob();
+  } else {
+    if (!Object.prototype.hasOwnProperty.call(keys, name)) throw userError("Bad patch.");
+    var id = props.getProperty(keys[name]);
+    if (!id) throw userError("That patch isn't set up yet.", "gone");
+    blob = DriveApp.getFileById(id).getBlob();
+  }
+  return { ok: true, name: name, type: blob.getContentType(), data: Utilities.base64Encode(blob.getBytes()) };
 }
 
 // Moves a replaced photo to the Drive trash (Google empties it after 30 days).
