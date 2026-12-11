@@ -232,6 +232,12 @@ button.rate-line[aria-expanded="true"] .rating::after { content: "Drag"; }
 :root .peak-hero .hero-art .mtn { fill: rgba(201, 204, 209, .18); stroke: #C9CCD1; stroke-width: 2; }
 :root .peak-hero.on .hero-art .mtn { fill: #047A3B; stroke: #f7f7f7; }
 :root .peak-hero.on.w .hero-art .mtn { fill: #3A9FD8; }
+/* Bagged: the peak's own patch, small, in the card's top right corner level with the name; the outline keeps its full
+   width (owner, Dec 11 2026). -66px lifts it from the outline up to the name row. */
+:root .peak-hero { position: relative; }
+:root .peak-patch { position: absolute; top: -66px; right: 0; width: 72px; height: 72px; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .55)); }
+:root .peak-patch[hidden] { display: none; }
+:root .peak-sheet.has-patch h2 { padding-right: 84px; }
 
 /* Trip card weather (round 17): compact, top right corner of the card where the x was. */
 :root .trip-sheet { position: relative; }
