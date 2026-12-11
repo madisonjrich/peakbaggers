@@ -23,6 +23,8 @@ function check(name, prop, opts = {}) {
   }
 }
 function exhaustive(name, cond) { if (!cond) { fails++; console.log("FAIL:", name); } }
+// prove(): runs a check over every case; it throws with the first case that breaks the rule.
+function prove(name, run) { try { run(); } catch (e) { fails++; console.log("FAIL:", name, "\n   ", e.message); } }
 
 // ---------- Every calendar day 1900-2100 (73,414 days): proofs by checking every case ----------
 const DAYS = [];
@@ -54,12 +56,21 @@ const dateish = fc.oneof(fc.string(), fc.stringMatching(/^[0-9 \/.\-,'a-zA-Z]{0,
 check("typed dates: any text gives a date the server accepts, blank, or 'can't read it'",
   fc.property(dateish, t => { const r = R.parseDate(t); return r === null || r === "" || W.ctx.isDateText(r); }), { runs: 3000 });
 
-// Hidden rule: the phone trusts any "dddd-dd-dd" as a day (precisionOf); only the server checks it's a real day.
-// So a date typed straight into the sheet (e.g. 2026-02-30) is counted as a winter day. Low risk: the app never makes one.
-check("dates the phone calls a 'day' are real calendar days",
-  fc.property(fc.tuple(fc.integer({ min: 1900, max: 2100 }), fc.integer({ min: 0, max: 99 }), fc.integer({ min: 0, max: 99 })),
-    ([y, m, d]) => { const s = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`; return R.precisionOf(s) !== "day" || W.ctx.isDateText(s); }),
-  { expect: "counterexample" });
+// Problem D (fixed Dec 11 2026): the phone used to trust any "dddd-dd-dd" as a day, so a date typed straight into
+// the sheet (e.g. 2026-02-30) counted. Now the phone and the server agree on what is a date. PROVED for every
+// year 1800-2199 with every month 00-99 and every day 00-99 (about 4 million texts), plus every 4-digit year alone.
+prove("the phone and the server agree on which texts are dates (every dddd, dddd-dd, dddd-dd-dd shape)", () => {
+  const two = n => String(n).padStart(2, "0");
+  const same = s => {
+    const phone = R.precisionOf(s) !== "unknown", server = W.ctx.isDateText(s);
+    if (phone !== server) throw new Error("disagree on " + JSON.stringify(s) + ": phone " + phone + ", server " + server);
+  };
+  for (let y = 0; y <= 9999; y++) same(String(y).padStart(4, "0"));
+  for (let y = 1800; y <= 2199; y++) for (let m = 0; m <= 99; m++) {
+    same(y + "-" + two(m));
+    for (let d = 0; d <= 99; d++) same(y + "-" + two(m) + "-" + two(d));
+  }
+});
 
 // Sorting: an exact day comes before a month-only date in the same month, which comes before year-only, then unknown.
 const anyDate = fc.oneof(fc.constantFrom(...DAYS.filter((d, i) => i % 97 === 0)), fc.constantFrom(...DAYS.filter((d, i) => i % 389 === 0).map(d => d.slice(0, 7))),

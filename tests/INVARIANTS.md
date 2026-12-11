@@ -6,7 +6,7 @@ This file lists them (Dec 11 2026) and says how strongly each one is checked:
 
 - **Proved (every case).** The possible inputs are few enough that the test checks all of them. For example, it checks every calendar day from 1900 to 2100. Within that range this is a proof, not a sample.
 - **Property test (random cases).** `tests/property-test.js` makes up hundreds or thousands of cases with fast-check. When one fails, fast-check shrinks it to the smallest case that still fails. This is strong evidence but not a proof.
-- **Type checked.** The strict type checker (`npx tsc`) refuses code that breaks the rule. It covers only the files that start with `// @ts-check`.
+- **Type checked.** The strict type checker (`npx tsc`) refuses code that breaks the rule. It covers every app and data file (since Dec 11 2026).
 - **Not checked.** The rule is written down here, but nothing enforces it yet.
 
 Run everything with `npm test` (needs `npm install` once). Run `npx tsc` for the types.
@@ -19,6 +19,7 @@ Run everything with `npm test` (needs `npm install` once). Run `npx tsc` for the
 | 2 | A month-only date ("2021-03") counts as winter only if every day of that month is winter, as not winter only if no day is, and as unknown otherwise. Checked for every month 1900-2100. | property-test.js |
 | 3 | Every day 1900-2100 typed 5 common ways (2026-09-12, 9/12/2026, Sep 12 2026, 12 September 2026, September 12th, 2026) reads back as that day. | property-test.js |
 | 4 | Every date the phone reads, the server accepts. A typed date never passes on the phone and then gets refused later. | property-test.js (all days, plus 3,000 random texts) |
+| 4b | The phone and the server agree on which stored texts are dates: every 4-digit year, and every year 1800-2199 with every month 00-99 and day 00-99 (about 4 million texts). | property-test.js |
 
 ## Checked with random cases
 
@@ -38,15 +39,17 @@ Run everything with `npm test` (needs `npm install` once). Run `npx tsc` for the
 | 16 | Any typed text shows as plain text and never as page code. | HTML injection in notes |
 | 17 | An app update keeps the peak photos already on the phone (ui-test.js). | updates wiping about 4 MB of photos (fixed Dec 11 2026) |
 
-## Type checked (in the 12 files with `// @ts-check`)
+## Type checked (every app and data file)
 
 | # | Rule |
 |---|---|
 | 18 | Each kind of change in the outbox (`saveTrip`, `joinTrip`...) carries the payload shape for that kind. See `Change` in types/model.d.ts. |
 | 19 | A planned trip (status "plan") and a logged trip are different kinds. Code may only use plan fields after checking `status === "plan"` (`U.isPlan`). This check exposed one place where a starred plan would have counted as a key event. Plans can't be starred today, so nothing changed for users. |
-| 20 | Every function in rules.js, util.js and data.js says what it takes and gives back, with no silent `any`. |
+| 20 | Every function says what it takes and gives back, with no silent `any`. The only deliberate `any` is the map library (Leaflet), which has no types here. |
+| 21 | Every screen returns the same shape (header, page, optional dock and after-draw step: `View` in types/model.d.ts). |
+| 22 | Every data file says what its table holds (peaks, groups, trails, photos...), so a typo in a column name is caught. |
 
-The other 17 files (the screens, map, weather and photos, about 2,500 lines) aren't type checked yet. Running the checker with `// @ts-check` added to them shows about 575 complaints. Almost all of them are function inputs with no type written yet, not bugs. Add `// @ts-check` to a file once its types are written.
+Typing the last 17 files (Dec 11 2026) found no user-visible bugs. It did find dead or loose spots, now tidied: the plan screen sent a `status` that both the phone and the server overwrite, the patch picture was passed a type nobody read, and a "join that trip?" offer could in theory have been shown for something other than a trip.
 
 ## Problems found (counterexamples)
 
@@ -55,7 +58,7 @@ The other 17 files (the screens, map, weather and photos, about 2,500 lines) are
 | A | **A trip note with only a snack or gear (no note text) disappeared from the phone** until the next download. The server kept it. The same thing happened when joining a trip: that note was dropped completely. Found by rule 14 and by the type checker. | **Fixed** Dec 11 2026 (data.js `applyNote`, signin.js `join`) |
 | B | **"First peak", "46th peak" and the key-event stars depend on row order when two climbs share a date** (or both have no date). Example: Marcy and Nippletop on the same day. Which one was the first? The app picks whichever row the sheet returns first, so two phones could disagree after rows are re-sorted. | **Open: needs the owner's decision** on what should decide (see below) |
 | C | **A change to a trip that is still waiting on the "Already logged, join it?" question gets refused.** The server answers "That trip is gone" or "No such trip". The phone shows "Not saved" and puts the change back. Nothing is silently wrong, but the change is lost. Example: log Whiteface Jul 4, log it again (the question pops up), then add Marcy to the second one before answering. | Open (rare) |
-| D | The phone trusts any "dddd-dd-dd" as a real day. Only the server checks it (for example, it refuses 2026-02-30). A date typed straight into the sheet by hand would count. | Open (low risk: the app never makes one) |
+| D | The phone trusted any "dddd-dd-dd" as a real day. Only the server checked it (for example, it refuses 2026-02-30). A date typed straight into the sheet by hand would have counted. | **Fixed** Dec 11 2026 (rules.js `precisionOf` uses the server's rule; proved by rule 4b) |
 | E | Two-digit years depend on today's date: in 2026, "9/12/26" is 2026 but "9/12/30" is 1930. | Known behaviour, not a bug for a hike log |
 | F | Crew flavor scores picked a different "latest" rating depending on row order when a rating had no timestamp. | Fixed while adding types (the server always stamps one, so no visible change) |
 
