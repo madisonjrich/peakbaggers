@@ -139,8 +139,8 @@ var Data = (function () {
   // Re-ask about held items (e.g. after the app was closed with the question still open).
   function reaskHeld() { held().forEach(function (it) { if (it.held) notices.push({ item: it, result: it.held }); }); if (held().length) changed(); }
   // The person answered: remove the held item; the answer is sent as a new change.
-  /** @param {Id} id */
-  function resolveHeld(id) { dropFromOutbox(id); }
+  /** @param {Id | undefined} id (none in DEMO mode, where nothing is held) */
+  function resolveHeld(id) { if (id) dropFromOutbox(id); }
 
   function refresh() {
     if (demo || !signedIn()) return Promise.resolve(state);

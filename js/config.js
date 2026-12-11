@@ -1,3 +1,4 @@
+// @ts-check
 // CONFIG: the one setting you change after deploying the Apps Script.
 // Paste the web app address from Deploy > Manage deployments (it ends in /exec).
 // Left empty, the app runs in DEMO mode with made-up hikers (nothing is saved to the sheet).

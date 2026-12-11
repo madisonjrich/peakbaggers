@@ -3,4 +3,4 @@ declare var PEAKS: Peak[];
 declare var GROUPS: Group[];
 declare var FLAVORS: Flavor[];
 declare var PB_CONFIG: { API_URL: string };
-declare var Rules: RulesApi;
+declare var Rules: typeof import("../js/rules.js");

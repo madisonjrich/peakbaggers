@@ -19,7 +19,7 @@ var PeakCard = (function () {
     var crewClimbs = Rules.liveClimbs(s).filter(function (c) { return c.peak === peak.id; }).length;
     // This hiker's key events on this peak (the star on the map), shown at the top of the stats (owner, Dec 8 2026)
     var events = Rules.personKeyEvents(s, person.id, function (id) { return U.peak(id).short; }).filter(function (ev) { return ev.peak === peak.id; });
-    var close = App.sheet(peak.name, h("div", null,
+    App.sheet(peak.name, h("div", null,
       h("div", { class: "hero peak-hero" + (times ? " on" : "") + (wt ? " w" : ""), role: "img",
         "aria-label": "Outline of " + peak.name + (times ? ", bagged" : ", not bagged yet") }, PeakArt.hero(peak)),
       h("div", { class: "sheet-stats" },
