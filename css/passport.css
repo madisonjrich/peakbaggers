@@ -19,8 +19,6 @@
 
 /* THE GRID (owner, Dec 11 2026): peaks down the side, the 12 months across. Green = climbed that month, winter blue =
    a winter climb that month (logo colours), quiet outline = not yet. This month's letter is yellow. */
-.grid-head { display: flex; align-items: baseline; justify-content: space-between; }
-.grid-count { font-size: 15px; font-weight: 400; color: var(--j-yellow); }
 .grid-table { width: 100%; border-collapse: separate; border-spacing: 3px 3px; table-layout: fixed; margin: 0 -3px; }
 .grid-table th { font: 400 11px/1 var(--body-font); color: var(--quiet); padding: 0 0 2px; text-align: center; }
 .grid-table th.now { color: var(--j-yellow); font-weight: 500; }

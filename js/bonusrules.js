@@ -1,0 +1,70 @@
+// @ts-check
+// BONUS LIST RULES: what's ticked and how far along each bonus list a hiker is (owner, Dec 11 2026).
+// No screen code, so the tests can run it in Node. The lists themselves are in data/bonuslists.js.
+// A peak's key is its Peakbagger name + rounded elevation ("ampersand-mountain-3352"), so a peak that is on
+// several lists (Ampersand is on four) is ticked once and counts on all of them.
+var BonusRules = (function () {
+  "use strict";
+
+  /** @param {string} name @param {number} elev @returns {string} */
+  function key(name, elev) {
+    return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Math.round(elev);
+  }
+
+  // The 46 as Peakbagger names them (list lid=5120, printed Dec 11 2026), with the app's peak id. A 46er on a bonus
+  // list is ticked from the hike log, not by hand. tests/rules-test.js checks every key here is on the Hundred Highest.
+  /** @type {[string, number, string][]} */
+  var FORTY6 = [
+    ["Mount Marcy", 5343.6, "marcy"], ["Algonquin Peak", 5114.5, "algonquin"], ["Mount Haystack", 4948.4, "haystack"],
+    ["Mount Skylight", 4926.3, "skylight"], ["Whiteface Mountain", 4862.0, "whiteface"], ["Dix Mountain", 4858.1, "dix"],
+    ["Basin Mountain", 4856.8, "basin"], ["Iroquois Peak", 4849.9, "iroquois"], ["Gray Peak", 4834.3, "gray"],
+    ["Gothics", 4742.0, "gothics"], ["Mount Colden", 4720.1, "colden"], ["Nippletop", 4632.6, "nippletop"],
+    ["Giant Mountain", 4628.6, "giant"], ["Mount Redfield", 4613.4, "redfield"], ["Santanoni Peak", 4606.4, "santanoni"],
+    ["Wright Peak", 4581.6, "wright"], ["Saddleback Mountain", 4539.5, "saddleback"], ["Armstrong Mountain", 4453.0, "armstrong"],
+    ["Panther Peak", 4445.6, "panther"], ["Table Top Mountain", 4424.0, "tabletop"], ["Hough Peak", 4417.3, "hough"],
+    ["Rocky Peak Ridge", 4406.4, "rocky-peak"], ["Macomb Mountain", 4406.0, "macomb"], ["Mount Marshall", 4401.8, "marshall"],
+    ["Seward Mountain", 4361.6, "seward"], ["Allen Mountain", 4349.6, "allen"], ["Big Slide Mountain", 4252.1, "big-slide"],
+    ["Esther Mountain", 4245.6, "esther"], ["Upper Wolfjaw Mountain", 4223.6, "upper-wolfjaw"], ["Lower Wolfjaw Mountain", 4192.7, "lower-wolfjaw"],
+    ["Street Mountain", 4173.3, "street"], ["Phelps Mountain", 4162.7, "phelps"], ["Sawteeth", 4145.8, "sawteeth"],
+    ["Donaldson Mountain", 4132.0, "donaldson"], ["Seymour Mountain", 4123.3, "seymour"], ["Cascade Mountain", 4099.0, "cascade"],
+    ["South Dix", 4093.8, "carson"], ["Porter Mountain", 4084.9, "porter"], ["Mount Colvin", 4072.4, "colvin"],
+    ["Mount Emmons", 4066.9, "emmons"], ["Dial Mountain", 4017.4, "dial"], ["Grace Mountain", 4014.2, "grace"],
+    ["Blake Peak", 4001.0, "blake"], ["Cliff Mountain", 3951.7, "cliff"], ["Nye Mountain", 3890.9, "nye"],
+    ["Couchsachraga Peak", 3805.1, "couchsachraga"]
+  ];
+  /** @type {Record<string, string>} */ var byKey = {};
+  FORTY6.forEach(function (x) { byKey[key(x[0], x[1])] = x[2]; });
+
+  /** The app's peak id if this bonus peak is one of the 46, else "". @param {string} k @returns {string} */
+  function forty6(k) { return byKey[k] || ""; }
+
+  /**
+   * Everything one hiker has ticked: their hand ticks (Bonus tab rows with on = "Y") plus the 46ers they've bagged.
+   * @param {BonusTick[]} ticks @param {Id} personId @param {Record<string, boolean>} bagged 46 peak ids they've climbed
+   * @returns {Record<string, boolean>}
+   */
+  function ticked(ticks, personId, bagged) {
+    /** @type {Record<string, boolean>} */ var has = {};
+    (ticks || []).forEach(function (t) { if (t.person === personId && t.on === "Y") has[t.peak] = true; });
+    FORTY6.forEach(function (x) { if (bagged[x[2]]) has[key(x[0], x[1])] = true; });
+    return has;
+  }
+
+  /**
+   * How far along a list is. "all": every peak. "29er": 29, alternates stand in for main peaks.
+   * "tower": up to 18 Adirondack towers + all 5 Catskill towers (23).
+   * @param {BonusList} list @param {Record<string, boolean>} has @returns {{ done: number, goal: number }}
+   */
+  function progress(list, has) {
+    var on = list.peaks.filter(function (p) { return has[key(p[0], p[1])]; });
+    if (list.count === "29er") return { done: Math.min(29, on.length), goal: 29 };
+    if (list.count === "tower") {
+      var cat = on.filter(function (p) { return p[2] === "C"; }).length;
+      return { done: Math.min(18, on.length - cat) + cat, goal: 23 };
+    }
+    return { done: on.length, goal: list.peaks.length };
+  }
+
+  return { key: key, forty6: forty6, ticked: ticked, progress: progress, FORTY6: FORTY6 };
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = BonusRules; // for the tests (Node)
