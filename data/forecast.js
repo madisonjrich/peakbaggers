@@ -3,6 +3,7 @@
 // the site names pages unevenly ("Cascade", "Table-Top-Mountain-New-York"), so the rest can't be guessed.
 // The site couldn't be opened from Claude's cloud machine to check the others. Add more as the crew finds them.
 // A plan links each of its peaks found here, else the nearest peak that is, plus the site's Adirondack list.
+/** @type {Record<string, string>} */
 var FORECAST_SLUGS = {
   marcy: "Mount-Marcy", algonquin: "Algonquin-Peak", skylight: "Mount-Skylight", whiteface: "Whiteface-Mountain",
   basin: "Basin-Mountain-New-York", gothics: "Gothics", colden: "Colden", wright: "Wright-Peak",

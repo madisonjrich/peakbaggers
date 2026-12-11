@@ -1,3 +1,4 @@
+// @ts-check
 // PLANNED TRIP PAGE (#planned/ID). When, peaks and who's going (big), the trip doc in its own section (packing, meals,
 // rides and stays live there: owner, Dec 10 2026), the summit forecast once the trip is within 16 days (js/weather.js),
 // then links: Mountain Forecast for the peaks and the High Peaks conditions report. Then "Start the trip log" (the
@@ -7,10 +8,13 @@ var Planned = (function () {
   var h = U.h;
   var CONDITIONS = "https://adk.org/high-peaks-conditions-report/"; // linked in every one of the crew's trip docs
 
+  /** @param {Id} id */
   function tripOf(id) { return Data.state.trips.filter(function (t) { return t.id === id && t.deleted !== "Y"; })[0]; }
+  /** @param {Id} id */
   function name(id) { var p = App.person(id); return p ? p.trail || p.name : "?"; }
 
   // Mountain Forecast pages (data/forecast.js): each plan peak that has one; if none does, the nearest peak that does.
+  /** @param {Peak[]} peaks @returns {{ peak: Peak, near: boolean }[]} */
   function forecasts(peaks) {
     if (typeof FORECAST_SLUGS === "undefined" || !peaks.length) return [];
     var have = peaks.filter(function (p) { return FORECAST_SLUGS[p.id]; });
@@ -23,9 +27,11 @@ var Planned = (function () {
     });
     return best ? [{ peak: best, near: true }] : [];
   }
+  /** @param {string} href @param {string} label */
   function link(href, label) { return h("a", { class: "plan-line", href: href, target: "_blank", rel: "noopener" }, label); }
 
   // Summit forecast for the trip days, like the past-weather box on trip cards but full width (owner, Dec 10 2026).
+  /** @param {Trip} t */
   function forecastBox(t) {
     var q = Weather.forecastQuestion(t);
     if (!q) return null;
@@ -49,8 +55,10 @@ var Planned = (function () {
     return box;
   }
 
+  /** @param {string} title @param {Child} content */
   function section(title, content) { return h("section", { class: "plan-sec" }, h("h2", { class: "plan-step" }, title), h("div", { class: "sec-box" }, content)); }
 
+  /** @param {string[]} args */
   function view(args) {
     var t = tripOf(args[0]);
     if (!t) return { top: App.top("Plan not found", "", true), body: h("main", { class: "screen" }, h("p", null, "That trip isn't here. It may have been deleted.")) };

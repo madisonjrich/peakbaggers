@@ -44,4 +44,4 @@ with open(os.path.join(HERE, "..", "data", "profiles.js"), "w") as f:
     f.write("// Peak outlines: ground elevation (feet) at 61 points along a 5 km line through each summit,\n"
             "// from the USGS 3D Elevation Program (3DEP, public domain), read Dec 2026 with tools/build-profiles.py.\n"
             "// For each peak, the line's direction was chosen to show the most mountain-like shape. Used only for drawings.\n"
-            "var PROFILES = {\n" + ",\n".join(' "%s": %s' % (k, json.dumps(v["z"], separators=(",", ":"))) for k, v in out.items()) + "\n};\n")
+            "/** @type {Record<string, number[]>} */\nvar PROFILES = {\n" + ",\n".join(' "%s": %s' % (k, json.dumps(v["z"], separators=(",", ":"))) for k, v in out.items()) + "\n};\n")

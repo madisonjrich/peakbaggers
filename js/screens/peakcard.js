@@ -1,3 +1,4 @@
+// @ts-check
 // PEAK CARD: the one panel for a peak, opened the same way from Peaks, the Map and trip cards.
 // Top: the peak's elevation outline, the same drawing as its Peaks tile, filled in once this hiker has bagged it
 // (owner, Dec 9 2026, round 16: photos are kept for trips only, so the photo background and Add photo buttons went).
@@ -6,11 +7,15 @@ var PeakCard = (function () {
   "use strict";
   var h = U.h;
 
+  /** @param {number} n */
   function two(n) { return (n < 10 ? "0" : "") + n; }
+  /** @param {Person} p */
   function nameOf(p) { return p.id === Data.state.me ? "You" : p.name; }
+  /** @param {string} label @param {Child} value */
   function row(label, value) { return h("div", { class: "stat-row" }, h("span", null, label), h("b", null, value)); }
 
   // person: whose climbs the card is about (the hiker picked on the map or passport; "you" on Peaks)
+  /** @param {Person} person @param {Peak} peak */
   function open(person, peak) {
     var s = Data.state, st = Rules.personStats(s, person.id);
     var cs = Rules.climbsOf(s, person.id).filter(function (c) { return c.peak === peak.id; });

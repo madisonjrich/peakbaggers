@@ -23,6 +23,7 @@ interface LoggedTrip extends TripBase {
   status?: "" | undefined;
   stayed?: string; others?: string; trails?: string;
   key?: YesBlank | string; keyLabel?: string; keyFor?: string;
+  /** Kept from the plan it started as (every Trips row has every column). */ plan?: string; going?: string; doc?: string;
 }
 /** A planned trip (owner, Dec 9 2026): no climbs yet, just the plan's peaks and who's going. */
 interface PlannedTrip extends TripBase {
@@ -89,3 +90,22 @@ type KeyEvent =
 interface PersonKeyEvent { kind: MilestoneKind | "star"; trip: Id; date: DateText; peak: string; what: string; }
 interface PlanPick { group: Group; newFor: { id: Id; n: number }[]; firstPeople: number; firstPeaks: number; extra: number; blocked: string | null; }
 interface FlavorScore { latest: Record<Id, Rating>; avg: number | null; n: number; tried: boolean; }
+
+// Screen building (js/util.js h()): a child is text, an element, nothing, or a list of those.
+type Child = string | number | Node | null | undefined | false | any[];
+// Attributes for h(): on* = event handler; style = inline style text; true = present with no value.
+type Attrs = Record<string, any>;
+
+// Map data (data/trails.js, made by tools/build-trails.py): a trail is [name, [lat, lon, lat, lon, ...]].
+type TrailLine = [name: string, coords: number[]];
+// A map point (trailhead parking, lean-to, campsite): [name, lat, lon].
+type MapPoint = [name: string, lat: number, lon: number];
+// The numbers PeakArt draws a peak tile or patch with.
+interface ArtInfo { bagged?: boolean; winter?: boolean; times?: number; winterTimes?: number; }
+
+// Weather (js/weather.js, Open-Meteo): one day at one spot (°F, inches, mph), and a trip's answer.
+interface WxDay { date: DateText; code: number; what: string; hi: number; lo: number; rain: number; snow: number; wind: number; gust: number; }
+interface WxResult { peak: string; days: WxDay[]; base: { name: string; days: WxDay[] } | null; }
+// Which summit and days to ask about; a forecast asked too early says when it opens instead.
+interface WxQuestion { peak: Peak; start: DateText; end: DateText; }
+type WxForecastQuestion = (WxQuestion & { tooFar?: undefined }) | { tooFar: true; opens: DateText };

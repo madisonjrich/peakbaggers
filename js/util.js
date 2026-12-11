@@ -4,8 +4,8 @@
 var U = (function () {
   "use strict";
 
-  /** A child for h(): text, an element, nothing, or a list of those. @typedef {string | number | Node | null | undefined | false | any[]} Child */
-  /** Attributes for h(): on* = event handler; style = inline style text; true = present with no value. @typedef {Record<string, any>} Attrs */
+  // Child (text, an element, nothing, or a list of those) and Attrs (on* = event handler; style = inline style text;
+  // true = present with no value) are defined in types/model.d.ts so screen files can use them too.
   // h("div", {class: "x", onclick: fn}, "text", child, [more children])
   /** @template {keyof HTMLElementTagNameMap} K @param {K} tag @param {Attrs | null} [attrs] @param {...Child} children @returns {HTMLElementTagNameMap[K]} */
   function h(tag, attrs, ...children) {
