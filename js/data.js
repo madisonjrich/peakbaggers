@@ -14,7 +14,7 @@ var Data = (function () {
   /** @type {Notice[]} */ var notices = []; // things to tell the person: duplicates found, refused changes
 
   /** @returns {AppState} */
-  function empty() { return { me: "", people: [], trips: [], climbs: [], notes: [], ratings: [], flavors: [], photos: [], simhikes: [], asOf: "" }; }
+  function empty() { return { me: "", people: [], trips: [], climbs: [], notes: [], ratings: [], flavors: [], photos: [], simhikes: [], bonus: [], asOf: "" }; }
   /** @template T @param {string} k @param {T} d @returns {T} */
   function get(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
   /** @param {string} k @param {unknown} v */
@@ -62,6 +62,11 @@ var Data = (function () {
       case "saveRating": return upsert(s.ratings, Object.assign({}, c.payload.rating, { updated_at: new Date().toISOString() }));
       case "saveFlavor": return upsert(s.flavors, c.payload.flavor);
       case "saveSimHike": return upsert(s.simhikes = s.simhikes || [], Object.assign({ person: me, updated_at: new Date().toISOString() }, c.payload.hike));
+      case "saveBonus": { // One row per person + peak, same as the server (apps-script/Bonus.gs): ticking again reuses it.
+        var bt = c.payload.tick, rows = s.bonus = s.bonus || [];
+        var had = rows.filter(function (x) { return x.person === bt.person && x.peak === bt.peak; })[0];
+        return upsert(rows, Object.assign({}, bt, { id: had ? had.id : bt.id, updated_at: new Date().toISOString() }));
+      }
       case "saveProfile": {
         var pr = c.payload;
         return s.people.forEach(function (x) {

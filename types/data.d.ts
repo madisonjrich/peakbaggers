@@ -2,3 +2,4 @@
 // The data files (data/*.js) carry their own types in JSDoc comments.
 declare var PB_CONFIG: { API_URL: string };
 declare var Rules: typeof import("../js/rules.js");
+declare var BonusRules: typeof import("../js/bonusrules.js");

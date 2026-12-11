@@ -37,7 +37,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const page = await ctx.newPage(), errors = [];
     page.on("pageerror", e => errors.push(String(e)));
     page.on("console", m => { if (m.type() === "error" && !/ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
-    for (const screen of ["crew", "trips", "person/d-cedar", "person/d-cedar/peaks", "person/d-cedar/badges", "person/d-cedar/trips", "log", "plan", "planned/demo-plan-1", "planned/demo-plan-1/meals", "map", "scoops", "hike", "hike/pick"]) {
+    for (const screen of ["crew", "trips", "person/d-cedar", "person/d-cedar/peaks", "person/d-ash/bonus/fire-towers", "person/d-cedar/bonus/ny-county-hp", "person/d-cedar/bonus/grid", "person/d-cedar/badges", "person/d-cedar/trips", "log", "plan", "planned/demo-plan-1", "planned/demo-plan-1/meals", "map", "scoops", "hike", "hike/pick"]) {
       await page.goto(base + "#" + screen); await page.waitForTimeout(400);
       const wide = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
       ok(wide[0] <= wide[1], `${label} ${screen}: no sideways scrolling (${wide})`);
@@ -45,7 +45,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       ok(inner[0] <= inner[1], `${label} ${screen}: nothing sticks out inside the screen (${inner})`);
       const tabsVisible = await page.locator("nav.tabs").isVisible();
       ok(tabsVisible === !/^hike/.test(screen), `${label} ${screen}: tab bar visible (hidden on the Hiking Simulator, owner Dec 11 2026)`);
-      if (label === "iphone-15") await page.screenshot({ path: path.join(OUT, screen.replace("/", "-") + ".png") });
+      if (label === "iphone-15") await page.screenshot({ path: path.join(OUT, screen.replace(/\//g, "-") + ".png") });
     }
     ok(errors.length === 0, `${label}: no script errors: ${errors.join(" | ")}`);
     await ctx.close();
@@ -283,15 +283,38 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     // Peaks page (owner, Dec 9 2026, round 16): the board of 46 elevation outlines, bagged ones filled in
     ok(await page.locator(".board .tile").count() === 46 && await page.locator(".pic-row").count() === 0, "Peaks page: all 46 peaks as outline tiles");
     ok(await page.locator(".board .tile.on").count() === mine, "Peaks: bagged tiles filled in");
-    // The Grid under the board (owner, Dec 11 2026): 46 rows x 12 months, filled squares = Rules.grid
+    // The Grid (owner, Dec 11 2026): 46 rows x 12 months, filled squares = Rules.grid. Since the same day it is the
+    // first bonus list (owner: "make the 46er grid a bonus list"), on its own page.
     const gridWant = await page.evaluate(() => Rules.grid(Data.state, Data.state.me).filled);
-    ok(await page.locator(".grid-table tbody tr").count() === 46 && await page.locator(".grid-table tbody td").count() === 552, "Grid: 46 peaks x 12 months");
-    ok(await page.locator(".grid-table td.on").count() === gridWant && (await page.locator(".grid-count").innerText()) === gridWant + " / 552", "Grid: filled squares match the count");
+    ok(await page.locator(".grid-table").count() === 0 && (await page.locator(".bonus .bonus-row").first().innerText()).replace(/\s+/g, " ") === "The Grid " + gridWant + " / 552", "Grid: first bonus list, with its count");
+    await page.locator(".bonus .bonus-row", { hasText: "The Grid" }).click(); await page.waitForTimeout(250);
+    ok(/\/bonus\/grid$/.test(page.url()) && await page.locator(".grid-table tbody tr").count() === 46 && await page.locator(".grid-table tbody td").count() === 552, "Grid: 46 peaks x 12 months");
+    ok(await page.locator(".grid-table td.on").count() === gridWant && (await page.locator(".bonus-title .bonus-count").innerText()) === gridWant + " / 552", "Grid: filled squares match the count");
+    await page.goto(base + "#person/" + await page.evaluate(() => Data.state.me) + "/peaks"); await page.waitForTimeout(300);
     // Round 17 (owner, Dec 9 2026): no Sort / filter; winter tiles on light blue; hiker tabs frozen above the menu
     ok(await page.locator(".list-tools").count() === 0, "Peaks: no Sort / filter");
     ok(await page.locator(".dock .person-tabs a").count() === 4 && await page.evaluate(() => { const d = document.querySelector(".dock").getBoundingClientRect(), t = document.querySelector(".tabs").getBoundingClientRect(); return Math.abs(d.bottom - t.top) < 2; }), "hiker tabs sit in the dock right above the menu");
     const wt = await page.locator(".board .tile.w").count();
     ok(wt === 0 || await page.locator(".board .tile.w").first().evaluate(el => getComputedStyle(el).backgroundColor) === "rgb(169, 214, 240)", "Peaks: winter tiles light blue");
+    // Bonus lists (owner, Dec 11 2026): under the board, one row per list; a list's page is a checklist you tap
+    ok(await page.locator(".bonus .bonus-row").count() === await page.evaluate(() => BONUS_LISTS.length) + 1, "Peaks: the Grid + one row per bonus list");
+    await page.locator(".bonus .bonus-row", { hasText: "Saranac Lake 6" }).click(); await page.waitForTimeout(250);
+    ok(/#person\/d-ash\/bonus\/saranac-6$/.test(page.url()) && await page.locator(".bonus-page .bonus-peak").count() === 6, "bonus list opens as a 6-row checklist");
+    const sl6 = async () => (await page.locator(".bonus-title .bonus-count").innerText()).trim();
+    const was = await sl6();
+    await page.locator(".bonus-peak", { hasText: "Scarface" }).click(); await page.waitForTimeout(150);
+    ok(was === "5 / 6" && await sl6() === "6 / 6" && await page.locator(".bonus-peak.on", { hasText: "Scarface" }).count() === 1, "ticking a peak ticks it and moves the count (" + was + ")");
+    ok(await page.evaluate(() => (Data.state.bonus || []).some(t => t.person === "d-ash" && t.peak === "scarface-mountain-3072" && t.on === "Y")), "the tick is saved (Bonus tab row)");
+    await page.locator(".bonus-peak", { hasText: "Scarface" }).click(); await page.waitForTimeout(150);
+    ok(await sl6() === "5 / 6" && await page.evaluate(() => Data.state.bonus.filter(t => t.person === "d-ash" && t.peak === "scarface-mountain-3072").length === 1), "unticking keeps one row per peak");
+    await page.locator(".person-tabs a", { hasText: "Peaks" }).click(); await page.waitForTimeout(200);
+    ok(/\/peaks$/.test(page.url()), "Peaks tab goes back from a bonus list");
+    await page.goto(base + "#person/d-cedar/bonus/saranac-6"); await page.waitForTimeout(200);
+    ok(await page.locator(".bonus-page button.bonus-peak").count() === 0, "someone else's list is read-only");
+    await page.goto(base + "#person/d-ash/bonus/adk-100"); await page.waitForTimeout(200);
+    const bagged = await page.evaluate(() => Rules.personStats(Data.state, "d-ash").count);
+    ok(await page.locator(".bonus-peak.on").count() >= bagged, "46ers on a bonus list tick themselves from the log");
+    await page.goto(base + "#person/" + await page.evaluate(() => Data.state.me) + "/peaks"); await page.waitForTimeout(300);
     await page.locator(".board .tile").first().click(); await page.waitForTimeout(100);
     ok(await page.locator(".sheet .sheet-stats .stat-row:not(.key-event)").count() === 5, "peak panel shows its numbers");
     ok(await page.locator(".sheet .fine", { hasText: "adirondack.net" }).count() === 1, "peak panel names its source");
@@ -439,7 +462,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     ok(await page.locator(".crew .crew-hint", { hasText: "Select your profile" }).count() === 1, "Crew: 'Select your profile' at the top");
     // Blur area (owner's standing rule, Dec 10 2026): no text or buttons in the top 16 px (the test phone has no notch,
     // so 16 px stands for env(safe-area-inset-top) + 16 px).
-    for (const r of ["crew", "map", "trips", "scoops", "person/d-ash", "person/d-ash/peaks", "plan", "planned/demo-plan-1", "tripdoc/demo-plan-1", "log"]) {
+    for (const r of ["crew", "map", "trips", "scoops", "person/d-ash", "person/d-ash/peaks", "person/d-ash/bonus/adk-29er", "plan", "planned/demo-plan-1", "tripdoc/demo-plan-1", "log"]) {
       await page.goto(base + "#" + r); await page.waitForTimeout(300);
       const bad = await page.evaluate(() => [...document.querySelectorAll("button, a, input, select, textarea, h1, h2, h3, p, span, b, label, li")].filter(el => {
         const cs = getComputedStyle(el); if (cs.visibility === "hidden" || cs.display === "none" || el.closest(".sr-only")) return false;

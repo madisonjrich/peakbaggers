@@ -2,7 +2,8 @@
 // PEAKS: one hiker's page of all 46 peaks (#person/ID/peaks). Owner's overhaul, Dec 9 2026 (round 16): the board of
 // elevation-outline tiles that used to sit on Badges (js/peakart.js tile), bagged ones filled in. Replaced the photo rows.
 // Tallest first; no Sort / filter (owner, Dec 9 2026, round 17). Winter peaks on light blue.
-// Tap a peak for the peak card (js/screens/peakcard.js). Under the board: the Grid, peaks by calendar month.
+// Tap a peak for the peak card (js/screens/peakcard.js). Under the board: the bonus lists (js/screens/bonus.js); the
+// Grid (peaks by calendar month) is one of them since Dec 11 2026 (owner: "make the 46er grid a bonus list").
 var Peaks = (function () {
   "use strict";
   var h = U.h;
@@ -34,21 +35,24 @@ var Peaks = (function () {
             h("i", { "aria-hidden": "true" }), h("span", { class: "sr-only" }, m + ": " + label));
         }));
     });
-    return h("section", { class: "grid-46", "aria-label": person.name + "'s Grid" },
-      h("h3", { class: "mt caps grid-head" }, "The Grid", h("span", { class: "grid-count" }, g.filled + " / 552")),
+    // Its own page since Dec 11 2026 (#person/ID/bonus/grid, owner: "make the 46er grid a bonus list"), with the same
+    // title and count as the other bonus lists (css/bonus.css).
+    return h("section", { class: "grid-46 bonus-page", "aria-label": person.name + "'s Grid" },
+      h("div", { class: "row between bonus-title" }, h("h2", null, "The Grid"),
+        h("span", { class: "bonus-count" + (g.filled >= 552 ? " full" : "") }, g.filled + " / 552")),
       h("table", { class: "grid-table" }, h("thead", null, head), h("tbody", null, rows)),
       g.unplaced ? h("p", { class: "fine" }, g.unplaced + (g.unplaced > 1 ? " climbs have" : " climb has") + " no month, so " +
         (g.unplaced > 1 ? "they aren't" : "it isn't") + " on the Grid.") : null);
   }
 
   // Round 17 (owner, Dec 9 2026): all 46 fit in a small area, so no Sort / filter: tallest first, always.
-  // The Grid sits under the board (owner, Dec 11 2026).
+  // Under the board: the bonus lists, the Grid first (owner, Dec 11 2026).
   /** @param {Person} person */
   function list(person) {
     var st = Rules.personStats(Data.state, person.id);
     return h("section", { "aria-label": person.name + "'s peaks" },
       h("div", { class: "board" }, PEAKS.map(function (p) { return tileFor(p, st, person); })),
-      gridFor(person));
+      Bonus.section(person)); // bonus peak lists, ticked by hand (js/screens/bonus.js, owner Dec 11 2026)
   }
-  return { list: list };
+  return { list: list, grid: gridFor };
 })();

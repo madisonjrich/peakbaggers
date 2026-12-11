@@ -1,0 +1,19 @@
+/* BONUS LISTS (js/screens/bonus.js, owner Dec 11 2026): list rows on the Peaks page and each list's checklist page.
+   Built from the Plan page's .pick-row (css/theme.css). Ticked = the logo green used for bagged peaks everywhere. */
+.bonus-row { text-decoration: none; }
+.bonus-count { flex: none; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--j-muted); }
+.bonus-count.full { color: #8EE0A8; font-weight: 500; }
+.bonus-title { align-items: baseline; margin-top: 4px; }
+.bonus-title h2 { font: 300 28px/1.15 var(--body-font); margin: 0; }
+.bonus-title .bonus-count { font-size: 17px; }
+.bonus-group h3.sub { font: 500 15px var(--body-font); letter-spacing: 0; margin: 22px 2px 4px; color: var(--j-muted); }
+.bonus-page .bonus-group:first-of-type h3.sub { margin-top: 14px; }
+.bonus-peak { min-height: 48px; margin-top: 4px; cursor: pointer; }
+div.bonus-peak { cursor: default; }
+.bonus-elev { flex: none; font-size: 14px; color: var(--j-muted); font-variant-numeric: tabular-nums; }
+.bonus-box { flex: none; width: 24px; height: 24px; border-radius: 7px; border: 1.5px solid var(--j-border2); background: var(--j-raised); }
+.bonus-box path { fill: none; stroke: transparent; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.pick-row.bonus-peak.on, .pick-row.bonus-peak.on[aria-pressed="true"] { border-color: rgba(4,122,59,.9); background: rgba(4,122,59,.22); }
+.bonus-peak.on .bonus-box { background: var(--adk-green); border-color: var(--adk-green); }
+.bonus-peak.on .bonus-box path { stroke: #fff; }
+.bonus-peak:focus-visible, .bonus-row:focus-visible { outline: 2px solid var(--j-yellow); outline-offset: 2px; }
