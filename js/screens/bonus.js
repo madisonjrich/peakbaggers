@@ -24,11 +24,21 @@ var Bonus = (function () {
     var has = hasFor(person);
     return h("section", { class: "bonus", "aria-label": person.name + "'s bonus lists" },
       h("h3", { class: "mt caps" }, "Bonus lists"),
+      gridRow(person),
       BONUS_LISTS.map(function (l) {
         var pr = BonusRules.progress(l, has), href = "#person/" + person.id + "/bonus/" + l.id;
         return h("a", { class: "pick-row bonus-row", href: href, "aria-label": l.name + ", " + pr.done + " of " + pr.goal },
           h("span", { class: "pick-name grow" }, l.name), count(pr.done, pr.goal));
       }));
+  }
+
+  // The Grid (all 46 in every calendar month, js/screens/peaks.js) as the first bonus list (owner, Dec 11 2026:
+  // "make the 46er grid a bonus list"). It fills in from the log, so it has no ticks of its own.
+  /** @param {Person} person */
+  function gridRow(person) {
+    var filled = Rules.grid(Data.state, person.id).filled;
+    return h("a", { class: "pick-row bonus-row", href: "#person/" + person.id + "/bonus/grid", "aria-label": "The Grid, " + filled + " of 552" },
+      h("span", { class: "pick-name grow" }, "The Grid"), count(filled, 552));
   }
 
   // The check box: an empty rounded square, or green with a drawn tick (no text glyphs, impeccable craft floor).
@@ -88,6 +98,7 @@ var Bonus = (function () {
   // The checklist page for one list.
   /** @param {Person} person @param {string} listId */
   function page(person, listId) {
+    if (listId === "grid") return Peaks.grid(person);
     var l = BONUS_LISTS.filter(function (x) { return x.id === listId; })[0];
     if (!l) return h("p", null, "That list isn't in the app.");
     var list = l, has = hasFor(person), pr = BonusRules.progress(list, has);
