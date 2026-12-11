@@ -81,11 +81,12 @@ var Photos = (function () {
       r.readAsDataURL(blob);
     });
   }
-  /** @param {string} b64 */
-  function fromBase64(b64) {
+  /** @param {string} b64 @param {string} [type] */
+  function fromBase64(b64, type) {
     var bin = atob(b64), bytes = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return new Blob([bytes], { type: bytes[0] === 0x89 ? "image/png" : "image/jpeg" }); // PNG files start with 89 50 4E 47
+    // The server's type when it sent one (peak patches are WebP); else PNG files start with 89 50 4E 47
+    return new Blob([bytes], { type: type || (bytes[0] === 0x89 ? "image/png" : "image/jpeg") });
   }
 
   // The phone's own copy of each picture (browser Cache Storage). If the browser won't allow it, skip quietly.
@@ -120,18 +121,19 @@ var Photos = (function () {
 
   // The 46er patches (owner, Dec 10 2026: kept out of the public repo). Live: fetched once from the owner's Drive
   // through the server, then kept on the phone. Demo: only a copy placed in img/private/ (never committed), so the
-  // public demo shows none. name: "46r" (round patch) or "winter" (winter rocker).
+  // public demo shows none. name: "46r" (round patch), "winter" (winter rocker) or "peak-<peak id>" (that peak's
+  // own patch, owner Dec 11 2026; demo copies go in img/private/peaks/<peak id>.webp).
   /** @type {Record<string, string>} */ var patchUrls = {};
   /** @param {string} name @returns {Promise<string>} */
   function patch(name) {
     if (patchUrls[name]) return Promise.resolve(patchUrls[name]);
-    if (Data.demo) return Promise.resolve("img/private/patch-" + name + ".png");
+    if (Data.demo) return Promise.resolve(name.indexOf("peak-") === 0 ? "img/private/peaks/" + name.slice(5) + ".webp" : "img/private/patch-" + name + ".png");
     var k = "patch-" + name;
     return fromPhone(k).then(function (blob) {
       if (blob) return blob;
       return Data.call("getPatch", { name: name }).then(function (r) {
         if (!r.ok) throw new Error(r.error || "No patch.");
-        var b = fromBase64(r.data); keep(k, b); return b; // the picture's own first bytes say PNG or JPEG
+        var b = fromBase64(r.data, r.type); keep(k, b); return b;
       });
     }).then(function (blob) { patchUrls[name] = URL.createObjectURL(blob); return patchUrls[name]; });
   }

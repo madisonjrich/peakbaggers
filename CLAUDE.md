@@ -56,7 +56,8 @@ the repo; js/data.js is the only backend door so Option C stays possible; no pai
   Check every new or changed screen for this (tests/ui-test.js checks it at iPhone size).
 - 46er patches (the round 46-R patch, the winter rocker, any drawing of them) never go in the repo (owner, Dec 10 2026).
   They live in the owner's Drive and reach the app through the server's getPatch (Script Properties PATCH_46R,
-  PATCH_WINTER). For local screenshots only, copies can sit in img/private/ (git-ignored).
+  PATCH_WINTER, and PATCH_PEAKS_FOLDER for each peak's own patch on its peak card, owner Dec 11 2026; those are store
+  photos, never commit them or their URLs). For local screenshots only, copies can sit in img/private/ (git-ignored).
 - No explainer notes on screens (owner: design should be obvious). If one must stay, put it in `.fine` small print at the bottom.
 - Colours: the ADK 46-R logo set (owner's design preference, Dec 8 2026; details in PRODUCT.md "Colours"):
   yellow #F8BA0F = accent (replaced orange; dark text on it), green #047A3B = bagged, stayed-at lean-tos/campsites brown #8a4b16 (others ghost grey; red #D21219 spare),
