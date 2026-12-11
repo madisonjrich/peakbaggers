@@ -12,7 +12,7 @@ Stewart's hard ice cream ratings. Replaces/extends the owner's Google Sheet "ADK
 - "Did you know?" facts about the high peaks and 46er culture, each one sourced. (Off screen since Dec 8 2026: owner will find a new place for them; data/facts.js is kept.)
 - MUST NOT look AI-generated (one crew member is AI-skeptical): no purple gradients, no sparkle emoji, no generic
   hero copy, no "Elevate your journey" phrasing. Exception (owner, Dec 8 2026): the look is now the owner's Juice
-  design as-is (css/skins/juice.css: dark, Roboto, orange, frosted glass, rounded corners), chosen knowing it breaks
+  design as-is (css/juice.css: dark, Roboto, orange, frosted glass, rounded corners), chosen knowing it breaks
   the old no-glass / no-rounded rule. Change it only with the owner's OK. The Juice original: project files juice/.
 
 ## About the owner
@@ -42,11 +42,14 @@ the repo; js/data.js is the only backend door so Option C stays possible; no pai
 - Values typed by users are always escaped (textContent / escapeHTML), never inserted as raw HTML.
 - Test at iPhone size with Playwright before saying something works.
 - Map: Leaflet. Default background is USGS aerial imagery (public domain); trails/parking/lean-tos are NY DEC data in data/trails.js (rebuild with tools/build-trails.py). Show attribution.
-- Corners: the Juice skin is rounded on purpose (owner, Dec 8 2026). The older skins keep square corners (--radius: 0)
-  and tests/ui-test.js checks them (it skips juice).
-- Labels are written in sentence case ("Save trip"). The older skins show them in capitals with CSS
-  (text-transform on .btn, .seg button, .caps ...); the Juice skin turns that off. New literal labels follow the same pattern.
-- Skins: css/skins/*.css change variables (juice.css also changes shapes); list in js/skins.js (first = default). Everyone gets PB_CONFIG.SKIN ("juice"); the LOOK button was removed Dec 8 2026 (owner is happy with the look); the #skins picker is DEMO-only, by address. Test every skin (tests/ui-test.js does).
+- Corners: the Juice look is rounded on purpose (owner, Dec 8 2026). The older square-cornered skins were removed Dec 11 2026.
+- Labels are written in sentence case ("Save trip"), shown as written.
+- One look: css/juice.css holds every colour/font variable and the Juice shapes (skins and the #skins picker removed Dec 11 2026).
+- Clean-ups that must not change the look: run `node tests/look-test.js save` on the old code, then `node tests/look-test.js`
+  after (50 pixel-exact screenshots). Rare 1-level pixel noise on the + menu's frosted panel is rendering noise, not a change.
+- Types: JSDoc + `npx tsc` (strict), no build step (owner's choice Dec 11 2026, over TypeScript files). Data model in
+  types/model.d.ts. Keep `// @ts-check` files clean; add it to a screen file once its types are written.
+- Hidden rules and open problems found by tests: tests/INVARIANTS.md. `npm test` runs all tests (property tests need `npm install`).
 - Blur area (owner, Dec 10 2026, a standing rule): no text or buttons in the iPhone's blur under the status bar. At rest,
   text and controls start at least env(safe-area-inset-top) + 16px from the top. Backgrounds, photos and the map may
   run up into that area (the map does: its header takes no room). The bottom row sits as low as the home bar allows (padding = env(safe-area-inset-bottom)).
