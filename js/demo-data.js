@@ -1,3 +1,4 @@
+// @ts-check
 // DEMO DATA: made-up hikers and trips, used when js/config.js has no API_URL (and by the tests).
 // Nothing here is real. Real crew data lives only in the private Google Sheet.
 var DEMO_DATA = (function () {
@@ -11,6 +12,7 @@ var DEMO_DATA = (function () {
     { id: "d-sprout", pic: "img/crew-demo/hiker-teal-pack.jpg", name: "Sprout", trail: "Little Bean", color: "#D9932B", hiker: "Y", managed_by: "d-ash" }
   ];
   // [date, peaks, people, nickname (made-up puns, owner Dec 9 2026; the cheekier set was undone Dec 10), stayed, star label]
+  /** @type {[string, string[], string[], string, string, string, string?][]} */
   var raw = [
     ["2011-05", ["wright"], ["d-ash"], "Mr. Wright Now", "", ""],
     ["2014-09-06", ["dix", "macomb", "carson", "hough", "grace"], ["d-ash", "d-birch"], "Five Dix in One Weekend", "Slide Brook lean-to", "First trip together"],
@@ -33,14 +35,17 @@ var DEMO_DATA = (function () {
     ["2026-01-10", ["big-slide"], ["d-ash", "d-birch", "d-cedar", "d-fern", "d-hemlock"], "Big Slide Energy", "", ""],
     ["2026-07-11", ["marcy", "skylight", "gray"], ["d-ash", "d-birch", "d-cedar", "d-fern", "d-hemlock", "d-sprout"], "Marcy Me", "Feldspar lean-to", "Sprout's first peak", "d-sprout"]
   ];
-  var all = PEAKS.map(function (p) { return p.id; }), trips = [], climbs = [], notes = [];
+  var all = PEAKS.map(function (p) { return p.id; });
+  /** @type {Trip[]} */ var trips = [];
+  /** @type {Climb[]} */ var climbs = [];
+  /** @type {Note[]} */ var notes = [];
   raw.forEach(function (r, i) {
     var id = "demo-trip-" + i;
     trips.push({ id: id, start: r[0], end: "", title: r[3], stayed: r[4], key: r[5] ? "Y" : "", keyLabel: r[5], keyFor: r[5] ? r[6] || "" : "", created_by: r[2][0], deleted: "" });
     r[2].forEach(function (who) { r[1].forEach(function (pk) { climbs.push({ id: id + "-" + who + "-" + pk, trip: id, person: who, peak: pk, date: r[0], deleted: "" }); }); });
   });
   // Ash finishes the rest without dates (an old list).
-  var ashDone = {}; climbs.forEach(function (c) { if (c.person === "d-ash") ashDone[c.peak] = 1; });
+  /** @type {Record<string, number>} */ var ashDone = {}; climbs.forEach(function (c) { if (c.person === "d-ash") ashDone[c.peak] = 1; });
   var rest = all.filter(function (p) { return !ashDone[p]; });
   trips.push({ id: "demo-trip-old", start: "", title: "Old climbs, dates unknown", created_by: "d-ash", deleted: "" });
   rest.forEach(function (pk) { climbs.push({ id: "demo-old-" + pk, trip: "demo-trip-old", person: "d-ash", peak: pk, date: "", deleted: "" }); });
@@ -54,6 +59,7 @@ var DEMO_DATA = (function () {
   ];
   // A planned trip (owner, Dec 9 2026). Made up. It starts a week from today so the demo shows a real forecast, and has a
   // made-up trip doc link (owner, Dec 10 2026: "show me a fake one for the demo"; it doesn't open a real doc).
+  /** @param {number} n */
   function inDays(n) { var d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   trips.push({ id: "demo-plan-1", start: inDays(7), end: inDays(9), title: "Redfield Me Softly", status: "plan", plan: "redfield,cliff,marcy,skylight,gray",
     going: "d-ash,d-cedar,d-fern", doc: "https://docs.google.com/document/d/DEMO-trip-doc-not-real", created_by: "d-ash", deleted: "" });

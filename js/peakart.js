@@ -1,3 +1,4 @@
+// @ts-check
 // PEAK ART: small drawings of each peak, made from its real shape.
 // Each peak's outline is a ground profile (the middle 3.3 km of it) (a "section cut", like on a drawing) through the summit,
 // from USGS elevation data (data/profiles.js). These drawings are original; nothing is copied.
@@ -11,15 +12,17 @@ var PeakArt = (function () {
   var RANGE = 1800; // feet shown from the bottom of a drawing to the summit (same for every peak, so shapes compare fairly)
 
   // Make an SVG element. Text is always set with textContent (never as HTML).
+  /** @param {string} tag @param {Record<string, string | number> | null} attrs @param {(Node | string | null | undefined)[]} [kids] */
   function s(tag, attrs, kids) {
     var el = document.createElementNS(NS, tag);
-    Object.keys(attrs || {}).forEach(function (k) { el.setAttribute(k, attrs[k]); });
+    Object.keys(attrs || {}).forEach(function (k) { el.setAttribute(k, String(/** @type {Record<string, string | number>} */ (attrs)[k])); });
     (kids || []).forEach(function (c) { if (c != null) el.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
     return el;
   }
 
   // The outline as an SVG path, w wide and h tall, summit touching the top (with a little air).
   // Peaks without a profile get a plain triangle.
+  /** @param {Peak} peak @param {number} w @param {number} h @param {number} [top] */
   function outline(peak, w, h, top) {
     var z = (typeof PROFILES !== "undefined" && PROFILES[peak.id]) || null;
     top = top == null ? h * 0.12 : top;
@@ -34,17 +37,20 @@ var PeakArt = (function () {
   }
 
   // Winter: the top of the outline gets a snow cap (the same shape, clipped to the top part).
+  /** @param {string} d @param {number} w @param {number} h @param {string} clipId */
   function snowCap(d, w, h, clipId) {
     return [s("clipPath", { id: clipId }, [s("rect", { x: 0, y: 0, width: w, height: h * 0.36 })]),
       s("path", { d: d, fill: "#fff", "clip-path": "url(#" + clipId + ")", opacity: ".92" })];
   }
 
+  /** @param {ArtInfo} info */
   function tally(info) {
     if (!info.times) return "";
     return "×" + info.times + (info.winterTimes ? " · " + info.winterTimes + "W" : "");
   }
 
   // Board tile, like a wooden tracker: a little outline of the peak, name and elevation under it.
+  /** @param {Peak} peak @param {ArtInfo} info */
   function tile(peak, info) {
     var w = 100, h = 46, d = outline(peak, w, h);
     var svg = s("svg", { viewBox: "0 0 " + w + " " + h, class: "art", "aria-hidden": "true", preserveAspectRatio: "none" },
@@ -57,6 +63,7 @@ var PeakArt = (function () {
   }
 
   // Round patch: colored ring, the peak's outline in the middle, its name curving along the top.
+  /** @param {Peak} peak @param {ArtInfo} info @param {number} n */
   function patch(peak, info, n) {
     var R = 50, arcId = "arc-" + peak.id, clipId = "clip-" + peak.id, w = 64, h = 34;
     var d = outline(peak, w, h, 4);
@@ -82,6 +89,7 @@ var PeakArt = (function () {
   }
 
   // A big outline for the top of the peak card when there's no photo.
+  /** @param {Peak} peak */
   function hero(peak) {
     var w = 360, h = 150, d = outline(peak, w, h, 18);
     return s("svg", { viewBox: "0 0 " + w + " " + h, class: "hero-art", "aria-hidden": "true", preserveAspectRatio: "none" },

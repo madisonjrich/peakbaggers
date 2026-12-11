@@ -1,10 +1,7 @@
 /* PEAKS screen (js/screens/peaks.js): photo cards for the peaks the crew has bagged. From the Juice design (Dec 2026).
-   Colors come from the skin variables in theme.css; the Juice skin (css/skins/juice.css) adds its own shapes. */
+   Colours come from the variables in css/juice.css. */
 /* Name filter: every name fits across the top, no sideways scrolling (owner, Dec 8 2026), same as the Map's names.
    They share the width; a long crew list wraps to a second row rather than cutting a name off. */
-.filter-row { flex-wrap: wrap; gap: 3px; margin: 0 0 12px; }
-.filter-row .chip { flex: 1 1 auto; min-width: 0; padding: 6px 2px; font-size: 12px; white-space: nowrap; }
-html[data-skin="juice"] .filter-row .chip { padding: 0 2px; font-size: 12px; }
 .peak-list { display: flex; flex-direction: column; gap: 12px; }
 .peak-list .empty { color: var(--quiet); padding: 24px 2px; }
 
@@ -25,8 +22,6 @@ html[data-skin="juice"] .filter-row .chip { padding: 0 2px; font-size: 12px; }
   justify-content: space-between; gap: 12px; background: var(--sign-bg); color: var(--sign-fg); border-radius: var(--radius); }
 .peak-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .peak-name { font: 800 18px/22px var(--sign-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.peak-who { font: 700 12px/16px var(--sign-font); color: var(--sign-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.peak-elev { font: 700 14px/18px var(--sign-font); white-space: nowrap; flex: none; }
 
 /* The peak's slide-up panel */
 .sheet-stats { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 12px; }

@@ -1,9 +1,11 @@
+// @ts-check
 // SIGN IN: email -> 6-digit code -> signed in on this phone for 90 days.
 // This is the only screen someone who is not on the crew list ever sees. No names, no data.
 var SignIn = (function () {
   "use strict";
   var h = U.h;
 
+  /** @param {HTMLElement} root */
   function show(root) {
     U.clear(root);
     var email = h("input", { type: "email", id: "email", autocomplete: "email", inputmode: "email", required: true });
@@ -49,6 +51,7 @@ var Join = (function () {
   "use strict";
   var h = U.h;
   // item = the trip that was held back; res = the server's answer (which trip it matches, who logged it).
+  /** @param {Extract<Change, { action: "saveTrip" }> & { id?: Id }} item @param {Extract<ServerResult, { code: "duplicate" }>} res */
   function offer(item, res) {
     var s = Data.state, p = item.payload;
     var trip = s.trips.filter(function (t) { return t.id === res.trip; })[0];
@@ -61,8 +64,9 @@ var Join = (function () {
       h("p", { class: "fine" }, "Your trip is saved on this phone until you choose.")));
     // Joining only ADDS your climbs (and anyone's you log for). The other trip's details are never changed.
     function join() {
-      var mine = p.climbs.filter(function (c) { return App.canActFor(c.person); });
-      var note = p.note && p.note.text ? Object.assign({}, p.note, { id: U.newId() }) : null;
+      var mine = p.climbs.filter(function (/** @type {ClimbIn} */ c) { return App.canActFor(c.person); });
+      // Any box filled in carries the note over (before Dec 11 2026 only the note text did: a snack or gear alone was lost).
+      var n = p.note, note = n && (n.text || n.snack || n.gear || n.lessons || n.leave) ? Object.assign({}, n, { id: U.newId() }) : undefined;
       Data.resolveHeld(item.id);
       Data.send("joinTrip", { trip: res.trip, climbs: mine, note: note });
       close(); App.toast("Joined."); App.route();

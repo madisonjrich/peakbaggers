@@ -1,3 +1,4 @@
+// @ts-check
 // FAKE TRIP DOC (#tripdoc/ID), DEMO ONLY. A white page laid out like the crew's Google Doc trip docs (tabs for the
 // welcome, gear list, food grid, shared items, sleeping gear and bathroom), so the demo's "Open the trip doc" link
 // shows something (owner, Dec 10 2026: "not a Google Doc, just a fake white page within the app"). Everything here is
@@ -6,16 +7,21 @@ var TripDoc = (function () {
   "use strict";
   var h = U.h;
 
+  /** @param {Id} id */
   function tripOf(id) { return Data.state.trips.filter(function (t) { return t.id === id && t.deleted !== "Y"; })[0]; }
+  /** @param {Id} id */
   function name(id) { var p = App.person(id); return p ? p.trail || p.name : "?"; }
 
+  /** @param {string[]} items */
   function list(items) { return h("ul", null, items.map(function (x) { return h("li", null, x); })); }
 
+  /** @param {Trip} t @param {string[]} who @returns {{ tab: string, body: Child[] }[]} */
   function sections(t, who) {
     var a = who[0] || "Switchback", b = who[1] || a, c = who[2] || b;
     var days = t.start ? [U.niceDate(t.start).replace(/,? \d{4}$/, "")] : ["Day 1"];
     if (t.end && t.end !== t.start) days.push("Day 2", U.niceDate(t.end).replace(/,? \d{4}$/, ""));
     var meals = ["Breakfast", "Lunch", "Dinner"];
+    /** @type {Record<string, string[]>} */
     var grid = {
       Breakfast: ["On the road", "Something quick, then hike", "Oatmeal + coffee"],
       Lunch: ["Bagels at the trailhead", "Wraps and snacks", "Diner on the way home"],
@@ -53,14 +59,16 @@ var TripDoc = (function () {
     ];
   }
 
+  /** @param {string[]} args */
   function view(args) {
     var t = tripOf(args[0]);
     if (!t) return { top: App.top("Trip doc", "", true), body: h("main", { class: "screen" }, h("p", null, "That trip isn't here.")) };
     var who = String(t.going || "").split(",").filter(Boolean).map(name);
     var title = (t.title || U.tripPeaks(t.id).map(function (p) { return p.short; }).join(", ")) + " trip";
-    var parts = sections(t, who), page;
+    var parts = sections(t, who);
+    /** @type {HTMLElement} */ var page;
     var tabs = h("div", { class: "doc-tabs" }, parts.map(function (s, i) {
-      return h("button", { type: "button", class: "doc-tab", onclick: function () { page.querySelector("#doc-sec-" + i).scrollIntoView({ behavior: "smooth", block: "start" }); } }, s.tab);
+      return h("button", { type: "button", class: "doc-tab", onclick: function () { var sec = page.querySelector("#doc-sec-" + i); if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" }); } }, s.tab);
     }));
     page = h("main", { class: "screen fake-doc" },
       h("div", { class: "doc-bar" }, h("span", { class: "doc-icon", "aria-hidden": "true" }), h("span", { class: "doc-name" }, title)),
