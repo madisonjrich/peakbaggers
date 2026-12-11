@@ -57,6 +57,7 @@ var Hike = (function () {
       return h("span", { class: "hike-badge", title: "Sore Thumbs" }, p);
     }
     var body = h("main", { class: "screen hike-pick" },
+      h("p", { class: "hike-start" }, "Pick a hike to begin."), // owner, Dec 11 2026: under the tagline
       h("ul", { class: "hike-routes" }, list.map(function (r) {
         var mine = current && current.r.id === r.id ? current.game : null; // the hike in progress: its progress, tap to keep going
         return h("li", null, h("button", { type: "button", class: "hike-route" + (mine ? " going" : "") + (done[r.id] ? " done" : ""),
