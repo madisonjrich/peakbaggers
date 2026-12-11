@@ -93,5 +93,5 @@ var Badges = (function () {
     });
     return box;
   }
-  return { grid: grid };
+  return { grid: grid, patch: patch };
 })();

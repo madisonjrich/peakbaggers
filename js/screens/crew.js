@@ -154,6 +154,14 @@ var Crew = (function () {
     })[0];
     return by ? "Tips from " + (by.trail || by.name) : TIPS_LABEL;
   }
+  // "Wikipedia: Esther Mountain" from a Wikipedia link; otherwise the site and the page, e.g. "adk46er.org: winter hiking".
+  /** @param {string} url */
+  function sourceName(url) {
+    var u = new URL(url), site = u.hostname.replace(/^www\./, "");
+    var last = decodeURIComponent(u.pathname.split("/").filter(Boolean).pop() || "").replace(/\.[a-z]+$/i, "").replace(/[_-]+/g, " ");
+    if (/wikipedia\.org$/.test(site)) return "Wikipedia: " + last;
+    return last ? site + ": " + last : site;
+  }
   function facts() {
     var list = mixed();
     if (!list.length) return h("h1", { class: "app-name" }, "Peak Baggers");
@@ -164,8 +172,10 @@ var Crew = (function () {
       var f = list[factAt % list.length];
       kicker.textContent = f.tip ? tipsLabel(f.by) : "Did you know?";
       text.textContent = f.text;
-      src.hidden = !f.src;
-      if (f.src) { src.href = f.src; src.textContent = "Source: " + new URL(f.src).hostname.replace(/^www\./, ""); }
+      // Tips have no source: hide the link (the CSS display rule had beaten the hidden attribute, so tips showed the
+      // last fact's source; owner, Dec 11 2026). Facts name their own page, not just the website.
+      src.style.display = f.src ? "" : "none";
+      if (f.src) { src.href = f.src; src.textContent = "Source: " + sourceName(f.src); } else src.removeAttribute("href");
     }
     show();
     var btn = h("button", { type: "button", class: "fact", "aria-label": "Fun fact or crew tip. Tap for another.", onclick: function () {
