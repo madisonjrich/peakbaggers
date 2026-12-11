@@ -7,35 +7,73 @@ var Crew = (function () {
   "use strict";
   var h = U.h;
 
-  // One "choose / remove" pair for a picture slot: "profile" (the tile photo) or "head" (the cut-out head that floats on
-  // trips; made with the iPhone's own cut-out: press and hold the person in Photos, then Share > Save Image).
-  /** @param {Person} p @param {"profile" | "head"} peak @param {string[]} labels @param {() => void} done */
-  function slot(p, peak, labels, done) {
-    var mine = Photos.find(p.id, peak);
-    var pick = h("input", { type: "file", accept: peak === "head" ? "image/png,image/*" : "image/*", "aria-hidden": "true", tabindex: "-1", hidden: true });
-    var add = h("button", { type: "button", class: "btn light wide mt", onclick: function () { pick.click(); } }, mine ? labels[1] : labels[0]);
+  /** @param {unknown} e */
+  function fail(e) {
+    var x = /** @type {{ name?: string, message?: string } | null} */ (e);
+    App.toast(x && x.name === "TypeError" ? "No signal. Try again when you have signal." : (x && x.message) || "That didn't work.");
+  }
+
+  // The profile picture (the Crew tile photo): choose / choose a new one / remove.
+  /** @param {Person} p @param {() => void} done */
+  function profileSlot(p, done) {
+    var mine = Photos.find(p.id, "profile"), label = mine ? "Choose a new profile picture" : "Choose a profile picture";
+    var pick = h("input", { type: "file", accept: "image/*", "aria-hidden": "true", tabindex: "-1", hidden: true });
+    var add = h("button", { type: "button", class: "btn light wide mt", onclick: function () { pick.click(); } }, label);
     pick.addEventListener("change", function () {
       var f = pick.files && pick.files[0];
       if (!f) return;
       add.disabled = true; add.textContent = "Sending...";
-      Photos.save(p.id, peak, f).then(done, function (e) {
-        add.disabled = false; add.textContent = mine ? labels[1] : labels[0]; pick.value = "";
-        App.toast(e && e.name === "TypeError" ? "No signal. Try again when you have signal." : (e && e.message) || "That didn't work.");
-      });
+      Photos.save(p.id, "profile", f).then(done, function (e) { add.disabled = false; add.textContent = label; pick.value = ""; fail(e); });
     });
     return h("div", null, pick, add, mine ? h("button", { type: "button", class: "btn light wide mt", onclick: function () {
-      Photos.remove(p.id, peak).then(done, function (e) { App.toast((e && e.message) || "That didn't work."); });
-    } }, labels[2]) : null);
+      Photos.remove(p.id, "profile").then(done, fail);
+    } }, "Remove profile picture") : null);
   }
 
-  // Picture controls for "Update profile" on the hiker's page: the tile photo and the head cut-out. done() redraws.
+  // The avatar (peak "head": a see-through head that floats on trips; owner, Dec 11 2026: called "avatar"). "Choose avatar"
+  // opens a grid: the ready-made heads cut from the crew's photos (kept in the owner's Drive, only the ones named for this
+  // hiker) and an Upload tile for their own see-through PNG (the iPhone's cut-out: press and hold the person in Photos).
+  /** @param {Person} p @param {() => void} done */
+  function avatarSlot(p, done) {
+    var mine = Photos.find(p.id, "head"), open = false;
+    var pick = h("input", { type: "file", accept: "image/png,image/*", "aria-hidden": "true", tabindex: "-1", hidden: true });
+    var up = h("button", { type: "button", class: "head-pick head-upload", onclick: function () { pick.click(); } }, "Upload");
+    var grid = h("div", { class: "head-grid", hidden: true }, up);
+    var btn = h("button", { type: "button", class: "btn light wide mt", "aria-expanded": "false", onclick: function () {
+      open = !open; btn.setAttribute("aria-expanded", String(open)); grid.hidden = !open;
+      if (open && !loaded) { loaded = true; Photos.heads(p.id).then(function (ids) { ids.forEach(function (id) { grid.insertBefore(ready(id), up); }); }).catch(fail); }
+    } }, mine ? "Change avatar" : "Choose avatar");
+    var loaded = false;
+    pick.addEventListener("change", function () {
+      var f = pick.files && pick.files[0];
+      if (!f) return;
+      up.disabled = true; up.textContent = "Sending...";
+      Photos.save(p.id, "head", f).then(done, function (e) { up.disabled = false; up.textContent = "Upload"; pick.value = ""; fail(e); });
+    });
+    /** @param {string} id */
+    function ready(id) {
+      var img = h("img", { alt: "", hidden: true });
+      var b = h("button", { type: "button", class: "head-pick", "aria-label": "Use this avatar" }, img);
+      img.onload = function () { img.hidden = false; };
+      Photos.headUrl(p.id, id).then(function (u) { img.src = u; }).catch(function () { b.disabled = true; });
+      b.addEventListener("click", function () {
+        b.disabled = true; b.classList.add("busy");
+        Photos.pickHead(p.id, id).then(done, function (e) { b.disabled = false; b.classList.remove("busy"); fail(e); });
+      });
+      return b;
+    }
+    return h("div", null, pick, btn, grid, mine ? h("button", { type: "button", class: "btn light wide mt", onclick: function () {
+      Photos.remove(p.id, "head").then(done, fail);
+    } }, "Remove avatar") : null);
+  }
+
+  // Picture controls for "Update profile" on the hiker's page: the tile photo and the avatar. done() redraws.
   /** @param {Person} p @param {() => void} done */
   function pictureControls(p, done) {
     return h("div", null,
       h("div", { class: "row center mt" }, Faces.paint(h("span", { class: "face big", "aria-hidden": "true" }), p),
         Photos.find(p.id, "head") ? h("span", { class: "face-big-gap" }, Faces.head(p)) : null),
-      slot(p, "profile", ["Choose a profile picture", "Choose a new profile picture", "Remove profile picture"], done),
-      slot(p, "head", ["Add a head cut-out", "Change head cut-out", "Remove head cut-out"], done));
+      profileSlot(p, done), avatarSlot(p, done));
   }
 
   // A small mountain drawn as a picture for the peaks tag.
