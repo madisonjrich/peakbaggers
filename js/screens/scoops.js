@@ -177,7 +177,7 @@ var Scoops = (function () {
       // The rest of the button is a dark tint of the flavor's own colour (owner, Dec 11 2026: the light one made the page
       // much brighter than the rest of the app; a green "tried" colour
       // and a checker for untried flavors were tried and dropped the same day).
-      if (colourOf(id)) row.style.backgroundColor = "color-mix(in srgb, " + colourOf(id) + " 30%, #1c1d21)";
+      if (colourOf(id)) { var tint = "color-mix(in srgb, " + colourOf(id) + " 30%, #1c1d21)"; row.style.backgroundColor = tint; row.style.setProperty("--tint-bg", tint); }
       row.style.setProperty("--pic", "url(\"" + pic + "\")");
       var pos = typeof FLAVOR_PHOTO_POS !== "undefined" && /^\d{1,3}% \d{1,3}%$/.test(FLAVOR_PHOTO_POS[id] || "") ? FLAVOR_PHOTO_POS[id] : "";
       if (pos) row.style.setProperty("--pic-pos", pos);

@@ -198,11 +198,14 @@ button.rate-line[aria-expanded="true"] .rating::after { content: "Drag"; }
 /* Small Stewart's pictures: behind the flavor name, about their own sharpness, cropped to the button and faded into
    the dark tint of the rest of the button (owner, Dec 10-11 2026). The fade is an eased curve from the left edge, so there's
    no visible start line, and the right side is nearly see-through (owner, Dec 11 2026: "make it smoother and the right
-   side more transparent"). */
-.flavors-list .flavor.pic-small::before { content: ""; position: absolute; top: 0; left: 0; bottom: 0; width: 66%;
+   side more transparent"; then "The fade should apply to the background, not the scoop"): the picture stays at full
+   strength over the first 55% (the scoop), then eases out over the rest, where the picture's own grey backdrop is. */
+.flavors-list .flavor.pic-small::before { content: ""; position: absolute; top: 0; left: 0; bottom: 0; width: 70%;
   border-radius: inherit; pointer-events: none;
-  background: linear-gradient(90deg, rgba(14, 15, 19, .3), rgba(14, 15, 19, .1)), var(--pic) var(--pic-pos, 50% 35%) / var(--pic-size, cover) no-repeat;
-  --fade: linear-gradient(90deg, #000 0%, rgba(0,0,0,.96) 14%, rgba(0,0,0,.86) 28%, rgba(0,0,0,.7) 40%, rgba(0,0,0,.5) 52%, rgba(0,0,0,.32) 63%, rgba(0,0,0,.18) 74%, rgba(0,0,0,.08) 85%, rgba(0,0,0,.02) 94%, transparent 100%); -webkit-mask-image: var(--fade); mask-image: var(--fade); }
+  /* the picture's right part (mostly its grey backdrop) is washed into the button's own colour before it fades out,
+     so no lighter band shows where the picture ends (owner, Dec 11 2026) */
+  background: linear-gradient(90deg, transparent 50%, var(--tint-bg, #2a2c33) 92%), linear-gradient(90deg, rgba(14, 15, 19, .3), rgba(14, 15, 19, .1)), var(--pic) var(--pic-pos, 50% 35%) / var(--pic-size, cover) no-repeat;
+  --fade: linear-gradient(90deg, #000 0%, #000 55%, rgba(0,0,0,.97) 60%, rgba(0,0,0,.9) 65%, rgba(0,0,0,.78) 70%, rgba(0,0,0,.62) 75%, rgba(0,0,0,.45) 80%, rgba(0,0,0,.29) 85%, rgba(0,0,0,.16) 90%, rgba(0,0,0,.06) 95%, transparent 100%); -webkit-mask-image: var(--fade); mask-image: var(--fade); }
 .flavors-list .flavor.pic-small .rating { text-shadow: none; font-weight: 500; }
 /* The crew rating as a score chip on every flavor button (owner, Dec 10 2026). */
 :root .flavors-list .flavor .crew-chip { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 1px;
