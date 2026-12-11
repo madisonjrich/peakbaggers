@@ -15,7 +15,7 @@ var Badges = (function () {
     "46": [YELLOW, "#FFF1C7", "num:46"], marcy: [RED, "#FFE0DD", "sun"], grace: [GREEN, "#CFE8D6", "peaks"],
     u4k: [BROWN, "#F1E3D3", "num:<4K"], dix: [GREEN, "#CFE8D6", "five"], lgr: [BROWN, "#F1E3D3", "jaw"],
     bigday: [YELLOW, "#FFF1C7", "sun3"], repeat: [BROWN, "#F1E3D3", "loop"], w1: [BLUE, SNOW, "flake"],
-    w46: [BLUE, SNOW, "flake46"], scoop: [RED, "#FFE0DD", "cone"], perfect: [RED, "#FFE0DD", "cone46"]
+    w46: [BLUE, SNOW, "flake46"], scoop: [RED, "#FFE0DD", "cone"], sim: [YELLOW, "#FFF1C7", "steps"], perfect: [RED, "#FFE0DD", "cone46"]
   };
 
   /** @param {string} name @param {Record<string, string>} [attrs] @param {(Node | string | null)[]} [kids] */
@@ -50,6 +50,12 @@ var Badges = (function () {
         add(el("path", { d: "M42 12v26M30.7 18.5l22.6 13M30.7 31.5l22.6-13", stroke: ring, "stroke-width": "3", "stroke-linecap": "round" }));
         if (kind === "flake46") add(text("46", 13, 58, ring));
         break;
+      case "steps": // Hiking Simulator: a trail of footprints up the mountain
+        add(mountains(GREEN)); add(caps());
+        [[22, 58], [28, 52], [34, 47], [40, 41], [46, 36], [52, 31]].forEach(function (p, i) {
+          add(el("ellipse", { cx: String(p[0] + (i % 2 ? 2 : -2)), cy: String(p[1]), rx: "2", ry: "3", fill: "#1b1d22", transform: "rotate(30 " + p[0] + " " + p[1] + ")" }));
+        });
+        break;
       case "cone": case "cone46":
         add(el("path", { d: "M32 34 42 64 52 34z", fill: "#D9A35B", stroke: BROWN, "stroke-width": "1.5" }));
         add(el("circle", { cx: "42", cy: "28", r: "12", fill: "#F7EEDD" }));
@@ -79,7 +85,7 @@ var Badges = (function () {
   /** @param {Id} personId */
   function grid(personId) {
     var box = h("div", { class: "badges mt" });
-    Rules.badgeList(Data.state, personId, PEAKS.map(function (p) { return p.id; }), UNDER_4000, GROUPS).forEach(function (b, i) {
+    Rules.badgeList(Data.state, personId, PEAKS.map(function (p) { return p.id; }), UNDER_4000, GROUPS).concat([Hike.badge(personId)]).forEach(function (b, i) {
       box.appendChild(h("div", { class: "bdg" + (b.got ? " got" : ""),
         "aria-label": b.name + ". " + b.hint + ". " + (b.got ? "Earned." : b.have + " of " + b.need + ".") },
         patch(b), h("b", null, b.name), h("span", null, b.hint),
