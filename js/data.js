@@ -14,7 +14,7 @@ var Data = (function () {
   /** @type {Notice[]} */ var notices = []; // things to tell the person: duplicates found, refused changes
 
   /** @returns {AppState} */
-  function empty() { return { me: "", people: [], trips: [], climbs: [], notes: [], ratings: [], flavors: [], photos: [], asOf: "" }; }
+  function empty() { return { me: "", people: [], trips: [], climbs: [], notes: [], ratings: [], flavors: [], photos: [], simhikes: [], asOf: "" }; }
   /** @template T @param {string} k @param {T} d @returns {T} */
   function get(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
   /** @param {string} k @param {unknown} v */
@@ -61,6 +61,7 @@ var Data = (function () {
       case "saveNote": return upsert(s.notes, Object.assign({ updated_at: new Date().toISOString() }, c.payload.note));
       case "saveRating": return upsert(s.ratings, Object.assign({}, c.payload.rating, { updated_at: new Date().toISOString() }));
       case "saveFlavor": return upsert(s.flavors, c.payload.flavor);
+      case "saveSimHike": return upsert(s.simhikes = s.simhikes || [], Object.assign({ person: me, updated_at: new Date().toISOString() }, c.payload.hike));
       case "saveProfile": {
         var pr = c.payload;
         return s.people.forEach(function (x) {

@@ -329,7 +329,8 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const me = await page.evaluate(() => Data.state.me);
     await page.goto(base + "#person/" + me + "/badges"); await page.waitForTimeout(300);
     ok(await page.locator(".bdg.got", { hasText: "Sore Thumbs" }).count() === 1, "hike: finishing earns the Sore Thumbs badge");
-    await page.evaluate(() => { localStorage.removeItem("pb-hike"); localStorage.removeItem("pb-hike-done"); });
+    ok(await page.evaluate(() => Data.state.simhikes.some(x => x.person === Data.state.me && x.route === "cascade-and-porter")), "hike: the finish is saved to the shared data (so everyone sees the badge)");
+    await page.evaluate(() => localStorage.removeItem("pb-hike"));
     // Map: every hiker's name fits across the top, nothing scrolls sideways
     await page.goto(base + "#map"); await page.waitForTimeout(400);
     ok(await page.locator(".map-chips").evaluate(el => el.scrollWidth <= el.clientWidth + 1), "map: names fit, no sideways scroll");

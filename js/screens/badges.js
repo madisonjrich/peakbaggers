@@ -85,7 +85,7 @@ var Badges = (function () {
   /** @param {Id} personId */
   function grid(personId) {
     var box = h("div", { class: "badges mt" });
-    Rules.badgeList(Data.state, personId, PEAKS.map(function (p) { return p.id; }), UNDER_4000, GROUPS).concat(personId === Data.state.me ? [Hike.badge(personId)] : []).forEach(function (b, i) {
+    Rules.badgeList(Data.state, personId, PEAKS.map(function (p) { return p.id; }), UNDER_4000, GROUPS).concat([Hike.badge(personId)]).forEach(function (b, i) {
       box.appendChild(h("div", { class: "bdg" + (b.got ? " got" : ""),
         "aria-label": b.name + ". " + b.hint + ". " + (b.got ? "Earned." : b.have + " of " + b.need + ".") },
         patch(b), h("b", null, b.name), h("span", null, b.hint),

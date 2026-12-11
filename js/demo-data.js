@@ -63,5 +63,5 @@ var DEMO_DATA = (function () {
   function inDays(n) { var d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   trips.push({ id: "demo-plan-1", start: inDays(7), end: inDays(9), title: "Redfield Me Softly", status: "plan", plan: "redfield,cliff,marcy,skylight,gray",
     going: "d-ash,d-cedar,d-fern", doc: "https://docs.google.com/document/d/DEMO-trip-doc-not-real", created_by: "d-ash", deleted: "" });
-  return { me: "d-ash", people: people, trips: trips, climbs: climbs, notes: notes, ratings: ratings, flavors: [], asOf: "" };
+  return { me: "d-ash", people: people, trips: trips, climbs: climbs, notes: notes, ratings: ratings, flavors: [], simhikes: [], asOf: "" };
 })();
