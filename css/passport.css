@@ -1,15 +1,8 @@
 /* PASSPORT: the three ways to show the 46 peaks (stamps live in theme.css), the view switch,
    and the photo at the top of a peak card. Colors come from the skin variables in theme.css. */
 
-/* View switch / tabs: buttons joined together */
-.seg { display: flex; border: 2px solid var(--line); border-radius: var(--radius); overflow: hidden; }
-.seg button { flex: 1; min-height: 44px; background: var(--surface); color: var(--text); border: 0; font: 700 13px var(--sign-font); letter-spacing: .5px; }
-.seg button + button { border-left: 2px solid var(--line); }
-.seg button[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); }
-
 /* Tally on a stamp (only shown when climbed more than once) */
 .stamp { position: relative; }
-.stally { position: absolute; right: -2px; bottom: -2px; font: 700 8px var(--stamp-font); background: var(--stamp-paper); border: 1px solid currentColor; border-radius: 0; padding: 0 2px; }
 
 /* BOARD: tiles like a wooden tracker. Outline of the peak on top, name and elevation under it. */
 .board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
@@ -57,11 +50,6 @@
 .photo-btns input[type=file], input[type=file][hidden] { display: none; }
 .photo-btns .btn { min-height: 44px; padding: 0 12px; }
 
-/* Person page tabs (PEAKS / STATS / BADGES / PAST TRIPS) and the smaller stamps/board/patches switch */
-.seg.tabs4 button { font-size: 12px; padding: 0 2px; }
-.seg.small-seg { border-width: 1.5px; }
-.seg.small-seg button { min-height: 44px; font-size: 11px; }
-
 /* Stats */
 .stat-row { display: flex; justify-content: space-between; gap: 10px; padding: 7px 2px; border-bottom: 1px solid var(--line2); font-size: 15px; }
 .stat-row b { text-align: right; }
@@ -71,7 +59,7 @@
 /* Trip rows (past trips, key events) */
 .trip-row { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; min-height: 48px; padding: 8px 10px;
   margin-bottom: 6px; background: var(--surface); border: 2px solid var(--line); color: var(--text); font: 15px/1.3 var(--body-font); }
-.trip-row .star, .star-gap { flex: none; width: 18px; height: 18px; }
+.trip-row .star { flex: none; width: 18px; height: 18px; }
 .trip-title { display: flex; gap: 6px; align-items: flex-start; }
 .trip-title .star { flex: none; margin-top: 1px; }
 
@@ -126,7 +114,6 @@ html[data-skin] .face.floating { border: 0; border-radius: 0; background-color: 
 html[data-skin] .top.crew-top h1.app-name.logo { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 20px 14px;
   font-family: 'National Park', var(--sign-font), sans-serif; font-weight: 800; font-size: 34px; line-height: 1; letter-spacing: .02em;
   text-transform: uppercase; text-align: center; color: #fff; }
-.logo-ridge { width: 92px; height: 23px; }
 /* Crew tile name box: the same frosted box as the trip and peak cards (owner, Dec 9 2026). */
 /* No box behind the name and counts (owner, Dec 10 2026: it covered too much of the photo). A soft shadow on
    the letters keeps them readable on light photos. */

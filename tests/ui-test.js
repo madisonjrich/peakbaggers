@@ -407,30 +407,17 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await ctx.close();
   }
 
-  // --- Every skin: every screen fits and has no script errors ---
+  // --- The Juice look on the smallest iPhone: every screen fits and has no script errors ---
   {
     const ctx = await browser.newContext({ ...devices["iPhone SE"] });
     await ctx.route(/opentopomap|nationalmap/, r => r.abort());
     const page = await ctx.newPage(), errors = [];
     page.on("pageerror", e => errors.push(String(e)));
-    await page.goto(base);
-    for (const skin of ["juice", "trailhead", "topo", "poster", "notebook", "night", "lodge", "marker"]) {
-      await page.evaluate(k => { localStorage.clear(); localStorage.setItem("pb.skin", k); }, skin);
-      for (const screen of ["peaks", "crew", "person/d-cedar", "person/d-cedar/stats", "person/d-cedar/trips", "log", "map", "scoops", "skins"]) {
-        await page.goto(base + "#" + screen); await page.reload(); await page.waitForTimeout(150);
-        const w = await page.evaluate(() => { const m = document.querySelector("main"); return [document.documentElement.scrollWidth, innerWidth, m.scrollWidth, m.clientWidth]; });
-        ok(w[0] <= w[1] && w[2] <= w[3], `skin ${skin} ${screen}: fits (${w})`);
-      }
-      ok(await page.evaluate(k => (document.documentElement.getAttribute("data-skin") || "trailhead") === k, skin), `skin ${skin} applied`);
-      // Square corners in the sign-style skins (only stamps, patches, pins and dots are round).
-      // The Juice skin is rounded on purpose: the owner chose the Juice design as-is (Dec 8 2026).
-      if (skin !== "juice") for (const screen of ["crew", "person/d-cedar", "log", "skins"]) {
-        await page.goto(base + "#" + screen); await page.waitForTimeout(100);
-        const round = await page.evaluate(() => [...document.querySelectorAll("button, input, select, textarea, .card, .plank, .tile, .seg, .pbar, .note, .bdg, .skin-card, .top .skin-btn")]
-          .filter(el => !el.matches(".stamp, .patch") && getComputedStyle(el).borderTopLeftRadius !== "0px")
-          .map(el => el.className || el.tagName));
-        ok(round.length === 0, `skin ${skin} ${screen}: square corners (${round.slice(0, 5)})`);
-      }
+    await page.goto(base); await page.evaluate(() => localStorage.clear());
+    for (const screen of ["peaks", "crew", "person/d-cedar", "person/d-cedar/stats", "person/d-cedar/trips", "log", "map", "scoops"]) {
+      await page.goto(base + "#" + screen); await page.reload(); await page.waitForTimeout(150);
+      const w = await page.evaluate(() => { const m = document.querySelector("main"); return [document.documentElement.scrollWidth, innerWidth, m.scrollWidth, m.clientWidth]; });
+      ok(w[0] <= w[1] && w[2] <= w[3], `iPhone SE ${screen}: fits (${w})`);
     }
     // Crew: one tile per hiker, most peaks first, each showing peaks / 46
     await page.goto(base + "#crew"); await page.waitForTimeout(200);
@@ -445,7 +432,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await page.locator(".tile").first().click();
     ok(await page.locator(".sheet.photo-bg").count() === 0 && await page.locator(".sheet .peak-hero.on").count() === 1, "peak card: bagged outline, no photo");
     ok(/^Marcy$/.test((await page.locator(".sheet h2").innerText()).trim()) && /5,344 ft/.test(await page.locator(".sheet").innerText()), "peak card is Marcy");
-    ok(errors.length === 0, "skins: no script errors " + errors.join(" | "));
+    ok(errors.length === 0, "iPhone SE: no script errors " + errors.join(" | "));
     await ctx.close();
   }
 

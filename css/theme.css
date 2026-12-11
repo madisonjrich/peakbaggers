@@ -30,15 +30,12 @@ body { background: var(--bg); color: var(--text); }
 .top p { font: 700 12px var(--sign-font); color: var(--bar-sub); letter-spacing: .5px; margin-top: 2px; padding-right: 112px; }
 .top .back { color: var(--bar-fg); background: none; border: 0; font: 700 15px var(--sign-font); min-height: 44px; padding-right: 10px; }
 /* Top right of the header: LOOK (DEMO only) and the + that opens LOG */
-.top-actions { position: absolute; right: 12px; top: calc(env(safe-area-inset-top) + 10px); display: flex; gap: 8px; }
-.top .skin-btn { min-height: 44px; min-width: 44px;
-  background: none; border: 2px solid var(--bar-sub); color: var(--bar-fg); border-radius: var(--radius); font: 700 11px var(--sign-font); }
 .log-btn { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; background: var(--btn-fg);
   color: var(--btn-bg); border: 2px solid var(--btn-edge); border-radius: var(--radius); }
 .log-btn svg { width: 22px; height: 22px; }
 .log-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 /* Text written in sentence case (for the Juice look) shows in capitals in the sign-style skins */
-.caps, .plank .sub, .top .back, .btn, .seg button, .unsent, .log h3.sub { text-transform: uppercase; }
+.caps, .top .back, .btn, .unsent, .log h3.sub { text-transform: uppercase; }
 /* "NOT SENT YET" strip under the header (js/app.js), on every screen while the outbox has changes */
 .unsent { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 44px;
   padding: 8px 16px; background: var(--surface); color: var(--text); border: 0; border-bottom: 2px dashed var(--line);
@@ -67,39 +64,20 @@ a.btn { display: block; text-align: center; text-decoration: none; line-height: 
 .leaflet-bar a { width: 44px !important; height: 44px !important; line-height: 44px !important; font-size: 22px !important; } /* map zoom: 44 pt to tap */
 
 /* Crew screen: one routed sign (plank) per person */
-.plank { display: block; width: 100%; text-align: left; background: var(--sign-bg); color: var(--sign-fg);
-  border: 2px solid var(--sign-edge); border-radius: var(--radius); padding: 9px 12px 10px; margin-bottom: 9px; position: relative;
-  background-image: repeating-linear-gradient(90deg, var(--sign-grain) 0 2px, transparent 2px 23px); }
-.plank::before, .plank::after { content: ""; position: absolute; top: 8px; width: 6px; height: 6px; border-radius: 50%;
-  background: var(--sign-edge); box-shadow: inset 1px 1px 0 var(--sign-sub); }
-.plank::before { left: 4px; } .plank::after { right: 4px; }
-.plank .nm { font: 800 19px var(--sign-font); text-transform: uppercase; }
-.plank .tn { font: 700 12px var(--sign-font); color: var(--sign-sub); margin-left: 6px; }
-.plank .ct { font: 800 19px var(--sign-font); white-space: nowrap; }
-.plank .ct small { font-size: 12px; color: var(--sign-sub); }
-.plank .sub { font: 700 12px var(--sign-font); color: var(--sign-sub); letter-spacing: .3px; }
-.bars { margin: 7px 0 5px; }
 .pbar { position: relative; height: 16px; background: var(--bar-track, rgba(0,0,0,.28)); border: 1.5px solid var(--todo); border-radius: 0; overflow: hidden; }
-.pbar.thin { height: 7px; margin-top: 3px; border-width: 1px; }
 .pbar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--done); }
 .pbar .fill.w { background: var(--winter); }
-.pbar .ticks { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 46 * 5 - 1px), var(--sign-bg) 0 calc(100% / 46 * 5)); opacity: .55; }
-.legend { font: 700 11px var(--sign-font); color: var(--quiet); display: flex; gap: 12px; margin: 0 2px 8px; flex-wrap: wrap; }
-.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; border: 1.5px solid var(--todo); }
 .note { font: 14px/1.4 var(--body-font); border: 2px dashed var(--line); padding: 9px 11px; background: var(--surface); margin-top: 8px; }
 .note b { font-family: var(--sign-font); color: var(--danger); letter-spacing: .5px; }
 .card { background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 8px; }
 .card h3 { font: 800 16px var(--sign-font); color: var(--heading); }
-.badge-sign { font: 700 11px var(--sign-font); background: var(--btn-bg); color: var(--btn-fg); padding: 2px 6px; border-radius: 0; }
 
 /* Person page: passport stamps */
 .passport { background: var(--stamp-paper); border: 2px solid var(--line); padding: 10px; color: var(--text); }
-.stamps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
 .stamp { aspect-ratio: 1; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-align: center;
   font: 700 7.5px/1.05 var(--stamp-font); padding: 3px; overflow: hidden; word-break: break-word;
   border: 1.5px dashed var(--stamp-empty-line); color: var(--quiet); background: none; }
 .stamp.on { border: 2px solid currentColor; box-shadow: inset 0 0 0 2px var(--stamp-paper), inset 0 0 0 3px currentColor; text-transform: uppercase; }
-.stamp.c0 { color: var(--stamp-1); } .stamp.c1 { color: var(--stamp-2); } .stamp.c2 { color: var(--stamp-3); }
 .stamp.w { background: var(--stamp-winter); }
 .big-count { font: 800 30px var(--sign-font); color: var(--count); }
 
@@ -115,27 +93,16 @@ a.btn { display: block; text-align: center; text-decoration: none; line-height: 
 /* Scoops */
 .flavor { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line2);
   background: none; padding: 10px 2px; min-height: 52px; color: var(--text); }
-.flavor .rating { font: 700 13px var(--sign-font); white-space: nowrap; text-align: right; }
-.flavor.unrated .rating { color: var(--danger); }            /* tried, no rating yet */
+.flavor .rating { font: 700 13px var(--sign-font); white-space: nowrap; text-align: right; }            /* tried, no rating yet */
 .flavor.untried { filter: grayscale(1); color: var(--quiet); } /* not tried yet */
 .flavor.just-rated { background: var(--accent); color: var(--accent-ink); filter: none; } /* the one you just saved */
 /* Flavor buttons as cards; ones with a Stewart's picture show it zoomed in as wallpaper (owner, Dec 8 2026) */
-.flavors-list .flavor, .pic-rows .pic-row { min-height: 64px; margin-bottom: 8px; padding: 12px 14px; border: 0; border-radius: var(--radius);
+.flavors-list .flavor { min-height: 64px; margin-bottom: 8px; padding: 12px 14px; border: 0; border-radius: var(--radius);
   background-color: var(--surface); }
-.flavors-list .flavor.pic, .pic-rows .pic-row.pic { background-color: #2a2c33; background-size: 220% auto; background-position: center 40%;
+.flavors-list .flavor.pic { background-color: #2a2c33; background-size: 220% auto; background-position: center 40%;
   background-repeat: no-repeat; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .9), 0 0 10px rgba(0, 0, 0, .75); }
-.flavors-list .flavor.pic .grow, .pic-rows .pic-row.pic .grow { font-weight: 500; }
-.flavors-list .flavor.pic.unrated .rating { color: #ffb4b4; }
+.flavors-list .flavor.pic .grow { font-weight: 500; }
 .flavors-list .flavor.pic.untried { filter: none; color: #fff; } /* photos stay in colour (owner); "_/46" marks untried */
-
-/* Skin picker (each card shows the skin's own colors, set in js/skins.js) */
-.skins { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.skin-card { border: 3px solid var(--line); border-radius: 0; overflow: hidden; text-align: left; padding: 0; background: #fff; }
-.skin-card[aria-pressed=true] { border-color: var(--focus); outline: 3px solid var(--focus); }
-.skin-card .sw { height: 54px; display: flex; align-items: flex-end; padding: 6px; gap: 4px; }
-.skin-card .sw i { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid rgba(0,0,0,.35); }
-.skin-card b { display: block; padding: 6px 8px 0; font: 800 14px var(--sign-font); color: #222; }
-.skin-card span { display: block; padding: 0 8px 8px; font-size: 12px; color: #444; line-height: 1.25; }
 
 /* Map. Pins and labels use fixed colors so they read on aerial photos in every skin. */
 #map { position: absolute; inset: 0; background: #2a3324; }
@@ -173,9 +140,6 @@ html[data-skin] .top.bare.over-map, .top.bare.over-map { position: absolute; hei
 .log h3.sub { font: 700 13px var(--sign-font); letter-spacing: 1px; color: var(--text); margin: 14px 2px 6px; }
 .picked { border: 2px solid var(--btn-edge); background: var(--surface); padding: 8px 8px 10px; border-radius: var(--radius); }
 .picked-count { font: 800 14px var(--sign-font); letter-spacing: .5px; color: var(--heading); margin: 0 2px 6px; }
-.find-row { display: flex; gap: 6px; }
-.find-row input { flex: 1; min-width: 0; }
-.find-row .chip { flex: none; }
 .save-bar { position: sticky; bottom: 0; z-index: 5; margin: 16px -12px 0; padding: 10px 12px 12px; background: var(--bg); border-top: 2px solid var(--line); }
 .save-msg { color: var(--danger); font-weight: 700; margin: 0 2px 8px; }
 .save-msg:empty { display: none; }
@@ -187,7 +151,6 @@ html[data-skin] .top.bare.over-map, .top.bare.over-map { position: absolute; hei
 
 /* Read by screen readers, not shown (the main screens' titles) */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-/* Main screens: no title in the header (owner Dec 8 2026), just the small line and LOOK if there are any */
 /* Main screens: no header, just room for the phone's status bar. iOS 26 also softens (blurs) a strip just below the
    status bar of home-screen apps, so content starts 16px lower to stay clear of it (owner's iPhone screenshot, Dec 8 2026). */
 html[data-skin] .top.bare, html .top.bare { padding: calc(env(safe-area-inset-top) + 16px) 0 0; border: 0; min-height: 0; }
@@ -200,13 +163,6 @@ html[data-skin] .top.bare, html .top.bare { padding: calc(env(safe-area-inset-to
 .flavor .rating { display: inline-flex; align-items: center; gap: 6px; }
 
 /* PEAKS page rows (js/screens/peaks.js): like the flavor buttons, the peak's photo zoomed in behind; not climbed = grey */
-.pic-rows .pic-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; color: var(--text); }
-.pic-rows .pic-row.pic { background-size: cover; background-position: center 40%; color: #fff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, .9), 0 0 10px rgba(0, 0, 0, .75); }
-.pic-rows .pic-row.todo { filter: grayscale(1); }
-.pic-rows .pic-row .rating { font-size: 13px; white-space: nowrap; }
-.pic-rows .rank { opacity: .75; font-size: 13px; }
-.pic-rows .stamp-dot.off { background: #C9CCD1; }
 .list-tools { margin: 10px 2px 8px; min-height: 28px; }
 
 /* TRIP tiles: star and winter mark at the top right; every peak name shown (wraps); heads of who went */
@@ -286,7 +242,6 @@ html[data-skin] .flavors-list .flavor .crew-chip { display: inline-flex; flex-di
 .flavors-list .flavor .crew-chip b { font: 700 20px/1 var(--sign-font); font-variant-numeric: tabular-nums; }
 .flavors-list .flavor .crew-chip small { font-size: 12px; opacity: .75; }
 .flavors-list .flavor .crew-chip svg { width: 14px; height: 14px; align-self: center; color: var(--accent, #F8BA0F); }
-html[data-skin] .flavors-list .flavor.unrated .crew-chip b { color: #ffb4b4; }
 @media (prefers-reduced-motion: reduce) { .flavors-list .flavor.fade-in::after { animation-duration: .01s; } }
 .slider-wrap { display: flex; align-items: center; gap: 10px; }
 .slider-wrap[hidden] { display: none; }
@@ -306,7 +261,6 @@ html[data-skin] input.scoop-slider::-webkit-slider-thumb { width: 34px; height: 
 html[data-skin] input.scoop-slider::-moz-range-thumb { width: 34px; height: 34px; border: 0; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 11a5 5 0 0 1 10 0z' fill='%23F8BA0F' stroke='%23fff' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M7 11l5 10 5-10z' fill='%23D9A35B' stroke='%23fff' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; }
 
 /* Round 16 (owner, Dec 9 2026): Peaks = board of outline tiles; peak card top = the same outline, big. */
-.board .board-empty { grid-column: 1 / -1; }
 html[data-skin] .peak-hero { margin: 0 0 10px; display: block; background: none; }
 html[data-skin] .peak-hero .hero-art { height: 130px; }
 html[data-skin] .peak-hero .hero-art .mtn { fill: rgba(201, 204, 209, .18); stroke: #C9CCD1; stroke-width: 2; }
@@ -340,8 +294,7 @@ html[data-skin] .trip-notes .note { margin: 0; padding: 10px 12px; font-size: 15
 html[data-skin] .trip-notes .note + .note { margin-top: 8px; }
 html[data-skin] .trip-notes .note b { font-weight: 500; }
 /* Trip card: the same gap between every block (owner, Dec 11 2026). */
-html[data-skin] .trip-sheet .sheet-stats, html[data-skin] .trip-sheet .trip-notes, html[data-skin] .trip-sheet .photo-strip,
-html[data-skin] .trip-sheet .trip-btns, html[data-skin] .trip-sheet .trip-fine { margin-top: 20px; }
+html[data-skin] .trip-sheet .sheet-stats, html[data-skin] .trip-sheet .trip-notes, html[data-skin] .trip-sheet .trip-btns, html[data-skin] .trip-sheet .trip-fine { margin-top: 20px; }
 /* Add photos / Edit trip: set apart from the notes and centred (round 17). */
 html[data-skin] .trip-btns { justify-content: center; }
 /* Trip buttons: nickname first, the peaks under it (round 17). */

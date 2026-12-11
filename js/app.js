@@ -32,7 +32,6 @@ var App = (function () {
   // Header for a screen. back = true shows a "< BACK" button.
   // The four main screens have no visible header at all, so they start at the top of the screen: the highlighted
   // icon in the bottom row already says where you are (owner, Dec 8 2026). The title stays for screen readers.
-  // The LOOK button is gone (owner happy with the Juice look, Dec 8 2026); the #skins picker is still there by address.
   function top(title, sub, back) {
     var here = location.hash.replace(/^#/, "").split("/")[0] || "crew";
     if (!back && TABS.some(function (t) { return t[0] === here; })) return h("header", { class: "top bare" }, h("h1", { class: "sr-only" }, title));
@@ -133,7 +132,7 @@ var App = (function () {
 
   function start() {
     root = document.getElementById("app");
-    screens = { trips: Trips.view, crew: Crew.view, person: Person.view, log: Log.view, plan: Plan.view, planned: Planned.view, tripdoc: TripDoc.view, map: MapScreen.view, scoops: Scoops.view, skins: Skins.view };
+    screens = { trips: Trips.view, crew: Crew.view, person: Person.view, log: Log.view, plan: Plan.view, planned: Planned.view, tripdoc: TripDoc.view, map: MapScreen.view, scoops: Scoops.view };
     Data.load();
     Data.onChange(function () { showNotices(); drawUnsent(); });
     window.addEventListener("hashchange", route);

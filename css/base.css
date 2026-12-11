@@ -80,7 +80,6 @@ select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
   padding: 12px 14px; border-radius: 0; white-space: pre-line; }
 
 /* Long names typed by people (with no spaces) wrap instead of pushing the screen sideways. */
-h1, h2, h3, p, .nm, .tn, .note, .card, .passport, label, button { overflow-wrap: anywhere; }
+h1, h2, h3, p, .note, .card, .passport, label, button { overflow-wrap: anywhere; }
 .row > * { min-width: 0; }
 /* A table wider than the phone scrolls inside its own box. */
-.scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
