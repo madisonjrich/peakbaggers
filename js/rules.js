@@ -162,6 +162,25 @@ var Rules = (function () {
     };
   }
 
+  // The Grid (an informal 46er challenge: every high peak in every calendar month, 46 x 12 = 552 squares; added for
+  // the owner, Dec 11 2026). A climb fills its peak's square for its month. Year-only or blank dates can't be placed and
+  // are counted in `unplaced`. A square is `winter` when one of its climbs is a winter climb (same rule as the 46).
+  /** @param {AppState} state @param {Id} personId @returns {GridStats} */
+  function grid(state, personId) {
+    /** @type {GridStats["cells"]} */ var cells = {};
+    var filled = 0, unplaced = 0;
+    climbsOf(state, personId).forEach(function (c) {
+      var p = precisionOf(c.date);
+      if (p !== "day" && p !== "month") { unplaced++; return; }
+      var row = cells[c.peak] = cells[c.peak] || [];
+      var m = +c.date.slice(5, 7) - 1, cell = row[m] = row[m] || { n: 0, winter: false };
+      if (cell.n === 0) filled++;
+      cell.n++;
+      if (isWinter(c.date) === true) cell.winter = true;
+    });
+    return { cells: cells, filled: filled, unplaced: unplaced };
+  }
+
   // Team (the couple): a peak counts when every member has a climb of it on the same trip.
   // It counts as a team WINTER peak only when every member's own climb date is in winter.
   /** @param {AppState} state @param {Id[]} memberIds @returns {TeamStats} */
@@ -328,7 +347,7 @@ var Rules = (function () {
   }
 
   return { usePeakOrder: usePeakOrder, precisionOf: precisionOf, parseDate: parseDate, isWinter: isWinter, sortKey: sortKey, live: live, liveClimbs: liveClimbs, climbsOf: climbsOf,
-    personStats: personStats, teamStats: teamStats, teamMembers: teamMembers, badgeList: badgeList,
+    personStats: personStats, grid: grid, teamStats: teamStats, teamMembers: teamMembers, badgeList: badgeList,
     keyEvents: keyEvents, personKeyEvents: personKeyEvents, plan: plan, flavorScores: flavorScores };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = Rules; // for the tests (Node)

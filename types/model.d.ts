@@ -83,6 +83,10 @@ interface PersonStats {
   id: Id; climbs: number; done: Record<string, boolean>; winter: Record<string, Climb>; first: Record<string, Climb>;
   order: Climb[]; tally: Record<string, number>; winterTally: Record<string, number>; count: number; winterCount: number;
 }
+/** One Grid square: how many climbs of a peak fell in a month, and whether one was a winter climb. */
+interface GridCell { n: number; winter: boolean; }
+/** cells[peakId][month 0-11]; missing = not climbed that month. */
+interface GridStats { cells: Record<string, (GridCell | undefined)[]>; filled: number; unplaced: number; }
 interface TeamPeak { date: DateText; people: Record<Id, boolean>; allWinter: boolean; }
 interface TeamStats { done: Record<string, TeamPeak>; winter: Record<string, TeamPeak>; order: { peak: string; date: DateText }[]; count: number; winterCount: number; }
 interface Badge { id: string; name: string; got: boolean; have: number; need: number; hint: string; }

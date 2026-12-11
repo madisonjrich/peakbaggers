@@ -283,6 +283,10 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     // Peaks page (owner, Dec 9 2026, round 16): the board of 46 elevation outlines, bagged ones filled in
     ok(await page.locator(".board .tile").count() === 46 && await page.locator(".pic-row").count() === 0, "Peaks page: all 46 peaks as outline tiles");
     ok(await page.locator(".board .tile.on").count() === mine, "Peaks: bagged tiles filled in");
+    // The Grid under the board (owner, Dec 11 2026): 46 rows x 12 months, filled squares = Rules.grid
+    const gridWant = await page.evaluate(() => Rules.grid(Data.state, Data.state.me).filled);
+    ok(await page.locator(".grid-table tbody tr").count() === 46 && await page.locator(".grid-table tbody td").count() === 552, "Grid: 46 peaks x 12 months");
+    ok(await page.locator(".grid-table td.on").count() === gridWant && (await page.locator(".grid-count").innerText()) === gridWant + " / 552", "Grid: filled squares match the count");
     // Round 17 (owner, Dec 9 2026): no Sort / filter; winter tiles on light blue; hiker tabs frozen above the menu
     ok(await page.locator(".list-tools").count() === 0, "Peaks: no Sort / filter");
     ok(await page.locator(".dock .person-tabs a").count() === 4 && await page.evaluate(() => { const d = document.querySelector(".dock").getBoundingClientRect(), t = document.querySelector(".tabs").getBoundingClientRect(); return Math.abs(d.bottom - t.top) < 2; }), "hiker tabs sit in the dock right above the menu");
