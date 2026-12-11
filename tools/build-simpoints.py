@@ -21,7 +21,12 @@ What counts as "on the route" (Claude's thresholds, owner can change):
     trail can be well away from it)
 A place passed twice (out and back) is listed twice. A summit of the group counts the first time the track comes
 within 50 m of its closest approach.
-Known gaps: GNIS has no point for Lake Colden or Marcy Dam itself (the Marcy Dam lean-tos stand in for it).
+GNIS has no point for Lake Colden or Marcy Dam (owner, Dec 11 2026: "Show a lake at Marcy dam and lake Colden"):
+  - Lake Colden: the NY DEC Priority Waterbodies lake outline (gisservices.dec.ny.gov pwl layer 1) that holds the point
+    44.1235, -73.9775 (Claude's pick from the map, only used to choose the outline); counted where the track comes
+    within 150 m of its shore.
+  - Marcy Dam: no lake outline (the dam was breached in 2011 and the pond is mostly drained), so it goes in the middle
+    of each pass by the Marcy Dam lean-tos (halfway between two of them), which stand around the old pond.
 """
 import json, math, re, urllib.parse, urllib.request, os
 
@@ -103,11 +108,39 @@ def passes(track, cum, p, limit):
     total = cum[-1]
     return [(round(cum[i] / total, 4), d) for i, d in (min(r, key=lambda x: x[1]) for r in runs)]
 
+def lake_outline(seed):
+    """The DEC Priority Waterbodies lake ring (list of (lat, lon)) that holds the seed point."""
+    q = urllib.parse.urlencode({"geometry": "%f,%f" % (seed[1], seed[0]), "geometryType": "esriGeometryPoint", "inSR": 4326,
+        "spatialRel": "esriSpatialRelIntersects", "outSR": 4326, "outFields": "WATERBODY", "f": "json"})
+    d = json.load(urllib.request.urlopen("https://gisservices.dec.ny.gov/arcgis/rest/services/pwl/MapServer/1/query?" + q, timeout=60))
+    def inside(ring, p):
+        c = False
+        for (x1, y1), (x2, y2) in zip(ring, ring[1:] + ring[:1]):
+            if (y1 > p[0]) != (y2 > p[0]) and p[1] < x1 + (p[0] - y1) * (x2 - x1) / (y2 - y1): c = not c
+        return c
+    for f in d["features"]:
+        for ring in f["geometry"]["rings"]:
+            if inside(ring, seed): return [(y, x) for x, y in ring]
+    raise SystemExit("no lake outline at %s" % (seed,))
+
+def passes_shore(track, cum, ring, limit):
+    """Like passes(), for a lake outline: each pass of the track within `limit` m of its shore points."""
+    lo = min(la for la, _ in ring) - 0.01, max(la for la, _ in ring) + 0.01
+    best = [min(metres(q, s) for s in ring) if lo[0] < q[0] < lo[1] else 1e9 for q in track]
+    runs, cur = [], None
+    for i, d in enumerate(best):
+        if d <= limit:
+            if cur and cum[i] - cum[cur[-1][0]] < 500: cur.append((i, d))
+            else:
+                cur = [(i, d)]; runs.append(cur)
+    return [round(cum[min(r, key=lambda x: x[1])[0]] / cum[-1], 4) for r in runs]
+
 def main():
     routes = json.load(open(os.path.join(ROOT, "img/private/routes.json")))["routes"]
     peaks = {p["id"]: p for p in json.loads(re.search(r"var PEAKS = (\[.*?\]);", open(os.path.join(ROOT, "data/peaks.js")).read(), re.S).group(1))}
     groups = {g["id"]: g for g in json.loads(re.search(r"var GROUPS = (\[.*?\]);", open(os.path.join(ROOT, "data/groups.js")).read(), re.S).group(1))}
     leantos = [(n, "Lean-to", la, lo) for n, la, lo in js_array("data/trails.js", "LEANTOS")]
+    colden = lake_outline((44.1235, -73.9775))
     names = gnis(5) + gnis(7)
     print("names", len(names), flush=True)
     keep = {"Falls": ("falls", 150), "Gap": ("gap", 200), "Pillar": ("rock", 150), "Summit": ("summit", 100), "Lake": ("pond", 350), "Reservoir": ("pond", 350)}
@@ -137,6 +170,15 @@ def main():
             n = fix.get(n, n)
             kind, lim = keep[cls]
             for f, d in passes(track, cum, (la, lo), lim): spots.append([f, kind, n])
+        for f in passes_shore(track, cum, colden, 150): spots.append([f, "pond", "Lake Colden"])
+        dam = [x for x in sorted(spots) if x[2].startswith("Marcy Dam")]
+        runs = []
+        for x in dam:
+            if runs and x[0] - runs[-1][-1][0] < 0.05: runs[-1].append(x)
+            else: runs.append([x])
+        for run in runs:  # halfway between the middle lean-to and the next, so its sign doesn't land on a lean-to's
+            m = len(run) // 2
+            spots.append([round((run[m][0] + run[min(m + 1, len(run) - 1)][0]) / 2, 4), "pond", "Marcy Dam"])
         spots.sort()
         out[r["group"]] = {"km": round(cum[-1] / 1000, 2), "tops": tops, "spots": spots, "ft": profile(track, cum)}
     head = ("// @ts-check\n// HIKING SIMULATOR PLACES: where each summit, lean-to and named place sits along the crew's 19 routes, as a share of\n"
