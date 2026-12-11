@@ -4,7 +4,7 @@ Read CLAUDE.md and README.md first. This file lists where the work stands. Updat
 
 ## Done (Dec 2026)
 - App draft: crew progress bars, passports (Stamps / Board / Patches, with times climbed), peak cards with photos,
-  map (USGS aerial, DEC trails, parking, lean-tos, campsites), planner, Stewart's ratings, 7 skins.
+  map (USGS aerial, DEC trails, parking, lean-tos, campsites), planner, Stewart's ratings.
 - Owner's taste review (Dec 2026) done: square corners, no explainers, hiker tabs PEAKS/STATS/BADGES/PAST TRIPS,
   trips named by peaks + date with SORT / FILTER and key-event stars, map bagged-only + high-peak trails only,
   scoops rating lines.

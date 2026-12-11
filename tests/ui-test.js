@@ -482,6 +482,17 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       await page.goto(base + "#" + r); await page.waitForTimeout(200);
       ok(await page.locator("nav.tabs").isVisible(), `#${r} shows a screen`);
     }
+    // Property versions of two past bugs (fast-check makes up the inputs; same seed every run):
+    // any address shows a screen (was: #constructor showed a blank page), and any typed text shows as plain text
+    // (was checked with one <img onerror> example only).
+    const fc = require("fast-check");
+    for (const r of fc.sample(fc.oneof(fc.string(), fc.stringMatching(/^[a-z_\/]{0,20}$/), fc.constantFrom("__proto__/x", "person/__proto__", "planned/constructor")), { numRuns: 40, seed: 46 })) {
+      await page.goto(base + "#" + encodeURI(r)); await page.waitForTimeout(60);
+      if (!(await page.locator("nav.tabs").isVisible())) { ok(false, "any address shows a screen: " + JSON.stringify(r)); break; }
+    }
+    const texts = fc.sample(fc.oneof(fc.string(), fc.string({ unit: "grapheme" }), fc.constantFrom("<b>x</b>", "<img src=x onerror=alert(1)>", "&amp;", "<script>1</script>")), { numRuns: 200, seed: 46 });
+    const bad = await page.evaluate(ts => ts.filter(t => { const el = U.h("p", { title: t }, t, U.h("span", null, t)); return el.textContent !== t + t || el.querySelectorAll("*").length !== 1 || el.title !== t; }), texts);
+    ok(bad.length === 0, "any typed text shows as plain text, never as page code " + JSON.stringify(bad.slice(0, 3)));
     ok(errors.length === 0, "320px: no script errors " + errors.join(" | "));
     // Double-tapping SAVE TRIP makes one trip
     await page.evaluate(() => { const s = JSON.parse(JSON.stringify(DEMO_DATA)); localStorage.setItem("pb.demo", JSON.stringify(s)); localStorage.removeItem("pb.draft"); });
