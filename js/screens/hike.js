@@ -11,6 +11,8 @@
 var Hike = (function () {
   "use strict";
   var h = U.h, KEY = "pb-hike", IDLE_MS = 10000;
+  // Under the title on the list of hikes (owner, Dec 11 2026, picked from Claude's drafts of the owner's own line).
+  var TAGLINE = "The world's most realistic hiking simulator. Real miles, real waypoints, and a realistic amount of determination required to reach the top.";
   /** The hike in progress. tapMs = time spent tapping (gaps over IDLE_MS don't count); last = time of the last tap.
    * @typedef {{ route: string, steps: number, tapMs: number, last: number, id?: string }} Game */
   /** @typedef {NonNullable<ReturnType<typeof HikeSim.route>>} Route */
@@ -54,7 +56,7 @@ var Hike = (function () {
           mine ? h("span", { class: "hike-bar", role: "progressbar", "aria-valuenow": String(Math.round(mine.steps / r.steps * 100)), "aria-valuemin": "0", "aria-valuemax": "100" },
             h("i", { style: "width:" + (mine.steps / r.steps * 100).toFixed(2) + "%" })) : null));
       })));
-    return { top: withX(App.top("Hiking Simulator", "", true)), body: body };
+    return { top: withX(App.top("Hiking Simulator", TAGLINE, true)), body: body };
   }
   // The X: leaves the simulator for the Crew page (the main screen).
   /** @param {HTMLElement} top @returns {HTMLElement} */
