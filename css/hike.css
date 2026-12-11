@@ -16,6 +16,10 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 .hike-route span { grid-column: 1; font-size: 13px; color: #6b6b6b; }
 .hike-route .hike-taps { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: #000; font-size: 15px; font-variant-numeric: tabular-nums; }
 .hike-route:active { opacity: .5; }
+/* Sore Thumbs badge on a route you've finished, between the name and the step count (owner, Dec 11 2026). */
+#app .hike-route.done { grid-template-columns: 1fr auto auto; }
+.hike-route .hike-badge { grid-column: 2; grid-row: 1 / span 2; align-self: center; display: block; width: 40px; height: 40px; }
+.hike-route.done .hike-taps { grid-column: 3; }
 .hike-route .hike-bar { grid-column: 1 / -1; display: block; height: 3px; margin-top: 8px; background: #e4e4e4; }
 .hike-bar i { display: block; height: 100%; min-width: 2px; background: #000; }
 
@@ -35,6 +39,8 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 /* The X top right: closes the simulator back to Crew (owner, Dec 11 2026). Below the blur, like all controls. */
 #app:has(.hike) .top, #app:has(.hike-pick) .top { display: flex; align-items: center; }
 #app:has(.hike) .top h1, #app:has(.hike-pick) .top h1 { flex: 1; min-width: 0; padding-right: 8px; }
+#app:has(.hike-pick) .top { flex-wrap: wrap; }
+#app:has(.hike-pick) .top p { order: 3; flex-basis: 100%; padding-right: 0; margin-top: 6px; font-size: 14px; line-height: 19px; color: #6b6b6b; } /* the tagline */
 #app .hike-x { flex: none; margin: -6px -12px -6px auto; width: 44px; height: 44px;
   display: flex; align-items: center; justify-content: center; color: #000; }
 #app .hike-x svg { width: 26px; height: 26px; }

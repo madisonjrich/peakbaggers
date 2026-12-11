@@ -291,7 +291,7 @@ var Trips = (function () {
 
   // One hiker's note with their favorite snack, favorite gear, lessons and leave-behind under it (owner, Dec 11 2026).
   /** @type {["snack" | "gear" | "lessons" | "leave", string][]} */
-  var EXTRAS = [["snack", "Favorite snack"], ["gear", "Favorite gear"], ["lessons", "Lessons learned"], ["leave", "Leave behind next time"]];
+  var EXTRAS = [["snack", "Favorite snack"], ["gear", "Favorite gear"], ["lessons", "Lessons learned"], ["leave", "Gear you would leave behind next time"]];
   /** @param {Note} n */
   function noteBlock(n) {
     return h("p", { class: "note" }, h("b", null, (App.person(n.person).trail || App.person(n.person).name) + ": "), n.text || "",

@@ -76,6 +76,13 @@ var HikeSim = (function () {
     var shape = outbound(start, peaks.map(function (x) { return x.p.elev; }), g.gain, peaks.map(function (x) { return x.share * miles; }));
     var pts = shape.pts, top = pts[pts.length - 1].ft, out = shape.at[shape.at.length - 1];
     pts.push({ mi: out + 0.3 * (miles - out), ft: top - 0.75 * (top - start) }, { mi: miles, ft: start });
+    // The real side view (owner, Dec 11 2026: "Build the real profiles"): USGS ground heights along the crew's track,
+    // stretched to the sheet's miles. Replaces the sketch above when data/simpoints.js has it.
+    if (sp && sp.ft && sp.ft.length > 1) {
+      var n = sp.ft.length - 1;
+      pts = sp.ft.map(function (ft, i) { return { mi: miles * i / n, ft: ft }; });
+      start = sp.ft[0];
+    }
     var steps = Math.round(miles * STEPS_PER_MILE);
     return { id: g.id, name: g.name, trailhead: g.trailhead, startFt: start, miles: miles, gain: g.gain, steps: steps,
       summitStep: Math.ceil(steps * out / miles - 1e-9), pts: pts, hrs: clock(pts),
@@ -102,8 +109,9 @@ var HikeSim = (function () {
   // Height, hours on the trail and grade (rise over run, %) at a given mile, read off the shape.
   /** @param {{ pts: ProfilePoint[], hrs: number[] }} r @param {number} mi */
   function along(r, mi) {
-    var i = 1;
-    while (i < r.pts.length - 1 && r.pts[i].mi < mi) i++;
+    var lo = 0, hi = r.pts.length - 1; // the stretch [i - 1, i] that holds `mi` (halving search: the real shapes have 401 points)
+    while (hi - lo > 1) { var m = (lo + hi) >> 1; if (r.pts[m].mi < mi) lo = m; else hi = m; }
+    var i = hi;
     var a = r.pts[i - 1], b = r.pts[i], f = b.mi > a.mi ? (mi - a.mi) / (b.mi - a.mi) : 0;
     return { ft: a.ft + f * (b.ft - a.ft), hours: r.hrs[i - 1] + f * (r.hrs[i] - r.hrs[i - 1]),
       grade: b.mi > a.mi ? (b.ft - a.ft) / ((b.mi - a.mi) * 5280) * 100 : 0 };

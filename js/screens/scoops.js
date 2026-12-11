@@ -18,9 +18,8 @@ var Scoops = (function () {
     return Rules.flavorScores(Data.state, fid).latest[Data.state.me];
   }
 
-  // The scoop card (owner's layout, Dec 9 2026): the flavor's own picture as wallpaper, then one block per crew member:
-  // "Ash's rating: 32/46 Scoops", their review tucked in under it, and the trip it was tried on (only if there is one).
-  // Tap your own rating to get a slider from 0 to 46. 0 is a real (terrible) score; "_" means not scored yet, and
+  // The scoop card (owner's layout, Dec 9 2026; condensed Dec 11, see rate()): the whole scoop, then one block per crew
+  // member with their score, review and the trip it was tried on (only if there is one). Rate opens a slider from 0 to 46. 0 is a real (terrible) score; "_" means not scored yet, and
   // "Clear" sets it back to "_" (owner, Dec 9 2026).
   /** @param {Id} id */
   function tripOf(id) { return Data.state.trips.filter(function (x) { return x.id === id && x.deleted !== "Y"; })[0]; }
@@ -31,45 +30,60 @@ var Scoops = (function () {
     if (fromTrip && mine.indexOf(fromTrip) >= 0) return fromTrip;
     return mine.filter(function (id) { var t = tripOf(id); return t && t.start === U.today(); })[0] || "";
   }
-  /** @param {string} label @param {number | null} val */
-  function scoreLine(label, val) {
-    return h("span", { class: "rating" }, label + ": " + (val === null ? "_" : val) + "/46 Scoops ", App.icon("scoops"));
-  }
 
-  // The trip a rating came from, as a link to its trip card (owner, Dec 9 2026, round 17).
+
+  // The trip a rating came from, as a link to its trip card (owner, Dec 9 2026, round 17), labelled "Trip: <name>"
+  // (owner, Dec 11 2026).
   /** @param {Trip} t */
   function tripLink(t) {
-    return h("button", { type: "button", class: "review-trip small link", onclick: function () { Trips.open(t.id); } }, U.tripTitle(t));
+    return h("button", { type: "button", class: "review-trip small link", onclick: function () { Trips.open(t.id); } }, "Trip: " + U.tripTitle(t));
   }
 
+  // The rating card (owner, Dec 11 2026: condensed; the whole scoop shown, the same size for every flavor; each crew
+  // member by their avatar and name only; a Rate button; type sizes like the flavor list). One compact block per hiker:
+  // avatar, name, score on one line with the Rate button; the slider opens under it; a one-line review that grows.
   /** One hiker's rating as it's being changed on the card. @typedef {{ val: number | null, p: Person, prev: Rating | undefined, note: HTMLTextAreaElement, trip: Id | undefined, t: Trip | null }} Edit */
   /** @param {AnyFlavor} f */
   function rate(f) {
     var s = Data.state, latest = Rules.flavorScores(s, f.id).latest;
     /** @type {Edit[]} */ var edits = [];
     var blocks = App.hikers().map(function (p) {
-      var prev = latest[p.id], who = (p.trail || p.name) + "'s rating"; // anyone can rate and review for anyone (owner, Dec 9 2026)
+      var prev = latest[p.id], who = p.trail || p.name; // anyone can rate and review for anyone (owner, Dec 9 2026)
       var tripId = prev ? prev.trip : autoTrip(p.id), t = tripId ? tripOf(tripId) : null;
       var val = prev && prev.score !== "" && prev.score != null ? +prev.score : null;
-      var line = h("span", null, scoreLine(who, val));
+      var score = h("span", { class: "rate-score" });
       var box = h("div", { class: "rate-block" });
-      var note = h("textarea", { class: "review", maxlength: "1000", placeholder: "Review", "aria-label": (p.trail || p.name) + "'s review" }, prev ? prev.note : "");
+      var note = h("textarea", { class: "review", rows: "1", maxlength: "1000", placeholder: "Review", "aria-label": who + "'s review" }, prev ? prev.note : "");
+      function grow() { note.style.height = "auto"; note.style.height = Math.max(40, note.scrollHeight + 2) + "px"; }
+      note.addEventListener("input", grow);
       /** @type {Edit} */ var ed = { val: val, p: p, prev: prev, note: note, trip: tripId, t: t };
-      var slider = h("input", { type: "range", min: "0", max: "46", step: "1", value: String(val === null ? 23 : val), class: "scoop-slider", "aria-label": who + ", 0 to 46" });
-      function show() { U.clear(line); line.appendChild(scoreLine(who, ed.val)); }
+      var slider = h("input", { type: "range", min: "0", max: "46", step: "1", value: String(val === null ? 23 : val), class: "scoop-slider", "aria-label": who + "'s rating, 0 to 46" });
+      function show() { U.clear(score); score.appendChild(h("b", null, ed.val === null ? "_" : String(ed.val))); score.appendChild(document.createTextNode("/46")); }
+      show();
       var clear = h("button", { type: "button", class: "chip slider-clear", onclick: function () { ed.val = null; show(); } }, "Clear");
       var wrap = h("div", { class: "slider-wrap", hidden: "" }, slider, clear);
       slider.addEventListener("input", function () { ed.val = +slider.value; show(); });
-      box.appendChild(h("button", { type: "button", class: "rate-line", "aria-expanded": "false", onclick: function () {
-        wrap.hidden = !wrap.hidden; /** @type {HTMLElement} */ (this).setAttribute("aria-expanded", String(!wrap.hidden)); if (!wrap.hidden) slider.focus();
-      } }, line));
+      var btn = h("button", { type: "button", class: "chip rate-btn", "aria-expanded": "false", onclick: function () {
+        wrap.hidden = !wrap.hidden; btn.setAttribute("aria-expanded", String(!wrap.hidden)); btn.textContent = wrap.hidden ? "Rate" : "Done";
+        if (!wrap.hidden) slider.focus();
+      } }, "Rate");
+      box.appendChild(h("div", { class: "rate-head" }, Faces.head(p), h("span", { class: "rate-name" }, who), score, btn));
       box.appendChild(wrap);
       box.appendChild(note);
       if (t) box.appendChild(tripLink(t));
       edits.push(ed);
+      setTimeout(grow, 0);
       return box;
     });
-    var close = App.sheet(f.name, h("div", null, blocks,
+    var pic = photoOf(f.id);
+    var scoop = null;
+    if (pic) {
+      // The whole scoop, never cropped (background-size: contain), in a box the same height for every flavor, on the
+      // white, like Stewart's own pictures.
+      scoop = h("div", { class: "scoop-pic", role: "img", "aria-label": f.name });
+      scoop.style.backgroundImage = "url(\"" + pic + "\")";
+    }
+    var close = App.sheet(f.name, h("div", null, scoop, blocks,
       edits.length ? h("button", { class: "btn wide mt", onclick: function () {
         var saved = 0;
         edits.forEach(function (e) {
@@ -83,15 +97,6 @@ var Scoops = (function () {
         close();
         if (saved) { App.toast(f.name + " saved."); if (redraw) redraw(f.id); else App.route(); }
       } }, "Save") : null), "scoop-sheet");
-    var pic = photoOf(f.id);
-    if (pic) {
-      close.panel.classList.add("pic");
-      // As bright as the flavor's button (owner, Dec 9 2026, round 17): the same light wash, the average colour
-      // underneath while the picture loads. Each hiker's block has its own dark glass so the text stays readable.
-      if (typeof FLAVOR_COLORS !== "undefined" && /^#[0-9a-f]{6}$/i.test(FLAVOR_COLORS[f.id] || "")) close.panel.style.backgroundColor = FLAVOR_COLORS[f.id];
-      close.panel.style.backgroundImage = "linear-gradient(180deg, rgba(14,15,19,.3), rgba(14,15,19,.12) 50%, rgba(14,15,19,.3)), url(\"" + pic + "\")";
-      if (typeof FLAVOR_PHOTO_POS !== "undefined" && /^\d{1,3}% \d{1,3}%$/.test(FLAVOR_PHOTO_POS[f.id] || "")) close.panel.style.backgroundPosition = FLAVOR_PHOTO_POS[f.id];
-    }
   }
 
   function addFlavor() {
