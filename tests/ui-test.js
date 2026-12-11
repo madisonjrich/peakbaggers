@@ -274,7 +274,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     // Round 16 (owner, Dec 9 2026): a sourced fun fact replaced the logo; tap for the next one
     const f1 = await page.locator(".crew .fact-text").innerText();
     // The first one is picked at random and may be a crew tip (no source link, owner Dec 10 2026).
-    const isTip = /Tips from|Crew tip/.test(await page.locator(".crew .fact-kicker").innerText());
+    const isTip = /Tips from|Trail tip/.test(await page.locator(".crew .fact-kicker").innerText());
     ok(f1.length > 10 && (isTip || await page.locator(".crew .fact-src").getAttribute("href")) && await page.locator(".top .log-btn").count() === 0, "crew (start page): fun fact with source up top, no + up top");
     await page.locator(".crew .fact").click();
     ok(await page.locator(".crew .fact-text").innerText() !== f1, "crew: tapping the fact shows another");

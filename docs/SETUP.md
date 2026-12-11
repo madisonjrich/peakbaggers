@@ -41,7 +41,7 @@ In Google Sheets: File > Make a copy. Keep it as a backup, because the next step
 | role | `owner` for you (you can fix anyone's entries); blank for everyone else. |
 | finish | Blank. People can set their planned 46th peak in the app. |
 | club_number | Optional 46er number if you want it shown. |
-| tips | Y for the crew member whose trail tips show on the Crew page ("Tips from" their trail name). Leave empty for everyone else. |
+| tips | A letter for the crew member whose trail tips show on the Crew page ("Tips from" their trail name): A for the first set of tips (Y also works), B for the second (see data/tips.js). Leave empty for everyone else. |
 
 ## 5. Put the app online (deploy the web app)
 1. In the Apps Script editor: Deploy > New deployment > gear icon > **Web app**.
