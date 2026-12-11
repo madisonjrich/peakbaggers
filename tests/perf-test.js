@@ -24,11 +24,13 @@ async function open(browser, base, weak) {
   let bytes = 0, reqs = 0;
   cdp.on("Network.loadingFinished", e => { bytes += e.encodedDataLength; reqs++; });
   const t0 = Date.now();
-  await page.goto(base + "#crew", { waitUntil: "load" });
-  await page.waitForSelector("main");
-  const ready = Date.now() - t0;
-  await page.waitForTimeout(weak ? 4000 : 1500); // let photos finish
-  return { ctx, page, ready, bytes, reqs };
+  await page.goto(base + "#crew", { waitUntil: "commit" });
+  await page.waitForSelector(".crew-tile");
+  const shown = Date.now() - t0; // the Crew screen is on screen (photos may still be coming)
+  await page.waitForLoadState("load");
+  const ready = Date.now() - t0; // everything, photos included
+  await page.waitForTimeout(weak ? 4000 : 1500);
+  return { ctx, page, shown, ready, bytes, reqs };
 }
 
 (async () => {
@@ -38,7 +40,7 @@ async function open(browser, base, weak) {
   for (const weak of [false, true]) {
     const runs = [];
     for (let i = 0; i < 3; i++) { const o = await open(browser, base, weak); runs.push(o); if (i < 2) await o.ctx.close(); }
-    console.log(`${weak ? "Weak signal" : "Fast signal"}, slow phone: first open ${median(runs.map(r => r.ready))} ms, ` +
+    console.log(`${weak ? "Weak signal" : "Fast signal"}, slow phone, first ever open: screen shown ${median(runs.map(r => r.shown))} ms, all loaded ${median(runs.map(r => r.ready))} ms, ` +
       `${runs[2].reqs} files, ${(runs[2].bytes / 1024).toFixed(0)} KB`);
     await runs[2].ctx.close();
   }
