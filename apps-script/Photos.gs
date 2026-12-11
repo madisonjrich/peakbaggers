@@ -48,10 +48,15 @@ function savePhoto(me, p) {
       return { ok: true, photo: rec };
     });
   }
+  return replacePhoto(me, p.person, p.peak, file);
+}
+
+// One photo per person per slot (a peak, "profile" or "head"): the new file takes over and the old one goes to the trash.
+function replacePhoto(me, person, peak, file) {
   return withLock(function () {
-    var id = photoId(p.person, p.peak);
+    var id = photoId(person, peak);
     var old = readTable("Photos").filter(function (r) { return r.id === id; })[0];
-    var rec = { id: id, person: p.person, peak: p.peak, file: file.getId(), updated_at: nowIso(), by: me.id, deleted: "" };
+    var rec = { id: id, person: person, peak: peak, file: file.getId(), updated_at: nowIso(), by: me.id, deleted: "" };
     upsert("Photos", rec);
     if (old && old.file && old.file !== rec.file) trashPhotoFile(old.file);
     return { ok: true, photo: rec };
@@ -104,6 +109,55 @@ function getPatch(me, p) {
     blob = DriveApp.getFileById(id).getBlob();
   }
   return { ok: true, name: name, type: blob.getContentType(), data: Utilities.base64Encode(blob.getBytes()) };
+}
+
+// READY-MADE HEADS (owner, Dec 11 2026): head cut-outs made from the crew's photos, kept in a folder in the owner's
+// Drive (never in the public repo). Script Property HEADS_FOLDER = that folder's id. Each file is a see-through PNG
+// named "<first name> - <anything>.png", for example "Ash - IMG_0001.png". A hiker sees only the files named for them
+// and can pick one as their head cut-out; picking copies it into the photos folder, so the ready-made file stays put.
+function headFilesFor(person) {
+  var id = PropertiesService.getScriptProperties().getProperty("HEADS_FOLDER");
+  if (!id) return [];
+  var name = String(person.name || "").trim().toLowerCase(), first = name.split(/\s+/)[0];
+  var out = [], it = DriveApp.getFolderById(id).getFiles();
+  while (it.hasNext()) {
+    var f = it.next(), who = String(f.getName()).split(" - ")[0].trim().toLowerCase();
+    if (f.getMimeType() === "image/png" && who && (who === name || who === first)) out.push(f);
+  }
+  return out.sort(function (a, b) { return a.getName() < b.getName() ? -1 : 1; });
+}
+
+// The person the request is about, if the caller may act for them; otherwise an error.
+function headPerson(me, p) {
+  var roster = readTable("Roster"), person = roster.filter(function (r) { return r.id === p.person; })[0];
+  if (!person || !canActFor(me, person.id, roster)) throw userError("You can only change your own avatar.", "forbidden");
+  return person;
+}
+
+// One ready-made head file for this person, or an error if it isn't one of theirs.
+function headFile(person, fileId) {
+  var f = headFilesFor(person).filter(function (x) { return x.getId() === fileId; })[0];
+  if (!f) throw userError("That avatar isn't there any more.", "gone");
+  return f;
+}
+
+// payload: {person}. The ids of their ready-made heads (not the pictures).
+function listHeads(me, p) {
+  return { ok: true, heads: headFilesFor(headPerson(me, p)).map(function (f) { return f.getId(); }) };
+}
+
+// payload: {person, file}. One ready-made head picture.
+function getHead(me, p) {
+  var f = headFile(headPerson(me, p), String(p.file));
+  return { ok: true, file: f.getId(), data: Utilities.base64Encode(f.getBlob().getBytes()) };
+}
+
+// payload: {person, file}. Makes that ready-made head their head cut-out (replaces the old one).
+function pickHead(me, p) {
+  var person = headPerson(me, p), bytes = headFile(person, String(p.file)).getBlob().getBytes();
+  if (bytes.length > PHOTO_MAX_BYTES) throw userError("That avatar is too big.");
+  var copy = photoFolder().createFile(Utilities.newBlob(bytes, "image/png", person.id + "-head.png"));
+  return replacePhoto(me, person.id, "head", copy);
 }
 
 // Moves a replaced photo to the Drive trash (Google empties it after 30 days).
