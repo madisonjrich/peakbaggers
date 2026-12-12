@@ -46,11 +46,12 @@ var HikeDraw = (function () {
     line(v, from, to, INK);
     passers(v, step, end);
     HikeArt.flags(g, xy, r.peaks, here.mi, t < 0 ? 1 : Math.min(1, t * 2));
-    // Your hiker as set up on the "Your hiker" page (js/hikegear.js): head, backpack, BIGFOOT, BLACKFLIES.
-    var me = { head: HikeGear.head(function () { scene(c, r, step, party); }), pack: HikeGear.look().pack };
-    g.save(); g.translate(hx, hy - (t < 0 ? 0 : HikeArt.hop(t))); if (HikeGear.on("BIGFOOT")) g.scale(2, 2);
+    // Your hiker as set up on the "Your hiker" page (js/hikegear.js): head, backpack, accessories, Bigfoot, Black flies.
+    var me = { head: HikeGear.head(function () { scene(c, r, step, party); }), pack: HikeGear.look().pack,
+      gear: HikeGear.GEAR.filter(function (k) { return HikeGear.wearing(k.id); }).map(function (k) { return k.id; }) };
+    g.save(); g.translate(hx, hy - (t < 0 ? 0 : HikeArt.hop(t))); if (HikeGear.on("bigfoot")) g.scale(2, 2);
     hiker(g, here.grade, step, t >= 0, me);
-    if (HikeGear.on("BLACKFLIES")) flies(g, step);
+    if (HikeGear.on("flies")) flies(g, step);
     g.restore();
     if (t >= 0) HikeArt.confetti(g, w, h, t);
   }
@@ -106,7 +107,7 @@ var HikeDraw = (function () {
   // The hiker from the side, facing right (the way the trail goes): pack, two legs that swap each step, a pole.
   // Leans into the slope going up, back a little coming down.
   // Drawn around (0, 0) = where the boots touch the trail.
-  /** Your own hiker's head and pack. @typedef {{ head: { img: HTMLImageElement, round: boolean } | null, pack: string }} Me */
+  /** Your own hiker's head, pack and accessories. @typedef {{ head: { img: HTMLImageElement, round: boolean } | null, pack: string, gear: string[] }} Me */
   /** @param {CanvasRenderingContext2D} g @param {number} grade @param {number} step @param {boolean} [cheer] arms up (summit party) @param {Me} [me] */
   function hiker(g, grade, step, cheer, me) {
     if (cheer) grade = 0; // stands up straight to celebrate
@@ -120,7 +121,7 @@ var HikeDraw = (function () {
     if (stride > 0) { g.moveTo(hip[0], hip[1]); g.lineTo(12, -20); g.lineTo(15, -8); g.moveTo(hip[0], hip[1]); g.lineTo(-4, -11); g.lineTo(-13, -1); }
     else { g.moveTo(hip[0], hip[1]); g.lineTo(7, -12); g.lineTo(14, 0); g.moveTo(hip[0], hip[1]); g.lineTo(3, -16); g.lineTo(-5, -9); }
     g.stroke();
-    pack(g, neck, me ? me.pack : "day"); g.lineWidth = 3.2;
+    pack(g, neck, me ? me.pack : "day", me ? me.gear : [], !!me); g.lineWidth = 3.2;
     g.beginPath(); g.moveTo(hip[0], hip[1]); g.lineTo(neck[0], neck[1]); g.stroke(); // body
     g.beginPath(); g.moveTo(neck[0] + 1, neck[1] + 5); g.lineTo(neck[0] + 4 - stride * 6, neck[1] + 16); if (!cheer) g.stroke(); // arm, swinging against the front leg
     g.lineWidth = 1.4;
@@ -128,43 +129,78 @@ var HikeDraw = (function () {
       g.lineWidth = 3.2; g.beginPath(); g.moveTo(neck[0] - 12, neck[1] - 16); g.lineTo(neck[0], neck[1] + 3); g.lineTo(neck[0] + 14, neck[1] - 16); g.stroke();
       g.lineWidth = 1.4; g.beginPath(); g.moveTo(neck[0] + 14, neck[1] - 16); g.lineTo(neck[0] + 22, neck[1] - 34); g.stroke();
     } else { g.beginPath(); g.moveTo(neck[0] + 4 - stride * 6, neck[1] + 14); g.lineTo(neck[0] + 9 - stride * 10, 1); g.stroke(); } // pole
+    var wear = me ? me.gear : [], hx = neck[0] + 3, hy, top, rad;
     if (me && me.head) { // a crew member's picture for a head (owner, Dec 11 2026), a bit bigger than the stick head
       var S = 22, y0 = neck[1] - 7 - S / 2 - 2;
+      hy = neck[1] - 9; rad = S / 2;
       g.save();
-      if (me.head.round) { g.beginPath(); g.arc(neck[0] + 3, neck[1] - 9, S / 2, 0, Math.PI * 2); g.clip(); }
+      if (me.head.round) { g.beginPath(); g.arc(hx, hy, rad, 0, Math.PI * 2); g.clip(); }
       var im = me.head.img, k = Math.max(S / im.naturalWidth, S / im.naturalHeight); // cover the square, keep the shape
-      g.drawImage(im, neck[0] + 3 - im.naturalWidth * k / 2, y0 + S / 2 - im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k);
+      g.drawImage(im, hx - im.naturalWidth * k / 2, y0 + S / 2 - im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k);
       g.restore();
-      if (me.head.round) { g.lineWidth = 1.4; g.beginPath(); g.arc(neck[0] + 3, neck[1] - 9, S / 2, 0, Math.PI * 2); g.stroke(); }
+      if (me.head.round) { g.lineWidth = 1.4; g.beginPath(); g.arc(hx, hy, rad, 0, Math.PI * 2); g.stroke(); }
     } else {
-      g.fillStyle = INK; g.beginPath(); g.arc(neck[0] + 3, neck[1] - 7, 6, 0, Math.PI * 2); g.fill(); // head
-      g.fillStyle = INK; g.beginPath(); g.moveTo(neck[0] + 3, neck[1] - 11); g.lineTo(neck[0] + 13, neck[1] - 9); g.lineTo(neck[0] + 3, neck[1] - 6); g.fill(); // cap brim
+      hy = neck[1] - 7; rad = 6;
+      g.fillStyle = INK; g.beginPath(); g.arc(hx, hy, rad, 0, Math.PI * 2); g.fill(); // head
+      if (wear.indexOf("hat") < 0) { g.beginPath(); g.moveTo(hx, hy - 4); g.lineTo(hx + 10, hy - 2); g.lineTo(hx, hy + 1); g.fill(); } // cap brim
+    }
+    top = hy - rad;
+    if (wear.indexOf("bandana") >= 0) { // red, knotted at the neck
+      g.fillStyle = "#D21219"; g.strokeStyle = INK; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(neck[0] - 4, neck[1] + 1); g.lineTo(neck[0] + 6, neck[1] + 1); g.lineTo(neck[0] + 1, neck[1] + 8); g.closePath(); g.fill(); g.stroke();
+    }
+    if (wear.indexOf("lamp") >= 0) { // a soft yellow beam ahead, and the lamp on the forehead
+      g.fillStyle = "rgba(248, 186, 15, .35)";
+      g.beginPath(); g.moveTo(hx + rad - 1, hy - rad * 0.4); g.lineTo(hx + rad + 44, hy - rad - 10); g.lineTo(hx + rad + 44, hy + 8); g.closePath(); g.fill();
+      g.fillStyle = "#F8BA0F"; g.strokeStyle = INK; g.lineWidth = 1; g.beginPath(); g.arc(hx + rad - 1, hy - rad * 0.4, 2.2, 0, Math.PI * 2); g.fill(); g.stroke();
+    }
+    if (wear.indexOf("hat") >= 0) { // wide-brimmed sun hat
+      g.fillStyle = INK; g.beginPath(); g.roundRect(hx - 6, top - 6, 12, 8, 3); g.fill();
+      g.beginPath(); g.ellipse(hx, top + 2, 12, 2, 0, 0, Math.PI * 2); g.fill();
     }
     g.restore();
   }
 
-  // Backpacks (js/hikegear.js): daypack, fanny pack, overnight pack, bear canister on top, guitar. Line drawings.
-  /** @param {CanvasRenderingContext2D} g @param {number[]} neck @param {string} kind */
-  function pack(g, neck, kind) {
-    var x = neck[0], y = neck[1];
-    g.fillStyle = PAPER; g.strokeStyle = INK; g.lineWidth = 2;
-    /** @param {number} a @param {number} b @param {number} w @param {number} ht @param {number} r */
-    function box(a, b, w, ht, r) { g.beginPath(); g.roundRect(a, b, w, ht, r); g.fill(); g.stroke(); }
-    if (kind === "fanny") { box(x - 9, y + 17, 8, 6, 2); return; }
-    if (kind === "big" || kind === "bear" || kind === "guitar") {
-      box(x - 17, y - 4, 13, 24, 3); // tall pack
-      g.beginPath(); g.moveTo(x - 17, y + 8); g.lineTo(x - 4, y + 8); g.stroke(); // lid strap
-      box(x - 18, y + 20, 15, 5, 2.5); // sleeping pad roll
-    } else box(x - 14, y + 1, 10, 18, 3); // daypack
-    if (kind === "bear") { box(x - 16, y - 13, 11, 9, 2); g.beginPath(); g.moveTo(x - 16, y - 9); g.lineTo(x - 5, y - 9); g.stroke(); }
-    if (kind === "guitar") { // neck up over the shoulder, body at the bottom of the pack
-      g.beginPath(); g.moveTo(x - 12, y + 12); g.lineTo(x - 26, y - 22); g.stroke();
-      g.beginPath(); g.ellipse(x - 9, y + 16, 5, 7, -0.4, 0, Math.PI * 2); g.fill(); g.stroke();
+  // Backpacks (js/hikegear.js, owner Dec 11 2026: "5 backpack options (different styling and colors)"), filled in their
+  // ADK logo colour with the same black outline, plus the accessories that ride on the pack.
+  /** @param {CanvasRenderingContext2D} g @param {number[]} neck @param {string} kind @param {string[]} wear @param {boolean} mine */
+  function pack(g, neck, kind, wear, mine) {
+    var x = neck[0], y = neck[1], col = mine ? HikeGear.packColour(kind) : PAPER, top = y; // other hikers: plain white daypack
+    g.strokeStyle = INK; g.lineWidth = 2;
+    /** @param {number} a @param {number} b @param {number} w @param {number} ht @param {number} r @param {string} [f] */
+    function box(a, b, w, ht, r, f) { g.fillStyle = f || col; g.beginPath(); g.roundRect(a, b, w, ht, r); g.fill(); g.stroke(); }
+    /** @param {number} a @param {number} b @param {number} c @param {number} d */
+    function ln(a, b, c, d) { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }
+    if (wear.indexOf("guitar") >= 0) { // neck up over the shoulder, behind the pack
+      ln(x - 12, y + 12, x - 26, y - 22);
+    }
+    if (kind === "fanny") top = y + 2; // drawn last, in front of the guitar
+    else if (kind === "big") {
+      box(x - 17, y - 4, 13, 24, 3); top = y - 4;
+      ln(x - 17, y + 8, x - 4, y + 8); // lid strap
+      box(x - 18, y + 20, 15, 5, 2.5, PAPER); // sleeping pad roll
+    } else if (kind === "frame") {
+      ln(x - 4, y - 8, x - 4, y + 27); ln(x - 4, y - 8, x - 10, y - 8); ln(x - 4, y + 27, x - 9, y + 27); // the frame
+      box(x - 17, y - 1, 12, 20, 2); top = y - 8;
+      ln(x - 17, y + 9, x - 5, y + 9); // pocket seam
+    } else if (kind === "ruck") {
+      box(x - 17, y + 1, 13, 19, 6); top = y + 1;
+      g.fillStyle = col; g.beginPath(); g.moveTo(x - 17, y + 6); g.quadraticCurveTo(x - 10.5, y + 13, x - 4, y + 6); g.stroke(); // flap
+      box(x - 12, y + 10, 3, 3, 0.5, PAPER); // buckle
+    } else { box(x - 14, y + 1, 10, 18, 3); top = y + 1; ln(x - 14, y + 7, x - 4, y + 7); } // daypack
+    if (wear.indexOf("bear") >= 0) { box(x - 16, top - 9, 11, 9, 2, PAPER); ln(x - 16, top - 5, x - 5, top - 5); top -= 9; }
+    if (wear.indexOf("guitar") >= 0) { // body at the bottom of the pack
+      g.fillStyle = PAPER; g.beginPath(); g.ellipse(x - 9, y + 16, 5, 7, -0.4, 0, Math.PI * 2); g.fill(); g.stroke();
       g.fillStyle = INK; g.beginPath(); g.arc(x - 9, y + 15, 1.5, 0, Math.PI * 2); g.fill();
+    }
+    if (kind === "fanny") box(x - 9, y + 17, 8, 6, 2);
+    if (wear.indexOf("flag") >= 0) { // a little yellow flag on a stick off the pack
+      g.lineWidth = 1.4; ln(x - 14, top, x - 14, top - 22);
+      g.fillStyle = "#F8BA0F"; g.lineWidth = 1; g.beginPath(); g.moveTo(x - 14, top - 22); g.lineTo(x - 26, top - 18); g.lineTo(x - 14, top - 14); g.closePath(); g.fill(); g.stroke();
     }
   }
 
-  // BLACKFLIES: a small cloud of flies buzzing around the hiker's head; they move every step.
+  // Black flies: a small cloud of flies buzzing around the hiker's head; they move every step.
   /** @param {CanvasRenderingContext2D} g @param {number} step */
   function flies(g, step) {
     g.fillStyle = INK;
