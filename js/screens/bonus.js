@@ -216,12 +216,17 @@ var Bonus = (function () {
     if (l.count === "points") return ["1", "2", "3", "4"].map(function (n) {
       return /** @type {[string, BonusPeak[]]} */ ([POINTS[n], l.peaks.filter(function (p) { return p[2] === n; })]);
     });
+    if (l.count === "tiers") return ["4", "3", "2", "1"].map(function (n) {
+      return /** @type {[string, BonusPeak[]]} */ ([TIERS[n], l.peaks.filter(function (p) { return p[2] === n; })]);
+    });
     var extra = l.peaks.filter(function (p) { return p[2] === "bonus"; });
     if (extra.length) return [["", l.peaks.filter(function (p) { return p[2] !== "bonus"; })], ["Bonus", extra]];
     return [["", l.peaks]];
   }
   /** @type {Record<string, string>} */
   var POINTS = { "1": "Easy, 1 point", "2": "Easy to moderate, 2 points", "3": "Moderate, 3 points", "4": "Difficult, 4 points" };
+  /** @type {Record<string, string>} */
+  var TIERS = { "4": "Easy, pick 4", "3": "Moderate, pick 3", "2": "Difficult, pick 2", "1": "Signature peak, pick 1" };
   /** @type {Record<string, string>} */
   var RULE = { all: "", "29er": "Any 29 of these: alternates can stand in for main peaks.",
     tower: "18 of the 27 Adirondack towers and all 5 Catskill towers." };
