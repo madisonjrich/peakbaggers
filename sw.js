@@ -1,6 +1,6 @@
 // SERVICE WORKER: keeps a copy of the app's files on the phone so it opens with no signal.
 // When you change ANY file in FILES, bump CACHE (pb-v1 -> pb-v2) or phones keep the old copy.
-var CACHE = "pb-v141";
+var CACHE = "pb-v142";
 // Peak photos and demo crew photos live in their own copy, kept across app updates: before Dec 11 2026 every CACHE
 // bump threw away every peak photo the phone had opened (about 4 MB) and they downloaded again. If a photo file is ever
 // REPLACED under the same name, bump PICS too.
@@ -15,7 +15,7 @@ var FILES = [
   "js/config.js", "data/peaks.js", "data/groups.js", "data/plangroups.js", "data/simpoints.js", "data/towns.js", "data/flavors.js", "data/flavor-photos.js", "data/facts.js", "data/tips.js", "data/trails.js", "data/profiles.js", "data/photos.js", "data/forecast.js", "data/bonuslists.js",
   "js/rules.js", "js/bonusrules.js", "js/util.js", "js/peakart.js", "js/peakicon.js", "js/photos.js", "js/faces.js", "js/weather.js", "js/trailuse.js", "js/routes.js", "js/demo-data.js", "js/data.js", "js/signin.js",
   "js/screens/bonus.js", "js/screens/peaks.js", "js/screens/crew.js", "js/screens/trips.js", "js/screens/stats.js", "js/screens/peakcard.js", "js/screens/person.js", "js/screens/log.js", "js/screens/plan.js", "js/screens/planned.js", "js/screens/tripdoc.js",
-  "js/screens/map.js", "js/hikesim.js", "js/hikeart.js", "js/hikeballoon.js", "js/hikeextras.js", "js/hikeparty.js", "js/hikegear.js", "js/hikedraw.js", "js/screens/hike.js", "js/screens/badges.js", "js/screens/scoops.js", "js/app.js", "js/swipeback.js", "js/start.js"
+  "js/screens/map.js", "js/hikesim.js", "js/hikeart.js", "js/hikeitems.js", "js/hikeballoon.js", "js/hikeextras.js", "js/hikeparty.js", "js/hikegear.js", "js/hikepowers.js", "js/hikedraw.js", "js/screens/hike.js", "js/screens/badges.js", "js/screens/scoops.js", "js/app.js", "js/swipeback.js", "js/start.js"
 ];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {
