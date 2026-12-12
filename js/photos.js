@@ -122,12 +122,14 @@ var Photos = (function () {
   // The 46er patches (owner, Dec 10 2026: kept out of the public repo). Live: fetched once from the owner's Drive
   // through the server, then kept on the phone. Demo: only a copy placed in img/private/ (never committed), so the
   // public demo shows none. name: "46r" (round patch), "winter" (winter rocker) or "peak-<peak id>" (that peak's
-  // own patch, owner Dec 11 2026; demo copies go in img/private/peaks/<peak id>.webp).
+  // own patch, owner Dec 11 2026; demo copies go in img/private/peaks/<peak id>.webp) or "scoop-<flavor id>" (the
+  // see-through scoop cut from Stewart's picture, owner Dec 12 2026; demo copies in img/private/scoops/<flavor id>.webp).
   /** @type {Record<string, string>} */ var patchUrls = {};
   /** @param {string} name @returns {Promise<string>} */
   function patch(name) {
     if (patchUrls[name]) return Promise.resolve(patchUrls[name]);
-    if (Data.demo) return Promise.resolve(name.indexOf("peak-") === 0 ? "img/private/peaks/" + name.slice(5) + ".webp" : "img/private/patch-" + name + ".png");
+    if (Data.demo) return Promise.resolve(name.indexOf("peak-") === 0 ? "img/private/peaks/" + name.slice(5) + ".webp" :
+      name.indexOf("scoop-") === 0 ? "img/private/scoops/" + name.slice(6) + ".webp" : "img/private/patch-" + name + ".png");
     var k = "patch-" + name;
     return fromPhone(k).then(function (blob) {
       if (blob) return blob;
