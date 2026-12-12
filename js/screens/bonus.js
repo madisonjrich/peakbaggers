@@ -250,7 +250,7 @@ var Bonus = (function () {
     }
     var any46 = list.peaks.some(function (pk) { return BonusRules.forty6(BonusRules.itemKey(list, pk)); });
     var src = list.lid ? h("a", { href: "https://www.peakbagger.com/list.aspx?lid=" + list.lid, target: "_blank", rel: "noopener" }, "Peakbagger.com")
-      : list.src ? h("a", { href: list.src, target: "_blank", rel: "noopener" }, list.srcName || "source") : null;
+      : list.src ? h("a", { href: list.src, target: "_blank", rel: "noopener" }, list.srcName || "source") : list.srcName || null;
     return h("section", { class: "bonus-page", "aria-label": list.name },
       h("div", { class: "row bonus-title" }, h("h2", { class: "grow" }, list.name), counter),
       groups(list).map(function (g) {
