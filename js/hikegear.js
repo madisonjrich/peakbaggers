@@ -82,7 +82,6 @@ var HikeGear = (function () {
   /** Turn a switch cheat code on (every other switch goes off: only one at a time, owner) or off. @param {string} id @param {boolean} want */
   function setOn(id, want) { var l = look(); l.on = want ? [id] : []; keep(l); }
   /** steps one tap gives from switch cheat codes */
-  function tapMult() { return on("moose") ? 10 : 1; }
   /** Your pack's colour: the one picked, else the first (it doesn't change when you change packs, owner). @param {Look} [l] */
   function packColour(l) { return (l || look()).colour || COLOURS[0].hex; }
 
@@ -216,5 +215,5 @@ var HikeGear = (function () {
   function n(x) { return Math.round(x).toLocaleString("en-US"); }
 
   return { view: view, look: look, head: head, total: total, addStep: addStep, addSummit: addSummit, peaks: peaks, power: power, powers: powers,
-    unlocked: unlocked, ready: ready, on: on, setOn: setOn, wearing: wearing, tapMult: tapMult, packColour: packColour, winter: winter, GEAR: GEAR };
+    unlocked: unlocked, ready: ready, on: on, setOn: setOn, wearing: wearing, packColour: packColour, winter: winter, GEAR: GEAR };
 })();

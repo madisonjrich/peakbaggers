@@ -44,23 +44,24 @@ var HikeItems = (function () {
     { id: "puffy", name: "Puffy jacket", need: 5000, winter: true, what: "Very puffy. Very warm." },
     { id: "goggles", name: "Goggles", need: 8000, winter: true, what: "For the wind on the summits." }
   ];
-  /** @type {Power[]} */
+  /** Owner, Dec 12 2026 (round 4): no "for 1 minute" in the texts (the ring on the button shows the time); only the
+   * gummy worm rush (Stewart's sugar rush removed); Friendly stranger 100 steps, Moose friend 500 steps and faster.
+   * @type {Power[]} */
   var POWERS = [
     { id: "flies", name: "Black flies", peaks: 1, kind: "switch", what: "A cloud of black flies follows your head. Very realistic.", secs: 0, mult: 1, cheat: false },
     { id: "bunny", name: "Bunny hop", peaks: 2, kind: "switch", what: "Floppy bunny ears, and one Hop button: boing.", secs: 0, mult: 1, cheat: false },
     { id: "bigfoot", name: "Bigfoot", peaks: 3, kind: "switch", what: "Big hairy Bigfoot feet that leave footprints.", secs: 0, mult: 1, cheat: false },
-    { id: "wind", name: "Second wind", peaks: 5, kind: "button", what: "Every tap counts as 2 steps for 1 minute.", secs: 60, mult: 2, cheat: false },
-    { id: "big", name: "Big steps", peaks: 8, kind: "button", what: "Giant strides: every tap counts as 4 steps for 1 minute.", secs: 60, mult: 4, cheat: false },
-    { id: "magic", name: "Friendly stranger", peaks: 10, kind: "button", what: "A friendly stranger gives you a piggyback ride 1,000 steps up the trail.", secs: 0, mult: 1, cheat: false, ride: { kind: "stranger", steps: 1000, secs: 5 } },
+    { id: "wind", name: "Second wind", peaks: 5, kind: "button", what: "Every tap counts as 2 steps.", secs: 60, mult: 2, cheat: false },
+    { id: "big", name: "Big steps", peaks: 8, kind: "button", what: "Giant strides: every tap counts as 4 steps.", secs: 60, mult: 4, cheat: false },
+    { id: "magic", name: "Friendly stranger", peaks: 10, kind: "button", what: "A friendly stranger gives you a piggyback ride 100 steps up the trail.", secs: 0, mult: 1, cheat: false, ride: { kind: "stranger", steps: 100, secs: 3 } },
     { id: "party", name: "Party time", peaks: 15, kind: "switch", what: "Summit parties go completely over the top: strobe lights, a disco ball, fireworks.", secs: 0, mult: 1, cheat: false },
-    { id: "moosey", name: "Moose friend", peaks: 20, kind: "button", what: "A friendly moose carries you for 100 steps.", secs: 0, mult: 1, cheat: false, ride: { kind: "moose", steps: 100, secs: 5 } },
-    { id: "sugar", name: "Gummy worm sugar rush", peaks: 23, kind: "button", what: "A handful of gummy worms: every tap counts as 3 steps for 1 minute.", secs: 60, mult: 3, cheat: false },
-    { id: "moose", name: "Stewart's sugar rush", peaks: 30, kind: "switch", what: "Every tap counts as 10 steps.", secs: 0, mult: 10, cheat: false },
-    { id: "fever", name: "Summit fever", peaks: 46, kind: "button", what: "Only for 46ers. Every tap counts as 5 steps for 1 minute.", secs: 60, mult: 5, cheat: false },
-    { id: "trench", name: "Broken trail", peaks: 3, kind: "button", winter: true, what: "Someone broke trail ahead of you: every tap counts as 2 steps for 1 minute.", secs: 60, mult: 2, cheat: false },
-    { id: "cocoa", name: "Hot cocoa", peaks: 10, kind: "button", winter: true, what: "A thermos of hot cocoa: every tap counts as 3 steps for 1 minute.", secs: 60, mult: 3, cheat: false },
-    { id: "slide", name: "Butt slide", peaks: 20, kind: "button", winter: true, what: "Sit down and slide: every tap counts as 6 steps for 1 minute. Works best going down.", secs: 60, mult: 6, cheat: false },
-    { id: "heli", name: "Helicopter", peaks: 46, kind: "button", what: "A helicopter flies you to the next summit. A hike that uses it doesn't count for the badge.", secs: 0, mult: 1, cheat: true } // always last (owner)
+    { id: "moosey", name: "Moose friend", peaks: 20, kind: "button", what: "A friendly moose gallops you 500 steps up the trail.", secs: 0, mult: 1, cheat: false, ride: { kind: "moose", steps: 500, secs: 3.5 } },
+    { id: "sugar", name: "Gummy worm rush", peaks: 23, kind: "button", what: "A handful of gummy worms: every tap counts as 3 steps.", secs: 60, mult: 3, cheat: false },
+    { id: "fever", name: "Summit fever", peaks: 46, kind: "button", what: "Only for 46ers. Every tap counts as 5 steps.", secs: 60, mult: 5, cheat: false },
+    { id: "trench", name: "Broken trail", peaks: 3, kind: "button", winter: true, what: "Someone broke trail ahead of you: every tap counts as 2 steps.", secs: 60, mult: 2, cheat: false },
+    { id: "cocoa", name: "Hot cocoa", peaks: 10, kind: "button", winter: true, what: "A thermos of hot cocoa: every tap counts as 3 steps.", secs: 60, mult: 3, cheat: false },
+    { id: "slide", name: "Butt slide", peaks: 20, kind: "button", winter: true, what: "Sit down and slide: every tap counts as 6 steps. Works best going down.", secs: 60, mult: 6, cheat: false },
+    { id: "heli", name: "Helicopter", peaks: 46, kind: "button", what: "A helicopter flies you high over the mountain to the next summit. A hike that uses it doesn't count for the badge.", secs: 0, mult: 1, cheat: true } // always last (owner)
   ];
   return { PACKS: PACKS, COLOURS: COLOURS, GEAR: GEAR, POWERS: POWERS };
 })();
