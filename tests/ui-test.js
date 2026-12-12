@@ -381,7 +381,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await page.fill(".gear-fake", "0"); await page.waitForTimeout(100);
     var lockedAll = await page.locator(".gear-power.locked").count();
     await page.fill(".gear-fake", "46"); await page.waitForTimeout(100);
-    ok(lockedAll === 12 && await page.locator(".gear-power.locked").count() === 0, "cheat codes: all locked at 0 peaks, all open at 46 with the demo override");
+    ok(lockedAll === 11 && await page.locator(".gear-power.locked").count() === 0, "cheat codes: all locked at 0 peaks, all open at 46 with the demo override");
     await page.evaluate(() => { ["pb-hiker", "pb-hiker-peaks", "pb-hiker-all", "pb-hiker-winter"].forEach(k => localStorage.removeItem(k)); });
     await page.goto(base + "#hike/pick"); await page.waitForTimeout(200);
     ok(await page.locator(".hike-route").first().evaluate(el => el.classList.contains("going") && /^5 \/ 11,600/.test(el.querySelector(".hike-taps").textContent) && !!el.querySelector(".hike-bar i")),

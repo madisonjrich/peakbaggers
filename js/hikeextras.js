@@ -1,6 +1,6 @@
 // @ts-check
 // HIKING SIMULATOR: EXTRA DRAWINGS for the side view (js/hikedraw.js), kept here so that file stays small:
-// Bunny hop ears, the expedition sled, the rides (Moose friend, Friendly stranger's piggyback, Helicopter), Bigfoot
+// Bunny hop ears, the expedition sled, the guitar, the rides (Moose friend, Friendly stranger's piggyback, a bear), Bigfoot
 // feet and footprints, the winter accessories and the winter snow.
 // All drawn in the hiker's own frame: (0, 0) = where the boots touch the trail, the neck about 46 above.
 var HikeExtras = (function () {
@@ -39,9 +39,10 @@ var HikeExtras = (function () {
 
   // Under you while you're carried: the Moose friend, or the Friendly stranger (a plain stick hiker, drawn by
   // person()). Returns where you sit, as [x, y] to move to before drawing your hiker.
-  /** @param {CanvasRenderingContext2D} g @param {string} kind "moose" | "stranger" @param {number} ms a clock, for the moose's legs @param {(g: CanvasRenderingContext2D) => void} person @returns {[number, number]} */
+  /** @param {CanvasRenderingContext2D} g @param {string} kind "moose" | "stranger" | "bear" @param {number} ms a clock, for the legs @param {(g: CanvasRenderingContext2D) => void} person @returns {[number, number]} */
   function under(g, kind, ms, person) {
     if (kind === "moose") { moose(g, ms); return [-2, -36]; }
+    if (kind === "bear") { HikeArt.bear(g, 2.2, Math.sin(ms / 45) * 2.5); return [-2, -36]; } // a bear ride: galloping (js/hikemeet.js)
     person(g); // the stranger, walking; you ride piggyback, sitting on their pack
     return [-9, -30];
   }
@@ -49,7 +50,7 @@ var HikeExtras = (function () {
   // (js/hikeart.js), bigger, its legs swinging in pairs.
   /** @param {CanvasRenderingContext2D} g @param {number} ms */
   function moose(g, ms) {
-    var k = 2.2, sw = Math.sin(ms / 110) * 4 * k;
+    var k = 2.2, sw = Math.sin(ms / 55) * 4 * k; // galloping now (owner, Dec 12 2026: 500 steps, "speed up")
     g.save(); g.translate(4, 0); g.strokeStyle = INK; g.fillStyle = PAPER; g.lineWidth = 2.4; g.lineCap = "round"; g.lineJoin = "round";
     g.beginPath(); // legs: front-left with back-right, then the other pair
     g.moveTo(-10 * k, -15 * k); g.lineTo(-11 * k + sw, 0); g.moveTo(-6 * k, -14 * k); g.lineTo(-5 * k - sw, 0);
@@ -121,23 +122,23 @@ var HikeExtras = (function () {
     g.restore();
   }
 
-  // Helicopter: how far up you're lifted, 0..1 through the flight (up, across, back down at the next summit).
-  /** @param {number} f */
-  function heliLift(f) { return 45 * (f < 0.2 ? ease(f / 0.2) : f > 0.8 ? ease((1 - f) / 0.2) : 1); }
-  // The helicopter over you, with you hanging from its rope by both hands. ms = a clock, for the spinning rotor.
-  /** @param {CanvasRenderingContext2D} g @param {number} ms */
-  function heli(g, ms) {
-    var y = -106, spin = Math.abs(Math.cos(ms / 40));
-    g.save(); g.strokeStyle = INK; g.fillStyle = PAPER; g.lineWidth = 2; g.lineCap = "round"; g.lineJoin = "round";
-    g.lineWidth = 1.2; g.beginPath(); g.moveTo(1, y + 12); g.lineTo(1, -62); g.stroke(); g.lineWidth = 2; // the rope, down to your hands
-    g.beginPath(); g.moveTo(-14, y + 4); g.lineTo(-52, y - 2); g.stroke(); // tail boom
-    g.beginPath(); g.moveTo(-52, y - 9); g.lineTo(-52, y + 5); g.stroke(); // tail rotor
-    g.beginPath(); g.ellipse(0, y, 18, 11, 0, 0, Math.PI * 2); g.fill(); g.stroke(); // body
-    g.fillStyle = "#3A9FD8"; g.beginPath(); g.ellipse(9, y - 2, 7, 6, 0, -Math.PI / 2, Math.PI / 2); g.fill(); g.stroke(); // window
-    g.beginPath(); g.moveTo(-12, y + 16); g.lineTo(14, y + 16); g.moveTo(-6, y + 10); g.lineTo(-6, y + 16); g.moveTo(6, y + 10); g.lineTo(6, y + 16); g.stroke(); // skids
-    g.beginPath(); g.moveTo(0, y - 11); g.lineTo(0, y - 15); g.moveTo(-44 * spin, y - 15); g.lineTo(44 * spin, y - 15); g.stroke(); // main rotor, spinning
+  // Lean-to guitar (owner, Dec 12 2026: "Fix guitar graphic, make it bigger"): an acoustic guitar slung across the
+  // back, body low behind the pack, neck up and back past the shoulder. (x, y) = the middle of the body.
+  /** @param {CanvasRenderingContext2D} g @param {number} x @param {number} y */
+  function guitar(g, x, y) {
+    g.save(); g.translate(x, y); g.rotate(-0.55); g.strokeStyle = INK; g.lineWidth = 1.6; g.lineJoin = "round";
+    g.fillStyle = "#C9A26B"; g.beginPath(); g.roundRect(-2.2, -44, 4.4, 34, 1); g.fill(); g.stroke(); // neck
+    g.beginPath(); g.moveTo(-3.4, -44); g.lineTo(3.4, -44); g.lineTo(2.8, -52); g.lineTo(-2.8, -52); g.closePath(); g.fill(); g.stroke(); // headstock
+    g.lineWidth = 1; g.beginPath(); for (var f = -40; f > -12; f -= 5) { g.moveTo(-2.2, f); g.lineTo(2.2, f); } // frets
+    [-49, -46].forEach(function (py) { g.moveTo(-3, py); g.lineTo(-5, py); g.moveTo(3, py); g.lineTo(5, py); }); g.stroke(); // tuning pegs
+    g.lineWidth = 1.6; g.fillStyle = "#E8C48A"; g.beginPath(); // body: small upper bout, waist, big lower bout
+    g.moveTo(0, -14); g.bezierCurveTo(8, -14, 9, -6, 6, -3); g.bezierCurveTo(12, 1, 12, 13, 0, 13);
+    g.bezierCurveTo(-12, 13, -12, 1, -6, -3); g.bezierCurveTo(-9, -6, -8, -14, 0, -14); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = INK; g.beginPath(); g.arc(0, -3, 2.8, 0, Math.PI * 2); g.fill(); // sound hole
+    g.fillRect(-3.5, 6, 7, 1.8); // bridge
+    g.lineWidth = 0.6; g.beginPath(); g.moveTo(-1, -50); g.lineTo(-1, 7); g.moveTo(1, -50); g.lineTo(1, 7); g.stroke(); // strings
     g.restore();
   }
 
-  return { ears: ears, sled: sled, under: under, heliLift: heliLift, heli: heli, feet: feet, prints: prints, puffy: puffy, goggles: goggles, snowfall: snowfall };
+  return { ears: ears, sled: sled, under: under, guitar: guitar, feet: feet, prints: prints, puffy: puffy, goggles: goggles, snowfall: snowfall };
 })();
