@@ -32,8 +32,12 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 .hike-count .hike-time { font-size: 17px; padding-top: 14px; text-align: right; }
 #app .hike-pad { position: relative; display: block; flex: 1; min-height: 240px; width: calc(100% + 40px); margin: 0 -20px; padding: 0;
   border: 0; border-radius: 0; background: #fff; overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none;
-  -webkit-tap-highlight-color: transparent; cursor: pointer; }
-.hike-pad:focus-visible { outline: 1px solid #000; outline-offset: -2px; }
+  -webkit-tap-highlight-color: transparent; }
+/* Left and right step buttons (owner, Dec 12 2026): big, side by side, in thumb reach; the foot to tap next is filled. */
+.hike-feet { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 10px; }
+#app .hike-foot { min-height: 72px; border: 1.5px solid #000; border-radius: 16px; background: #fff; color: #000; font: 500 18px var(--sign-font);
+  touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+#app .hike-foot.next { background: #000; color: #fff; }
 .hike-scene { display: block; width: 100%; height: 100%; }
 
 /* The X top right: closes the simulator back to Crew (owner, Dec 11 2026). Below the blur, like all controls. */
@@ -70,10 +74,17 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 #app .gear-go { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: #000; color: #fff; font: inherit; }
 .gear-said { min-height: 20px; margin: 8px 0; font-size: 14px; color: #000; }
 /* Super power buttons in the game, under the scene. */
-.hike-powers { flex: none; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; min-height: 44px; padding: 8px 0 4px; }
-#app .hike-power { min-height: 40px; padding: 0 14px; border: 1.5px solid #000; border-radius: 20px; background: #fff; color: #000; font: inherit; font-size: 15px; }
+.hike-powers { flex: none; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; min-height: 44px; padding: 8px 0 4px; }
+#app .hike-power { min-height: 36px; padding: 0 12px; border: 1.5px solid #000; border-radius: 20px; background: #fff; color: #000; font: inherit; font-size: 14px; }
 #app .hike-power.cheat { border-style: dashed; }
 .hike-boost { margin: 0; align-self: center; font-size: 15px; font-weight: 500; }
 .gear-demo { margin: 28px 0 8px; padding: 12px 14px; border: 1.5px dashed #9a9a9a; border-radius: 12px; font-size: 14px; color: #000; } /* DEMO mode only: pretend peaks climbed */
 .gear-demo p { margin: 4px 0 0; font-size: 13px; color: #6b6b6b; }
 #app .gear-fake { width: 56px; min-height: 36px; margin: 0 4px; padding: 0 6px; border: 1.5px solid #000; border-radius: 8px; background: #fff; color: #000; font: inherit; font-size: 16px; text-align: center; }
+#app .hike-power.on { background: #000; color: #fff; } /* a power that is on right now */
+#app .hike-power:disabled { border-color: #c8c8c8; color: #9a9a9a; background: #fff; }
+.gear-power em { display: block; margin-top: 4px; font-size: 13px; font-style: normal; color: #000; }
+.gear-row.locked em { color: #9a9a9a; }
+.gear-pack { display: grid !important; grid-template-columns: 22px 1fr; column-gap: 12px; align-items: center; }
+.gear-pack .gear-swatch { grid-row: 1 / span 2; width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid #000; }
+.gear-pack b, .gear-pack span { grid-column: 2; }

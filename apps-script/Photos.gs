@@ -91,12 +91,20 @@ function getPhoto(me, p) {
 // payload: {name}. The 46er patch pictures live in the owner's Drive, never in the public repo (owner, Dec 10 2026).
 // Their Drive file ids are Script Properties (Project Settings > Script Properties): PATCH_46R for the round 46-R
 // patch, PATCH_WINTER for the winter rocker. Each peak's own patch (name "peak-<peak id>", owner Dec 11 2026) is a
-// file named "<peak id>.webp" in the Drive folder whose id is PATCH_PEAKS_FOLDER. Only those files can be read this way.
+// file named "<peak id>.webp" in the Drive folder whose id is PATCH_PEAKS_FOLDER. Each Stewart's scoop cut-out (name
+// "scoop-<flavor id>", owner Dec 12 2026: the scoop sits in front of the flavor button's fade) is a see-through
+// "<flavor id>.webp" in the folder whose id is SCOOPS_FOLDER. Only those files can be read this way.
 function getPatch(me, p) {
   var keys = { "46r": "PATCH_46R", "winter": "PATCH_WINTER" };
   var props = PropertiesService.getScriptProperties(), name = String(p.name || ""), blob;
-  var peak = /^peak-([a-z]+(-[a-z]+)*)$/.exec(name);
-  if (peak) {
+  var peak = /^peak-([a-z]+(-[a-z]+)*)$/.exec(name), scoop = /^scoop-(f-[a-z0-9]+(-[a-z0-9]+)*)$/.exec(name);
+  if (scoop) {
+    var sf = props.getProperty("SCOOPS_FOLDER");
+    if (!sf) throw userError("Scoop cut-outs aren't set up yet.", "gone");
+    var sfiles = DriveApp.getFolderById(sf).getFilesByName(scoop[1] + ".webp");
+    if (!sfiles.hasNext()) throw userError("No cut-out for that flavor.", "gone");
+    blob = sfiles.next().getBlob();
+  } else if (peak) {
     var folder = props.getProperty("PATCH_PEAKS_FOLDER");
     if (!folder) throw userError("Peak patches aren't set up yet.", "gone");
     var files = DriveApp.getFolderById(folder).getFilesByName(peak[1] + ".webp");

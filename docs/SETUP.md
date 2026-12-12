@@ -102,6 +102,10 @@ Delete their row in **Sessions** (signs them out everywhere) and clear their ema
   are in your Drive folder **ADK / Peak patches**, one file per peak named by its peak id (`marcy.webp`,
   `rocky-peak.webp`, ... as in data/peaks.js). Add the Script Property `PATCH_PEAKS_FOLDER` = that folder's id
   (the long part of its Drive link). Copies are in the project files folder `patches/peak-cutouts/`.
+- Scoop cut-outs (owner, Dec 12 2026): each flavor button shows the scoop cut out of Stewart's picture, in front of
+  the fade. Upload the folder **Scoop cut-outs** (62 see-through files named by flavor id, `f-vanilla.webp`, ...; zip in
+  the project files `scoops-photos/scoop-cutouts.zip`) into your Drive, then add the Script Property `SCOOPS_FOLDER` =
+  that folder's id. Without it, the buttons keep the faded picture.
 - Only signed-in crew can fetch them, and only these files. Without the properties, no patch shows.
 
 ## Ready-made heads (kept out of the public repo)

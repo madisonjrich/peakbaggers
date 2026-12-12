@@ -209,6 +209,14 @@ button.rate-line[aria-expanded="true"] .rating::after { content: "Drag"; }
   background: linear-gradient(90deg, transparent 50%, var(--tint-bg, #2a2c33) 92%), linear-gradient(90deg, rgba(14, 15, 19, .3), rgba(14, 15, 19, .1)), var(--pic) var(--pic-pos, 50% 35%) / var(--pic-size, cover) no-repeat;
   --fade: linear-gradient(90deg, #000 0%, #000 55%, rgba(0,0,0,.97) 60%, rgba(0,0,0,.9) 65%, rgba(0,0,0,.78) 70%, rgba(0,0,0,.62) 75%, rgba(0,0,0,.45) 80%, rgba(0,0,0,.29) 85%, rgba(0,0,0,.16) 90%, rgba(0,0,0,.06) 95%, transparent 100%); -webkit-mask-image: var(--fade); mask-image: var(--fade); }
 .flavors-list .flavor.pic-small .rating { text-shadow: none; font-weight: 500; }
+/* With a cut-out, the photo's own backdrop is dropped: just the scoop on the button's tint (owner, Dec 12 2026). */
+.flavors-list .flavor.pic-small.has-cut::before { display: none; }
+/* The scoop cut-out, in front of the fade at full strength, over the same spot as the faded picture (owner, Dec 12 2026). */
+.flavors-list .flavor.pic-small > .scoop-cut { position: absolute; z-index: 0; top: 0; left: 0; bottom: 0; width: 70%; border-radius: inherit; pointer-events: none;
+  background-position: var(--pic-pos, 50% 35%); background-size: var(--pic-size, cover); background-repeat: no-repeat;
+  /* Stewart's own photos crop the scoop's ruffle at the picture's right edge; only that last sliver is softened so
+     the crop doesn't show as a hard line */
+  -webkit-mask-image: linear-gradient(90deg, #000 90%, transparent); mask-image: linear-gradient(90deg, #000 90%, transparent); }
 /* The crew rating as a score chip on every flavor button (owner, Dec 10 2026). */
 :root .flavors-list .flavor .crew-chip { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 1px;
   min-width: 92px; padding: 6px 10px 7px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .12); background: rgba(20, 21, 25, .88); color: #fff; text-shadow: none; font-weight: 400; }
