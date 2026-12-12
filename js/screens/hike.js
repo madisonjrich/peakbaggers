@@ -112,13 +112,8 @@ var Hike = (function () {
     // row doesn't move you (Claude's call), and the foot to tap next is the filled one.
     /** @param {"L" | "R"} f @param {string} label */
     function foot(f, label) {
-      // shaped like a bare footprint (owner, Dec 12 2026: "Make the step buttons look like feet"; boots tried and dropped, owner Dec 12 2026: "Change back to original step buttons"); the left one is the
-      // right one mirrored. Fixed drawing, no typed values, so innerHTML is safe here.
-      var b = h("button", { type: "button", class: "hike-foot no-swipe", "data-foot": f, "aria-label": label + " foot" });
-      b.innerHTML = '<svg viewBox="0 0 60 100" aria-hidden="true"' + (f === "L" ? ' style="transform:scaleX(-1)"' : "") + '>' +
-        '<path d="M31 97C17 97 13 84 15 70C17 57 11 47 13 37C15 27 25 23 34 24C45 25 49 35 47 46C45 57 44 64 46 74C48 88 44 97 31 97Z"/>' +
-        '<ellipse cx="16" cy="17" rx="6" ry="7.5"/><ellipse cx="27" cy="11" rx="4.6" ry="5.6"/><ellipse cx="36" cy="10" rx="4" ry="5"/>' +
-        '<ellipse cx="44" cy="14" rx="3.6" ry="4.4"/><ellipse cx="50" cy="21" rx="3.2" ry="3.8"/></svg>';
+      // plain Left / Right buttons (owner, Dec 12 2026: footprints and boots tried, then "just the buttons for steps")
+      var b = h("button", { type: "button", class: "hike-foot no-swipe", "data-foot": f, "aria-label": label + " foot" }, label);
       b.addEventListener("pointerdown", function (e) { e.preventDefault(); tapFoot(parts, f); });
       b.addEventListener("keydown", function (e) { if (e.key === " " || e.key === "Enter") { e.preventDefault(); tapFoot(parts, f); } });
       return b;
