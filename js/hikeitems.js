@@ -80,7 +80,7 @@ var HikeItems = (function () {
     { id: "fever", name: "Summit fever", by: "peaks", need: 46, kind: "boost", what: "Only for 46ers. Every tap counts as 5 steps.", secs: S, mult: 5, cheat: false },
     { id: "trench", name: "Broken trail", by: "peaks", need: 3, kind: "boost", winter: true, what: "Someone broke trail ahead of you: every tap counts as 2 steps.", secs: S, mult: 2, cheat: false },
     { id: "cocoa", name: "Hot cocoa", by: "peaks", need: 10, kind: "boost", winter: true, what: "A thermos of hot cocoa: every tap counts as 3 steps.", secs: S, mult: 3, cheat: false },
-    { id: "slide", name: "Butt slide", by: "peaks", need: 20, kind: "boost", winter: true, what: "Sit down and slide: every tap counts as 6 steps. Works best going down.", secs: S, mult: 6, cheat: false },
+    { id: "slide", name: "Butt slide", by: "peaks", need: 20, kind: "hold", winter: true, what: "Hold the button and sit down. On steep downhills you slide, fast. Anywhere else you scoot along on your bottom.", secs: S, mult: 1, cheat: false, look: "slide" },
     { id: "heli", name: "Helicopter", by: "peaks", need: 46, kind: "ride", what: "A helicopter flies you high over the mountain to the next summit. A hike that uses it doesn't count for the badge.", secs: S, mult: 1, cheat: true } // always last (owner)
   ];
 

@@ -3,10 +3,10 @@
 // side, facing right (the way the trail goes), its backpacks, and the pack previews for the "Pick your hiker" panel.
 // Accessories and rides drawn on it live in js/hikeextras.js, js/hikekit.js and js/hikeweather.js.
 /** Your own hiker's head, pack and accessories. big = long strides (Big steps), bunny = feet together and floppy ears
- * (Bunny hop), bigfoot = Bigfoot feet, sit = sitting on someone's back (legs still).
+ * (Bunny hop), bigfoot = Bigfoot feet, sit = sitting on someone's back (legs still), slide = a butt slide (sitting, legs out).
  * wx = the weather (umbrella, sunglasses, leaning into the wind); pedal = the bike's crank angle (on the Bike);
  * flies = Black flies round the head; name / from = the names on the million dollar check.
- * @typedef {{ head: { img: HTMLImageElement, round: boolean } | null, pack: string, colour: string, gear: string[], big?: boolean, bunny?: boolean, bigfoot?: boolean, sit?: boolean, wx?: Wx, pedal?: number, flies?: boolean, name?: string, from?: string, ski?: boolean }} Me */
+ * @typedef {{ head: { img: HTMLImageElement, round: boolean } | null, pack: string, colour: string, gear: string[], big?: boolean, bunny?: boolean, bigfoot?: boolean, sit?: boolean, slide?: boolean, wx?: Wx, pedal?: number, flies?: boolean, name?: string, from?: string, ski?: boolean }} Me */
 var HikeHiker = (function () {
   "use strict";
   var INK = "#000000", PAPER = "#ffffff", SUIT = "#F07F1A", VERT = 3; // VERT: the side view's vertical exaggeration (js/hikedraw.js)
@@ -34,7 +34,7 @@ var HikeHiker = (function () {
     // Sitting (carried): thighs forward, shins hanging, still. Bunny hop: feet together (owner: "don't move the hiker's
     // feet back and forth").
     var gear = me ? me.gear : [], check = gear.indexOf("check") >= 0 && !act, bike = !!me && me.pedal !== undefined;
-    var legs = me && me.sit ? [[[9, -23], [10, -12]], [[6, -22], [6, -12]]] : me && me.pedal !== undefined ? HikeKit.pedalLegs(me.pedal) : me && me.bunny ? [[[4, -12], [6, 0]], [[-1, -12], [1, 0]]] : me && me.ski ? [[[7, -12], [4, 0]], [[2, -12], [-2, 0]]] :
+    var legs = me && me.slide ? [[[11, -24], [22, -22]], [[10, -23], [21, -20]]] : me && me.sit ? [[[9, -23], [10, -12]], [[6, -22], [6, -12]]] : me && me.pedal !== undefined ? HikeKit.pedalLegs(me.pedal) : me && me.bunny ? [[[4, -12], [6, 0]], [[-1, -12], [1, 0]]] : me && me.ski ? [[[7, -12], [4, 0]], [[2, -12], [-2, 0]]] :
       stride > 0 ? [[[X(12), -20], [X(15), -8]], [[X(-4), -11], [X(-13), -1]]] : [[[X(7), -12], [X(14), 0]], [[X(3), -16], [X(-5), -9]]];
     // sleeves (owner, Dec 12 2026, round 7: "Puffy jacket on the sleeves also"): the expedition suit covers arms, legs
     // and body in orange; the puffy jacket puts fat blue sleeves on the arms
@@ -59,7 +59,7 @@ var HikeHiker = (function () {
     else if (wx && HikeWeather.wet(wx) && wx.k > 0) { /* the arm holds the umbrella (drawn with the head) */ }
     else { g.beginPath(); g.moveTo(neck[0] + 1, neck[1] + 5); g.lineTo(neck[0] + 4 - stride * 6, neck[1] + 16); if (!cheer && !rock) HikeWear.limb(g, sleeve); } // arm, swinging against the front leg
     g.lineWidth = 1.4;
-    if (bike || check) { /* no pole */ }
+    if (bike || check || (me && me.slide)) { /* no pole */ }
     else if (cheer) { // both arms up, pole held high
       g.lineWidth = 3.2; g.beginPath(); g.moveTo(neck[0] - 12, neck[1] - 16); g.lineTo(neck[0], neck[1] + 3); g.lineTo(neck[0] + 14, neck[1] - 16); HikeWear.limb(g, sleeve);
       g.lineWidth = 1.4; g.beginPath(); g.moveTo(neck[0] + 14, neck[1] - 16); g.lineTo(neck[0] + 22, neck[1] - 34); g.stroke();

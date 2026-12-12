@@ -12,7 +12,7 @@
  * boost = steps per tap until boostEnd (ms), from cheat code boostId; wait = when each cheat code can be used again
  * (ms); cheat = the Helicopter moved you (no badge); taps = taps so far (the legs swap every tap); popped = the
  * balloon pack's balloons are popped on this hike.
- * @typedef {{ route: string, steps: number, tapMs: number, last: number, id?: string, boost?: number, boostEnd?: number, boostId?: string, wait?: Record<string, number>, cheat?: boolean, foot?: "L" | "R", popped?: boolean, taps?: number }} Game */
+ * @typedef {{ route: string, steps: number, tapMs: number, last: number, id?: string, boost?: number, boostEnd?: number, boostId?: string, wait?: Record<string, number>, cheat?: boolean, foot?: "L" | "R", popped?: boolean, taps?: number, avalAt?: number }} Game */
 /** @typedef {NonNullable<ReturnType<typeof HikeSim.route>>} SimRoute */
 /** party = when the last summit was reached (performance.now() ms), 0 = none; carry = being carried (Moose friend,
  * Friendly stranger, Helicopter): by what, by which power, how far through (0..1); float = when the balloon float
@@ -20,7 +20,7 @@
  * (Moose friend, Car, Ski); pedal = the Bike going (until end, pedal turns, steps a pedal); ski = holding Ski;
  * fin = when the drive home began (performance.now() ms), 0 = not yet. meet = a hiker or bear stopping you (js/hikemeet.js): which,
  * what you chose, when it began; met = who you've already met; gone = bears that gave you a ride. All kept on screen only.
- * @typedef {{ game: Game, r: SimRoute, scene: HTMLCanvasElement, steps: HTMLElement, time: HTMLElement, party: number, carry?: { kind: string, id: string, frac: number, end: number }, float?: number, hop?: number, holding?: boolean, pedal?: { end: number, turn: number, mult: number }, ski?: boolean, fin?: number, powers?: HTMLElement, feet?: HTMLElement, meet?: { kind: string, i: number, choice: string, t0: number }, met?: Record<string, boolean>, gone?: number[] }} Parts */
+ * @typedef {{ game: Game, r: SimRoute, scene: HTMLCanvasElement, steps: HTMLElement, time: HTMLElement, party: number, carry?: { kind: string, id: string, frac: number, end: number }, float?: number, hop?: number, holding?: boolean, pedal?: { end: number, turn: number, mult: number, side?: "L" | "R" }, ski?: boolean, fin?: number, powers?: HTMLElement, feet?: HTMLElement, meet?: { kind: string, i: number, choice: string, t0: number }, met?: Record<string, boolean>, gone?: number[] }} Parts */
 var Hike = (function () {
   "use strict";
   var h = U.h, KEY = "pb-hike", IDLE_MS = 10000;
@@ -111,6 +111,7 @@ var Hike = (function () {
     var steps = h("b", null), time = h("p", { class: "hike-time" });
     var pad = h("div", { class: "hike-pad" }, scene);
     /** @type {Parts} */ var parts = { game: game, r: r, scene: scene, steps: steps, time: time, party: 0 };
+    HikeDisaster.reset();
     // Left and right step buttons (owner, Dec 12 2026). Feet take turns, like real walking: the same foot twice in a
     // row doesn't move you (Claude's call), and the foot to tap next is the filled one.
     /** @param {"L" | "R"} f @param {string} label */
@@ -125,12 +126,16 @@ var Hike = (function () {
     var hopBtn = h("button", { type: "button", class: "hike-hop no-swipe" }, "Hop");
     hopBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); tapHop(parts); });
     hopBtn.addEventListener("keydown", function (e) { if (e.key === " " || e.key === "Enter") { e.preventDefault(); tapHop(parts); } });
-    // Bike: one Pedal button while it's going; Skis (winter accessory): a Ski button to hold (owner, Dec 12 2026).
-    var pedalBtn = h("button", { type: "button", class: "hike-hop hike-pedal no-swipe" }, "Pedal");
-    pedalBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); HikePowers.pedalOnce(parts); });
+    // Bike: Left and Right pedals that take turns while it's going; Skis (winter accessory): a Ski button to hold (owner, Dec 12 2026).
+    /** @param {"L" | "R"} side */
+    function pedalBtn(side) {
+      var b = h("button", { type: "button", class: "hike-pedal no-swipe", "data-pedal": side, "aria-label": (side === "L" ? "Left" : "Right") + " pedal" }, side === "L" ? "Left" : "Right");
+      b.addEventListener("pointerdown", function (e) { e.preventDefault(); HikePowers.pedalOnce(parts, side); });
+      return b;
+    }
     var skiBtn = h("button", { type: "button", class: "hike-ski no-swipe" }, "Ski");
     skiBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); HikePowers.ski(parts); });
-    var feet = h("div", { class: "hike-feet" }, foot("L", "Left"), foot("R", "Right"), hopBtn, pedalBtn, skiBtn);
+    var feet = h("div", { class: "hike-feet" }, foot("L", "Left"), foot("R", "Right"), hopBtn, pedalBtn("L"), pedalBtn("R"), skiBtn);
     parts.feet = feet;
     var powers = h("div", { class: "hike-powers" });
     parts.powers = powers;
@@ -165,7 +170,7 @@ var Hike = (function () {
     HikeDraw.scene(p.scene, p.r, p.game.steps, p.party ? (now - p.party) / 1000 : -1,
       { big: m.big, carry: p.carry ? p.carry.kind : "", frac: p.carry ? p.carry.frac : 0, float: p.float ? (now - p.float) / 1000 : -1, popped: !!p.game.popped,
         pose: p.game.taps || 0, hop: p.hop ? (now - p.hop) / 1000 : -1, ms: now, meet: HikeMeet.now(p), gone: p.gone || [],
-        chase: m.chase, pedal: m.pedal, ski: m.ski, finale: p.fin ? (now - p.fin) / 1000 : -1 });
+        chase: m.chase, pedal: m.pedal, ski: m.ski, scoot: m.scoot, finale: p.fin ? (now - p.fin) / 1000 : -1 });
     HikePowers.buttons(p);
   }
 
@@ -173,10 +178,15 @@ var Hike = (function () {
   /** @param {Parts} p @param {"L" | "R"} f */
   function tapFoot(p, f) {
     if (p.carry || p.float || p.meet || p.pedal || p.ski || p.fin) return; // carried, up in the air, stopped, biking, skiing, driving home
+    if (HikeDisaster.stuck()) { // under an avalanche: every tap digs (js/hikedisaster.js)
+      if (HikeDisaster.dig()) { HikeGear.addStep(); p.game.taps = (p.game.taps || 0) + 1; }
+      draw(p); return;
+    }
     if (HikeGear.look().pack === "balloon" && !p.game.popped) { HikePowers.floatAway(p); return; } // first step with the balloon pack
     if (p.game.foot === f) return; // same foot again: you're hopping, not walking
     p.game.foot = f;
     step(p);
+    HikeDisaster.maybe(p); // an avalanche can catch you while you walk
   }
   // A tap on Hop (Bunny hop on): one springy hop, one step.
   /** @param {Parts} p */

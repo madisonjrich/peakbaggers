@@ -40,9 +40,21 @@ var HikeExtras = (function () {
   /** @param {CanvasRenderingContext2D} g @param {string} kind "moose" | "stranger" | "bear" @param {number} ms a clock, for the legs @param {(g: CanvasRenderingContext2D) => void} person @returns {[number, number]} */
   function under(g, kind, ms, person) {
     if (kind === "moose") { moose(g, ms); return [-2, -36]; }
+    if (kind === "slide") { spray(g, ms); return [0, 21]; } // a butt slide: sitting on the snow, legs out front
+    if (kind === "scoot") return [Math.abs(Math.sin(ms / 120)) * 3, 21 - Math.abs(Math.sin(ms / 120)) * 2]; // not steep enough: scooting along on your bottom
     if (kind === "bear") { HikeArt.bear(g, 2.2, Math.sin(ms / 45) * 2.5); return [-2, -36]; } // a bear ride: galloping (js/hikemeet.js)
     person(g); // the stranger, walking; you ride piggyback, sitting on their pack
     return [-9, -30];
+  }
+  // Snow spraying up behind a butt slide.
+  /** @param {CanvasRenderingContext2D} g @param {number} ms */
+  function spray(g, ms) {
+    g.save(); g.fillStyle = "#e4e9f1"; g.strokeStyle = "#a9b2c0"; g.lineWidth = 1;
+    for (var i = 0; i < 9; i++) {
+      var f = ((ms / 420 + i / 9) % 1), x = -8 - f * 40, y = -2 - Math.sin(f * Math.PI) * (10 + (i % 3) * 6);
+      g.globalAlpha = 1 - f; g.beginPath(); g.arc(x, y, 2 + (i % 3), 0, Math.PI * 2); g.fill(); g.stroke();
+    }
+    g.restore();
   }
   // The Moose friend, walking (owner, Dec 12 2026: "Moose friend legs should move"): the same moose as on the trail
   // (js/hikeart.js), bigger, its legs swinging in pairs.

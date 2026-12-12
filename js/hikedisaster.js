@@ -1,10 +1,10 @@
 // @ts-check
 // HIKING SIMULATOR: ABSURD WEATHER (owner, Dec 12 2026: "Add some absurd weather too like hurricane, sharknado,
-// avalanche, earthquake, mudslide"). js/hikeweather.js picks where they happen; this file draws them. Looks only:
-// the pace doesn't change. All drawings are Claude's calls.
+// avalanche, earthquake, mudslide"). js/hikeweather.js picks where they happen; this file draws them. Looks only,
+// except the avalanche, which you have to dig out of. All drawings are Claude's calls.
 //  - hurricane: sideways rain, gale streaks, the umbrella blown inside out, a cow tumbling past now and then.
 //  - sharknado: a grey funnel on the horizon with sharks circling in it, and a shark flying past.
-//  - avalanche: a wall of snow rolls down over you every few seconds; you pop back out of the pile.
+//  - avalanche: once per stretch, a wall of snow buries you and you dig your way out (taps say Dig).
 //  - earthquake: the picture shakes (a few px, no flashing), the ground cracks, rocks bounce.
 //  - mudslide: brown mud sliding down the trail, over your boots.
 var HikeDisaster = (function () {
@@ -37,6 +37,7 @@ var HikeDisaster = (function () {
   // trail and where you are.
   /** @param {CanvasRenderingContext2D} g @param {number} w @param {number} h @param {Wx} wx @param {number} ms @param {SceneView} v */
   function front(g, w, h, wx, ms, v) {
+    if (av && (wx.kind !== "avalanche" || !wx.k)) { g.save(); avalanche(g, w, h, 1, ms, v.xy(v.ftNow)); g.restore(); } // still digging out past the stretch
     if (!wx.k || KINDS.indexOf(wx.kind) < 0) return;
     var k = wx.k, me = v.xy(v.ftNow), i, x, y, t;
     g.save(); g.lineCap = "round"; g.lineJoin = "round";
@@ -69,28 +70,70 @@ var HikeDisaster = (function () {
     g.restore();
   }
 
-  // A wall of snow every 4.5 s: rolls in from the right, buries you for a moment, you pop back out.
+  // Avalanches (owner, Dec 12 2026: "when the avalanche comes and you get stuck, you have to break out of the snow, and
+  // then don't do another avalanche right away"): one per avalanche stretch of trail (at least 2,000 ft apart), only
+  // while you walk. A wall of snow rolls over you and buries you; the step buttons say Dig, and DIG taps get you out.
+  // Those taps count toward unlocks but don't move you. DIG and the timings are Claude's calls.
+  var DIG = 15, WALL_S = 1.4, OUT_S = 0.7;
+  /** @type {{ t0: number, dug: number, out: number } | null} */ var av = null;
+  function reset() { av = null; }
+  /** buried (or the wall is coming): taps dig instead of walking */
+  function stuck() { return !!av && !av.out; }
+  /** one tap on Dig; true once the wall has gone over you (a real dig) */
+  function dig() {
+    if (!av || av.out || performance.now() - av.t0 < WALL_S * 1000) return false;
+    av.dug += 1;
+    if (av.dug >= DIG) av.out = performance.now(); // you're out
+    return true;
+  }
+  /** after a step: does an avalanche start here? @param {Parts} p */
+  function maybe(p) {
+    if (av || p.meet || HikePowers.busy(p)) return;
+    var ft = HikeSim.at(p.r, p.game.steps).mi * 5280, wx = HikeWeather.at(ft, HikeGear.winter());
+    if (wx.kind !== "avalanche" || wx.k < 0.6 || (p.game.avalAt !== undefined && Math.abs(ft - p.game.avalAt) < 2000)) return;
+    p.game.avalAt = ft;
+    var me = av = { t0: performance.now(), dug: 0, out: 0 };
+    (function frame() { // keep the picture moving until you're out and the snow has settled
+      if (!p.scene.isConnected || av !== me) return;
+      if (me.out && performance.now() - me.out > OUT_S * 1000) { av = null; HikePowers.redraw(p); return; }
+      HikePowers.redraw(p); requestAnimationFrame(frame);
+    })();
+  }
+
+  // The avalanche: the wall rolls in from the right and over you, then a pile of snow with an arm waving out of the
+  // top, smaller with each dig, then a puff of snow as you burst out.
   /** @param {CanvasRenderingContext2D} g @param {number} w @param {number} h @param {number} k @param {number} ms @param {[number, number]} me */
   function avalanche(g, w, h, k, ms, me) {
-    var t = (ms % 4500) / 4500, front = w + 60 - t / 0.55 * (w + 160), i;
+    if (!av) return;
+    var s = (performance.now() - av.t0) / 1000, i;
     g.fillStyle = PAPER; g.strokeStyle = "#9da0a7"; g.lineWidth = 1.5;
-    if (t < 0.55) { // a wall of snow: filled in behind a billowing front edge that leans back up the slope
-      g.globalAlpha = k; g.beginPath(); g.moveTo(front, me[1] + 14); g.lineTo(front + 240, -20); g.lineTo(front + w * 3, -20); g.lineTo(front + w * 3, h); g.lineTo(front, h); g.closePath(); g.fill();
+    if (s < WALL_S + 0.8) { // a wall of snow: filled in behind a billowing front edge that leans back up the slope
+      var front = w + 60 - s / WALL_S * (w + 160 - (w - me[0]));
+      g.beginPath(); g.moveTo(front, me[1] + 14); g.lineTo(front + 240, -20); g.lineTo(front + w * 3, -20); g.lineTo(front + w * 3, h); g.lineTo(front, h); g.closePath(); g.fill();
       for (i = 0; i < 16; i++) {
         var f = i / 15, x = front + f * 240 + Math.sin(ms / 90 + i) * 5, y = me[1] + 10 - f * (me[1] + 30), r = 16 + noise(i) * 16;
         g.beginPath(); g.arc(x, y, r, Math.PI * 0.5, Math.PI * 1.5); g.fill(); g.stroke();
       }
-      for (i = 0; i < 5; i++) { // snowballs bouncing out ahead
-        var bx = front - 20 - i * 16, by = me[1] + 6 - Math.abs(Math.sin(ms / 110 + i * 2)) * 24 - i * 4;
-        g.beginPath(); g.arc(bx, by, 4 + noise(i + 3) * 4, 0, Math.PI * 2); g.fill(); g.stroke();
-      }
-    }
-    var buried = front < me[0] - 20 && t < 0.8; // the front has gone past you
-    if (buried) { // a pile of snow where you stood, an arm sticking out
-      g.globalAlpha = k; g.beginPath(); g.ellipse(me[0], me[1] + 2, 34, 68, 0, Math.PI, 0); g.closePath(); g.fill(); g.stroke();
-      g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.moveTo(me[0] + 6, me[1] - 62); g.lineTo(me[0] + 10 + Math.sin(ms / 70) * 5, me[1] - 80); g.stroke(); // waving for help
+      g.globalAlpha = Math.max(0, 1 - Math.max(0, s - WALL_S) / 0.8); // the wall thins out once it has buried you
     }
     g.globalAlpha = 1;
+    if (s < WALL_S * 0.85) return;
+    if (av.out) { // bursting out: chunks of snow flying off
+      var o = (performance.now() - av.out) / 1000 / OUT_S;
+      for (i = 0; i < 10; i++) {
+        var a = -Math.PI * (0.1 + 0.8 * i / 9), d = 20 + o * 70;
+        g.globalAlpha = Math.max(0, 1 - o); g.beginPath(); g.arc(me[0] + Math.cos(a) * d, me[1] - 30 + Math.sin(a) * d + o * o * 40, 4 + noise(i) * 4, 0, Math.PI * 2); g.fill(); g.stroke();
+      }
+      g.globalAlpha = 1; return;
+    }
+    var left = 1 - av.dug / DIG, tall = 24 + 50 * left; // the pile, smaller with every dig
+    g.beginPath(); g.ellipse(me[0], me[1] + 2, 24 + 12 * left, tall, 0, Math.PI, 0); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.moveTo(me[0] + 6, me[1] - tall + 6); g.lineTo(me[0] + 10 + Math.sin(ms / 70) * 5, me[1] - tall - 12); g.stroke(); // waving for help
+    for (i = 0; i < Math.min(av.dug, 8); i++) { // snow thrown off by digging
+      var q = ((ms / 300 + i / 8) % 1);
+      g.fillStyle = PAPER; g.strokeStyle = "#9da0a7"; g.lineWidth = 1.2;
+      g.beginPath(); g.arc(me[0] + (i % 2 ? 1 : -1) * (20 + q * 30), me[1] - tall + q * tall, 3, 0, Math.PI * 2); g.fill(); g.stroke();
+    }
   }
 
   // Mud sliding down the trail (downhill = the lower side), thick over your boots.
@@ -132,5 +175,5 @@ var HikeDisaster = (function () {
     g.restore();
   }
 
-  return { KINDS: KINDS, shake: shake, back: back, front: front };
+  return { KINDS: KINDS, shake: shake, back: back, front: front, reset: reset, stuck: stuck, dig: dig, maybe: maybe };
 })();

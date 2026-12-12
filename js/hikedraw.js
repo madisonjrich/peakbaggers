@@ -28,7 +28,7 @@ var HikeDraw = (function () {
    * a bunny hop (-1 = none), ms = a clock, meet = a slap or wave going on (js/hikemeet.js), gone = bears that gave you
    * a ride, pedal = the bike's crank angle (-1 = not biking), chase = the Angry bear is after you, ski = holding Ski,
    * finale = seconds into driving off at the end (-1 = not yet).
-   * @typedef {{ big: boolean, carry: string, frac: number, float: number, popped: boolean, pose: number, hop: number, ms: number, meet?: { i: number, choice: string, t: number } | null, gone?: number[], pedal?: number, chase?: boolean, ski?: boolean, finale?: number }} Mode */
+   * @typedef {{ big: boolean, carry: string, frac: number, float: number, popped: boolean, pose: number, hop: number, ms: number, meet?: { i: number, choice: string, t: number } | null, gone?: number[], pedal?: number, chase?: boolean, ski?: boolean, scoot?: boolean, finale?: number }} Mode */
   /** @param {HTMLCanvasElement} c @param {HikeRoute} r @param {number} step @param {number} [party] @param {Mode} [mode] */
   function scene(c, r, step, party, mode) {
     var t = party === undefined || party < 0 || party >= HikeParty.S ? -1 : party;
@@ -80,22 +80,27 @@ var HikeDraw = (function () {
     /** @type {Me} */ var me = { head: HikeGear.head(function () { scene(c, r, step, party, mode); }), pack: HikeGear.look().pack, colour: HikeGear.packColour(),
       gear: HikeItems.GEAR.filter(function (k) { return HikeGear.wearing(k.id); }).map(function (k) { return k.id; }), big: md.big, bunny: HikeGear.on("bunny"),
       bigfoot: md.big, wx: wx, flies: HikeGear.on("flies"), name: you ? you.trail || you.name : "You", from: HikeGear.checkFrom(),
-      pedal: md.pedal !== undefined && md.pedal >= 0 ? md.pedal : undefined, sit: md.carry === "moose" || md.carry === "stranger" || md.carry === "bear" || md.carry === "car" };
+      pedal: md.pedal !== undefined && md.pedal >= 0 ? md.pedal : undefined, sit: md.carry === "moose" || md.carry === "stranger" || md.carry === "bear" || md.carry === "car" || md.carry === "slide" };
+    if (md.carry === "slide") me.slide = true;
     if (md.ski) me.ski = true;
     var lift = fl >= 0 ? HikeBalloon.rise(fl) : t >= 0 ? HikeParty.hop(t) : md.hop >= 0 && md.hop < 0.5 ? Math.sin(Math.PI * md.hop / 0.5) * 34 : 0; // a springy bunny hop (owner: "more spring")
-    var act = md.meet ? { kind: md.meet.choice, t: md.meet.t } : undefined; // slapping or waving at a passing hiker
+    var act = md.meet ? { kind: md.meet.choice, t: md.meet.t } : undefined; // slapping, waving or dancing with a passing hiker
+    var dance = !!act && act.kind === "dance", gr = here.grade;
+    if (dance && act) { lift += HikeMeet.bounce(act.t); HikeMeet.notes(g, hx + 14, hy, act.t); }
     if (fin >= 0) HikeCar.finale(g, fin, md.ms, [hx, hy], function (gg, sit, pose) { HikeHiker.hiker(gg, 0, pose, false, Object.assign({}, me, { sit: sit, wx: undefined, pedal: undefined, ski: false })); });
     else if (!heli) {
       g.save(); g.translate(hx, hy - lift);
-      if (me.sit && md.carry !== "car") { // carried: the Moose friend, the Friendly stranger or a bear underneath
-        g.save(); g.rotate(Math.atan(VERT * here.grade / 100) * 0.35);
-        var seat = HikeExtras.under(g, md.carry, md.ms, function (gg) { HikeHiker.hiker(gg, here.grade, step); });
-        g.restore(); g.translate(seat[0], seat[1]);
+      if (me.sit && md.carry !== "car") { // carried: the Moose friend, the Friendly stranger or a bear underneath, or a butt slide
+        // square to the trail like the hiker (owner, Dec 12 2026: "align the moose so the moose is also perpendicular
+        // with the profile"): the ride tips with the slope and you sit square on it
+        g.rotate(-Math.atan(VERT * gr / 100)); gr = 0;
+        var seat = HikeExtras.under(g, md.carry === "slide" && md.scoot ? "scoot" : md.carry, md.ms, function (gg) { HikeHiker.hiker(gg, 0, step); });
+        g.translate(seat[0], seat[1]);
       }
       if (md.carry === "car") HikeCar.drive(g, md.ms, here.grade, function (gg) { HikeHiker.hiker(gg, 0, md.pose, false, me); });
       else {
         if (me.pedal !== undefined) { g.save(); g.rotate(-Math.atan(VERT * here.grade / 100)); HikeKit.bike(g, me.pedal, me.colour); g.restore(); }
-        HikeHiker.hiker(g, here.grade, md.pose, t >= 0, me, act); // arms up to celebrate
+        HikeHiker.hiker(g, gr, dance && act ? Math.floor(act.t * 4) : md.pose, t >= 0 || dance, me, dance ? undefined : act); // arms up to celebrate (or dance)
       }
       if (fl >= 0) HikeBalloon.bird(g, fl);
       g.restore();

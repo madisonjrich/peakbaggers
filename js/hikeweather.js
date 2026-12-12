@@ -27,7 +27,7 @@ var HikeWeather = (function () {
     if (forced) { out.kind = forced; out.k = 1; return out; }
     if (z < 1 || noise(z) > 0.5) return out; // never right at the trailhead
     var odd = HikeDisaster.KINDS, kind = noise(z + 0.53) < 0.5 ? odd[(z * 3) % odd.length] : KINDS[Math.floor(noise(z + 0.3) * KINDS.length)]; // half of it absurd
-    if (cold && kind === "mudslide") kind = "avalanche";
+    if (cold && kind === "mudslide") kind = "blizzard"; // not a second avalanche (owner, Dec 12 2026: "The avalanches come too often")
     if (cold && kind === "rain") kind = "blizzard"; else if (cold && kind === "storm") kind = "thundersnow"; else if (cold && kind === "sun") kind = "wind";
     if (into >= 0 && into <= LEN) { out.kind = kind; out.k = ease(Math.min(into, LEN - into) / RAMP); }
     else if (!cold && (kind === "rain" || kind === "storm") && into > LEN && into < LEN + 700) out.bow = ease((into - LEN) / 150) * (1 - ease((into - LEN - 500) / 200)); // the rainbow after

@@ -12,7 +12,7 @@
 // The game (js/screens/hike.js) hands over its draw / move / tap / save / finish with bind().
 var HikePowers = (function () {
   "use strict";
-  var h = U.h, WAIT_MS = HikeItems.S * 1000;
+  var h = U.h, WAIT_MS = HikeItems.S * 1000, SLIDE_GRADE = 10;
   /** @typedef {{ draw: (p: Parts) => void, move: (p: Parts, k: number) => void, tap: (p: Parts, k: number) => void, save: (g: Game) => void, finish: (p: Parts) => void }} Ctl */
   /** @type {Ctl | null} */ var ctl = null;
   /** @param {Ctl} c */
@@ -32,9 +32,16 @@ var HikePowers = (function () {
     var game = p.game, bunny = HikeGear.on("bunny");
     if (p.feet) {
       var next = game.foot === "L" ? "R" : game.foot === "R" ? "L" : "";
-      p.feet.querySelectorAll("[data-foot]").forEach(function (b) { b.classList.toggle("next", !!next && b.getAttribute("data-foot") === next); });
+      var dig = HikeDisaster.stuck(); // under an avalanche the step buttons dig (js/hikedisaster.js)
+      p.feet.querySelectorAll("[data-foot]").forEach(function (b) {
+        b.classList.toggle("next", !dig && !!next && b.getAttribute("data-foot") === next);
+        var say = dig ? "Dig" : b.getAttribute("data-foot") === "L" ? "Left" : "Right";
+        if (b.textContent !== say) b.textContent = say;
+      });
       p.feet.classList.toggle("hopping", bunny && !p.pedal); // Bunny hop: one Hop button instead of the two feet (owner)
-      p.feet.classList.toggle("pedalling", !!p.pedal); // Bike: one Pedal button
+      p.feet.classList.toggle("pedalling", !!p.pedal); // Bike: Left and Right pedals
+      var nextPedal = p.pedal ? (p.pedal.side === "L" ? "R" : "L") : "";
+      p.feet.querySelectorAll("[data-pedal]").forEach(function (b) { b.classList.toggle("next", b.getAttribute("data-pedal") === nextPedal); });
       p.feet.classList.toggle("skis", HikeGear.wearing("skis") && !p.pedal);
     }
     if (!p.powers) return;
@@ -153,7 +160,16 @@ var HikePowers = (function () {
       })();
     }
     if (!p.carry || p.carry.id !== k.id) return;
-    glide(p, function () { return k.rate || 100; }, function () { return !!p.carry && p.carry.id === k.id; });
+    glide(p, function () { return k.look === "slide" ? slideRate(p) : k.rate || 100; }, function () { return !!p.carry && p.carry.id === k.id; });
+  }
+  // Butt slide (owner, Dec 12 2026: "It needs to work on the downhill", "similar to ski but only on steep parts, if
+  // it's not that steep you have to sit and scoot"): on a steep downhill you slide, faster the steeper; anywhere else
+  // you scoot along on your bottom, slowly. Claude's numbers: steep = 10% grade down or more; slide 30 + 6 a % of
+  // grade (up to 150 steps a second); scoot 3 steps a second.
+  /** @param {Parts} p */
+  function slideRate(p) { var gr = HikeSim.at(p.r, p.game.steps).grade; return gr <= -SLIDE_GRADE ? Math.min(150, 30 - gr * 6) : 3; }
+  /** sliding (true) or scooting (false) right now @param {Parts} p */
+  function sliding(p) { return HikeSim.at(p.r, p.game.steps).grade <= -SLIDE_GRADE;
   }
   // Moving while a button is held: rate() steps a second (negative = backwards) until it's let go or ok() fails.
   /** @param {Parts} p @param {() => number} rate @param {() => boolean} ok */
@@ -193,9 +209,10 @@ var HikePowers = (function () {
       p.pedal = undefined; rest(p.game, k.id, end); c.save(p.game); c.draw(p);
     })();
   }
-  /** one push on the Pedal button @param {Parts} p */
-  function pedalOnce(p) {
-    if (!p.pedal || p.meet) return;
+  /** one push on a pedal; the same pedal twice in a row does nothing (like the feet) @param {Parts} p @param {"L" | "R"} side */
+  function pedalOnce(p, side) {
+    if (!p.pedal || p.meet || p.pedal.side === side) return;
+    p.pedal.side = side;
     p.pedal.turn += 1;
     C().tap(p, p.pedal.mult);
   }
@@ -227,7 +244,7 @@ var HikePowers = (function () {
   /** what the side view draws for the cheat codes going on @param {Parts} p */
   function mode(p) {
     var game = p.game, run = live(game);
-    return { big: run && game.boostId === "bigfoot", chase: run && game.boostId === "angry", pedal: p.pedal ? p.pedal.turn * Math.PI : -1, ski: !!p.ski };
+    return { big: run && game.boostId === "bigfoot", chase: run && game.boostId === "angry", pedal: p.pedal ? p.pedal.turn * Math.PI : -1, ski: !!p.ski, scoot: !!p.carry && p.carry.kind === "slide" && !sliding(p) };
   }
 
   /** redraw the picture (js/hikemeet.js) @param {Parts} p */

@@ -132,8 +132,12 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 #app .hike-power.rest { border-color: #9a9a9a; }
 #app .hike-power.hold { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #app .hike-power:disabled:not(.run):not(.rest) { border-color: #dcdcdc; }
-/* Bike: one Pedal button; Skis: a Ski button beside the feet (hold it). */
-#app .hike-feet.pedalling .hike-foot, #app .hike-feet.pedalling .hike-hop:not(.hike-pedal) { display: none; }
+/* Bike: Left and Right pedal buttons that take turns, like the feet (owner, Dec 12 2026: "pedal should have a left
+   right"); Skis: a Ski button beside the feet (hold it). */
+#app .hike-pedal { display: none; min-height: 72px; border: 1.5px solid #000; border-radius: 16px; background: #fff; color: #000; font: 500 24px var(--sign-font);
+  touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+#app .hike-pedal.next { background: #000; color: #fff; }
+#app .hike-feet.pedalling .hike-foot, #app .hike-feet.pedalling .hike-hop { display: none; }
 #app .hike-feet.pedalling .hike-pedal { display: block; }
 #app .hike-ski { display: none; min-height: 72px; border: 1.5px solid #000; border-radius: 16px; background: #fff; color: #000; font: 500 18px var(--sign-font);
   touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
