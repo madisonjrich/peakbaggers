@@ -6,8 +6,8 @@
 // (Snowy Mountain, Swede Mountain...). Other stops: the challenge's own name; elevation from its source, or 0 when
 // it isn't a summit or no source gives one (no elevation is shown then).
 // Tags: "bonus" = an optional extra that doesn't count; "1".."4" = waterfall points. Fourth value = small line under the name.
-// Sources read Dec 12 2026 (adirondack.net pages unless noted). Not checked against the organisers' own sites,
-// which this app's server can't reach: northeastultra8.com, cranberrylake50.org, adkdata.com, the Hamilton County brochures.
+// Sources read Dec 12 2026 (adirondack.net pages unless noted). Not checked against the organisers' own sites (North East Ultra 8 was, Dec 12, via the owner's laptop),
+// which this app's server can't reach: cranberrylake50.org, adkdata.com, the Hamilton County brochures.
 BONUS_LISTS.push(
   // ---- Town challenges ----
   { id: "chester", name: "Chester Challenge", set: "Town challenges", count: "some", need: 6,
@@ -71,11 +71,14 @@ BONUS_LISTS.push(
       ["Burntbridge Pond Trail", 0], ["Dog Pond Loop Trail", 0], ["Otter Brook Trail", 0], ["South Bay Trail", 0],
       ["Six Mile Creek Trail", 0], ["Olmstead Pond Trail", 0], ["Cowhorn Junction Trail", 0], ["High Falls Loop Trail", 0],
       ["Wanakena Trail", 0], ["Peavine Swamp Trail", 0]] },
-  { id: "ne-ultra-8", name: "Northeast Ultra 8", set: "Long trails", count: "all",
+  { id: "ne-ultra-8", name: "North East Ultra 8", set: "Long trails", count: "all",
     src: "https://northeastultra8.com/the-hikes", srcName: "northeastultra8.com",
-    rule: "Eight long Northeast hikes, created in 2017. Names from The Trek and Trail Runner, not the official site.", peaks: [
-      ["Great Range Traverse", 0, "", "Adirondacks, NY"], ["Saranac 6", 0, "", "Adirondacks, NY"],
-      ["Cranberry Lake 50", 0, "", "Adirondacks, NY"], ["Devil's Path", 0, "", "Catskills, NY"],
-      ["Taconic Crest Trail", 0, "", "NY, MA, VT"], ["Presidential Traverse", 0, "", "White Mountains, NH"],
-      ["Pemigewasset Loop", 0, "", "White Mountains, NH"], ["Mahoosuc Traverse", 0, "", "NH and ME"]] }
+    // Read on the official site Dec 12 2026 (owner asked): same 8 hikes in all three versions, listed hardest first.
+    rule: "Same 8 hikes, three versions: NE8 (any pace, no time limit), Ultra 8 (each hike in under 24 hours) and " +
+      "Sky Runner (each under a set cut-off time). Green patch: all 8. Gold patch: all 8 twice, once outside winter " +
+      "and once in winter (Dec 21 to Mar 21).", peaks: [
+      ["Mahoosuc Traverse", 0, "", "Maine and New Hampshire"], ["Cranberry 50", 0, "", "New York"],
+      ["Pemi Loop", 0, "", "New Hampshire"], ["Taconic Crest Traverse", 0, "", "New York, Massachusetts, Vermont"],
+      ["Saranac 6", 0, "", "New York"], ["Presidential Traverse", 0, "", "New Hampshire"],
+      ["Great Range Traverse", 0, "", "New York"], ["Devils Path", 0, "", "New York"]] }
 );
