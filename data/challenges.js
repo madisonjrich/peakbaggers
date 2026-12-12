@@ -35,6 +35,42 @@ BONUS_LISTS.push(
     rule: "Winter (Dec 21 to Mar 20) earns a special patch.", peaks: [
       ["Black Bear Mountain", 2449.8], ["Rocky Mountain", 2221.6], ["Bald Mountain", 2351.7]] },
 
+  { id: "wilmington-family", name: "Wonders of Wilmington Family Fun", set: "Town challenges", count: "all",
+    src: "https://www.adirondack.net/hiking/challenges/wonders-of-wilmington/", srcName: "adirondack.net",
+    rule: "The 6 family hikes. Whiteface is an optional bonus.", peaks: [
+      ["Connery Pond", 0], ["Monument Falls (Millbrook Falls)", 0, "", "Lake Placid (Essex County)"], ["Lake Stevens Trail", 0],
+      ["Silver Lake Bog and Bluffs", 0], ["Nature Walk at Wilmington Beach", 0], ["Cobble Lookout", 0], ["Whiteface Mountain", 4862.0, "bonus"]] },
+  { id: "northern-pathways", name: "Northern Pathways Challenge", set: "Town challenges", count: "some", need: 3,
+    src: "https://www.adirondack.net/hiking/challenges/northern-pathways-challenge/", srcName: "adirondack.net",
+    rule: "Any 3 of the 5 Clinton County trails (Champlain Area Trails).", peaks: [
+      ["Mud Pond Road / Old Military Road Trail", 0, "", "Peru"], ["Ausable Marsh Trail", 0, "", "Peru"],
+      ["Lyon Mountain", 3832.7, "", "Fire tower"], ["Little Ausable River Trail", 0, "", "Peru"], ["Point au Roche Long Point Trail", 0, "", "Plattsburgh"]] },
+  { id: "inlet-family", name: "Inlet Outdoor Family Challenge", set: "Town challenges", count: "some", need: 12,
+    src: "https://www.adirondack.net/hiking/challenges/inlet-outdoor-family-challenge/", srcName: "adirondack.net",
+    rule: "Hike, bike or paddle any 12 of the 17, on or after October 3, 2015.", peaks: [
+      ["Bald Mountain", 2351.7, "", "Rondaxe"], ["Bubb Lake and Sis Lake", 0], ["Cascade Lake", 0], ["Moss Lake", 0], ["West Pond Falls", 0],
+      ["Ferd's Bog", 0], ["Shallow Lake", 0], ["Rocky Mountain", 2221.6], ["Black Bear Mountain", 2449.8], ["Limekiln Lake", 0, "", "Paddle"],
+      ["Old Dam Nature Trail", 0], ["Mitchell Ponds", 0], ["Beaver Lake", 0], ["Cathedral Pines", 0], ["Bug Lake", 0],
+      ["Fulton Chain of Lakes", 0, "", "Paddle any one"], ["T.O.B.I.E. Trail", 0]] },
+  gateway("adk-gateway-8", "ADK Gateway 8", 8, "Any 8 of the hikes, bike rides and paddles (patch and sticker)."),
+  gateway("adk-gateway-lite", "ADK Gateway 8 Lite", 4, "Any 4 of the hikes, bike rides and paddles (sticker)."),
+  { id: "great8-river", name: "Great 8: Riverside Run", set: "Town challenges", count: "all",
+    src: "https://www.adirondack.net/hiking/challenges/great-8-challenge/", srcName: "adirondack.net",
+    rule: "St. Lawrence County trails, mostly outside the Park.", peaks: [
+      ["Copper Rock Falls", 0, "", "Clare (St. Lawrence County)"], ["Crooked Creek Preserve MacSherry Trail", 0], ["Maple City Trail", 0], ["Moore Trail", 0],
+      ["Red Sandstone Trail", 0], ["Richards Landing Dike Trail", 0], ["Southville State Forest Trail", 0], ["Stone Valley Trail", 0]] },
+  { id: "great8-nature", name: "Great 8: Nature Nuts", set: "Town challenges", count: "all",
+    src: "https://www.adirondack.net/hiking/challenges/great-8-challenge/", srcName: "adirondack.net",
+    rule: "St. Lawrence County trails, mostly outside the Park.", peaks: [
+      ["Abbe Picquet Trail", 0], ["Edwards Nature Trail", 0], ["Indian Creek Nature Trail", 0], ["Lost Pond Trail", 0], ["Munter Trail", 0],
+      ["Nicandri Nature Center, Robert Moses State Park", 0], ["Red Barn Preserve", 0], ["Wilson Hill WMA Nature Trails", 0]] },
+  { id: "great8-falls", name: "Great 8: Waterfall Crawl", set: "Town challenges", count: "all",
+    src: "https://www.adirondack.net/hiking/challenges/great-8-challenge/", srcName: "adirondack.net",
+    rule: "St. Lawrence County falls. Falls also on the Fifty Falls list share its tick.", peaks: [
+      ["Basford Falls", 0, "", "Clare (St. Lawrence County)"], ["Greenwood Creek State Forest", 0], ["Harpers Falls (Harper Falls)", 0, "", "Clare (St. Lawrence County)"],
+      ["Hart's Falls Preserve", 0], ["Heritage Park Trail", 0], ["Lampson Falls", 0, "", "Clare (St. Lawrence County)"],
+      ["Rainbow Falls (Large Marge)", 0, "", "Degrasse (St. Lawrence County)"], ["Sinclair Falls", 0, "", "Degrasse (St. Lawrence County)"]] },
+
   // ---- Fire towers and waterfalls ----
   { id: "hamilton-towers", name: "Hamilton County Fire Tower Challenge", set: "Fire towers and waterfalls", count: "all",
     src: "https://www.adirondack.net/hiking/challenges/hamilton-county-fire-tower-challenge/", srcName: "adirondack.net",
@@ -137,4 +173,18 @@ function neu8List(id, name, rule) {
       ["Pemi Loop", 0, "", "New Hampshire"], ["Taconic Crest Traverse", 0, "", "New York, Massachusetts, Vermont"],
       ["Saranac 6", 0, "", "New York"], ["Presidential Traverse", 0, "", "New Hampshire"],
       ["Great Range Traverse", 0, "", "New York"], ["Devils Path", 0, "", "New York"]] };
+}
+
+/** ADK Gateway 8 (Corinth area): 10 hikes, 4 bike rides, 4 paddles; the full and Lite versions share ticks.
+ * @param {string} id @param {string} name @param {number} need @param {string} rule @returns {BonusList} */
+function gateway(id, name, need, rule) {
+  return { id: id, name: name, set: "Town challenges", count: "some", need: need, rule: rule,
+    src: "https://www.adirondack.net/hiking/challenges/adk-gateway-8/", srcName: "adirondack.net", peaks: [
+      ["Hadley Mountain", 2682.0], ["Lake Bonita to Lake Ann Loop", 0], ["Spruce Mountain", 2010.3], ["Potash Mountain Trail", 0],
+      ["Redmond's Overlook Trail", 0], ["Baker Trail to Old Moreau Overlook Trail", 0], ["Bear Slides (Buttermilk Falls)", 0],
+      ["Stonewall Trail", 0], ["Dean Farm Heritage Trail", 0], ["Western Ride Trail", 0],
+      ["Corinth Beach and back", 0, "", "Bike ride, 19.9 mi"], ["In and around Northumberland", 0, "", "Bike ride, 19.1 mi"],
+      ["Lake Luzerne to Bear Slides trailhead", 0, "", "Bike ride, 16.3 mi"], ["Stony Creek to Harrisburg Lake", 0, "", "Bike ride, 21.3 mi"],
+      ["Hudson River", 0, "", "Paddle, 5.5 mi"], ["Harrisburg Lake", 0, "", "Paddle, 6.3 mi"],
+      ["Stewarts Bridge Reservoir", 0, "", "Paddle, 9.6 mi"], ["Lens Lake", 0, "", "Paddle, 3.9 mi"]] };
 }
