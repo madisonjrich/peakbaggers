@@ -71,14 +71,24 @@ BONUS_LISTS.push(
       ["Burntbridge Pond Trail", 0], ["Dog Pond Loop Trail", 0], ["Otter Brook Trail", 0], ["South Bay Trail", 0],
       ["Six Mile Creek Trail", 0], ["Olmstead Pond Trail", 0], ["Cowhorn Junction Trail", 0], ["High Falls Loop Trail", 0],
       ["Wanakena Trail", 0], ["Peavine Swamp Trail", 0]] },
-  { id: "ne-ultra-8", name: "North East Ultra 8", set: "Long trails", count: "all",
-    src: "https://northeastultra8.com/the-hikes", srcName: "northeastultra8.com",
-    // Read on the official site Dec 12 2026 (owner asked): same 8 hikes in all three versions, listed hardest first.
-    rule: "Same 8 hikes, three versions: NE8 (any pace, no time limit), Ultra 8 (each hike in under 24 hours) and " +
-      "Sky Runner (each under a set cut-off time). Green patch: all 8. Gold patch: all 8 twice, once outside winter " +
-      "and once in winter (Dec 21 to Mar 21).", peaks: [
+  // North East Ultra 8 (official site, read Dec 12 2026 via the owner's laptop): the same 8 hikes in three versions,
+  // each with a Green patch (all 8) and a Gold patch (all 8 again in winter, Dec 21 to Mar 21). Owner chose one
+  // checklist per version, winter ones too (Dec 12 2026); `own` keeps each list's ticks apart.
+  neu8List("ne8", "North East 8", "All 8 at any pace, no time limit (Green patch)."),
+  neu8List("ne8-winter", "North East 8, winter", "All 8 again between Dec 21 and Mar 21: with the North East 8, earns the Gold patch."),
+  neu8List("neu8", "North East Ultra 8", "Each hike in under 24 hours (Green patch)."),
+  neu8List("neu8-winter", "North East Ultra 8, winter", "Each in under 24 hours, between Dec 21 and Mar 21: with the summer round, earns the Gold patch."),
+  neu8List("sky-runner", "NEU8 Sky Runner", "Each run under the cut-off time set on the site, with GPS proof (Green patch)."),
+  neu8List("sky-runner-winter", "NEU8 Sky Runner, winter", "Each under its cut-off, between Dec 21 and Mar 21: with the summer round, earns the Gold patch.")
+);
+
+/** One North East Ultra 8 version: the official 8 hikes, hardest first (as the site lists them).
+ * @param {string} id @param {string} name @param {string} rule @returns {BonusList} */
+function neu8List(id, name, rule) {
+  return { id: id, name: name, set: "North East Ultra 8", count: "all", own: true, rule: rule,
+    src: "https://northeastultra8.com/the-hikes", srcName: "northeastultra8.com", peaks: [
       ["Mahoosuc Traverse", 0, "", "Maine and New Hampshire"], ["Cranberry 50", 0, "", "New York"],
       ["Pemi Loop", 0, "", "New Hampshire"], ["Taconic Crest Traverse", 0, "", "New York, Massachusetts, Vermont"],
       ["Saranac 6", 0, "", "New York"], ["Presidential Traverse", 0, "", "New Hampshire"],
-      ["Great Range Traverse", 0, "", "New York"], ["Devils Path", 0, "", "New York"]] }
-);
+      ["Great Range Traverse", 0, "", "New York"], ["Devils Path", 0, "", "New York"]] };
+}

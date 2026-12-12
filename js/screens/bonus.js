@@ -10,7 +10,7 @@
 // `date` column); more lists that aren't on Peakbagger (data/challenges.js), shown under their own small headings.
 var Bonus = (function () {
   "use strict";
-  var h = U.h, K = BonusRules.key;
+  var h = U.h;
 
   /** @param {Person} person */
   function hasFor(person) {
@@ -189,7 +189,7 @@ var Bonus = (function () {
   // One peak row. A 46er opens the peak card (it's ticked from the log); else mine = a tick button; else plain text.
   /** @param {Person} person @param {BonusList} l @param {BonusPeak} pk @param {Record<string, boolean>} has @param {() => void} recount */
   function row(person, l, pk, has, recount) {
-    var k = K(pk[0], pk[1]), on = !!has[k], cls = "pick-row bonus-peak" + (on ? " on" : "");
+    var k = BonusRules.itemKey(l, pk), on = !!has[k], cls = "pick-row bonus-peak" + (on ? " on" : "");
     var peak46 = PEAKS.filter(function (p) { return p.id === BonusRules.forty6(k); })[0];
     if (peak46) {
       var p46 = peak46;
@@ -248,7 +248,7 @@ var Bonus = (function () {
       counter.textContent = now.done + " / " + now.goal + pts;
       counter.classList.toggle("full", now.done >= now.goal);
     }
-    var any46 = list.peaks.some(function (pk) { return BonusRules.forty6(K(pk[0], pk[1])); });
+    var any46 = list.peaks.some(function (pk) { return BonusRules.forty6(BonusRules.itemKey(list, pk)); });
     var src = list.lid ? h("a", { href: "https://www.peakbagger.com/list.aspx?lid=" + list.lid, target: "_blank", rel: "noopener" }, "Peakbagger.com")
       : list.src ? h("a", { href: list.src, target: "_blank", rel: "noopener" }, list.srcName || "source") : null;
     return h("section", { class: "bonus-page", "aria-label": list.name },

@@ -14,7 +14,7 @@ const byId = Object.fromEntries(L.map(l => [l.id, l]));
 eq(ctx.PB.map(l => l.peaks.length), [6, 3, 9, 12, 10, 9, 40, 40, 32, 100, 40, 73, 119, 62], "peak counts per list");
 // The challenges added Dec 12 2026 (data/challenges.js): stops per list, as read on their sources.
 eq(L.slice(ctx.PB.length).map(l => l.id + ":" + l.peaks.length).join(" "), "chester:11 brant-lake:4 wilmington:7 moriah:4 fulton-chain:3 " +
-  "hamilton-towers:7 hamilton-falls:19 npt:10 trans-adk:1 cranberry-50:10 ne-ultra-8:8", "stops per challenge");
+  "hamilton-towers:7 hamilton-falls:19 npt:10 trans-adk:1 cranberry-50:10 ne8:8 ne8-winter:8 neu8:8 neu8-winter:8 sky-runner:8 sky-runner-winter:8", "stops per challenge");
 L.forEach(l => { if (!l.lid && !l.src) eq(l.id, "a list with a source", "every list names its source"); });
 L.forEach(l => { if ((l.count === "some" || l.count === "points") && !l.need) eq(l.id, "a list with need", "some/points lists say how many"); });
 eq(byId["adk-29er"].peaks.filter(p => p[2] !== "alt").length, 29, "29er: 29 main peaks");
@@ -22,7 +22,11 @@ eq(byId["adk-29er-junior"].peaks.filter(p => p[2] !== "alt").length, 29, "29er J
 eq(byId["fire-towers"].peaks.filter(p => p[2] === "C").length, 5, "fire towers: 5 Catskill");
 eq(new Set(L.map(l => l.id)).size, L.length, "list ids are unique");
 L.forEach(l => eq(new Set(l.peaks.map(p => B.key(p[0], p[1]))).size, l.peaks.length, l.name + ": no two peaks share a key"));
-L.forEach(l => l.peaks.forEach(p => { if (!/^[a-z0-9-]{3,80}$/.test(B.key(p[0], p[1]))) eq(B.key(p[0], p[1]), "a plain key", "key the server accepts"); }));
+L.forEach(l => l.peaks.forEach(p => { if (!/^[a-z0-9-]{3,80}$/.test(B.itemKey(l, p))) eq(B.itemKey(l, p), "a plain key", "key the server accepts"); }));
+// The North East Ultra 8 versions (owner, Dec 12 2026) keep their own ticks: a tick on one doesn't tick another.
+const neu = L.filter(l => l.own), neuKeys = neu.flatMap(l => l.peaks.map(p => B.itemKey(l, p)));
+eq([neu.length, new Set(neuKeys).size], [6, 48], "6 North East Ultra 8 lists, 48 separate keys");
+eq(B.progress(byId["neu8"], { [B.itemKey(byId["ne8"], byId["ne8"].peaks[0])]: true }), { done: 0, goal: 8 }, "a North East 8 tick doesn't count on the Ultra 8");
 
 // The 46: every app peak once, and every one is on the Hundred Highest (so the Peakbagger names and elevations match).
 eq(B.FORTY6.map(x => x[2]).sort(), P.map(p => p.id).sort(), "FORTY6 covers the app's 46 peak ids exactly once");
