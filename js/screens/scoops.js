@@ -159,6 +159,25 @@ var Scoops = (function () {
     var c = typeof FLAVOR_COLORS !== "undefined" && Object.prototype.hasOwnProperty.call(FLAVOR_COLORS, id) ? FLAVOR_COLORS[id] : "";
     return /^#[0-9a-f]{6}$/i.test(c) ? c : "";
   }
+  // The scoop itself in front of the fade (owner, Dec 12 2026: "don't fade the scoop, bring this in front on the fade
+  // layer"): a see-through cut-out of the same Stewart's picture (kept in the owner's Drive, never in the repo; made
+  // by Claude with a background-removal model), laid exactly over the faded picture at the same size and spot. If
+  // there's no cut-out for a flavor (or it can't load), the button just keeps the faded picture.
+  /** @param {HTMLElement} row @param {string} id */
+  function cutOut(row, id) {
+    if (row.querySelector(".scoop-cut")) return;
+    Photos.patch("scoop-" + id).then(function (u) {
+      var im = new Image();
+      im.onload = function () {
+        if (row.querySelector(".scoop-cut")) return;
+        var cut = U.h("span", { class: "scoop-cut", "aria-hidden": "true" });
+        cut.style.backgroundImage = "url(\"" + u + "\")";
+        row.insertBefore(cut, row.firstChild);
+        row.classList.add("has-cut");
+      };
+      im.src = u;
+    }).catch(function () { /* no cut-out: keep the faded picture */ });
+  }
   /** @param {HTMLElement} row @param {string} id @param {string} pic @param {string} wash */
   function paintRow(row, id, pic, wash) {
     var bg = wash + ", url(\"" + pic + "\")";
@@ -185,6 +204,7 @@ var Scoops = (function () {
       if (pos) row.style.setProperty("--pic-pos", pos);
       var zoom = typeof FLAVOR_PHOTO_ZOOM !== "undefined" && /^\d{2,3}%$/.test(FLAVOR_PHOTO_ZOOM[id] || "") ? FLAVOR_PHOTO_ZOOM[id] : "";
       if (zoom) row.style.setProperty("--pic-size", zoom + " auto");
+      cutOut(row, id);
     }
     if (img.complete && img.naturalWidth) show(); else { img.addEventListener("load", show); if (!img.src) img.src = pic; }
   }
