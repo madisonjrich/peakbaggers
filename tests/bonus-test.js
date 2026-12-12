@@ -14,8 +14,8 @@ const byId = Object.fromEntries(L.map(l => [l.id, l]));
 eq(ctx.PB.map(l => l.peaks.length), [6, 3, 9, 12, 10, 9, 40, 40, 32, 100, 40, 73, 119, 62], "peak counts per list");
 // The challenges added Dec 12 2026 (data/challenges.js): stops per list, as read on their sources.
 eq(L.slice(ctx.PB.length).map(l => l.id + ":" + l.peaks.length).join(" "), "chester:11 brant-lake:4 wilmington:7 moriah:4 fulton-chain:3 " +
-  "hamilton-towers:7 hamilton-falls:19 npt:10 trans-adk:1 cranberry-50:10 ne8:8 ne8-winter:8 neu8:8 neu8-winter:8 sky-runner:8 sky-runner-winter:8", "stops per challenge");
-L.forEach(l => { if (!l.lid && !l.src) eq(l.id, "a list with a source", "every list names its source"); });
+  "hamilton-towers:7 hamilton-falls:19 fifty-falls:67 npt:10 trans-adk:7 nct-100:1 cranberry-50:10 ne8:8 ne8-winter:8 neu8:8 neu8-winter:8 sky-runner:8 sky-runner-winter:8", "stops per challenge");
+L.forEach(l => { if (!l.lid && !l.src && !l.srcName) eq(l.id, "a list with a source", "every list names its source"); });
 L.forEach(l => { if ((l.count === "some" || l.count === "points") && !l.need) eq(l.id, "a list with need", "some/points lists say how many"); });
 eq(byId["adk-29er"].peaks.filter(p => p[2] !== "alt").length, 29, "29er: 29 main peaks");
 eq(byId["adk-29er-junior"].peaks.filter(p => p[2] !== "alt").length, 29, "29er Junior: 29 main peaks");

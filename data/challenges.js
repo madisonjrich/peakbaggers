@@ -52,6 +52,45 @@ BONUS_LISTS.push(
       ["Dug Mountain Brook Falls", 0, "4", "Speculator"], ["Groff Creek Falls", 0, "4", "Hope"], ["OK Slip Falls", 0, "4", "Indian Lake"],
       ["West Branch Sacandaga and Cold Brook Falls", 0, "4", "Wells"]] },
 
+  { id: "fifty-falls", name: "Adirondack Fifty Falls", set: "Fire towers and waterfalls", count: "some", need: 50,
+    // The list as the owner typed it in the app thread, Dec 12 2026 (67 falls). Rule "any 50" is Claude's reading, unconfirmed.
+    srcName: "the owner's list",
+    rule: "Any 50 of the 67 falls.", peaks: [
+      ["Alice Falls (Little Falls)", 0, "", "Keeseville (Essex/Clinton County)"], ["Allen Falls", 0, "", "Parishville (St. Lawrence County)"],
+      ["Anderson Falls", 0, "", "Keeseville (Essex/Clinton County)"], ["Augar Falls, Upper (Auger Falls)", 0, "", "Wells (Hamilton County)"],
+      ["Ausable Chasm Rainbow Falls (Adgate Falls, Birmingham Falls, Anderson Falls)", 0, "", "Ausable Chasm (Clinton/Essex County)"], ["Austin Falls", 0, "", "Wells (Hamilton County)"],
+      ["Basford Falls", 0, "", "Clare (St. Lawrence County)"], ["Beecher Creek Falls", 0, "", "Edinburg (Saratoga County)"],
+      ["Blue Ridge Falls", 0, "", "North Hudson (Essex County)"], ["Blueberry Falls (Blueberry Mountain Falls)", 0, "", "Keene Valley (Essex County)"],
+      ["Bog River Falls (Upper, Lower)", 0, "", "Tupper Lake (St. Lawrence County)"], ["Bulkhead Falls", 0, "", "Russell (St. Lawrence County)"],
+      ["Buttermilk Falls", 0, "", "Deerland / Long Lake (Hamilton County)"], ["Carillon, Falls of", 0, "", "Ticonderoga (Essex County)"],
+      ["Cascade Lake and Falls", 0, "", "Eagle Bay (Hamilton County)"], ["Christine Falls", 0, "", "Wells (Hamilton County)"],
+      ["Copper Rock Falls", 0, "", "Clare (St. Lawrence County)"], ["Death Brook Falls (Death Falls, Secret Falls)", 0, "", "Raquette Lake (Hamilton County)"],
+      ["Deer Brook Falls", 0, "", "Keene Valley (Essex County)"], ["Dug Mountain Brook Falls", 0, "", "Adirondack Park"],
+      ["Dunkley Falls", 0, "", "Weavertown (Warren County)"], ["Flume Falls #2 \u2013 Split Rock (Wilmington Flume)", 0, "", "Wilmington (Essex County)"],
+      ["Flume Falls #3 \u2013 Demon Falls (Wilmington Flume, Flume Pool Falls)", 0, "", "Wilmington (Essex County)"], ["Gleasmans Falls", 0, "", "Watson (Lewis County)"],
+      ["Griffen Falls (Griffin Falls)", 0, "", "Wells (Hamilton County)"], ["Hanging Spear Falls", 0, "", "Newcomb (Essex County)"],
+      ["Harpers Falls (Harper Falls)", 0, "", "Clare (St. Lawrence County)"], ["High Falls Dam, Saranac River", 0, "", "Adirondack Park"],
+      ["High Falls, Oswegatchie", 0, "", "Adirondack Park"], ["Jamestown Falls", 0, "", "Sevey Corners (St. Lawrence County)"],
+      ["Jay Falls", 0, "", "Jay (Essex County)"], ["Jimmy Creek Falls, East (East Jimmy Creek Falls)", 0, "", "Wells (Hamilton County)"],
+      ["LaChute Falls, Upper", 0, "", "Ticonderoga (Essex County)"], ["Lampson Falls", 0, "", "Clare (St. Lawrence County)"],
+      ["Mill Brook Falls", 0, "", "Hague (Warren County)"], ["Mill Park Falls (Falls at Mill Park)", 0, "", "Lake Luzerne (Warren County)"],
+      ["Monument Falls (Millbrook Falls)", 0, "", "Lake Placid (Essex County)"], ["Mossy Cascade Falls", 0, "", "Keene Valley (Essex County)"],
+      ["Natural Stone Bridge and Caves \u2013 Noisey Cave Falls", 0, "", "Pottersville (Warren County)"], ["Natural Stone Bridge and Caves \u2013 Sawmill Falls", 0, "", "Pottersville (Warren County)"],
+      ["Northwest Bay Brook Falls, Lower", 0, "", "North Bolton (Warren County)"], ["Northwest Bay Brook Falls, Upper", 0, "", "North Bolton (Warren County)"],
+      ["Ok Slip Falls", 0, "", "Indian Lake (Hamilton County)"], ["Opalescent Falls", 0, "", "Newcomb (Essex County)"],
+      ["Oregon Trail Falls", 0, "", "Thurman (Warren County)"], ["Potholers Falls (Bray House Falls)", 0, "", "Stratford (Hamilton County)"],
+      ["Racquette Falls", 0, "", "Harrietstown (Franklin County)"], ["Rainbow Falls (Large Marge)", 0, "", "Degrasse (St. Lawrence County)"],
+      ["Rice's Falls", 0, "", "Elizabethtown (Essex County)"], ["Rockwell Falls", 0, "", "Luzerne (Warren County)"],
+      ["Rocky Falls", 0, "", "North Elba (Essex County)"], ["Shanty Brook Falls", 0, "", "Adirondack Park"],
+      ["Shelving Rock Falls", 0, "", "Fort Ann (Washington County)"], ["Shingle Mill Falls", 0, "", "Paul Smiths (Franklin County)"],
+      ["Sinclair Falls", 0, "", "Degrasse (St. Lawrence County)"], ["Split Rock Falls", 0, "", "New Russia (Essex County)"],
+      ["Stag Brook Falls #01", 0, "", "Wilmington (Essex County)"], ["Stag Brook #11 Block Cascade", 0, "", "Wilmington (Essex County)"],
+      ["Tenant Creek Falls (Hope Falls)", 0, "", "Wilcox Lake Wild Forest (Hamilton County)"], ["Twin Falls", 0, "", "St. Huberts (Essex County)"],
+      ["Twin Falls, Grasse River", 0, "", "Clare (St. Lawrence County)"], ["Wadhams Falls", 0, "", "Wadhams (Essex County)"],
+      ["Wanika Falls", 0, "", "Lake Placid (Essex County)"], ["West Stony Creek Falls", 0, "", "Benson (Hamilton County)"],
+      ["Whisky Brook Falls", 0, "", "Lake Pleasant (Hamilton County)"], ["Whiteface Brook Falls", 0, "", "Lake Placid (Essex County)"],
+      ["Wilmington Notch Falls", 0, "", "Wilmington (Essex County)"]]},
+
   // ---- Long trails ----
   { id: "npt", name: "Northville-Placid Trail", set: "Long trails", count: "all",
     src: "https://www.adirondack.net/hiking/challenges/northville-placid-trail/", srcName: "adirondack.net",
@@ -63,8 +102,15 @@ BONUS_LISTS.push(
       ["Section 9: Shattuck Clearing to Duck Hole", 0, "", "11.6 to 11.8 mi"], ["Section 10: Duck Hole to Lake Placid", 0, "", "13.7 mi"]] },
   { id: "trans-adk", name: "Trans Adirondack Route (Blue Line to Blue Line)", set: "Long trails", count: "all",
     src: "https://thetrek.co/trans-adirondack-route-240-mile-walk-new-yorks-wild-side/", srcName: "The Trek",
-    rule: "Erik Schlimmer's route across the Park, from its northern Blue Line to its southern one.", peaks: [
-      ["Whole route", 0, "", "About 240 mi"]] },
+    rule: "Erik Schlimmer's route across the Park, from its northern Blue Line to its southern one, in 7 sections (owner's list, Dec 12 2026).", peaks: [
+      ["1. Far North", 0, "", "About 43 mi"], ["2. Northern Mountains", 0, "", "About 28 mi"], ["3. High Peaks", 0, "", "About 31 mi"],
+      ["4. Cold River Country", 0, "", "About 40 mi"], ["5. Lake Country", 0, "", "About 24 mi"], ["6. Big Wilderness", 0, "", "About 31 mi"],
+      ["7. Foothills", 0, "", "About 42 mi"]] },
+  // NCT Hike 100 (owner, Dec 12 2026: "just add NCT 100 without stops"): one tick. Rule from a web search, not the trail's own site.
+  { id: "nct-100", name: "North Country Trail Hike 100", set: "Long trails", count: "all",
+    src: "https://northcountrytrail.org/", srcName: "northcountrytrail.org",
+    rule: "100 miles on the North Country Trail on foot in one calendar year. A new patch each year.", peaks: [
+      ["Hiked 100 miles this year", 0]] },
   { id: "cranberry-50", name: "Cranberry Lake 50", set: "Long trails", count: "all",
     src: "https://www.adirondack.net/hiking/challenges/cranberry-lake-50/", srcName: "adirondack.net",
     rule: "The 50-mile loop around Cranberry Lake, in as many trips as you like.", peaks: [
