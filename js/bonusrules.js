@@ -51,18 +51,27 @@ var BonusRules = (function () {
   }
 
   /**
-   * How far along a list is. "all": every peak. "29er": 29, alternates stand in for main peaks.
-   * "tower": up to 18 Adirondack towers + all 5 Catskill towers (23).
+   * How far along a list is. Stops tagged "bonus" are optional extras and never count.
+   * "all": every stop. "29er": 29, alternates stand in for main peaks. "tower": up to 18 Adirondack towers + all
+   * 5 Catskill towers (23). "some": any `need` of them (Chester Challenge: 6 of 11). "points": each stop's tag is
+   * its points, `need` points finish it (Hamilton County Waterfall Challenge: 12).
    * @param {BonusList} list @param {Record<string, boolean>} has @returns {{ done: number, goal: number }}
    */
   function progress(list, has) {
-    var on = list.peaks.filter(function (p) { return has[key(p[0], p[1])]; });
+    var counted = list.peaks.filter(function (p) { return p[2] !== "bonus"; });
+    var on = counted.filter(function (p) { return has[key(p[0], p[1])]; });
+    var need = list.need || counted.length;
     if (list.count === "29er") return { done: Math.min(29, on.length), goal: 29 };
     if (list.count === "tower") {
       var cat = on.filter(function (p) { return p[2] === "C"; }).length;
       return { done: Math.min(18, on.length - cat) + cat, goal: 23 };
     }
-    return { done: on.length, goal: list.peaks.length };
+    if (list.count === "some") return { done: Math.min(need, on.length), goal: need };
+    if (list.count === "points") {
+      var pts = on.reduce(function (sum, p) { return sum + (Number(p[2]) || 0); }, 0);
+      return { done: Math.min(need, pts), goal: need };
+    }
+    return { done: on.length, goal: counted.length };
   }
 
   return { key: key, forty6: forty6, ticked: ticked, progress: progress, FORTY6: FORTY6 };

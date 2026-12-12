@@ -12,7 +12,7 @@ var TABS = {
   Flavors:  ["id", "name", "added_by", "added_at"],
   Photos:   ["id", "person", "peak", "trip", "file", "updated_at", "by", "deleted"],
   SimHikes: ["id", "person", "route", "steps", "date", "updated_at"], // Hiking Simulator finishes (apps-script/SimHikes.gs)
-  Bonus:    ["id", "person", "peak", "on", "updated_at"] // bonus peak-list ticks (apps-script/Bonus.gs)
+  Bonus:    ["id", "person", "peak", "on", "updated_at", "date"] // bonus-list ticks (apps-script/Bonus.gs); date added Dec 12 2026
 };
 
 function tab(name) {

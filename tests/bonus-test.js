@@ -2,7 +2,8 @@
 const fs = require("fs"), vm = require("vm");
 const B = require("../js/bonusrules.js");
 const ctx = {}; vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(__dirname + "/../data/bonuslists.js", "utf8") + ";this.L = BONUS_LISTS;", ctx);
+vm.runInContext(fs.readFileSync(__dirname + "/../data/bonuslists.js", "utf8") + ";this.PB = BONUS_LISTS.slice();", ctx);
+vm.runInContext(fs.readFileSync(__dirname + "/../data/challenges.js", "utf8") + ";this.L = BONUS_LISTS;", ctx);
 vm.runInContext(fs.readFileSync(__dirname + "/../data/peaks.js", "utf8") + ";this.P = PEAKS;", ctx);
 const L = ctx.L, P = ctx.P;
 let fails = 0;
@@ -10,7 +11,12 @@ function eq(got, want, what) { if (JSON.stringify(got) !== JSON.stringify(want))
 const byId = Object.fromEntries(L.map(l => [l.id, l]));
 
 // The lists match the Peakbagger pages printed Dec 11 2026 (peak counts).
-eq(L.map(l => l.peaks.length), [6, 3, 9, 12, 10, 9, 40, 40, 32, 100, 40, 73, 119, 62], "peak counts per list");
+eq(ctx.PB.map(l => l.peaks.length), [6, 3, 9, 12, 10, 9, 40, 40, 32, 100, 40, 73, 119, 62], "peak counts per list");
+// The challenges added Dec 12 2026 (data/challenges.js): stops per list, as read on their sources.
+eq(L.slice(ctx.PB.length).map(l => l.id + ":" + l.peaks.length).join(" "), "chester:11 brant-lake:4 wilmington:7 moriah:4 fulton-chain:3 " +
+  "hamilton-towers:7 hamilton-falls:19 npt:10 trans-adk:1 cranberry-50:10 ne-ultra-8:8", "stops per challenge");
+L.forEach(l => { if (!l.lid && !l.src) eq(l.id, "a list with a source", "every list names its source"); });
+L.forEach(l => { if ((l.count === "some" || l.count === "points") && !l.need) eq(l.id, "a list with need", "some/points lists say how many"); });
 eq(byId["adk-29er"].peaks.filter(p => p[2] !== "alt").length, 29, "29er: 29 main peaks");
 eq(byId["adk-29er-junior"].peaks.filter(p => p[2] !== "alt").length, 29, "29er Junior: 29 main peaks");
 eq(byId["fire-towers"].peaks.filter(p => p[2] === "C").length, 5, "fire towers: 5 Catskill");
@@ -42,6 +48,28 @@ eq(B.progress(byId["adk-29er"], alts), { done: 11, goal: 29 }, "29er: alternates
 eq(B.progress(byId["fire-towers"], all(byId["fire-towers"])), { done: 23, goal: 23 }, "fire towers: all 32 = 23 / 23");
 const adkOnly = Object.fromEntries(byId["fire-towers"].peaks.filter(p => p[2] !== "C").map(p => [B.key(p[0], p[1]), true]));
 eq(B.progress(byId["fire-towers"], adkOnly), { done: 18, goal: 23 }, "fire towers: 27 Adirondack alone stops at 18");
+
+// Challenges: optional "bonus" stops never count; "some" stops at need; "points" adds each stop's points.
+const allOf = (l) => Object.fromEntries(l.peaks.map(p => [B.key(p[0], p[1]), true]));
+eq(B.progress(byId["wilmington"], allOf(byId["wilmington"])), { done: 6, goal: 6 }, "Wilmington: Whiteface bonus doesn't count");
+eq(B.progress(byId["wilmington"], B.ticked([], "a", { whiteface: true })), { done: 0, goal: 6 }, "Wilmington: Whiteface from the log ticks only the bonus");
+eq(B.progress(byId["chester"], allOf(byId["chester"])), { done: 6, goal: 6 }, "Chester: 11 ticked reads 6 / 6");
+const fours = Object.fromEntries(byId["hamilton-falls"].peaks.filter(p => p[2] === "4").map(p => [B.key(p[0], p[1]), true]));
+eq(B.progress(byId["hamilton-falls"], fours), { done: 12, goal: 12 }, "waterfalls: four 4-point falls = 12 (capped at 12)");
+const ones = Object.fromEntries(byId["hamilton-falls"].peaks.filter(p => p[2] === "1").slice(0, 5).map(p => [B.key(p[0], p[1]), true]));
+eq(B.progress(byId["hamilton-falls"], ones), { done: 5, goal: 12 }, "waterfalls: five 1-point falls = 5");
+eq(byId["hamilton-falls"].peaks.reduce((n, p) => n + Number(p[2]), 0), 39, "waterfalls: 39 points in all");
+const snowy = B.key("Snowy Mountain", 3900.0);
+eq([byId["hamilton-towers"], byId["fire-towers"]].map(l => l.peaks.some(p => B.key(p[0], p[1]) === snowy)), [true, true], "Snowy: one tick counts on both tower lists");
+
+// The 4,000-footers explanation names exactly the peaks that differ from the 46.
+const obj = byId["adk-4000-objective"], objKeys = new Set(obj.peaks.map(p => B.key(p[0], p[1]))), f46 = new Set(B.FORTY6.map(x => B.key(x[0], x[1])));
+const short = (n) => n.replace(/^Mount /, "").replace(/ (Peak|Mountain)$/, "").replace(" Mountain - ", " ");
+const out = B.FORTY6.filter(x => !objKeys.has(B.key(x[0], x[1]))), added = obj.peaks.filter(p => !f46.has(B.key(p[0], p[1])));
+out.forEach(x => { if (obj.rule.indexOf(short(x[0])) < 0) eq(x[0], "named in the rule", "4000 rule names every left-out 46er"); });
+added.forEach(p => { if (obj.rule.indexOf(short(p[0])) < 0) eq(p[0], "named in the rule", "4000 rule names every added peak"); });
+eq([out.length, added.length], [10, 4], "4000 objective: 10 of the 46 left out, 4 added");
+eq(out.filter(x => x[1] < 4000).map(x => x[0]), ["Cliff Mountain", "Nye Mountain", "Couchsachraga Peak"], "the three under 4,000 ft");
 
 console.log(fails ? fails + " FAILED" : "ALL GOOD");
 process.exit(fails ? 1 : 0);

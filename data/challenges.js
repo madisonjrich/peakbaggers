@@ -1,0 +1,81 @@
+// @ts-check
+// MORE BONUS LISTS: hiking challenges that aren't Peakbagger lists (owner, Dec 12 2026: town challenges, waterfall and
+// fire tower challenges, long trails, Cranberry Lake 50, Northeast Ultra 8). Public reference data only.
+// Added after the Peakbagger lists in data/bonuslists.js, same shape (see BonusList in types/model.d.ts).
+// A stop that is also on a Peakbagger list uses Peakbagger's name and elevation, so one tick counts on both lists
+// (Snowy Mountain, Swede Mountain...). Other stops: the challenge's own name; elevation from its source, or 0 when
+// it isn't a summit or no source gives one (no elevation is shown then).
+// Tags: "bonus" = an optional extra that doesn't count; "1".."4" = waterfall points. Fourth value = small line under the name.
+// Sources read Dec 12 2026 (adirondack.net pages unless noted). Not checked against the organisers' own sites,
+// which this app's server can't reach: northeastultra8.com, cranberrylake50.org, adkdata.com, the Hamilton County brochures.
+BONUS_LISTS.push(
+  // ---- Town challenges ----
+  { id: "chester", name: "Chester Challenge", set: "Town challenges", count: "some", need: 6,
+    src: "https://www.adirondack.net/hiking/challenges/chester-challenge/", srcName: "adirondack.net",
+    rule: "Any 6 of the 11 trails. Winter (Dec 20 to Mar 20) earns a special patch.", peaks: [
+      ["Stewart Mountain", 0, "", "Chester"], ["Cougar Hill, short trail", 0, "", "Cougar Nature Trails"],
+      ["Cougar Hill, long trail", 0, "", "Cougar Nature Trails"], ["Palmer Pond Trail", 0],
+      ["Chester Creek Trails, short", 0], ["Chester Creek Trails, long", 0], ["Kipp Mountain", 0, "", "Chester"],
+      ["Meade and Beckman Mountains", 0], ["Dynamite Hill and Caroline M. Fish Memorial Trails", 0],
+      ["Green Hill", 0, "", "Stone Bridge and Caves, Pottersville"], ["Catamount Mountain", 0, "", "Stone Bridge and Caves, Pottersville"]] },
+  { id: "brant-lake", name: "Brant Lake Challenge", set: "Town challenges", count: "all",
+    src: "https://www.adirondack.net/hiking/challenges/brant-lake-challenge/", srcName: "adirondack.net", peaks: [
+      ["Bartonville Mountain", 1388], ["Fox Hill", 1505], ["Swede Mountain", 1914.4], ["Pharaoh Mountain", 2558.0]] },
+  { id: "wilmington", name: "Wonders of Wilmington", set: "Town challenges", count: "all",
+    src: "https://www.adirondack.net/hiking/challenges/wonders-of-wilmington/", srcName: "adirondack.net",
+    rule: "The 6 hiking trails. Whiteface summit is an optional bonus.", peaks: [
+      ["Stag Brook Falls", 0], ["Cooper Kiln Pond", 0], ["Flume Knob", 0], ["Jay Mountain", 0, "", "Wilmington hike"],
+      ["Marble Mountain", 0], ["Owens, Copperas and Winch Ponds", 0], ["Whiteface Mountain", 4862.0, "bonus"]] },
+  { id: "moriah", name: "Moriah Challenge", set: "Town challenges", count: "all",
+    src: "https://www.adirondack.net/hiking/challenges/moriah-challenge/", srcName: "adirondack.net",
+    rule: "Hikes done on or after May 1, 2017.", peaks: [
+      ["Belfry Mountain", 1866.5], ["Big Hollow / Coot Hill Trail", 0], ["Cheney Mountain Trail", 0], ["Crowfoot Pond Trail", 0]] },
+  { id: "fulton-chain", name: "Fulton Chain Trifecta", set: "Town challenges", count: "all",
+    src: "https://www.adirondack.net/hiking/challenges/fulton-chain-trifecta/", srcName: "adirondack.net",
+    rule: "Winter (Dec 21 to Mar 20) earns a special patch.", peaks: [
+      ["Black Bear Mountain", 2449.8], ["Rocky Mountain", 2221.6], ["Bald Mountain", 2351.7]] },
+
+  // ---- Fire towers and waterfalls ----
+  { id: "hamilton-towers", name: "Hamilton County Fire Tower Challenge", set: "Fire towers and waterfalls", count: "all",
+    src: "https://www.adirondack.net/hiking/challenges/hamilton-county-fire-tower-challenge/", srcName: "adirondack.net",
+    rule: "The 6 mountain towers. The Adirondack Experience museum tower is an optional bonus.", peaks: [
+      ["Snowy Mountain", 3900.0], ["Wakely Mountain", 3765.0], ["Blue Mountain", 3762.4], ["Pillsbury Mountain", 3606.5],
+      ["Owls Head Mountain", 2781.0], ["Makomis Mountain", 0], ["Adirondack Experience museum tower", 0, "bonus", "Blue Mountain Lake"]] },
+  { id: "hamilton-falls", name: "Hamilton County Waterfall Challenge", set: "Fire towers and waterfalls", count: "points", need: 12,
+    src: "https://www.adirondack.net/hiking/challenges/waterfall/", srcName: "adirondack.net",
+    rule: "12 points from any of the 19 falls: easy 1, easy to moderate 2, moderate 3, difficult 4.", peaks: [
+      ["Austin Falls", 0, "1", "Wells"], ["Bray House Falls", 0, "1", "Arietta"], ["Buttermilk Falls", 0, "1", "Long Lake"],
+      ["Christine Falls", 0, "1", "Speculator"], ["Death Falls", 0, "1", "Raquette Lake"], ["East Jimmy Creek Falls", 0, "1", "Wells"],
+      ["Griffin Falls", 0, "1", "Wells"], ["Squaw Brook Falls", 0, "1", "Indian Lake"], ["Whiskey Brook Falls", 0, "1", "Speculator"],
+      ["Auger Falls", 0, "2", "Wells"], ["Buckhorn Lake Outlet", 0, "2", "Arietta"], ["Limekiln Falls", 0, "2", "Inlet"],
+      ["Tenant Creek Falls", 0, "2", "Hope"], ["Cascade Falls", 0, "3", "Inlet"], ["West Stony Creek Falls", 0, "3", "Benson"],
+      ["Dug Mountain Brook Falls", 0, "4", "Speculator"], ["Groff Creek Falls", 0, "4", "Hope"], ["OK Slip Falls", 0, "4", "Indian Lake"],
+      ["West Branch Sacandaga and Cold Brook Falls", 0, "4", "Wells"]] },
+
+  // ---- Long trails ----
+  { id: "npt", name: "Northville-Placid Trail", set: "Long trails", count: "all",
+    src: "https://www.adirondack.net/hiking/challenges/northville-placid-trail/", srcName: "adirondack.net",
+    rule: "All 10 sections, end to end or one at a time. About 136 miles.", peaks: [
+      ["Section 1: Northville to Benson", 0, "", "12.3 mi"], ["Section 2: Benson to Whitehouse", 0, "", "21.5 to 21.8 mi"],
+      ["Section 3: Whitehouse to Piseco", 0, "", "8.4 to 9.2 mi"], ["Section 4: Piseco to West Canada Lakes", 0, "", "15 to 17.6 mi"],
+      ["Section 5: West Canada Lakes to Wakely Dam", 0, "", "16.2 to 16.7 mi"], ["Section 6: Wakely Dam to Lake Durant", 0, "", "12.2 to 12.3 mi"],
+      ["Section 7: Lake Durant to Long Lake", 0, "", "13.9 to 14 mi"], ["Section 8: Long Lake to Shattuck Clearing", 0, "", "12.5 mi"],
+      ["Section 9: Shattuck Clearing to Duck Hole", 0, "", "11.6 to 11.8 mi"], ["Section 10: Duck Hole to Lake Placid", 0, "", "13.7 mi"]] },
+  { id: "trans-adk", name: "Trans Adirondack Route (Blue Line to Blue Line)", set: "Long trails", count: "all",
+    src: "https://thetrek.co/trans-adirondack-route-240-mile-walk-new-yorks-wild-side/", srcName: "The Trek",
+    rule: "Erik Schlimmer's route across the Park, from its northern Blue Line to its southern one.", peaks: [
+      ["Whole route", 0, "", "About 240 mi"]] },
+  { id: "cranberry-50", name: "Cranberry Lake 50", set: "Long trails", count: "all",
+    src: "https://www.adirondack.net/hiking/challenges/cranberry-lake-50/", srcName: "adirondack.net",
+    rule: "The 50-mile loop around Cranberry Lake, in as many trips as you like.", peaks: [
+      ["Burntbridge Pond Trail", 0], ["Dog Pond Loop Trail", 0], ["Otter Brook Trail", 0], ["South Bay Trail", 0],
+      ["Six Mile Creek Trail", 0], ["Olmstead Pond Trail", 0], ["Cowhorn Junction Trail", 0], ["High Falls Loop Trail", 0],
+      ["Wanakena Trail", 0], ["Peavine Swamp Trail", 0]] },
+  { id: "ne-ultra-8", name: "Northeast Ultra 8", set: "Long trails", count: "all",
+    src: "https://northeastultra8.com/the-hikes", srcName: "northeastultra8.com",
+    rule: "Eight long Northeast hikes, created in 2017. Names from The Trek and Trail Runner, not the official site.", peaks: [
+      ["Great Range Traverse", 0, "", "Adirondacks, NY"], ["Saranac 6", 0, "", "Adirondacks, NY"],
+      ["Cranberry Lake 50", 0, "", "Adirondacks, NY"], ["Devil's Path", 0, "", "Catskills, NY"],
+      ["Taconic Crest Trail", 0, "", "NY, MA, VT"], ["Presidential Traverse", 0, "", "White Mountains, NH"],
+      ["Pemigewasset Loop", 0, "", "White Mountains, NH"], ["Mahoosuc Traverse", 0, "", "NH and ME"]] }
+);

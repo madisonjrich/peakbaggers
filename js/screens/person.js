@@ -67,7 +67,9 @@ var Person = (function () {
       var content = sub[0] === "peaks" ? Peaks.list(p) : sub[0] === "trips" ? Trips.list(p.id) :
         Badges.grid(p.id);
       // The tabs sit in the dock above the menu, in thumb reach (owner, Dec 9 2026, round 17).
-      return { top: top(p), body: h("main", { class: "screen person-sub" }, content), dock: tabs(p, sub[0]) };
+      return { top: top(p), body: h("main", { class: "screen person-sub" }, content), dock: tabs(p, sub[0]),
+        // Back from a bonus list: land at the same spot on Peaks (owner, Dec 12 2026).
+        after: sub[0] === "peaks" ? function () { Bonus.restore(p.id); } : undefined };
     }
     var body = h("main", { class: "screen person" },
       h("div", { class: "row between" },
