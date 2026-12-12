@@ -84,7 +84,7 @@ type BonusPeak = [string, number] | [string, number, string] | [string, number, 
  * need: how many ("some") or how many points ("points"). lid: Peakbagger list; src/srcName: any other source. */
 interface BonusList {
   id: string; name: string; lid?: number; src?: string; srcName?: string; set?: string; rule?: string; own?: boolean;
-  count: "all" | "29er" | "tower" | "some" | "points"; need?: number; peaks: BonusPeak[];
+  count: "all" | "29er" | "tower" | "some" | "points" | "tiers"; need?: number; peaks: BonusPeak[];
 }
 interface Peak { id: string; name: string; short: string; elev: number; lat: number; lon: number; diff?: number; ascent?: number; miles?: number; hours?: number; }
 interface Group { id: string; name: string; peaks: string[]; miles?: number; gain?: number; src?: string; trailhead?: string; }

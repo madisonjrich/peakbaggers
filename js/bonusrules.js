@@ -61,7 +61,8 @@ var BonusRules = (function () {
    * How far along a list is. Stops tagged "bonus" are optional extras and never count.
    * "all": every stop. "29er": 29, alternates stand in for main peaks. "tower": up to 18 Adirondack towers + all
    * 5 Catskill towers (23). "some": any `need` of them (Chester Challenge: 6 of 11). "points": each stop's tag is
-   * its points, `need` points finish it (Hamilton County Waterfall Challenge: 12).
+   * its points, `need` points finish it (Hamilton County Waterfall Challenge: 12). "tiers": Indian Lake 4-3-2-1,
+   * 4 easy + 3 moderate + 2 difficult + 1 signature peak (Snowy or Blue; the other can count as a difficult one).
    * @param {BonusList} list @param {Record<string, boolean>} has @returns {{ done: number, goal: number }}
    */
   function progress(list, has) {
@@ -74,6 +75,11 @@ var BonusRules = (function () {
       return { done: Math.min(18, on.length - cat) + cat, goal: 23 };
     }
     if (list.count === "some") return { done: Math.min(need, on.length), goal: need };
+    if (list.count === "tiers") { // Indian Lake 4-3-2-1: tag = the tier; the spare signature peak may fill a "2" slot
+      /** @param {string} t */ var n = function (t) { return on.filter(function (p) { return p[2] === t; }).length; };
+      var sig = n("1");
+      return { done: Math.min(4, n("4")) + Math.min(3, n("3")) + Math.min(2, n("2") + Math.max(0, sig - 1)) + Math.min(1, sig), goal: 10 };
+    }
     if (list.count === "points") {
       var pts = on.reduce(function (sum, p) { return sum + (Number(p[2]) || 0); }, 0);
       return { done: Math.min(need, pts), goal: need };

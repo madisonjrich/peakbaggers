@@ -14,7 +14,7 @@ const byId = Object.fromEntries(L.map(l => [l.id, l]));
 eq(ctx.PB.map(l => l.peaks.length), [6, 3, 9, 12, 10, 9, 40, 40, 32, 100, 40, 73, 119, 62], "peak counts per list");
 // The challenges added Dec 12 2026 (data/challenges.js): stops per list, as read on their sources.
 eq(L.slice(ctx.PB.length).map(l => l.id + ":" + l.peaks.length).join(" "), "chester:11 brant-lake:4 wilmington:7 moriah:4 fulton-chain:3 wilmington-family:7 northern-pathways:5 inlet-family:17 adk-gateway-8:18 " +
-  "adk-gateway-lite:18 great8-river:8 great8-nature:8 great8-falls:8 " +
+  "adk-gateway-lite:18 great8-river:8 great8-nature:8 great8-falls:8 indian-lake:15 " +
   "hamilton-towers:7 hamilton-falls:19 fifty-falls:67 npt:10 trans-adk:7 nct-100:1 cranberry-50:10 ne8:8 ne8-winter:8 neu8:8 neu8-winter:8 sky-runner:8 sky-runner-winter:8", "stops per challenge");
 L.forEach(l => { if (!l.lid && !l.src && !l.srcName) eq(l.id, "a list with a source", "every list names its source"); });
 L.forEach(l => { if ((l.count === "some" || l.count === "points") && !l.need) eq(l.id, "a list with need", "some/points lists say how many"); });
@@ -71,6 +71,13 @@ eq([byId["hamilton-towers"], byId["fire-towers"]].map(l => l.peaks.some(p => B.k
 const ffKeys = new Set(byId["fifty-falls"].peaks.map(p => B.key(p[0], p[1])));
 eq(byId["great8-falls"].peaks.filter(p => ffKeys.has(B.key(p[0], p[1]))).length, 5, "Waterfall Crawl: 5 falls shared with Fifty Falls");
 eq(B.progress(byId["fifty-falls"], allOf(byId["fifty-falls"])), { done: 50, goal: 50 }, "Fifty Falls: any 50 of 67");
+
+// Indian Lake 4-3-2-1: 4 + 3 + 2 + 1, the spare signature peak fills a difficult slot.
+const il = byId["indian-lake"], ilk = (n) => B.key(n, il.peaks.find(p => p[0] === n)[1]);
+eq(B.progress(il, allOf(il)), { done: 10, goal: 10 }, "Indian Lake: everything = 10 / 10");
+eq(B.progress(il, { [ilk("Snowy Mountain")]: true, [ilk("Blue Mountain")]: true }), { done: 2, goal: 10 }, "Indian Lake: Snowy + Blue = signature + one difficult");
+eq(B.progress(il, { [ilk("Snowy Mountain")]: true, [ilk("Blue Mountain")]: true, [ilk("Wakely Mountain")]: true, [ilk("Mount Adams")]: true }), { done: 3, goal: 10 }, "Indian Lake: difficult slots stop at 2");
+eq(B.progress(il, { [ilk("OK Slip Falls")]: true }), { done: 1, goal: 10 }, "Indian Lake: OK Slip shares the waterfall tick");
 
 // The 4,000-footers explanation names exactly the peaks that differ from the 46.
 const obj = byId["adk-4000-objective"], objKeys = new Set(obj.peaks.map(p => B.key(p[0], p[1]))), f46 = new Set(B.FORTY6.map(x => B.key(x[0], x[1])));

@@ -71,6 +71,22 @@ BONUS_LISTS.push(
       ["Hart's Falls Preserve", 0], ["Heritage Park Trail", 0], ["Lampson Falls", 0, "", "Clare (St. Lawrence County)"],
       ["Rainbow Falls (Large Marge)", 0, "", "Degrasse (St. Lawrence County)"], ["Sinclair Falls", 0, "", "Degrasse (St. Lawrence County)"]] },
 
+  // Indian Lake 4-3-2-1 (owner typed the options, Dec 12 2026; adirondack.net only says "10 hikes of various
+  // difficulty" from the chamber's map). Tag = tier. Peaks on Peakbagger lists use those keys; Watch Hill and
+  // Castle Rock don't, because there are several of each and the match isn't certain.
+  { id: "indian-lake", name: "Indian Lake 4-3-2-1", set: "Town challenges", count: "tiers",
+    src: "https://www.adirondack.net/hiking/challenges/indian-lake-4-3-2-1/", srcName: "adirondack.net",
+    rule: "10 hikes: 4 easy, 3 moderate, 2 difficult and 1 signature peak. The signature peak you don't use can count as a difficult one. Options from the owner's list.", peaks: [
+      ["Sawyer Mountain", 2618.6, "4", "About 2 mi"], ["Watch Hill", 0, "4", "Jessup River Wild Forest, about 3.5 mi"],
+      ["Castle Rock", 0, "4", "Blue Mountain Lake, about 2.8 mi"], ["Chimney Mountain", 2708.2, "4", "About 2.5 mi"],
+      ["John Pond, Bullhead Pond, Rock Lake or Tirrell Pond", 0, "4"],
+      ["OK Slip Falls", 0, "3", "Indian Lake, about 6.2 mi"], ["Peaked Mountain", 2923.5, "3", "Siamese Ponds, about 6.8 mi"],
+      ["Pillsbury Mountain", 3606.5, "3", "Fire tower, about 3.2 mi"], ["Moxham Mountain", 2460.7, "3", "Minerva, about 5.5 mi"],
+      ["Vanderwhacker Mountain", 3388.7, "3", "Fire tower, about 6.1 mi"],
+      ["Wakely Mountain", 3765.0, "2", "Fire tower, about 6.4 mi"], ["Owls Head Mountain", 2781.0, "2", "Fire tower, Long Lake, about 6.3 mi"],
+      ["Mount Adams", 3536.0, "2", "Fire tower, Newcomb, about 4.9 mi"],
+      ["Snowy Mountain", 3900.0, "1", "Fire tower, about 7.6 mi"], ["Blue Mountain", 3762.4, "1", "Fire tower, about 4 to 5.5 mi"]] },
+
   // ---- Fire towers and waterfalls ----
   { id: "hamilton-towers", name: "Hamilton County Fire Tower Challenge", set: "Fire towers and waterfalls", count: "all",
     src: "https://www.adirondack.net/hiking/challenges/hamilton-county-fire-tower-challenge/", srcName: "adirondack.net",
