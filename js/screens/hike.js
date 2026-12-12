@@ -17,8 +17,9 @@
 /** party = when the last summit was reached (performance.now() ms), 0 = none; carry = being carried (Moose friend,
  * Friendly stranger, Helicopter): by what, by which power, how far through (0..1); float = when the balloon float
  * began (performance.now() ms), 0 = none; hop = when the last bunny hop began; said = the cheat code last tapped,
- * whose explanation shows under the buttons while it's on. All kept on screen only (js/hikepowers.js).
- * @typedef {{ game: Game, r: SimRoute, scene: HTMLCanvasElement, steps: HTMLElement, time: HTMLElement, party: number, carry?: { kind: string, id: string, frac: number }, float?: number, hop?: number, said?: string, powers?: HTMLElement, what?: HTMLElement, feet?: HTMLElement }} Parts */
+ * whose explanation shows under the buttons while it's on. meet = a hiker or bear stopping you (js/hikemeet.js): which,
+ * what you chose, when it began; met = who you've already met; gone = bears that gave you a ride. All kept on screen only.
+ * @typedef {{ game: Game, r: SimRoute, scene: HTMLCanvasElement, steps: HTMLElement, time: HTMLElement, party: number, carry?: { kind: string, id: string, frac: number }, float?: number, hop?: number, said?: string, powers?: HTMLElement, what?: HTMLElement, feet?: HTMLElement, meet?: { kind: string, i: number, choice: string, t0: number }, met?: Record<string, boolean>, gone?: number[] }} Parts */
 var Hike = (function () {
   "use strict";
   var h = U.h, KEY = "pb-hike", IDLE_MS = 10000;
@@ -111,13 +112,8 @@ var Hike = (function () {
     // row doesn't move you (Claude's call), and the foot to tap next is the filled one.
     /** @param {"L" | "R"} f @param {string} label */
     function foot(f, label) {
-      // shaped like a bare footprint (owner, Dec 12 2026: "Make the step buttons look like feet"); the left one is the
-      // right one mirrored. Fixed drawing, no typed values, so innerHTML is safe here.
-      var b = h("button", { type: "button", class: "hike-foot no-swipe", "data-foot": f, "aria-label": label + " foot" });
-      b.innerHTML = '<svg viewBox="0 0 60 100" aria-hidden="true"' + (f === "L" ? ' style="transform:scaleX(-1)"' : "") + '>' +
-        '<path d="M31 97C17 97 13 84 15 70C17 57 11 47 13 37C15 27 25 23 34 24C45 25 49 35 47 46C45 57 44 64 46 74C48 88 44 97 31 97Z"/>' +
-        '<ellipse cx="16" cy="17" rx="6" ry="7.5"/><ellipse cx="27" cy="11" rx="4.6" ry="5.6"/><ellipse cx="36" cy="10" rx="4" ry="5"/>' +
-        '<ellipse cx="44" cy="14" rx="3.6" ry="4.4"/><ellipse cx="50" cy="21" rx="3.2" ry="3.8"/></svg>';
+      // plain Left / Right buttons (owner, Dec 12 2026: footprints and boots tried, then "just the buttons for steps")
+      var b = h("button", { type: "button", class: "hike-foot no-swipe", "data-foot": f, "aria-label": label + " foot" }, label);
       b.addEventListener("pointerdown", function (e) { e.preventDefault(); tapFoot(parts, f); });
       b.addEventListener("keydown", function (e) { if (e.key === " " || e.key === "Enter") { e.preventDefault(); tapFoot(parts, f); } });
       return b;
@@ -136,6 +132,17 @@ var Hike = (function () {
     return { top: withX(App.top(r.name, "", true), true), body: body, after: function () {
       draw(parts); window.addEventListener("resize", function () { draw(parts); }, { once: true });
       var tick = setInterval(function () { if (!scene.isConnected) clearInterval(tick); else HikePowers.buttons(parts); }, 250); // the countdowns
+      // Weather and winter snow keep moving between taps: redraw about 30 times a second while there's any.
+      var odd = false;
+      (function sky() {
+        if (!scene.isConnected) return;
+        odd = !odd;
+        if (odd && !parts.carry && !parts.float && !parts.party) {
+          var wx = HikeWeather.at(HikeSim.at(r, game.steps).mi * 5280, HikeGear.winter());
+          if (wx.k || wx.bow || HikeGear.winter()) draw(parts);
+        }
+        requestAnimationFrame(sky);
+      })();
     } };
   }
 
@@ -147,14 +154,14 @@ var Hike = (function () {
     var now = performance.now(), big = p.game.boostId === "big" && HikePowers.live(p.game);
     HikeDraw.scene(p.scene, p.r, p.game.steps, p.party ? (now - p.party) / 1000 : -1,
       { big: big, carry: p.carry ? p.carry.kind : "", frac: p.carry ? p.carry.frac : 0, float: p.float ? (now - p.float) / 1000 : -1, popped: !!p.game.popped,
-        pose: p.game.taps || 0, hop: p.hop ? (now - p.hop) / 1000 : -1, ms: now });
+        pose: p.game.taps || 0, hop: p.hop ? (now - p.hop) / 1000 : -1, ms: now, meet: HikeMeet.now(p), gone: p.gone || [] });
     HikePowers.buttons(p);
   }
 
   // A tap on a foot button: a step only if it's the other foot from last time.
   /** @param {Parts} p @param {"L" | "R"} f */
   function tapFoot(p, f) {
-    if (p.carry || p.float) return; // you're being carried, or you're up in the air
+    if (p.carry || p.float || p.meet) return; // you're being carried, up in the air, or someone stopped you
     if (HikeGear.look().pack === "balloon" && !p.game.popped) { HikePowers.floatAway(p); return; } // first step with the balloon pack
     if (p.game.foot === f) return; // same foot again: you're hopping, not walking
     p.game.foot = f;
@@ -163,7 +170,7 @@ var Hike = (function () {
   // A tap on Hop (Bunny hop on): one springy hop, one step.
   /** @param {Parts} p */
   function tapHop(p) {
-    if (p.carry || p.float || !HikeGear.on("bunny")) return;
+    if (p.carry || p.float || p.meet || !HikeGear.on("bunny")) return;
     HikePowers.hop(p);
     step(p);
   }
@@ -188,7 +195,7 @@ var Hike = (function () {
     HikeGear.addStep(); // lifetime taps (unlocks), one per real tap
     game.taps = (game.taps || 0) + 1;
     var boost = game.boostEnd && game.boostEnd > now ? game.boost || 1 : 1;
-    move(p, boost * HikeGear.tapMult()); // Stewart's sugar rush: 10 steps a tap, and it still counts (owner, Dec 12 2026)
+    move(p, boost);
   }
   // Move k steps along (a tap, a power or a cheat), with the summit party and the finish.
   /** @param {Parts} p @param {number} k */
@@ -199,6 +206,7 @@ var Hike = (function () {
     var topped = HikeSim.at(r, game.steps).bagged > before, wild = HikeGear.on("party");
     if (topped && !game.cheat) HikeGear.addSummit(); // unlocks the Summit flag (not by Helicopter)
     if (topped) celebrate(p, wild ? HikeParty.S : HikeArt.PARTY_S); else draw(p);
+    if (!topped) HikeMeet.check(p, from, game.steps); // a hiker coming down, or a bear by the trail
     if (game.steps >= r.steps && !p.carry) finish(game, r); // a ride ends with the finish itself (carry)
   }
 
