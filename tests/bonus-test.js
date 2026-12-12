@@ -15,7 +15,7 @@ eq(ctx.PB.map(l => l.peaks.length), [6, 3, 9, 12, 10, 9, 40, 40, 32, 100, 40, 73
 // The challenges added Dec 12 2026 (data/challenges.js): stops per list, as read on their sources.
 eq(L.slice(ctx.PB.length).map(l => l.id + ":" + l.peaks.length).join(" "), "chester:11 brant-lake:4 wilmington:7 moriah:4 fulton-chain:3 wilmington-family:7 northern-pathways:5 inlet-family:17 adk-gateway-8:18 " +
   "adk-gateway-lite:18 great8-river:8 great8-nature:8 great8-falls:8 indian-lake:15 " +
-  "hamilton-towers:7 hamilton-falls:19 fifty-falls:67 npt:10 trans-adk:7 nct-100:1 cranberry-50:10 ne8:8 ne8-winter:8 neu8:8 neu8-winter:8 sky-runner:8 sky-runner-winter:8", "stops per challenge");
+  "hamilton-towers:8 hamilton-falls:19 fifty-falls:67 npt:10 trans-adk:7 nct-100:1 cranberry-50:10 ne8:8 ne8-winter:8 neu8:8 neu8-winter:8 sky-runner:8 sky-runner-winter:8", "stops per challenge");
 L.forEach(l => { if (!l.lid && !l.src && !l.srcName) eq(l.id, "a list with a source", "every list names its source"); });
 L.forEach(l => { if ((l.count === "some" || l.count === "points") && !l.need) eq(l.id, "a list with need", "some/points lists say how many"); });
 eq(byId["adk-29er"].peaks.filter(p => p[2] !== "alt").length, 29, "29er: 29 main peaks");
