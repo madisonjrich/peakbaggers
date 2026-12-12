@@ -1,11 +1,10 @@
 // @ts-check
-// HIKING SIMULATOR SCENERY (owner, Dec 11 2026): sparse rocks, a few animals, flags on the summits you've reached,
-// and the summit party (the hiker jumps with arms up while black and white confetti falls). Black line drawings only,
+// HIKING SIMULATOR SCENERY (owner, Dec 11 2026): sparse rocks, a few animals, flags on the summits you've reached
+// (the summit party itself is js/hikeparty.js). Black line drawings only,
 // to match the Line Rider look. js/hikedraw.js calls these; each thing sits at the same spot every time.
 var HikeArt = (function () {
   "use strict";
   var INK = "#000000", PAPER = "#ffffff", FAR = "#a8a8a8"; // FAR: grey for things in the background
-  var PARTY_S = 2.2; // how long the summit party lasts (seconds)
   /** feet along the trail -> screen point @typedef {(ft: number) => [number, number]} XY */
 
   // Same made-up number every time for the same spot.
@@ -137,17 +136,20 @@ var HikeArt = (function () {
   }
 
   // Animals: about one in three 700 ft stretches has one: a deer, a chipmunk, two birds overhead, a moose or a black
-  // bear (owner, Dec 11 2026: "Moose and bear").
-  // gone = bears that gave you a ride (they don't stay by the trail).
-  /** @param {CanvasRenderingContext2D} g @param {XY} xy @param {number} px @param {number} a @param {number} b @param {number} end @param {number[]} [gone] */
-  function animals(g, xy, px, a, b, end, gone) {
+  // bear (owner, Dec 11 2026: "Moose and bear"). Demo "Animals everywhere" (js/hikedemo.js): every stretch has one.
+  // Wearing the snorkel and fins (owner, Dec 12 2026): they're sea creatures instead (js/hikesea.js).
+  /** @param {number} i a 700 ft stretch */
+  function hasAnimal(i) { return HikeDemo.zoo() || noise(i + 0.61) <= 0.33; }
+  /** gone = bears that gave you a ride (they don't stay by the trail); sea = sea creatures instead.
+   * @param {CanvasRenderingContext2D} g @param {XY} xy @param {number} px @param {number} a @param {number} b @param {number} end @param {{ gone: number[], sea: boolean }} opts */
+  function animals(g, xy, px, a, b, end, opts) {
     for (var i = Math.floor(a / 700); i <= b / 700; i++) {
       var at = i * 700 + 100 + noise(i + 0.23) * 500;
-      if (noise(i + 0.61) > 0.33 || at < 0 || at > end) continue;
+      if (!hasAnimal(i) || at < 0 || at > end) continue;
       var p = xy(at), kind = Math.floor(noise(i + 0.37) * 5), k = px * 1.5;
-      if (kind === 4 && gone && gone.indexOf(i) >= 0) continue;
+      if (kind === 4 && opts.gone.indexOf(i) >= 0) continue;
       g.save(); g.translate(p[0], p[1]); pen(g, 1.6);
-      [deer, chipmunk, birds, moose, bear][kind](g, k);
+      if (opts.sea) HikeSea.draw(g, k, kind, i); else [deer, chipmunk, birds, moose, bear][kind](g, k);
       g.restore();
     }
   }
@@ -157,7 +159,7 @@ var HikeArt = (function () {
     var out = [];
     for (var i = Math.floor(a / 700); i <= b / 700; i++) {
       var at = i * 700 + 100 + noise(i + 0.23) * 500;
-      if (noise(i + 0.61) <= 0.33 && Math.floor(noise(i + 0.37) * 5) === 4 && at >= a && at <= b) out.push({ i: i, at: at });
+      if (hasAnimal(i) && Math.floor(noise(i + 0.37) * 5) === 4 && at >= a && at <= b) out.push({ i: i, at: at });
     }
     return out;
   }
@@ -242,19 +244,5 @@ var HikeArt = (function () {
     });
   }
 
-  // The summit party, t seconds in: confetti falling over the whole picture, some black, some outlined.
-  /** @param {CanvasRenderingContext2D} g @param {number} w @param {number} h @param {number} t */
-  function confetti(g, w, h, t) {
-    pen(g, 1.2);
-    for (var i = 0; i < 46; i++) {
-      var x = noise(i) * w + Math.sin(t * 3 + i) * 10, y = -10 + t * (h * 0.45 + noise(i + 0.4) * h * 0.5) - noise(i + 0.8) * 60;
-      g.save(); g.translate(x, y); g.rotate(t * 6 * (noise(i + 0.2) - 0.5) + i);
-      if (i % 2) g.fillRect(-3, -1.5, 6, 3); else g.strokeRect(-3, -1.5, 6, 3);
-      g.restore();
-    }
-  }
-  /** Jump height (px) of the hiker t seconds into the party: three hops, smaller each time. @param {number} t */
-  function hop(t) { return t >= PARTY_S ? 0 : Math.abs(Math.sin(t / PARTY_S * Math.PI * 3)) * 16 * (1 - t / PARTY_S); }
-
-  return { places: places, lakes: lakes, signs: signs, noise: noise, zoo: [deer, chipmunk, birds, moose, bear], bear: bear, bears: bears, rocks: rocks, animals: animals, flags: flags, confetti: confetti, hop: hop, PARTY_S: PARTY_S };
+  return { places: places, lakes: lakes, signs: signs, noise: noise, zoo: [deer, chipmunk, birds, moose, bear], bear: bear, bears: bears, rocks: rocks, animals: animals, flags: flags };
 })();

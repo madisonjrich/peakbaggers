@@ -45,10 +45,14 @@ interface SimHike { id: Id; person: Id; route: string; steps: number | string; d
 interface BonusTick { id: Id; person: Id; peak: string; on: YesBlank | string; updated_at?: string; }
 interface PhotoRec { id: Id; person: Id; peak: string; file?: string; trip?: Id; by?: Id; updated_at?: string; deleted?: YesBlank | string; }
 
+/** Hiking Simulator settings from developer mode (SimConfig tab, owner only; owner Dec 12 2026): the order of the
+ * accessories and cheat codes, what unlocks each, who signs the million dollar check, whose bike is broken. */
+interface SimConfig { order?: { gear?: string[]; codes?: string[] }; rules?: Record<string, { by: string; need: number }>; checkFrom?: Id; bikeBroken?: Id[]; }
+
 /** Everything the phone knows: the sheet's tabs plus who's signed in. */
 interface AppState {
   me: Id; people: Person[]; trips: Trip[]; climbs: Climb[]; notes: Note[]; ratings: Rating[];
-  flavors: CrewFlavor[]; photos: PhotoRec[]; simhikes: SimHike[]; bonus?: BonusTick[]; asOf: string;
+  flavors: CrewFlavor[]; photos: PhotoRec[]; simhikes: SimHike[]; bonus?: BonusTick[]; simconfig?: SimConfig | null; canDev?: boolean; asOf: string;
 }
 
 // ---- Changes the phone sends (the outbox). `action` says which kind, and fixes the payload's shape. ----
@@ -64,6 +68,7 @@ type Change =
   | { action: "saveFlavor"; payload: { flavor: CrewFlavor } }
   | { action: "saveSimHike"; payload: { hike: Omit<SimHike, "person" | "updated_at"> } }
   | { action: "saveBonus"; payload: { tick: Omit<BonusTick, "updated_at"> } }
+  | { action: "saveSimConfig"; payload: { config: SimConfig } }
   | { action: "saveSuggestion"; payload: { suggestion: { id: Id; kind: "accessory" | "cheat"; text: string } } }
   | { action: "saveProfile"; payload: { person: Id; trail?: string; color?: string; finish?: string } };
 type Action = Change["action"];

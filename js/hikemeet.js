@@ -2,7 +2,8 @@
 // HIKING SIMULATOR: WHO YOU MEET ON THE TRAIL (owner, Dec 12 2026):
 //  - Hikers coming down (about one in three 900 ft stretches sends one your way; they walk toward you at your pace, so
 //    each one passes you once). As one reaches you a question pops up over the picture: "Slap or wave?" Either way
-//    you do it (owner: "provide animation for both"): a wave gets a wave back; a slap knocks them back a step.
+//    you do it (owner: "provide animation for both"): a wave gets a wave back; a slap knocks them back a step, and
+//    then you get told off (owner: "that is very bad trail etiquette"). Only while you're walking (no cheat code going).
 //  - Black bears (js/hikeart.js puts them by the trail): "Ask for a ride?" Yes = the bear gallops you 50 steps.
 // Taps do nothing while a question is up. Who you've met is kept on screen only (a reload asks again).
 var HikeMeet = (function () {
@@ -32,7 +33,7 @@ var HikeMeet = (function () {
         g.rotate(-0.45 * k);
         if (mine.t > 0.5 && mine.t < 1.1) star(g, 4, -50);
       }
-      HikeDraw.hiker(g, -gr, step + i, false, undefined, mine && mine.choice === "wave" && mine.t > 0.25 ? { kind: "wave", t: mine.t - 0.25 } : undefined);
+      HikeHiker.hiker(g, -gr, step + i, false, undefined, mine && mine.choice === "wave" && mine.t > 0.25 ? { kind: "wave", t: mine.t - 0.25 } : undefined);
       g.restore();
     }
   }
@@ -50,7 +51,7 @@ var HikeMeet = (function () {
   // After each move: does anyone stop you? from / to = steps before and after.
   /** @param {Parts} p @param {number} from @param {number} to */
   function check(p, from, to) {
-    if (p.meet || p.carry || p.float || to >= p.r.steps) return;
+    if (p.meet || HikePowers.busy(p) || to <= from || to >= p.r.steps) return; // only while you're walking (owner, Dec 12 2026)
     /** @type {Record<string, boolean>} */ var met = p.met = p.met || {};
     var a = ftAt(p, from), b = ftAt(p, to);
     for (var i = Math.floor(2 * a / 900) - 1; i <= 2 * b / 900 + 1; i++) {
@@ -59,6 +60,7 @@ var HikeMeet = (function () {
       met["p" + i] = true;
       if (gap > 16 && (start - NEAR) / 2 > a) return ask(p, { kind: "passer", i: i }); // only if they're still in front of you
     }
+    if (HikeGear.wearing("snorkel")) return; // a shark won't give you a ride
     HikeArt.bears(a, b + 30).forEach(function (x) {
       if (p.meet || met["b" + x.i] || x.at - b > 30) return;
       met["b" + x.i] = true;
@@ -84,9 +86,15 @@ var HikeMeet = (function () {
       p.meet.choice = choice; p.meet.t0 = performance.now();
       (function frame() {
         if (!p.scene.isConnected || !p.meet) return;
-        if (performance.now() - p.meet.t0 >= ACT_S * 1000) { p.meet = undefined; HikePowers.redraw(p); return; }
+        if (performance.now() - p.meet.t0 >= ACT_S * 1000) { p.meet = undefined; HikePowers.redraw(p); if (choice === "slap") scold(); return; }
         HikePowers.redraw(p); requestAnimationFrame(frame);
       })();
+    }
+    // owner, Dec 12 2026: "Scold the user for selecting slap the other hiker, that is very bad trail etiquette"
+    function scold() {
+      var close = App.sheet("Really?", h("div", null,
+        h("p", null, "You slapped a hiker coming down the trail. That is very bad trail etiquette. Uphill hikers have the right of way, and nobody has the right to slap."),
+        h("button", { type: "button", class: "btn wide", onclick: function () { close(); } }, "Sorry")));
     }
     /** @param {string} label @param {string} choice */
     function btn(label, choice) {
@@ -107,5 +115,14 @@ var HikeMeet = (function () {
     return m && m.kind === "passer" && m.choice ? { i: m.i, choice: m.choice, t: (performance.now() - m.t0) / 1000 } : null;
   }
 
-  return { passers: passers, check: check, now: now, ACT_S: ACT_S };
+  // Demo (js/hikedemo.js, "Passing hiker" / "Bear"): the step just before the next one you'd meet, or -1.
+  /** @param {Parts} p @param {"hiker" | "bear"} kind */
+  function next(p, kind) {
+    var a = ftAt(p, p.game.steps) + 40, end = p.r.miles * 5280, ft = -1;
+    if (kind === "bear") { var b = HikeArt.bears(a + 20, end)[0]; if (b) ft = b.at - 20; }
+    else for (var i = Math.floor(2 * a / 900); i < 2 * end / 900 + 2 && ft < 0; i++) { var s = passer(i); if (s >= 0 && (s - NEAR) / 2 > a && (s - NEAR) / 2 < end - 50) ft = (s - NEAR) / 2; }
+    return ft < 0 ? -1 : Math.ceil(ft / end * p.r.steps);
+  }
+
+  return { passers: passers, check: check, now: now, next: next, ACT_S: ACT_S };
 })();

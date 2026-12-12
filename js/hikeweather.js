@@ -11,7 +11,7 @@
  * @typedef {{ kind: string, k: number, bow: number }} Wx */
 var HikeWeather = (function () {
   "use strict";
-  var INK = "#000000", PAPER = "#ffffff", ZONE = 2500, START = 300, LEN = 1700, RAMP = 200;
+  var INK = "#000000", ZONE = 2500, START = 300, LEN = 1700, RAMP = 200;
   var KINDS = ["rain", "storm", "wind", "fog", "sun"];
   /** @param {number} n */
   function noise(n) { return HikeArt.noise(n + 0.613); }
@@ -21,6 +21,10 @@ var HikeWeather = (function () {
   /** The weather at ft feet along the trail. @param {number} ft @param {boolean} cold winter @returns {Wx} */
   function at(ft, cold) {
     var z = Math.floor(ft / ZONE), into = ft - z * ZONE - START, out = { kind: "", k: 0, bow: 0 };
+    var forced = HikeDemo.wx(); // the demo's weather picker (owner, Dec 12 2026: "turn on each weather event for the demo")
+    if (forced === "none") return out;
+    if (forced === "rainbow") { out.bow = 1; return out; }
+    if (forced) { out.kind = forced; out.k = 1; return out; }
     if (z < 1 || noise(z) > 0.5) return out; // never right at the trailhead
     var odd = HikeDisaster.KINDS, kind = noise(z + 0.53) < 0.5 ? odd[(z * 3) % odd.length] : KINDS[Math.floor(noise(z + 0.3) * KINDS.length)]; // half of it absurd
     if (cold && kind === "mudslide") kind = "avalanche";
