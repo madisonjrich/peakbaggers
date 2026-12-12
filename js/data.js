@@ -62,6 +62,7 @@ var Data = (function () {
       case "saveRating": return upsert(s.ratings, Object.assign({}, c.payload.rating, { updated_at: new Date().toISOString() }));
       case "saveFlavor": return upsert(s.flavors, c.payload.flavor);
       case "saveSimHike": return upsert(s.simhikes = s.simhikes || [], Object.assign({ person: me, updated_at: new Date().toISOString() }, c.payload.hike));
+      case "saveSuggestion": return; // goes to the owner's sheet only; nothing kept on the phone
       case "saveBonus": { // One row per person + peak, same as the server (apps-script/Bonus.gs): ticking again reuses it.
         var bt = c.payload.tick, rows = s.bonus = s.bonus || [];
         var had = rows.filter(function (x) { return x.person === bt.person && x.peak === bt.peak; })[0];

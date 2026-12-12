@@ -108,6 +108,11 @@ ok(call("saveSimHike", { hike: { id: "sim00001", route: "cascade-and-porter", st
   W.sheets.SimHikes.rows.filter(r => r[0] === "sim00001").length === 1, "simulator finish sent twice = one row");
 ok(call("saveSimHike", { hike: { id: "sim00002", route: "=HYPERLINK(1)", steps: 5, date: "" } }, t3).ok === false, "simulator route must be a plain id");
 ok(call("saveSimHike", { hike: { id: "sim00003", route: "allen", steps: 0, date: "" } }, t3).ok === false, "simulator steps must be over 0");
+// Simulator suggestions (owner, Dec 12 2026): saved to the owner's Suggestions tab, never sent back to phones
+ok(call("saveSuggestion", { suggestion: { id: "sug00001", kind: "cheat", text: "=Jetpack" } }, t3).ok &&
+  W.sheets.Suggestions.rows.some(r => r[0] === "sug00001" && r[1] === "p3" && r[2] === "cheat" && r[3] === "'=Jetpack") &&
+  call("readAll", {}, t1).data.suggestions === undefined, "suggestion saved as plain text for the owner, not shown in the app");
+ok(call("saveSuggestion", { suggestion: { id: "sug00002", kind: "other", text: "x" } }, t3).ok === false, "suggestion kind must be accessory or cheat");
 // Bonus-list ticks (owner, Dec 11 2026): one row per person + peak, untick keeps the row, only for yourself
 ok(call("saveBonus", { tick: { id: "bon00001", person: "p3", peak: "ampersand-mountain-3352", on: "Y" } }, t3).ok &&
   call("readAll", {}, t1).data.bonus.some(x => x.person === "p3" && x.peak === "ampersand-mountain-3352" && x.on === "Y"), "bonus tick saved and everyone can read it");

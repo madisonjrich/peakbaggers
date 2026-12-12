@@ -64,6 +64,7 @@ type Change =
   | { action: "saveFlavor"; payload: { flavor: CrewFlavor } }
   | { action: "saveSimHike"; payload: { hike: Omit<SimHike, "person" | "updated_at"> } }
   | { action: "saveBonus"; payload: { tick: Omit<BonusTick, "updated_at"> } }
+  | { action: "saveSuggestion"; payload: { suggestion: { id: Id; kind: "accessory" | "cheat"; text: string } } }
   | { action: "saveProfile"; payload: { person: Id; trail?: string; color?: string; finish?: string } };
 type Action = Change["action"];
 type PayloadOf<A extends Action> = Extract<Change, { action: A }>["payload"];

@@ -21,9 +21,10 @@ var HikeArt = (function () {
     for (var i = Math.floor(a / 80); i <= b / 80; i++) {
       var at = i * 80 + noise(i + 0.11) * 50;
       if (noise(i + 0.5) > 0.2 || at < 0 || at > end) continue;
-      var p = xy(at), s = (7 + noise(i + 0.9) * 9) * px;
-      g.beginPath(); g.moveTo(p[0] - s, p[1]); g.lineTo(p[0] - s * 0.8, p[1] - s * 0.6); g.lineTo(p[0] - s * 0.1, p[1] - s * 0.9);
-      g.lineTo(p[0] + s * 0.7, p[1] - s * 0.55); g.lineTo(p[0] + s, p[1]); g.fillStyle = PAPER; g.fill(); g.stroke();
+      var p = xy(at), q = xy(at + 4), s = (7 + noise(i + 0.9) * 9) * px;
+      g.save(); g.translate(p[0], p[1]); g.rotate(Math.atan2(q[1] - p[1], q[0] - p[0])); // sits flat on the slope (owner, Dec 12 2026: "Rocks should tilt based on slope")
+      g.beginPath(); g.moveTo(-s, 0); g.lineTo(-s * 0.8, -s * 0.6); g.lineTo(-s * 0.1, -s * 0.9);
+      g.lineTo(s * 0.7, -s * 0.55); g.lineTo(s, 0); g.fillStyle = PAPER; g.fill(); g.stroke(); g.restore();
     }
   }
 
