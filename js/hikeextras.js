@@ -1,6 +1,7 @@
 // @ts-check
 // HIKING SIMULATOR: EXTRA DRAWINGS for the side view (js/hikedraw.js), kept here so that file stays small:
-// Bunny hop ears, the expedition sled, and the rides (Moose friend, Friendly stranger's piggyback, Helicopter).
+// Bunny hop ears, the expedition sled, the rides (Moose friend, Friendly stranger's piggyback, Helicopter), Bigfoot
+// feet and footprints, the winter accessories and the winter snow.
 // All drawn in the hiker's own frame: (0, 0) = where the boots touch the trail, the neck about 46 above.
 var HikeExtras = (function () {
   "use strict";
@@ -38,16 +39,86 @@ var HikeExtras = (function () {
 
   // Under you while you're carried: the Moose friend, or the Friendly stranger (a plain stick hiker, drawn by
   // person()). Returns where you sit, as [x, y] to move to before drawing your hiker.
-  /** @param {CanvasRenderingContext2D} g @param {string} kind "moose" | "stranger" @param {number} step @param {(g: CanvasRenderingContext2D) => void} person @returns {[number, number]} */
-  function under(g, kind, step, person) {
-    if (kind === "moose") {
-      g.save(); g.strokeStyle = INK; g.lineWidth = 2.4; g.lineCap = "round"; g.lineJoin = "round";
-      g.translate(4, 0); HikeArt.zoo[3](g, 2.2); g.restore();
-      return [-2, -36];
-    }
+  /** @param {CanvasRenderingContext2D} g @param {string} kind "moose" | "stranger" @param {number} ms a clock, for the moose's legs @param {(g: CanvasRenderingContext2D) => void} person @returns {[number, number]} */
+  function under(g, kind, ms, person) {
+    if (kind === "moose") { moose(g, ms); return [-2, -36]; }
     person(g); // the stranger, walking; you ride piggyback, sitting on their pack
-    void step;
     return [-9, -30];
+  }
+  // The Moose friend, walking (owner, Dec 12 2026: "Moose friend legs should move"): the same moose as on the trail
+  // (js/hikeart.js), bigger, its legs swinging in pairs.
+  /** @param {CanvasRenderingContext2D} g @param {number} ms */
+  function moose(g, ms) {
+    var k = 2.2, sw = Math.sin(ms / 110) * 4 * k;
+    g.save(); g.translate(4, 0); g.strokeStyle = INK; g.fillStyle = PAPER; g.lineWidth = 2.4; g.lineCap = "round"; g.lineJoin = "round";
+    g.beginPath(); // legs: front-left with back-right, then the other pair
+    g.moveTo(-10 * k, -15 * k); g.lineTo(-11 * k + sw, 0); g.moveTo(-6 * k, -14 * k); g.lineTo(-5 * k - sw, 0);
+    g.moveTo(5 * k, -16 * k); g.lineTo(5 * k - sw, 0); g.moveTo(9 * k, -17 * k); g.lineTo(10 * k + sw, 0);
+    g.stroke();
+    g.beginPath(); g.moveTo(-12 * k, -17 * k); g.quadraticCurveTo(-4 * k, -21 * k, 4 * k, -26 * k); g.quadraticCurveTo(9 * k, -22 * k, 10 * k, -17 * k);
+    g.quadraticCurveTo(0, -13 * k, -12 * k, -14 * k); g.closePath(); g.fill(); g.stroke(); // body
+    g.beginPath(); g.moveTo(8 * k, -22 * k); g.lineTo(14 * k, -22 * k); g.lineTo(19 * k, -18 * k); g.lineTo(17 * k, -16 * k); g.lineTo(12 * k, -18 * k); // head
+    g.moveTo(12 * k, -18 * k); g.lineTo(12 * k, -14 * k);
+    g.moveTo(11 * k, -23 * k); g.lineTo(8 * k, -27 * k); g.lineTo(3 * k, -28 * k); g.lineTo(4 * k, -31 * k); g.lineTo(7 * k, -30 * k); g.lineTo(9 * k, -33 * k); g.lineTo(11 * k, -30 * k); g.lineTo(11 * k, -23 * k);
+    g.moveTo(13 * k, -23 * k); g.lineTo(16 * k, -28 * k); g.lineTo(21 * k, -29 * k); g.lineTo(20 * k, -32 * k); g.lineTo(17 * k, -31 * k); g.lineTo(15 * k, -34 * k); g.lineTo(13 * k, -30 * k); g.lineTo(13 * k, -23 * k);
+    g.stroke(); g.restore();
+  }
+
+  // On each foot (pts = where the feet are): Bigfoot feet (owner, Dec 12 2026: "make them look like big foot feet"):
+  // big, black, five toes, hairy ankles; snowshoes; microspikes.
+  /** @param {CanvasRenderingContext2D} g @param {number[][]} pts @param {string[]} wear @param {boolean} big */
+  function feet(g, pts, wear, big) {
+    g.save(); g.strokeStyle = INK; g.fillStyle = INK; g.lineCap = "round";
+    pts.forEach(function (f) {
+      var x = f[0], y = f[1];
+      if (big) {
+        g.beginPath(); g.ellipse(x + 5, y - 3, 12, 5, 0, 0, Math.PI * 2); g.fill(); // the foot
+        for (var t = 0; t < 5; t++) { g.beginPath(); g.arc(x + 16 + (t < 2 ? 1 : 0), y - 7 + t * 2, 2.1 - t * 0.2, 0, Math.PI * 2); g.fill(); } // toes
+        g.lineWidth = 1; g.beginPath(); for (var hr = -2; hr <= 4; hr += 2) { g.moveTo(x + hr - 2, y - 7); g.lineTo(x + hr - 4, y - 12); } g.stroke(); // hair
+      }
+      if (wear.indexOf("shoes") >= 0) { g.lineWidth = 1.5; g.fillStyle = PAPER; g.beginPath(); g.ellipse(x + 3, y + 1, 12, 2.5, 0, 0, Math.PI * 2); g.fill(); g.stroke(); g.fillStyle = INK; }
+      else if (wear.indexOf("spikes") >= 0) { g.lineWidth = 1.2; g.beginPath(); for (var s = -3; s <= 6; s += 3) { g.moveTo(x + s, y); g.lineTo(x + s, y + 3); } g.stroke(); }
+    });
+    g.restore();
+  }
+  // Bigfoot's footprints on the trail behind you, every 8 ft, left and right a little apart. xy = feet -> screen.
+  /** @param {CanvasRenderingContext2D} g @param {(ft: number) => [number, number]} xy @param {number} ftNow @param {number} px */
+  function prints(g, xy, ftNow, px) {
+    g.save(); g.fillStyle = "#9a9a9a";
+    for (var i = 1; i <= 24; i++) {
+      var ft = Math.floor(ftNow / 8) * 8 - i * 8; if (ft < 0) break;
+      var p = xy(ft), q = xy(ft + 2), a = Math.atan2(q[1] - p[1], q[0] - p[0]), s = Math.max(0.6, px);
+      g.save(); g.translate(p[0], p[1] - 1 - (i % 2) * 2); g.rotate(a); g.scale(s, s);
+      g.beginPath(); g.ellipse(0, 0, 5, 1.8, 0, 0, Math.PI * 2); g.fill();
+      for (var t = 0; t < 4; t++) { g.beginPath(); g.arc(6, -1.5 + t, 0.8, 0, Math.PI * 2); g.fill(); }
+      g.restore();
+    }
+    g.restore();
+  }
+  // Puffy jacket: a fat quilted jacket over the body, ADK blue.
+  /** @param {CanvasRenderingContext2D} g @param {number[]} hip @param {number[]} neck */
+  function puffy(g, hip, neck) {
+    g.save(); g.fillStyle = "#3A9FD8"; g.strokeStyle = INK; g.lineWidth = 1.6;
+    g.beginPath(); g.roundRect(neck[0] - 6, neck[1] + 1, 12, hip[1] - neck[1] + 1, 5); g.fill(); g.stroke();
+    for (var q = 1; q < 4; q++) { var y = neck[1] + 1 + q * (hip[1] - neck[1]) / 4; g.beginPath(); g.moveTo(neck[0] - 5, y); g.lineTo(neck[0] + 5, y); g.stroke(); }
+    g.restore();
+  }
+  // Goggles: a strap round the head and a yellow lens at the front.
+  /** @param {CanvasRenderingContext2D} g @param {number} hx @param {number} hy @param {number} rad */
+  function goggles(g, hx, hy, rad) {
+    g.save(); g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.moveTo(hx - rad, hy - 1); g.lineTo(hx + rad - 2, hy - 1); g.stroke();
+    g.fillStyle = "#F8BA0F"; g.lineWidth = 1.2; g.beginPath(); g.roundRect(hx + rad - 5, hy - 4, 7, 5, 2); g.fill(); g.stroke();
+    g.restore();
+  }
+  // Winter (Dec 21 to Mar 21): snow lying on the trail and snow falling. ms = a clock, so the flakes drift.
+  /** @param {CanvasRenderingContext2D} g @param {number} w @param {number} h @param {number} ms */
+  function snowfall(g, w, h, ms) {
+    g.save(); g.fillStyle = "#b9bcc2";
+    for (var i = 0; i < 70; i++) {
+      var x = (HikeArt.noise(i) * w + ms / 60 * (0.3 + HikeArt.noise(i + 1))) % w, y = (HikeArt.noise(i + 2) * h + ms / 25 * (0.5 + HikeArt.noise(i + 3))) % h;
+      g.beginPath(); g.arc(x, y, 1.2 + HikeArt.noise(i + 4) * 1.6, 0, Math.PI * 2); g.fill();
+    }
+    g.restore();
   }
 
   // Helicopter: how far up you're lifted, 0..1 through the flight (up, across, back down at the next summit).
@@ -68,5 +139,5 @@ var HikeExtras = (function () {
     g.restore();
   }
 
-  return { ears: ears, sled: sled, under: under, heliLift: heliLift, heli: heli };
+  return { ears: ears, sled: sled, under: under, heliLift: heliLift, heli: heli, feet: feet, prints: prints, puffy: puffy, goggles: goggles, snowfall: snowfall };
 })();
