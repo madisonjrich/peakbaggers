@@ -371,8 +371,8 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     // Your hiker (owner, Dec 11-12 2026): hiker, 5 packs, accessories by sim steps, super powers by real peaks logged
     await page.locator(".hike-gear-btn").click(); await page.waitForTimeout(200);
     ok(/#hike\/gear$/.test(page.url()) && await page.locator(".gear-head").count() === 1 + await page.evaluate(() => App.hikers().length) &&
-      await page.locator(".gear-pack").count() === 8 && await page.locator(".gear-row:disabled").count() === 7 && await page.locator(".gear-code").count() === 0,
-      "your hiker: classic + one per crew member, 8 packs, accessories locked at first, no cheat codes");
+      await page.locator(".gear-pack").count() === 8 && await page.locator(".gear-row:disabled").count() === 14 && await page.locator(".gear-code").count() === 0,
+      "your hiker: classic + one per crew member, 8 packs (7 locked at first), accessories locked at first, no cheat codes");
     await page.fill(".gear-fake", "0"); await page.waitForTimeout(100);
     var lockedAll = await page.locator(".gear-power.locked").count();
     await page.fill(".gear-fake", "46"); await page.waitForTimeout(100);
