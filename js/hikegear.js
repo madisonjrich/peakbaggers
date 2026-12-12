@@ -5,7 +5,8 @@
 // actual real peaks logged", "Accessories should unlock from step count within the simulator", "Get rid of the cheat
 // codes, move them into superpowers, explain what each super power does"). Kept on this phone (localStorage).
 //  - Hiker: the classic stick hiker with a cap, or any crew member's picture as the head.
-//  - Backpack: 5 styles, all free, in the ADK logo colours (Claude's picks).
+//  - Backpack: 5 styles, all free, each drawn as a small preview. Colour picked on its own (owner, Dec 12 2026: "Show
+//    preview of packs in the menu, and allow colors to be changed independently"); 7 colours from the ADK logo set.
 //  - Accessories: unlock with lifetime steps tapped in the simulator; wear as many as you like.
 //  - Super powers: unlock with real 46 peaks logged (the signed-in hiker's count from the log). "button" powers show
 //    as buttons during a hike; "switch" powers are turned on here and stay on. Moose juice and Helicopter move you
@@ -16,15 +17,22 @@ var HikeGear = (function () {
   "use strict";
   var h = U.h, KEY = "pb-hiker", TOTAL = "pb-hike-total", FAKE = "pb-hiker-peaks";
 
-  /** @typedef {{ head: string, pack: string, gear: string[], on: string[] }} Look */
-  /** Backpacks: style = how hikedraw.js draws it; colour from the ADK 46-R logo set.
+  /** colour = the pack colour picked ("" = the pack's own starting colour). @typedef {{ head: string, pack: string, colour: string, gear: string[], on: string[] }} Look */
+  /** Backpacks: style = how hikedraw.js draws it; colour = its starting colour until one is picked.
    * @type {{ id: string, name: string, colour: string, what: string }[]} */
   var PACKS = [
-    { id: "day", name: "Daypack", colour: "#D21219", what: "Red, light, everything you need for a day hike." },
-    { id: "big", name: "Overnight pack", colour: "#047A3B", what: "Green, tall, with a sleeping pad rolled underneath." },
-    { id: "frame", name: "Frame pack", colour: "#3A9FD8", what: "Blue, with an old-school external frame." },
-    { id: "ruck", name: "Canvas rucksack", colour: "#8a4b16", what: "Brown, round and a little lumpy. A classic." },
-    { id: "fanny", name: "Fanny pack", colour: "#F8BA0F", what: "Yellow. Travelling light. Maybe too light." }
+    { id: "day", name: "Daypack", colour: "#D21219", what: "Light, everything you need for a day hike." },
+    { id: "big", name: "Overnight pack", colour: "#047A3B", what: "Tall, with a sleeping pad rolled underneath." },
+    { id: "frame", name: "Frame pack", colour: "#3A9FD8", what: "An old-school external frame." },
+    { id: "ruck", name: "Canvas rucksack", colour: "#8a4b16", what: "Round and a little lumpy. A classic." },
+    { id: "fanny", name: "Fanny pack", colour: "#F8BA0F", what: "Travelling light. Maybe too light." }
+  ];
+  /** Pack colours: the ADK 46-R logo set plus the app's light green and ghost grey (CLAUDE.md "Colours").
+   * @type {{ name: string, hex: string }[]} */
+  var COLOURS = [
+    { name: "Red", hex: "#D21219" }, { name: "Green", hex: "#047A3B" }, { name: "Blue", hex: "#3A9FD8" },
+    { name: "Brown", hex: "#8a4b16" }, { name: "Yellow", hex: "#F8BA0F" }, { name: "Light green", hex: "#8EE0A8" },
+    { name: "Grey", hex: "#C9CCD1" }
   ];
   /** Accessories: need = lifetime steps tapped in the simulator. @type {{ id: string, name: string, need: number, what: string }[]} */
   var GEAR = [
@@ -58,11 +66,12 @@ var HikeGear = (function () {
     try {
       var x = JSON.parse(localStorage.getItem(KEY) || "null");
       if (x && typeof x === "object") {
-        var pk = String(x.pack || "day");
-        return { head: String(x.head || "stick"), pack: PACKS.some(function (k) { return k.id === pk; }) ? pk : "day", gear: list(x.gear), on: list(x.on) };
+        var pk = String(x.pack || "day"), co = String(x.colour || "");
+        return { head: String(x.head || "stick"), pack: PACKS.some(function (k) { return k.id === pk; }) ? pk : "day",
+          colour: COLOURS.some(function (k) { return k.hex === co; }) ? co : "", gear: list(x.gear), on: list(x.on) };
       }
     } catch (e) { /* fall through */ }
-    return { head: "stick", pack: "day", gear: [], on: [] };
+    return { head: "stick", pack: "day", colour: "", gear: [], on: [] };
   }
   /** @param {Look} l */
   function keep(l) { try { localStorage.setItem(KEY, JSON.stringify(l)); } catch (e) { /* private mode */ } headImg = null; headFor = ""; }
@@ -89,8 +98,11 @@ var HikeGear = (function () {
   function toggle(id) { var l = look(); l.on = l.on.indexOf(id) >= 0 ? l.on.filter(function (x) { return x !== id; }) : l.on.concat([id]); keep(l); }
   /** steps one tap gives from switch powers */
   function tapMult() { return on("moose") ? 10 : 1; }
-  /** @param {string} id */
-  function packColour(id) { var k = PACKS.filter(function (x) { return x.id === id; })[0]; return k ? k.colour : "#D21219"; }
+  /** Your pack's colour: the one picked, else the pack's own. @param {Look} [l] */
+  function packColour(l) {
+    var x = l || look(), k = PACKS.filter(function (p) { return p.id === x.pack; })[0];
+    return x.colour || (k ? k.colour : "#D21219");
+  }
 
   // The head picture for the canvas, loaded once per choice. null while loading or for the stick head.
   /** @type {HTMLImageElement | null} */ var headImg = null;
@@ -121,7 +133,7 @@ var HikeGear = (function () {
   /** @returns {View} */
   function view() {
     var l = look();
-    var heads = h("div", { class: "gear-heads" }), packs = h("div", { class: "gear-list" });
+    var heads = h("div", { class: "gear-heads" }), packs = h("div", { class: "gear-list" }), colours = h("div", { class: "gear-colours" });
     var gear = h("div", { class: "gear-list" }), powers = h("div", { class: "gear-list" });
     /** @param {string} label @param {boolean} chosen @param {() => void} fn @param {HTMLElement} pic */
     function pick(label, chosen, fn, pic) {
@@ -136,10 +148,22 @@ var HikeGear = (function () {
         heads.appendChild(pick(p.trail || p.name, l.head === p.id, function () { l.head = p.id; keep(l); draw(); }, Faces.head(p)));
       });
       U.clear(packs);
+      var col = packColour(l);
+      /** @type {HTMLCanvasElement[]} */ var pics = [];
       PACKS.forEach(function (k) {
-        var sw = h("i", { class: "gear-swatch gear-swatch-" + k.id, "aria-hidden": "true" }); sw.style.background = k.colour;
+        var pic = /** @type {HTMLCanvasElement} */ (h("canvas", { class: "gear-pack-pic", width: "60", height: "72", "aria-hidden": "true" }));
+        pic.dataset.pack = k.id; pics.push(pic);
         packs.appendChild(h("button", { type: "button", class: "gear-row gear-pack" + (l.pack === k.id ? " on" : ""), "aria-pressed": String(l.pack === k.id),
-          onclick: function () { l.pack = k.id; keep(l); draw(); } }, sw, h("b", null, k.name), h("span", null, k.what)));
+          onclick: function () { l.pack = k.id; keep(l); draw(); } }, pic, h("b", null, k.name), h("span", null, k.what)));
+      });
+      // drawn once the rows are on the page (the canvas needs its size); every pack shows in the colour picked
+      requestAnimationFrame(function () { pics.forEach(function (c) { HikeDraw.packPreview(c, c.dataset.pack || "day", col); }); });
+      U.clear(colours);
+      COLOURS.forEach(function (k) {
+        var b = h("button", { type: "button", class: "gear-colour" + (col === k.hex ? " on" : ""), "aria-pressed": String(col === k.hex), "aria-label": k.name,
+          onclick: function () { l.colour = k.hex; keep(l); draw(); } });
+        b.style.background = k.hex;
+        colours.appendChild(b);
       });
       U.clear(gear);
       GEAR.forEach(function (k) {
@@ -160,6 +184,7 @@ var HikeGear = (function () {
     var body = h("main", { class: "screen hike-pick hike-gear" },
       h("h2", { class: "gear-title" }, "Choose your hiker"), heads,
       h("h2", { class: "gear-title" }, "Backpack"), packs,
+      h("h2", { class: "gear-title" }, "Pack colour"), colours,
       h("h2", { class: "gear-title" }, "Accessories"), gear,
       h("h2", { class: "gear-title" }, "Super powers"), powers,
       demoBox());
@@ -184,5 +209,5 @@ var HikeGear = (function () {
   function n(x) { return Math.round(x).toLocaleString("en-US"); }
 
   return { view: view, look: look, head: head, total: total, addStep: addStep, peaks: peaks, power: power, unlocked: unlocked,
-    on: on, toggle: toggle, wearing: wearing, tapMult: tapMult, packColour: packColour, POWERS: POWERS, PACKS: PACKS, GEAR: GEAR };
+    on: on, toggle: toggle, wearing: wearing, tapMult: tapMult, packColour: packColour, COLOURS: COLOURS, POWERS: POWERS, PACKS: PACKS, GEAR: GEAR };
 })();
