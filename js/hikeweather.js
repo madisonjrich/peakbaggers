@@ -1,0 +1,126 @@
+// @ts-check
+// HIKING SIMULATOR WEATHER (owner, Dec 12 2026: "Thunderstorm and other weather is a great idea"). The trail is cut
+// into 2,500 ft stretches; a bit under half of them get weather for about 1,700 ft, always the same weather at the
+// same spot of a route (like the trees). Kinds: rain (the hiker opens a tiny umbrella), thunderstorm (rain, dark sky,
+// a lightning bolt now and then), wind (streaks, the hiker leans in, the sun hat blows off), fog (the trail ahead
+// fades out), blazing sun (sunglasses). After rain or a storm a rainbow hangs in the sky for a while. Winter turns
+// rain into a blizzard and storms into thundersnow. Just for looks: the pace doesn't change. Mix, lengths and
+// drawings are Claude's calls. Lightning flashes are single and at least 3 seconds apart (no strobe).
+/** what the sky is doing here: kind, k = how strong (0..1, ramps in and out), bow = rainbow strength (0..1)
+ * @typedef {{ kind: string, k: number, bow: number }} Wx */
+var HikeWeather = (function () {
+  "use strict";
+  var INK = "#000000", PAPER = "#ffffff", ZONE = 2500, START = 300, LEN = 1700, RAMP = 200;
+  var KINDS = ["rain", "storm", "wind", "fog", "sun"];
+  /** @param {number} n */
+  function noise(n) { return HikeArt.noise(n + 0.613); }
+  /** smooth 0..1 @param {number} x */
+  function ease(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+
+  /** The weather at ft feet along the trail. @param {number} ft @param {boolean} cold winter @returns {Wx} */
+  function at(ft, cold) {
+    var z = Math.floor(ft / ZONE), into = ft - z * ZONE - START, out = { kind: "", k: 0, bow: 0 };
+    if (z < 1 || noise(z) > 0.45) return out; // never right at the trailhead
+    var kind = KINDS[Math.floor(noise(z + 0.3) * KINDS.length)];
+    if (cold && kind === "rain") kind = "blizzard"; else if (cold && kind === "storm") kind = "thundersnow"; else if (cold && kind === "sun") kind = "wind";
+    if (into >= 0 && into <= LEN) { out.kind = kind; out.k = ease(Math.min(into, LEN - into) / RAMP); }
+    else if (!cold && (kind === "rain" || kind === "storm") && into > LEN && into < LEN + 700) out.bow = ease((into - LEN) / 150) * (1 - ease((into - LEN - 500) / 200)); // the rainbow after
+    return out;
+  }
+  /** @param {Wx} wx */
+  function wet(wx) { return wx.kind === "rain" || wx.kind === "storm"; }
+  /** @param {Wx} wx */
+  function windy(wx) { return wx.kind === "wind" || wx.kind === "blizzard" || wx.kind === "thundersnow"; }
+
+  // Behind everything: the dark storm sky, the sun, the rainbow.
+  /** @param {CanvasRenderingContext2D} g @param {number} w @param {number} h @param {Wx} wx @param {number} ms */
+  function back(g, w, h, wx, ms) {
+    if (wx.bow > 0) { // a rainbow arching over the hills
+      var cols = ["#D21219", "#F07F1A", "#F8BA0F", "#047A3B", "#3A9FD8", "#3F4AA8", "#8B4FB0"];
+      g.save(); g.globalAlpha = 0.55 * wx.bow; g.lineWidth = 5;
+      cols.forEach(function (c, i) { g.strokeStyle = c; g.beginPath(); g.arc(w * 0.62, h * 0.75, w * 0.48 - i * 5, Math.PI * 1.08, Math.PI * 1.92); g.stroke(); });
+      g.restore();
+    }
+    if (!wx.k) return;
+    if (wx.kind === "storm" || wx.kind === "thundersnow") { g.save(); g.globalAlpha = 0.22 * wx.k; g.fillStyle = "#3b3d42"; g.fillRect(0, 0, w, h); g.restore(); }
+    if (wx.kind === "sun") { // a big blazing sun, its rays turning slowly
+      var x = w * 0.82, y = h * 0.16, r = 18;
+      g.save(); g.globalAlpha = wx.k; g.fillStyle = "#F8BA0F"; g.strokeStyle = INK; g.lineWidth = 1.6;
+      g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.lineCap = "round"; g.lineWidth = 2; g.beginPath();
+      for (var a = 0; a < 12; a++) { var t = a * Math.PI / 6 + ms / 3000, l = a % 2 ? 9 : 14; g.moveTo(x + Math.cos(t) * (r + 5), y + Math.sin(t) * (r + 5)); g.lineTo(x + Math.cos(t) * (r + 5 + l), y + Math.sin(t) * (r + 5 + l)); }
+      g.stroke(); g.restore();
+    }
+  }
+
+  // In front of everything: rain, snow, wind streaks, fog, a lightning bolt.
+  /** @param {CanvasRenderingContext2D} g @param {number} w @param {number} h @param {Wx} wx @param {number} ms @param {number} seed changes every step, so the rain moves as you walk too */
+  function front(g, w, h, wx, ms, seed) {
+    if (!wx.k) return;
+    var k = wx.k, i, x, y;
+    g.save();
+    if (wet(wx)) { // slanted rain
+      g.strokeStyle = "#7d8088"; g.lineWidth = 1.2; g.beginPath();
+      for (i = 0; i < Math.round((wx.kind === "storm" ? 110 : 70) * k); i++) {
+        x = (noise(i) * w + ms / 9 * (0.6 + noise(i + 1) * 0.4) + seed * 3) % (w + 40) - 20;
+        y = (noise(i + 2) * h + ms / 2.2 * (0.7 + noise(i + 3) * 0.5)) % (h + 30) - 15;
+        g.moveTo(x, y); g.lineTo(x - 4, y + 13);
+      }
+      g.stroke();
+    }
+    if (wx.kind === "blizzard" || wx.kind === "thundersnow") { // snow blowing sideways
+      g.fillStyle = "#9da0a7";
+      for (i = 0; i < Math.round(140 * k); i++) {
+        x = w - (noise(i) * w + ms / 3 * (0.6 + noise(i + 1))) % w; y = (noise(i + 2) * h + ms / 14 * (0.5 + noise(i + 3)) + Math.sin(ms / 400 + i) * 6) % h;
+        g.beginPath(); g.arc(x, y, 1 + noise(i + 4) * 1.6, 0, Math.PI * 2); g.fill();
+      }
+    }
+    if (windy(wx)) { // streaks of wind blowing at you
+      g.strokeStyle = "#b4b7bd"; g.lineWidth = 1.4; g.lineCap = "round"; g.beginPath();
+      for (i = 0; i < Math.round(14 * k); i++) {
+        x = w - (noise(i + 7) * w * 1.5 + ms / 1.6 * (0.7 + noise(i + 8) * 0.6)) % (w * 1.5) + w * 0.25; y = noise(i + 9) * h * 0.85;
+        var len = 30 + noise(i + 10) * 40;
+        g.moveTo(x, y); g.quadraticCurveTo(x + len / 2, y - 4, x + len, y);
+      }
+      g.stroke();
+    }
+    if (wx.kind === "fog") { // the trail fades out ahead and behind; you stay clear in the middle
+      var fog = g.createRadialGradient(w * 0.42, h * 0.55, 30, w * 0.42, h * 0.55, w * 0.62);
+      fog.addColorStop(0, "rgba(255,255,255,0)"); fog.addColorStop(1, "rgba(255,255,255," + (0.95 * k).toFixed(3) + ")");
+      g.fillStyle = fog; g.fillRect(0, 0, w, h);
+    }
+    if ((wx.kind === "storm" || wx.kind === "thundersnow") && k > 0.8) { // a bolt every 4 seconds or so, 0.2 s long
+      var n = Math.floor(ms / 4200), t = ms - n * 4200;
+      if (t < 200) {
+        g.fillStyle = "rgba(255,255,255," + (0.6 * (1 - t / 200)).toFixed(3) + ")"; g.fillRect(0, 0, w, h);
+        x = w * (0.2 + noise(n) * 0.7); y = 0; g.strokeStyle = INK; g.fillStyle = "#F8BA0F"; g.lineWidth = 1.6; g.lineJoin = "round";
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x - 12, h * 0.18); g.lineTo(x + 2, h * 0.18); g.lineTo(x - 14, h * 0.42); g.lineTo(x + 8, h * 0.14); g.lineTo(x - 5, h * 0.14); g.lineTo(x + 10, 0); g.closePath(); g.fill(); g.stroke();
+      }
+    }
+    g.restore();
+  }
+
+  // On the hiker (hiker's frame, neck = [x, y]): a tiny umbrella in the rain, sunglasses in the sun.
+  /** @param {CanvasRenderingContext2D} g @param {Wx} wx @param {number[]} neck @param {number} hx head centre x @param {number} hy head centre y */
+  function gear(g, wx, neck, hx, hy) {
+    if (!wx.k) return;
+    g.save(); g.strokeStyle = INK; g.lineCap = "round"; g.lineJoin = "round";
+    if (wet(wx)) { // arm up holding a little umbrella over the head
+      var x = neck[0] + 8, top = hy - 22;
+      g.lineWidth = 3.2; g.beginPath(); g.moveTo(neck[0] + 1, neck[1] + 5); g.lineTo(x, neck[1] - 2); g.stroke(); // arm
+      g.lineWidth = 1.4; g.beginPath(); g.moveTo(x, neck[1] - 2); g.lineTo(x, top); g.stroke(); // handle
+      g.fillStyle = "#D21219"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - 13, top + 3); g.quadraticCurveTo(x, top - 12, x + 13, top + 3);
+      g.quadraticCurveTo(x + 6.5, top - 1, x, top + 3); g.quadraticCurveTo(x - 6.5, top - 1, x - 13, top + 3); g.closePath(); g.fill(); g.stroke();
+    } else if (wx.kind === "sun") { // sunglasses
+      g.fillStyle = INK; g.lineWidth = 1; g.beginPath(); g.moveTo(hx - 5, hy - 2); g.lineTo(hx + 7, hy - 2); g.stroke();
+      g.beginPath(); g.roundRect(hx + 2, hy - 3, 6, 4, 1.5); g.fill();
+    }
+    g.restore();
+  }
+  /** how far the hiker leans into the wind (radians) @param {Wx} wx */
+  function lean(wx) { return windy(wx) ? 0.22 * wx.k : 0; }
+  /** the sun hat blows away in the wind @param {Wx} wx */
+  function hatOff(wx) { return windy(wx) && wx.k > 0.5; }
+
+  return { at: at, back: back, front: front, gear: gear, lean: lean, hatOff: hatOff, wet: wet };
+})();

@@ -36,18 +36,10 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 /* Left and right step buttons (owner, Dec 12 2026): big, side by side, in thumb reach; the foot to tap next is filled. */
 .hike-feet { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 10px; }
 /* Step buttons shaped like bare footprints (owner, Dec 12 2026): white with a black outline; the foot to tap next is filled black. */
-#app .hike-foot { display: flex; justify-content: center; align-items: center; min-height: 74px; padding: 4px 0; border: 0; background: none;
+#app .hike-foot { display: flex; justify-content: center; align-items: center; min-height: 80px; padding: 4px 0; border: 0; background: none;
   touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
-#app .hike-foot svg { height: 66px; width: auto; overflow: visible; }
-/* Boots (owner, Dec 12 2026: "hiking boots that say left and right"): white with a black outline and black sole; the
-   one to tap next is filled black with white words. */
-.hike-foot .upper { fill: #fff; stroke: #000; stroke-width: 3; stroke-linejoin: round; }
-.hike-foot .lace, .hike-foot .lugs { fill: none; stroke: #000; stroke-width: 2.5; stroke-linecap: round; }
-.hike-foot .sole { fill: #000; }
-.hike-foot text { font: 500 19px var(--sign-font), Roboto, system-ui, sans-serif; fill: #000; }
-#app .hike-foot.next .upper { fill: #000; }
-#app .hike-foot.next .lace { stroke: #fff; }
-#app .hike-foot.next text { fill: #fff; }
+#app .hike-foot svg { height: 76px; width: auto; fill: #fff; stroke: #000; stroke-width: 2.5; }
+#app .hike-foot.next svg { fill: #000; }
 #app .hike-foot:active svg { transform-origin: center; scale: .94; }
 .hike-what { flex: none; min-height: 20px; margin: 4px 0 0; font-size: 14px; text-align: center; color: #000; } /* the power just turned on */
 .gear-pack:disabled .gear-pack-pic { opacity: .35; }
@@ -87,8 +79,8 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 #app .gear-go { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: #000; color: #fff; font: inherit; }
 .gear-said { min-height: 20px; margin: 8px 0; font-size: 14px; color: #000; }
 /* Super power buttons in the game, under the scene. */
-.hike-powers { flex: none; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; min-height: 44px; padding: 8px 0 4px; }
-#app .hike-power { min-height: 36px; padding: 0 12px; border: 1.5px solid #000; border-radius: 20px; background: #fff; color: #000; font: inherit; font-size: 14px; }
+.hike-powers { flex: none; display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; min-height: 36px; padding: 6px 0 2px; }
+#app .hike-power { min-height: 28px; padding: 0 10px; border: 1.5px solid #000; border-radius: 14px; background: #fff; color: #000; font: inherit; font-size: 12px; } /* small (owner, Dec 12 2026: "Make cheat code buttons smaller in game") */
 #app .hike-power.cheat { border-style: dashed; }
 .hike-boost { margin: 0; align-self: center; font-size: 15px; font-weight: 500; }
 .gear-demo { margin: 28px 0 8px; padding: 12px 14px; border: 1.5px dashed #9a9a9a; border-radius: 12px; font-size: 14px; color: #000; } /* DEMO mode only: pretend peaks climbed */
@@ -108,13 +100,13 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 .gear-at { float: right; margin-left: 8px; font-size: 13px; font-weight: 500; color: #000; } /* "5 real peaks" on each super power (owner, Dec 12 2026) */
 .gear-row.locked .gear-at { color: #9a9a9a; }
 /* Bunny hop: one big Hop button instead of the two feet (owner, Dec 12 2026). */
-#app .hike-hop { display: none; grid-column: 1 / -1; min-height: 74px; border: 0; border-radius: 37px; background: #000; color: #fff; font: 500 24px var(--sign-font);
+#app .hike-hop { display: none; grid-column: 1 / -1; min-height: 80px; border: 0; border-radius: 40px; background: #000; color: #fff; font: 500 24px var(--sign-font);
   touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 #app .hike-feet.hopping .hike-foot { display: none; }
 #app .hike-feet.hopping .hike-hop { display: block; }
 #app .hike-hop:active { scale: .97; }
 /* Cheat codes in the game: a small heading, and the seconds left on a button. */
-.hike-powers-h { flex-basis: 100%; margin: 0; font-size: 13px; text-align: center; color: #6b6b6b; }
+.hike-powers-h { flex-basis: 100%; margin: 0; font-size: 12px; text-align: center; color: #6b6b6b; }
 .hike-count-down { font-variant-numeric: tabular-nums; }
 /* Customize: suggestion boxes and the demo switches. */
 .gear-suggest { margin-top: 10px; }

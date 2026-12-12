@@ -108,21 +108,17 @@ var Hike = (function () {
     var steps = h("b", null), time = h("p", { class: "hike-time" });
     var pad = h("div", { class: "hike-pad" }, scene);
     /** @type {Parts} */ var parts = { game: game, r: r, scene: scene, steps: steps, time: time, party: 0 };
-    // Left and right step buttons (owner, Dec 12 2026), drawn as boots. Feet take turns, like real walking: the same foot twice in a
+    // Left and right step buttons (owner, Dec 12 2026). Feet take turns, like real walking: the same foot twice in a
     // row doesn't move you (Claude's call), and the foot to tap next is the filled one.
     /** @param {"L" | "R"} f @param {string} label */
     function foot(f, label) {
-      // A hiking boot from the side with its name on it (owner, Dec 12 2026: "Change feet buttons to hiking boots
-      // that say left and right"): the left boot points left, the right one right. Fixed drawing and fixed words, no
-      // typed values, so innerHTML is safe here.
+      // shaped like a bare footprint (owner, Dec 12 2026: "Make the step buttons look like feet"; boots tried and dropped, owner Dec 12 2026: "Change back to original step buttons"); the left one is the
+      // right one mirrored. Fixed drawing, no typed values, so innerHTML is safe here.
       var b = h("button", { type: "button", class: "hike-foot no-swipe", "data-foot": f, "aria-label": label + " foot" });
-      b.innerHTML = '<svg viewBox="0 0 124 92" aria-hidden="true">' +
-        '<g class="boot"' + (f === "L" ? ' transform="translate(124 0) scale(-1 1)"' : "") + '>' +
-        '<path class="upper" d="M14 72L12 14Q12 5 21 5L45 5Q51 5 51 11L53 29Q57 35 71 36L97 40Q115 44 115 60L115 72Z"/>' +
-        '<path class="lace" d="M46 11L54 14M47 17L55 20M48 23L56 26M49 29L57 32"/>' +
-        '<rect class="sole" x="9" y="71" width="107" height="11" rx="5"/>' +
-        '<path class="lugs" d="M20 82v3M34 82v3M48 82v3M62 82v3M76 82v3M90 82v3M104 82v3"/></g>' +
-        '<text x="64" y="64" text-anchor="middle">' + label + '</text></svg>';
+      b.innerHTML = '<svg viewBox="0 0 60 100" aria-hidden="true"' + (f === "L" ? ' style="transform:scaleX(-1)"' : "") + '>' +
+        '<path d="M31 97C17 97 13 84 15 70C17 57 11 47 13 37C15 27 25 23 34 24C45 25 49 35 47 46C45 57 44 64 46 74C48 88 44 97 31 97Z"/>' +
+        '<ellipse cx="16" cy="17" rx="6" ry="7.5"/><ellipse cx="27" cy="11" rx="4.6" ry="5.6"/><ellipse cx="36" cy="10" rx="4" ry="5"/>' +
+        '<ellipse cx="44" cy="14" rx="3.6" ry="4.4"/><ellipse cx="50" cy="21" rx="3.2" ry="3.8"/></svg>';
       b.addEventListener("pointerdown", function (e) { e.preventDefault(); tapFoot(parts, f); });
       b.addEventListener("keydown", function (e) { if (e.key === " " || e.key === "Enter") { e.preventDefault(); tapFoot(parts, f); } });
       return b;
@@ -141,6 +137,17 @@ var Hike = (function () {
     return { top: withX(App.top(r.name, "", true), true), body: body, after: function () {
       draw(parts); window.addEventListener("resize", function () { draw(parts); }, { once: true });
       var tick = setInterval(function () { if (!scene.isConnected) clearInterval(tick); else HikePowers.buttons(parts); }, 250); // the countdowns
+      // Weather and winter snow keep moving between taps: redraw about 30 times a second while there's any.
+      var odd = false;
+      (function sky() {
+        if (!scene.isConnected) return;
+        odd = !odd;
+        if (odd && !parts.carry && !parts.float && !parts.party) {
+          var wx = HikeWeather.at(HikeSim.at(r, game.steps).mi * 5280, HikeGear.winter());
+          if (wx.k || wx.bow || HikeGear.winter()) draw(parts);
+        }
+        requestAnimationFrame(sky);
+      })();
     } };
   }
 
