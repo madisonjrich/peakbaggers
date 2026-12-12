@@ -24,8 +24,9 @@ var HikeDraw = (function () {
   /** The side view. party = seconds since a summit was reached (the celebration plays while it's under
    * HikeArt.PARTY_S, or HikeParty.S with Party time on), or -1. mode: big = Big steps on (long strides), carry = being
    * carried ("moose", "stranger", "heli"; js/hikeextras.js) and frac = how far through, float = seconds into the balloon
-   * float (-1 = not floating), popped = this hike's balloons are already popped.
-   * @typedef {{ big: boolean, carry: string, frac: number, float: number, popped: boolean }} Mode */
+   * float (-1 = not floating), popped = this hike's balloons are already popped, pose = taps so far (the legs swap
+   * every tap, however many steps a tap counts for), hop = seconds into a bunny hop (-1 = none), ms = a clock.
+   * @typedef {{ big: boolean, carry: string, frac: number, float: number, popped: boolean, pose: number, hop: number, ms: number }} Mode */
   /** @param {HTMLCanvasElement} c @param {HikeRoute} r @param {number} step @param {number} [party] @param {Mode} [mode] */
   function scene(c, r, step, party, mode) {
     var wild = HikeGear.on("party"), PS = wild ? HikeParty.S : HikeArt.PARTY_S; // Party time: the over-the-top summit party
@@ -40,7 +41,7 @@ var HikeDraw = (function () {
     function xy(ft) { return [hx + (ft - ftNow) * px, hy - (HikeSim.groundAt(r, ft / 5280) - here.ft) * px * VERT]; }
     g.clearRect(0, 0, w, h);
     if (wild && t >= 0) HikeParty.back(g, w, h, t);
-    var md = mode || { big: false, carry: "", frac: 0, float: -1, popped: false }, fl = md.float;
+    var md = mode || { big: false, carry: "", frac: 0, float: -1, popped: false, pose: step, hop: -1, ms: 0 }, fl = md.float, cold = HikeGear.winter();
     var z = fl >= 0 ? HikeBalloon.zoom(fl) : 1; // the balloon float zooms the whole view out around the hiker
     g.save(); g.translate(hx, hy); g.scale(z, z); g.translate(-hx, -hy);
     /** @type {SceneView} */ var v = { g: g, r: r, ftNow: ftNow, px: px, xy: xy };
@@ -54,7 +55,9 @@ var HikeDraw = (function () {
     HikeArt.animals(g, xy, px, from, to, end);
     HikeArt.signs(g, xy, px, from, to, end);
     HikeArt.places(g, xy, px, from, to, r.spots);
+    if (cold) line(v, from, to, "#e3e5e9", 9); // winter: snow lying on the trail
     line(v, from, to, INK);
+    if (HikeGear.on("bigfoot")) HikeExtras.prints(g, xy, ftNow, px);
     passers(v, step, end);
     HikeArt.flags(g, xy, r.peaks, here.mi, t < 0 ? 1 : Math.min(1, t * 2));
     // Your hiker as set up on the "Your hiker" page (js/hikegear.js): head, backpack, accessories, Bigfoot, Black flies.
@@ -65,19 +68,22 @@ var HikeDraw = (function () {
       bigfoot: HikeGear.on("bigfoot") };
     var heli = md.carry === "heli";
     var lift = fl >= 0 ? HikeBalloon.rise(fl) : heli ? HikeExtras.heliLift(md.frac) : t >= 0 ? (wild ? HikeParty.hop(t) : HikeArt.hop(t)) :
-      bunny && !md.carry && step % 2 ? 9 : 0; // Bunny hop: up every other step
+      md.hop >= 0 && md.hop < 0.5 ? Math.sin(Math.PI * md.hop / 0.5) * 34 : 0; // a springy bunny hop (owner: "more spring")
+    var sitting = md.carry === "moose" || md.carry === "stranger";
+    /** @type {Me} */ var mine = Object.assign({}, me, { sit: sitting });
     g.save(); g.translate(hx, hy - lift);
     if (md.carry === "moose" || md.carry === "stranger") { // carried: the Moose friend or the Friendly stranger underneath
       g.save(); g.rotate(Math.atan(VERT * here.grade / 100) * 0.35);
-      var seat = HikeExtras.under(g, md.carry, step, function (gg) { hiker(gg, here.grade, step); });
+      var seat = HikeExtras.under(g, md.carry, md.ms, function (gg) { hiker(gg, here.grade, step); });
       g.restore(); g.translate(seat[0], seat[1]);
     }
-    hiker(g, here.grade, step, t >= 0 || heli, me); // arms up to celebrate, or holding the helicopter's rope
+    hiker(g, here.grade, md.pose, t >= 0 || heli, mine); // arms up to celebrate, or holding the helicopter's rope
     if (heli) HikeExtras.heli(g, performance.now());
     if (HikeGear.on("flies")) flies(g, step);
     if (fl >= 0) HikeBalloon.bird(g, fl);
     g.restore();
     g.restore(); // the zoom
+    if (cold) HikeExtras.snowfall(g, w, h, md.ms + step * 40);
     if (t >= 0) { if (wild) HikeParty.front(g, w, h, t); else HikeArt.confetti(g, w, h, t); }
   }
 
@@ -114,12 +120,12 @@ var HikeDraw = (function () {
     }
   }
 
-  /** @param {SceneView} v @param {number} a @param {number} b @param {string} col */
-  function line(v, a, b, col) {
+  /** @param {SceneView} v @param {number} a @param {number} b @param {string} col @param {number} [wide] line width (2) */
+  function line(v, a, b, col, wide) {
     var g = v.g, xy = v.xy;
     g.beginPath(); g.moveTo(xy(a)[0], xy(a)[1]);
     for (var f = a; f <= b; f += 4) g.lineTo(xy(f)[0], xy(f)[1]);
-    g.lineTo(xy(b)[0], xy(b)[1]); g.strokeStyle = col; g.lineWidth = 2; g.lineJoin = "round"; g.stroke();
+    g.lineTo(xy(b)[0], xy(b)[1]); g.strokeStyle = col; g.lineWidth = wide || 2; g.lineJoin = "round"; g.stroke();
   }
 
   // Small marks under the trail every 25 ft (fixed to the ground, so they slide past as you walk).
@@ -130,30 +136,32 @@ var HikeDraw = (function () {
   }
 
   // The hiker from the side, facing right (the way the trail goes): pack, two legs that swap each step, a pole.
-  // Leans into the slope going up, back a little coming down.
-  // Drawn around (0, 0) = where the boots touch the trail.
-  /** Your own hiker's head, pack and accessories. big = long strides (Big steps), bunny = floppy ears (Bunny hop), bigfoot = giant feet.
-   * @typedef {{ head: { img: HTMLImageElement, round: boolean } | null, pack: string, colour: string, gear: string[], big?: boolean, bunny?: boolean, bigfoot?: boolean }} Me */
+  // The body stands perpendicular to the trail as drawn (owner, Dec 12 2026: "Hiker body should be perpendicular to
+  // trail slope"), so it tips back a little going up and forward going down. Drawn around (0, 0) = the boots on the trail.
+  /** Your own hiker's head, pack and accessories. big = long strides (Big steps), bunny = feet together and floppy ears
+   * (Bunny hop), bigfoot = Bigfoot feet, sit = sitting on someone's back (legs still).
+   * @typedef {{ head: { img: HTMLImageElement, round: boolean } | null, pack: string, colour: string, gear: string[], big?: boolean, bunny?: boolean, bigfoot?: boolean, sit?: boolean }} Me */
   /** @param {CanvasRenderingContext2D} g @param {number} grade @param {number} step @param {boolean} [cheer] arms up (summit party) @param {Me} [me] */
   function hiker(g, grade, step, cheer, me) {
     if (cheer) grade = 0; // stands up straight to celebrate
-    var lean = Math.max(-0.25, Math.min(0.45, grade / 100 * 0.9)), stride = step % 2 ? 1 : -1;
-    g.save(); g.rotate(Math.atan(VERT * grade / 100) * 0.35); // tilts with the slope as drawn
+    var lean = 0, stride = step % 2 ? 1 : -1;
+    g.save(); g.rotate(-Math.atan(VERT * grade / 100)); // square to the trail as drawn
     g.strokeStyle = INK; g.lineWidth = 3.2; g.lineCap = "round"; g.lineJoin = "round";
     var hip = [0, -24], neck = [lean * 22, -46], sx = me && me.big ? 1.8 : 1; // Big steps: strides stretched out
     /** @param {number} x a leg point's x, stretched for Big steps */ function X(x) { return x * sx; }
     // legs: a long stride with bent knees (owner: "move the legs a little more"), and a high knee lift (owner, Dec 11
     // 2026: "lift his knees more"). Two poses swap each step: front knee up high, then the back leg coming through.
+    // Sitting (carried): thighs forward, shins hanging, still. Bunny hop: feet together (owner: "don't move the hiker's
+    // feet back and forth").
+    var legs = me && me.sit ? [[[9, -23], [10, -12]], [[6, -22], [6, -12]]] : me && me.bunny ? [[[4, -12], [6, 0]], [[-1, -12], [1, 0]]] :
+      stride > 0 ? [[[X(12), -20], [X(15), -8]], [[X(-4), -11], [X(-13), -1]]] : [[[X(7), -12], [X(14), 0]], [[X(3), -16], [X(-5), -9]]];
     g.beginPath();
-    if (stride > 0) { g.moveTo(hip[0], hip[1]); g.lineTo(X(12), -20); g.lineTo(X(15), -8); g.moveTo(hip[0], hip[1]); g.lineTo(X(-4), -11); g.lineTo(X(-13), -1); }
-    else { g.moveTo(hip[0], hip[1]); g.lineTo(X(7), -12); g.lineTo(X(14), 0); g.moveTo(hip[0], hip[1]); g.lineTo(X(3), -16); g.lineTo(X(-5), -9); }
+    legs.forEach(function (lg) { g.moveTo(hip[0], hip[1]); g.lineTo(lg[0][0], lg[0][1]); g.lineTo(lg[1][0], lg[1][1]); });
     g.stroke();
-    if (me && me.bigfoot) { // Bigfoot (owner, Dec 12 2026: "just big feet on the hiker"): a giant boot on each foot
-      g.fillStyle = INK;
-      (stride > 0 ? [[X(15), -8], [X(-13), -1]] : [[X(14), 0], [X(-5), -9]]).forEach(function (f) { g.beginPath(); g.ellipse(f[0] + 5, f[1] - 2, 11, 5, 0, 0, Math.PI * 2); g.fill(); });
-    }
+    if (me) HikeExtras.feet(g, legs.map(function (lg) { return lg[1]; }), me.gear, !!me.bigfoot); // Bigfoot feet, snowshoes, microspikes
     packStep = step; pack(g, neck, me ? me.pack : "day", me ? me.gear : [], me ? me.colour : PAPER); g.lineWidth = 3.2;
     g.beginPath(); g.moveTo(hip[0], hip[1]); g.lineTo(neck[0], neck[1]); g.stroke(); // body
+    if (me && me.gear.indexOf("puffy") >= 0) HikeExtras.puffy(g, hip, neck);
     var rock = !!me && me.gear.indexOf("rock") >= 0 && !cheer; // Big rock: held out in front instead of the pole
     g.beginPath(); g.moveTo(neck[0] + 1, neck[1] + 5); g.lineTo(neck[0] + 4 - stride * 6, neck[1] + 16); if (!cheer && !rock) g.stroke(); // arm, swinging against the front leg
     g.lineWidth = 1.4;
@@ -200,6 +208,7 @@ var HikeDraw = (function () {
       g.fillStyle = INK; g.beginPath(); g.roundRect(hx - 6, top - 6, 12, 8, 3); g.fill();
       g.beginPath(); g.ellipse(hx, top + 2, 12, 2, 0, 0, Math.PI * 2); g.fill();
     }
+    if (wear.indexOf("goggles") >= 0) HikeExtras.goggles(g, hx, hy, rad);
     if (me && me.bunny) HikeExtras.ears(g, hx, top - (wear.indexOf("hat") >= 0 ? 5 : 0), step); // on top of any hat
     g.restore();
   }

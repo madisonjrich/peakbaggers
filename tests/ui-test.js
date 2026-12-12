@@ -368,16 +368,21 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       await page.locator(".hike").evaluate(el => getComputedStyle(el).backgroundColor === "rgb(255, 255, 255)"), "hike: white page, just steps and time to the top, no bottom row (owner, Dec 11 2026)");
     await page.locator(".hike-x").click(); await page.waitForTimeout(200);
     ok(await page.evaluate(() => location.hash) === "#hike/pick" && await page.locator(".hike-route").count() === 19, "the X on a hike goes back to the hike list (owner, Dec 11 2026)");
-    // Your hiker (owner, Dec 11-12 2026): hiker, 5 packs, accessories by sim steps, super powers by real peaks logged
+    // Customize (owner, Dec 11-12 2026): hiker, 8 packs (fanny pack free), accessories by sim steps, cheat codes by real
+    // peaks logged; in demo mode everything is unlocked unless the demo switch is off. Winter switched off for the counts.
+    await page.evaluate(() => { localStorage.setItem("pb-hiker-winter", "0"); });
     await page.locator(".hike-gear-btn").click(); await page.waitForTimeout(200);
-    ok(/#hike\/gear$/.test(page.url()) && await page.locator(".gear-head").count() === 1 + await page.evaluate(() => App.hikers().length) &&
-      await page.locator(".gear-pack").count() === 8 && await page.locator(".gear-row:disabled").count() === 14 && await page.locator(".gear-code").count() === 0,
-      "your hiker: classic + one per crew member, 8 packs (7 locked at first), accessories locked at first, no cheat codes");
+    ok(/#hike\/gear$/.test(page.url()) && (await page.locator(".hike-gear-btn, header h1, .top h1").allInnerTexts()).join(" ").indexOf("Your hiker") < 0 &&
+      await page.locator(".gear-head").count() === 1 + await page.evaluate(() => App.hikers().length) &&
+      await page.locator(".gear-pack").count() === 8 && await page.locator(".gear-row:disabled").count() === 0 && await page.locator(".gear-suggest-in").count() === 2,
+      "customize: classic + one per crew member, 8 packs, everything open in demo mode, two suggestion boxes");
+    await page.evaluate(() => { localStorage.setItem("pb-hiker-all", "0"); }); await page.reload(); await page.waitForTimeout(300);
+    ok(await page.locator(".gear-pack:disabled").count() === 7 && !(await page.locator(".gear-pack", { hasText: "Fanny pack" }).isDisabled()), "customize: only the fanny pack is free (owner, Dec 12 2026)");
     await page.fill(".gear-fake", "0"); await page.waitForTimeout(100);
     var lockedAll = await page.locator(".gear-power.locked").count();
     await page.fill(".gear-fake", "46"); await page.waitForTimeout(100);
-    ok(lockedAll === 12 && await page.locator(".gear-power.locked").count() === 0, "super powers: all locked at 0 peaks, all open at 46 with the demo override");
-    await page.evaluate(() => { localStorage.removeItem("pb-hiker"); localStorage.removeItem("pb-hiker-peaks"); });
+    ok(lockedAll === 12 && await page.locator(".gear-power.locked").count() === 0, "cheat codes: all locked at 0 peaks, all open at 46 with the demo override");
+    await page.evaluate(() => { ["pb-hiker", "pb-hiker-peaks", "pb-hiker-all", "pb-hiker-winter"].forEach(k => localStorage.removeItem(k)); });
     await page.goto(base + "#hike/pick"); await page.waitForTimeout(200);
     ok(await page.locator(".hike-route").first().evaluate(el => el.classList.contains("going") && /^5 \/ 11,600/.test(el.querySelector(".hike-taps").textContent) && !!el.querySelector(".hike-bar i")),
       "hike list: the hike in progress is on top with its progress (owner, Dec 11 2026)");
