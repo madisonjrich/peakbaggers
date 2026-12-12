@@ -15,9 +15,10 @@ var Hike = (function () {
   var TAGLINE = "Hiking, but with your thumbs. Real routes, real waypoints, real summit-level determination.";
   /** The hike in progress. tapMs = time spent tapping (gaps over IDLE_MS don't count); last = time of the last tap.
    * used = super powers used on this hike; boost = steps per tap until boostEnd (ms); cheat = Moose juice or Helicopter moved you.
-   * @typedef {{ route: string, steps: number, tapMs: number, last: number, id?: string, used?: string[], boost?: number, boostEnd?: number, boostId?: string, cheat?: boolean, foot?: "L" | "R" }} Game */
+   * @typedef {{ route: string, steps: number, tapMs: number, last: number, id?: string, used?: string[], boost?: number, boostEnd?: number, boostId?: string, cheat?: boolean, foot?: "L" | "R", popped?: boolean }} Game */
   /** @typedef {NonNullable<ReturnType<typeof HikeSim.route>>} Route */
-  /** party = when the last summit was reached (performance.now() ms), 0 = none. @typedef {{ game: Game, r: Route, scene: HTMLCanvasElement, steps: HTMLElement, time: HTMLElement, party: number, powers?: HTMLElement, feet?: HTMLElement }} Parts */
+  /** party = when the last summit was reached (performance.now() ms), 0 = none; ride = steps the Moose friend still
+   * carries you; float = when the balloon float began (performance.now() ms), 0 = none (both kept on screen only). @typedef {{ game: Game, r: Route, scene: HTMLCanvasElement, steps: HTMLElement, time: HTMLElement, party: number, ride?: number, float?: number, powers?: HTMLElement, feet?: HTMLElement }} Parts */
 
   /** @returns {Game | null} */
   function load() { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } }
@@ -123,7 +124,9 @@ var Hike = (function () {
     var a = HikeSim.at(p.r, p.game.steps), up = a.leg === "up";
     p.steps.textContent = n(p.game.steps);
     p.time.textContent = up ? HikeSim.dur(a.toSummit) + " to the top" : HikeSim.dur(a.toCar) + " to the car";
-    HikeDraw.scene(p.scene, p.r, p.game.steps, p.party ? (performance.now() - p.party) / 1000 : -1);
+    var big = p.game.boostId === "big" && !!p.game.boostEnd && p.game.boostEnd > Date.now();
+    HikeDraw.scene(p.scene, p.r, p.game.steps, p.party ? (performance.now() - p.party) / 1000 : -1,
+      { big: big, ride: !!p.ride, float: p.float ? (performance.now() - p.float) / 1000 : -1, popped: !!p.game.popped });
     drawPowers(p);
   }
 
@@ -137,7 +140,7 @@ var Hike = (function () {
     if (!p.powers) return;
     var box = p.powers;
     var used = game.used || [], now = Date.now(), live = !!(game.boostEnd && game.boostEnd > now);
-    var mine = HikeGear.POWERS.filter(function (k) { return HikeGear.unlocked(k); });
+    var mine = HikeGear.POWERS.filter(function (k) { return HikeGear.ready(k); }); // unlocked and chosen on Your hiker
     var want = mine.map(function (k) { return k.id + (HikeGear.on(k.id) ? "+" : "") + (used.indexOf(k.id) >= 0 ? "u" : ""); }).join(",") + (live ? ",live" + game.boost : "");
     if (box.dataset.want === want) return; // nothing changed: leave the buttons alone
     box.dataset.want = want;
@@ -157,7 +160,9 @@ var Hike = (function () {
   // A tap on a foot button: a step only if it's the other foot from last time.
   /** @param {Parts} p @param {"L" | "R"} f */
   function tapFoot(p, f) {
-    if (p.game.foot === f) return; // same foot again: you're hopping, not walking
+    if (p.ride || p.float) return; // the moose is doing the walking, or you're up in the air
+    if (HikeGear.look().pack === "balloon" && !p.game.popped) { floatAway(p); return; } // first step with the balloon pack
+    if (p.game.foot === f && !HikeGear.on("bunny")) return; // same foot again: you're hopping, not walking (unless Bunny hop is on)
     p.game.foot = f;
     step(p);
   }
@@ -165,9 +170,31 @@ var Hike = (function () {
   function power(p, k) {
     var game = p.game;
     game.used = (game.used || []).concat([k.id]);
-    if (k.jump) move(p, k.jump);
+    if (k.ride) ride(p, k.ride);
+    else if (k.jump) move(p, k.jump);
     else { game.boost = k.mult; game.boostId = k.id; game.boostEnd = Date.now() + k.secs * 1000; setTimeout(function () { if (p.scene.isConnected) draw(p); }, k.secs * 1000 + 50); }
     save(game); draw(p);
+  }
+  // Moose friend: the moose walks you n steps on its own, about 12 steps a second; tapping does nothing meanwhile.
+  /** @param {Parts} p @param {number} n */
+  function ride(p, n) {
+    p.ride = n;
+    (function go() {
+      if (!p.scene.isConnected || !p.ride || p.game.steps >= p.r.steps) { p.ride = 0; if (p.scene.isConnected) draw(p); return; }
+      p.ride--; move(p, 1);
+      setTimeout(go, 80);
+    })();
+  }
+  // Balloon pack (js/hikeballoon.js): float up, zoom out, a bird pops the balloons, back down. No steps change.
+  /** @param {Parts} p */
+  function floatAway(p) {
+    p.game.popped = true; save(p.game);
+    p.float = performance.now();
+    (function frame() {
+      if (!p.scene.isConnected) return;
+      if (performance.now() - (p.float || 0) >= HikeBalloon.FLOAT_S * 1000) { p.float = 0; draw(p); return; }
+      draw(p); requestAnimationFrame(frame);
+    })();
   }
   // Helicopter: straight to the next summit (or the car after the last one). The hike won't count.
   /** @param {Parts} p */
@@ -208,7 +235,9 @@ var Hike = (function () {
     var game = p.game, r = p.r, from = game.steps, before = HikeSim.at(r, from).bagged;
     game.steps = Math.min(r.steps, from + k);
     save(game);
-    var party = HikeSim.at(r, game.steps).bagged > before || (HikeGear.on("party") && Math.floor(game.steps / 500) > Math.floor(from / 500));
+    var topped = HikeSim.at(r, game.steps).bagged > before;
+    if (topped && !game.cheat) HikeGear.addSummit(); // unlocks the Summit flag (not by Helicopter or Moose juice)
+    var party = topped || (HikeGear.on("party") && Math.floor(game.steps / 500) > Math.floor(from / 500));
     if (party) celebrate(p); else draw(p);
     if (game.steps >= r.steps) finish(game, r);
   }
