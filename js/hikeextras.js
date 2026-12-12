@@ -6,8 +6,6 @@
 var HikeExtras = (function () {
   "use strict";
   var INK = "#000000", PAPER = "#ffffff";
-  /** smooth 0..1 @param {number} x */
-  function ease(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
 
   // Bunny hop ears (owner, Dec 12 2026: "bunny ears that flop"): two long white ears on top of the head, flopping
   // forward on one step and back on the next.
@@ -23,7 +21,7 @@ var HikeExtras = (function () {
     });
   }
 
-  // Expedition sled (owner, Dec 12 2026; "needs to be bigger" the same night): a long low sled with a turned-up
+  // Expedition sled (owner, Dec 12 2026; "needs to be bigger" the same night, "longer" Dec 12 round 6): a long low sled with a turned-up
   // front, piled with a duffel, on the trail behind the hiker, pulled by a rope from a hip belt.
   /** @param {CanvasRenderingContext2D} g @param {string} col */
   function sled(g, col) {
@@ -31,9 +29,9 @@ var HikeExtras = (function () {
     g.beginPath(); g.moveTo(-3, -22); g.lineTo(3, -22); g.stroke(); // hip belt
     g.lineWidth = 1.2; g.beginPath(); g.moveTo(-2, -21); g.lineTo(-30, -9); g.stroke(); // the rope
     g.lineWidth = 2; g.fillStyle = col;
-    g.beginPath(); g.moveTo(-82, -1); g.lineTo(-36, -1); g.quadraticCurveTo(-28, -1, -29, -12); g.lineTo(-34, -17); g.lineTo(-82, -17); g.closePath(); g.fill(); g.stroke(); // the tub
-    g.beginPath(); g.moveTo(-82, -9); g.lineTo(-33, -9); g.stroke(); // rim line
-    g.fillStyle = PAPER; g.beginPath(); g.roundRect(-76, -29, 34, 12, 4); g.fill(); g.stroke(); // duffel on top
+    g.beginPath(); g.moveTo(-124, -1); g.lineTo(-36, -1); g.quadraticCurveTo(-28, -1, -29, -12); g.lineTo(-34, -17); g.lineTo(-124, -17); g.closePath(); g.fill(); g.stroke(); // the tub
+    g.beginPath(); g.moveTo(-124, -9); g.lineTo(-33, -9); g.stroke(); // rim line
+    g.fillStyle = PAPER; g.beginPath(); g.roundRect(-76, -29, 34, 12, 4); g.fill(); g.stroke(); g.beginPath(); g.roundRect(-116, -27, 34, 10, 4); g.fill(); g.stroke(); // two duffels on top
     g.beginPath(); g.moveTo(-64, -29); g.lineTo(-64, -17); g.moveTo(-52, -29); g.lineTo(-52, -17); g.stroke(); // straps
   }
 
@@ -82,12 +80,12 @@ var HikeExtras = (function () {
     });
     g.restore();
   }
-  // Bigfoot's footprints on the trail behind you, every 8 ft, left and right a little apart. xy = feet -> screen.
+  // Bigfoot's footprints on the trail behind you, every 14 ft (owner, Dec 12 2026: "a little further apart"), left and right a little apart. xy = feet -> screen.
   /** @param {CanvasRenderingContext2D} g @param {(ft: number) => [number, number]} xy @param {number} ftNow @param {number} px */
   function prints(g, xy, ftNow, px) {
     g.save(); g.fillStyle = "#9a9a9a";
-    for (var i = 1; i <= 24; i++) {
-      var ft = Math.floor(ftNow / 8) * 8 - i * 8; if (ft < 0) break;
+    for (var i = 1; i <= 16; i++) {
+      var ft = Math.floor(ftNow / 14) * 14 - i * 14; if (ft < 0) break;
       var p = xy(ft), q = xy(ft + 2), a = Math.atan2(q[1] - p[1], q[0] - p[0]), s = Math.max(0.6, px);
       g.save(); g.translate(p[0], p[1] - 1 - (i % 2) * 2); g.rotate(a); g.scale(s, s);
       g.beginPath(); g.ellipse(0, 0, 5, 1.8, 0, 0, Math.PI * 2); g.fill();

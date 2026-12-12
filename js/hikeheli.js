@@ -14,8 +14,9 @@ var HikeHeli = (function () {
 
   /** how far up you are (px, before the zoom) @param {number} f */
   function lift(f) { return 45 * part(f, 0.18, 0.26) + (HIGH - 45) * (part(f, 0.24, 0.38) - part(f, 0.7, 0.84)) - 45 * part(f, 0.82, 0.88); }
-  /** the view's zoom: far out while you're high, so you see much more of the mountain @param {number} f */
-  function zoom(f) { return 1 - 0.66 * (part(f, 0.2, 0.38) - part(f, 0.7, 0.86)); }
+  /** how far the view has zoomed out, 0..1 (1 = almost the whole mountain shows; owner, Dec 12 2026: "should go up
+   * high enough to see almost the whole mountain profile"; js/hikedraw.js works out the zoom) @param {number} f */
+  function far(f) { return part(f, 0.2, 0.38) - part(f, 0.7, 0.86); }
   /** how far along the trail you've been flown, 0..1 @param {number} f */
   function go(f) { return part(f, 0.36, 0.74); }
   /** you're hanging on (arms up on the rope) @param {number} f */
@@ -65,5 +66,5 @@ var HikeHeli = (function () {
     g.restore();
   }
 
-  return { S: S, lift: lift, zoom: zoom, go: go, holding: holding, swing: swing, draw: draw };
+  return { S: S, lift: lift, far: far, go: go, holding: holding, swing: swing, draw: draw };
 })();

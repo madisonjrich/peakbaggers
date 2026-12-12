@@ -1,79 +1,74 @@
 // @ts-check
 // HIKING SIMULATOR: CHEAT CODES IN THE GAME (owner, Dec 12 2026). The buttons under the step buttons, one per cheat code
-// chosen on the Customize page (js/hikegear.js, list in js/hikeitems.js), and what they do:
+// picked on the "Pick your hiker" panel (up to 3; js/hikegear.js, list in js/hikeitems.js), and what they do:
 //  - Only one on at a time (owner): turning one on turns the others off.
-//  - Switches (Black flies, Bunny hop, Bigfoot, Party time) stay on until tapped off.
-//  - Buttons (speed boosts, rides, Helicopter) can be used again 30 seconds after they end. The time shows as a line
-//    round the button (owner, Dec 12 2026): a white line running out while a boost runs, then the black line loading.
-//  - Rides: the Moose friend, the Friendly stranger's piggyback, the Helicopter (js/hikeextras.js draws them).
-//  - The explanation of the one just turned on shows under the buttons (owner).
-// The game (js/screens/hike.js) hands over its draw / move / save / finish with bind().
+//  - Switches (Black flies, Bunny hop) stay on until tapped off.
+//  - The rest last 5 seconds, then recharge for 5 seconds (owner, Dec 12 2026). The button is its own loading bar
+//    (owner: "Turn the button into a loading bar"): black running out while it's on, grey filling up while it recharges.
+//  - Boosts: more steps a tap (Bigfoot, Second wind, Angry bear, gummy worms...). Rides: the Friendly stranger's
+//    piggyback, the Helicopter. Hold (Moose friend, Car): you move only while you hold the button down. Pedal (Bike):
+//    a Pedal button takes the place of the step buttons.
+//  - Skis (an accessory, winter): a Ski button you hold down to glide; uphill you slide backwards (owner).
+// The game (js/screens/hike.js) hands over its draw / move / tap / save / finish with bind().
 var HikePowers = (function () {
   "use strict";
-  var h = U.h, WAIT_MS = 30000;
-  /** @typedef {{ draw: (p: Parts) => void, move: (p: Parts, k: number) => void, save: (g: Game) => void, finish: (g: Game, r: NonNullable<ReturnType<typeof HikeSim.route>>) => void }} Ctl */
+  var h = U.h, WAIT_MS = HikeItems.S * 1000;
+  /** @typedef {{ draw: (p: Parts) => void, move: (p: Parts, k: number) => void, tap: (p: Parts, k: number) => void, save: (g: Game) => void, finish: (p: Parts) => void }} Ctl */
   /** @type {Ctl | null} */ var ctl = null;
   /** @param {Ctl} c */
   function bind(c) { ctl = c; }
   /** @returns {Ctl} */
   function C() { if (!ctl) throw new Error("HikePowers not bound"); return ctl; }
 
-  /** seconds (rounded up) until t, or 0 @param {number | undefined} t */
-  function left(t) { return t ? Math.max(0, Math.ceil((t - Date.now()) / 1000)) : 0; }
   /** a speed boost is running @param {Game} game */
   function live(game) { return !!(game.boostEnd && game.boostEnd > Date.now()); }
+  /** You're doing something other than walking: a boost, a ride, holding, pedalling or skiing (owner, Dec 12 2026:
+   * "Only interact with the other hiker or animals when you are walking"). @param {Parts} p */
+  function busy(p) { return live(p.game) || !!p.carry || !!p.pedal || !!p.ski || !!p.float; }
 
-  // The buttons, the Hop button and the explanation. Cheap to call often: it only rebuilds when something changed.
+  // The step buttons' state, and the cheat code buttons. Cheap to call often: it only rebuilds when something changed.
   /** @param {Parts} p */
   function buttons(p) {
     var game = p.game, bunny = HikeGear.on("bunny");
     if (p.feet) {
       var next = game.foot === "L" ? "R" : game.foot === "R" ? "L" : "";
       p.feet.querySelectorAll("[data-foot]").forEach(function (b) { b.classList.toggle("next", !!next && b.getAttribute("data-foot") === next); });
-      p.feet.classList.toggle("hopping", bunny); // Bunny hop: one Hop button instead of the two feet (owner)
+      p.feet.classList.toggle("hopping", bunny && !p.pedal); // Bunny hop: one Hop button instead of the two feet (owner)
+      p.feet.classList.toggle("pedalling", !!p.pedal); // Bike: one Pedal button
+      p.feet.classList.toggle("skis", HikeGear.wearing("skis") && !p.pedal);
     }
     if (!p.powers) return;
-    var box = p.powers, run = live(game), wait = game.wait || {};
-    var mine = HikeGear.powers().filter(function (k) { return HikeGear.ready(k); }); // unlocked and chosen on Customize
+    var box = p.powers, run = live(game), wait = game.wait || {}, now = Date.now();
+    var mine = HikeGear.powers().filter(function (k) { return HikeGear.ready(k); }); // unlocked and picked
     /** @param {Power} k */
-    function isOn(k) { return k.kind === "switch" ? HikeGear.on(k.id) : (run && game.boostId === k.id) || (!!p.carry && p.carry.id === k.id); }
-    var said = mine.filter(function (k) { return k.id === p.said && isOn(k); })[0];
-    /** "run" = a speed boost or ride going, "rest" = waiting to be usable again, "" = ready @param {Power} k */
-    function phase(k) { return run && game.boostId === k.id ? "run" : !isOn(k) && left(wait[k.id]) > 0 ? "rest" : ""; }
-    var want = mine.map(function (k) { return k.id + (isOn(k) ? "+" : "") + phase(k); }).join(",") + (p.carry || p.float ? ",busy" : "") + "|" + (said ? said.id : "");
-    if (box.dataset.want === want) return; // nothing changed: leave the buttons alone (no seconds shown, so they never change size)
+    function isOn(k) { return k.kind === "switch" ? HikeGear.on(k.id) : (run && game.boostId === k.id) || (!!p.carry && p.carry.id === k.id) || (!!p.pedal && k.kind === "pedal"); }
+    /** "run" = going, "rest" = recharging, "" = ready @param {Power} k */
+    function phase(k) { return k.kind !== "switch" && isOn(k) ? "run" : !isOn(k) && (wait[k.id] || 0) > now ? "rest" : ""; }
+    var want = mine.map(function (k) { return k.id + (isOn(k) ? "+" : "") + phase(k); }).join(",") + (p.carry || p.float || p.pedal ? ",busy" : "");
+    if (box.dataset.want === want) return; // nothing changed: leave the buttons alone (the bars move by CSS)
     box.dataset.want = want;
-    if (p.what) p.what.textContent = said ? said.what : "";
     U.clear(box);
-    if (mine.length) box.appendChild(h("p", { class: "hike-powers-h" }, "Cheat codes"));
     mine.forEach(function (k) {
-      var on = isOn(k), ph = phase(k);
-      var b = h("button", { type: "button", class: "hike-power" + (on ? " on" : "") + (k.cheat ? " cheat" : ""), "aria-pressed": k.kind === "switch" ? String(on) : null,
-        disabled: ph === "rest" || !!p.carry || !!p.float || (on && k.kind === "button"),
-        onclick: function () { p.said = k.id; use(p, k); } }, k.name);
+      var on = isOn(k), ph = phase(k), hold = k.kind === "hold";
+      var fill = h("span", { class: "hike-fill", "aria-hidden": "true" });
+      var b = h("button", { type: "button", class: "hike-power no-swipe" + (on ? " on" : "") + (ph ? " " + ph : "") + (hold ? " hold" : ""),
+        "aria-pressed": k.kind === "switch" ? String(on) : null,
+        disabled: ph === "rest" || (ph === "run" && !hold) || ((!!p.carry || !!p.float || !!p.pedal) && !on) }, fill, h("span", { class: "hike-lbl" }, k.name));
+      if (hold) b.addEventListener("pointerdown", function (e) { e.preventDefault(); press(p, k); });
+      else b.addEventListener("click", function () { use(p, k); });
+      if (ph === "run") bar(fill, k.kind === "ride" ? (k.ride ? k.ride.secs : HikeHeli.S) * 1000 : k.secs * 1000, endOf(p, k) - now, true);
+      if (ph === "rest") bar(fill, WAIT_MS, (wait[k.id] || 0) - now, false);
       box.appendChild(b);
-      // The time shows as a line running round the button (owner, Dec 12 2026: "Instead of countdown ... just load the
-      // black line around the button"): while a boost runs, a white line runs out; while resting, the black line loads.
-      var drawn = ph === "run" ? ring(b, k.secs * 1000, (game.boostEnd || 0) - Date.now(), true) :
-        ph === "rest" ? ring(b, WAIT_MS, (wait[k.id] || 0) - Date.now(), false) : true;
-      if (!drawn) box.dataset.want = ""; // not on screen yet: try again on the next tick
     });
   }
-  // A line round the button's edge that fills (or empties) over total ms, with ms left to go. Plain CSS animation,
-  // so it moves smoothly without redrawing the buttons.
-  /** @param {HTMLElement} b @param {number} total @param {number} ms @param {boolean} drain @returns {boolean} drawn */
-  function ring(b, total, ms, drain) {
-    var r = b.getBoundingClientRect(), w = r.width, ht = r.height, NS = "http://www.w3.org/2000/svg";
-    if (!w || !ht) return false;
-    var svg = document.createElementNS(NS, "svg"), rect = /** @type {SVGRectElement} */ (document.createElementNS(NS, "rect"));
-    svg.setAttribute("class", "hike-ring" + (drain ? " drain" : "")); svg.setAttribute("aria-hidden", "true");
-    svg.setAttribute("viewBox", "0 0 " + w + " " + ht);
-    rect.setAttribute("x", "1"); rect.setAttribute("y", "1"); rect.setAttribute("width", String(w - 2)); rect.setAttribute("height", String(ht - 2));
-    rect.setAttribute("rx", String((ht - 2) / 2)); rect.setAttribute("pathLength", "100");
-    rect.style.animationDuration = total + "ms";
-    rect.style.animationDelay = -Math.max(0, Math.min(total, total - ms)) + "ms";
-    svg.appendChild(rect); b.appendChild(svg);
-    return true;
+  /** when k's run ends (ms) @param {Parts} p @param {Power} k */
+  function endOf(p, k) { return p.carry && p.carry.id === k.id ? p.carry.end : p.pedal ? p.pedal.end : p.game.boostEnd || 0; }
+  // The loading bar: a CSS animation over total ms with ms still to go (drain = running out, else filling up).
+  /** @param {HTMLElement} fill @param {number} total @param {number} ms @param {boolean} drain */
+  function bar(fill, total, ms, drain) {
+    fill.classList.add(drain ? "drain" : "load");
+    fill.style.animationDuration = total + "ms";
+    fill.style.animationDelay = -Math.max(0, Math.min(total, total - ms)) + "ms";
   }
 
   // Tapping a cheat code: everything else goes off first (one at a time).
@@ -87,16 +82,23 @@ var HikePowers = (function () {
       c.save(game); c.draw(p);
       return;
     }
+    if (k.kind === "pedal" && HikeGear.bikeBroken()) { // owner, Dec 12 2026 (who it is is set in developer mode, not here)
+      var close = App.sheet("Bike", h("div", null, h("p", null, "Sorry, you have to talk to your landlord and then get the pedal fixed first."),
+        h("button", { type: "button", class: "btn wide", onclick: function () { close(); } }, "OK")));
+      return;
+    }
     HikeGear.setOn("", false); stopBoost(game);
     if (k.id === "heli") heli(p);
     else if (k.ride) carry(p, k.ride.kind, k.id, k.ride.steps, k.ride.secs);
-    else { // a speed boost: k.mult steps a tap for k.secs, then 30 seconds' rest
+    else if (k.kind === "pedal") pedal(p, k);
+    else { // a speed boost: k.mult steps a tap for k.secs, then the recharge
       game.boost = k.mult; game.boostId = k.id; game.boostEnd = Date.now() + k.secs * 1000;
       rest(game, k.id, game.boostEnd);
+      var t = setInterval(function () { if (!live(game)) { clearInterval(t); c.draw(p); } }, 250); // the Angry bear goes when it ends
     }
     c.save(game); c.draw(p);
   }
-  /** end a running speed boost now (its rest starts now) @param {Game} game */
+  /** end a running speed boost now (its recharge starts now) @param {Game} game */
   function stopBoost(game) {
     if (!live(game) || !game.boostId) return;
     game.boostEnd = Date.now(); rest(game, game.boostId, game.boostEnd);
@@ -104,21 +106,22 @@ var HikePowers = (function () {
   /** @param {Game} game @param {string} id @param {number} from when it ended (ms) */
   function rest(game, id, from) { game.wait = Object.assign({}, game.wait || {}); game.wait[id] = from + WAIT_MS; }
 
-  // Carried along n steps in secs seconds: the Moose friend, the Friendly stranger, a bear (js/hikemeet.js), the
-  // Helicopter (js/hikeheli.js says when in its flight the steps go by). Taps do nothing meanwhile.
+  // Carried along n steps in secs seconds: the Friendly stranger, a bear (js/hikemeet.js), the Helicopter
+  // (js/hikeheli.js says when in its flight the steps go by). Taps do nothing meanwhile.
   /** @param {Parts} p @param {string} kind @param {string} id @param {number} n @param {number} secs */
   function carry(p, kind, id, n, secs) {
     var t0 = performance.now(), from = p.game.steps, c = C();
-    p.carry = { kind: kind, id: id, frac: 0 };
+    p.carry = { kind: kind, id: id, frac: 0, end: Date.now() + secs * 1000 };
+    var end = p.carry.end;
     (function frame() {
       if (!p.scene.isConnected) { p.carry = undefined; return; }
       var f = Math.min(1, (performance.now() - t0) / (secs * 1000)), go = kind === "heli" ? HikeHeli.go(f) : f;
-      p.carry = { kind: kind, id: id, frac: f };
+      p.carry = { kind: kind, id: id, frac: f, end: end };
       var want = Math.min(p.r.steps, from + Math.round(n * go));
       if (want > p.game.steps) c.move(p, want - p.game.steps); else c.draw(p);
       if (f < 1) { requestAnimationFrame(frame); return; }
       p.carry = undefined; rest(p.game, id, Date.now()); c.save(p.game); c.draw(p);
-      if (p.game.steps >= p.r.steps) c.finish(p.game, p.r);
+      if (p.game.steps >= p.r.steps) c.finish(p);
     })();
   }
   // Helicopter: straight to the next summit (or the car after the last one). The only cheat code that stops the hike
@@ -131,6 +134,72 @@ var HikePowers = (function () {
     p.game.cheat = true;
     carry(p, "heli", "heli", (next || p.r.steps) - p.game.steps, HikeHeli.S);
   }
+
+  // Hold to ride (owner, Dec 12 2026: "Change moose friend to hold to ride", Car: "just hold the gas pedal"): the
+  // moose or car is yours for k.secs from the first press; you move k.rate steps a second while the button is held.
+  /** @param {Parts} p @param {Power} k */
+  function press(p, k) {
+    var c = C(), kind = k.look || "moose";
+    if (!p.carry) { // first press: it starts
+      if ((p.game.wait && (p.game.wait[k.id] || 0) > Date.now()) || p.float || p.pedal) return;
+      HikeGear.setOn("", false); stopBoost(p.game);
+      p.carry = { kind: kind, id: k.id, frac: 0, end: Date.now() + k.secs * 1000 };
+      var end = p.carry.end;
+      (function tick() { // the window closes after k.secs, held or not
+        if (!p.scene.isConnected) { p.carry = undefined; return; }
+        if (Date.now() < end) { setTimeout(tick, 100); return; }
+        p.carry = undefined; p.holding = false; rest(p.game, k.id, end); c.save(p.game); c.draw(p);
+        if (p.game.steps >= p.r.steps) c.finish(p);
+      })();
+    }
+    if (!p.carry || p.carry.id !== k.id) return;
+    glide(p, function () { return k.rate || 100; }, function () { return !!p.carry && p.carry.id === k.id; });
+  }
+  // Moving while a button is held: rate() steps a second (negative = backwards) until it's let go or ok() fails.
+  /** @param {Parts} p @param {() => number} rate @param {() => boolean} ok */
+  function glide(p, rate, ok) {
+    var c = C(), last = performance.now(), owed = 0;
+    p.holding = true;
+    function up() { p.holding = false; }
+    window.addEventListener("pointerup", up, { once: true }); window.addEventListener("pointercancel", up, { once: true });
+    (function frame() {
+      if (!p.scene.isConnected || !p.holding || !ok()) { p.holding = false; c.draw(p); return; }
+      var now = performance.now();
+      owed += rate() * (now - last) / 1000; last = now;
+      var k = owed > 0 ? Math.floor(owed) : Math.ceil(owed);
+      if (k) { owed -= k; c.move(p, k); } else c.draw(p);
+      if (p.game.steps >= p.r.steps) { p.holding = false; return; }
+      requestAnimationFrame(frame);
+    })();
+  }
+  // Skis (owner, Dec 12 2026: "a ski button you hold down to ski, if your going uphill holding the ski button makes
+  // you go backwards"): steps a second from the slope here; fast downhill, slow on the flat, backwards uphill.
+  /** @param {Parts} p */
+  function ski(p) {
+    if (p.carry || p.float || p.pedal || p.meet) return;
+    p.ski = true;
+    glide(p, function () { return Math.max(-30, Math.min(120, 10 - HikeSim.at(p.r, p.game.steps).grade * 6)); }, function () { return !!p.ski; });
+    window.addEventListener("pointerup", function () { p.ski = false; }, { once: true });
+  }
+  // Bike (owner, Dec 12 2026: "a bike that you have to pedal but is faster than walking"): for k.secs a Pedal button
+  // replaces the step buttons; every pedal is k.mult steps.
+  /** @param {Parts} p @param {Power} k */
+  function pedal(p, k) {
+    var c = C(), end = Date.now() + k.secs * 1000;
+    p.pedal = { end: end, turn: 0, mult: k.mult };
+    (function tick() {
+      if (!p.scene.isConnected) { p.pedal = undefined; return; }
+      if (Date.now() < end) { setTimeout(tick, 100); return; }
+      p.pedal = undefined; rest(p.game, k.id, end); c.save(p.game); c.draw(p);
+    })();
+  }
+  /** one push on the Pedal button @param {Parts} p */
+  function pedalOnce(p) {
+    if (!p.pedal || p.meet) return;
+    p.pedal.turn += 1;
+    C().tap(p, p.pedal.mult);
+  }
+
   // Balloon pack (js/hikeballoon.js): float up, zoom out, a bird pops the balloons, back down. No steps change.
   /** @param {Parts} p */
   function floatAway(p) {
@@ -155,8 +224,14 @@ var HikePowers = (function () {
     })();
   }
 
+  /** what the side view draws for the cheat codes going on @param {Parts} p */
+  function mode(p) {
+    var game = p.game, run = live(game);
+    return { big: run && game.boostId === "bigfoot", chase: run && game.boostId === "angry", pedal: p.pedal ? p.pedal.turn * Math.PI : -1, ski: !!p.ski };
+  }
+
   /** redraw the picture (js/hikemeet.js) @param {Parts} p */
   function redraw(p) { C().draw(p); }
 
-  return { bind: bind, buttons: buttons, floatAway: floatAway, hop: hop, live: live, ride: carry, redraw: redraw };
+  return { bind: bind, buttons: buttons, floatAway: floatAway, hop: hop, live: live, busy: busy, ride: carry, redraw: redraw, ski: ski, pedalOnce: pedalOnce, mode: mode };
 })();

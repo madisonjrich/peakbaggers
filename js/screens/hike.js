@@ -16,10 +16,11 @@
 /** @typedef {NonNullable<ReturnType<typeof HikeSim.route>>} SimRoute */
 /** party = when the last summit was reached (performance.now() ms), 0 = none; carry = being carried (Moose friend,
  * Friendly stranger, Helicopter): by what, by which power, how far through (0..1); float = when the balloon float
- * began (performance.now() ms), 0 = none; hop = when the last bunny hop began; said = the cheat code last tapped,
- * whose explanation shows under the buttons while it's on. meet = a hiker or bear stopping you (js/hikemeet.js): which,
+ * began (performance.now() ms), 0 = none; hop = when the last bunny hop began; holding = a hold button is down
+ * (Moose friend, Car, Ski); pedal = the Bike going (until end, pedal turns, steps a pedal); ski = holding Ski;
+ * fin = when the drive home began (performance.now() ms), 0 = not yet. meet = a hiker or bear stopping you (js/hikemeet.js): which,
  * what you chose, when it began; met = who you've already met; gone = bears that gave you a ride. All kept on screen only.
- * @typedef {{ game: Game, r: SimRoute, scene: HTMLCanvasElement, steps: HTMLElement, time: HTMLElement, party: number, carry?: { kind: string, id: string, frac: number }, float?: number, hop?: number, said?: string, powers?: HTMLElement, what?: HTMLElement, feet?: HTMLElement, meet?: { kind: string, i: number, choice: string, t0: number }, met?: Record<string, boolean>, gone?: number[] }} Parts */
+ * @typedef {{ game: Game, r: SimRoute, scene: HTMLCanvasElement, steps: HTMLElement, time: HTMLElement, party: number, carry?: { kind: string, id: string, frac: number, end: number }, float?: number, hop?: number, holding?: boolean, pedal?: { end: number, turn: number, mult: number }, ski?: boolean, fin?: number, powers?: HTMLElement, feet?: HTMLElement, meet?: { kind: string, i: number, choice: string, t0: number }, met?: Record<string, boolean>, gone?: number[] }} Parts */
 var Hike = (function () {
   "use strict";
   var h = U.h, KEY = "pb-hike", IDLE_MS = 10000;
@@ -43,8 +44,11 @@ var Hike = (function () {
   /** @param {string[]} args @returns {View} */
   function view(args) {
     var game = load(), r = game && HikeSim.route(game.route);
-    if (args[0] === "gear") return HikeGear.view();
-    if (args[0] === "pick" || !game || !r) return picker(game && r ? { game: game, r: r } : null);
+    if (args[0] === "pick" || args[0] === "gear" || !game || !r) { // #hike/gear: the list with "Pick your hiker" open
+      var v = picker(game && r ? { game: game, r: r } : null);
+      if (args[0] === "gear") v.after = function () { HikeSheet.open(); };
+      return v;
+    }
     return play(game, r);
   }
 
@@ -67,7 +71,7 @@ var Hike = (function () {
     }
     var body = h("main", { class: "screen hike-pick" },
       h("div", { class: "hike-start" }, h("p", null, "Pick a hike to begin."), // owner, Dec 11 2026: under the tagline
-        h("a", { class: "hike-gear-btn", href: "#hike/gear" }, "Customize")), // hiker, pack, accessories, cheat codes (js/hikegear.js; owner, Dec 12 2026)
+        h("button", { type: "button", class: "hike-gear-btn", onclick: function () { HikeSheet.open(); } }, "Pick your hiker")), // pack, accessories, cheat codes (js/hikesheet.js; owner, Dec 12 2026)
       h("ul", { class: "hike-routes" }, list.map(function (r) {
         var mine = current && current.r.id === r.id ? current.game : null; // the hike in progress: its progress, tap to keep going
         return h("li", null, h("button", { type: "button", class: "hike-route" + (mine ? " going" : "") + (done[r.id] ? " done" : ""),
@@ -122,13 +126,20 @@ var Hike = (function () {
     var hopBtn = h("button", { type: "button", class: "hike-hop no-swipe" }, "Hop");
     hopBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); tapHop(parts); });
     hopBtn.addEventListener("keydown", function (e) { if (e.key === " " || e.key === "Enter") { e.preventDefault(); tapHop(parts); } });
-    var feet = h("div", { class: "hike-feet" }, foot("L", "Left"), foot("R", "Right"), hopBtn);
+    // Bike: one Pedal button while it's going; Skis (winter accessory): a Ski button to hold (owner, Dec 12 2026).
+    var pedalBtn = h("button", { type: "button", class: "hike-hop hike-pedal no-swipe" }, "Pedal");
+    pedalBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); HikePowers.pedalOnce(parts); });
+    var skiBtn = h("button", { type: "button", class: "hike-ski no-swipe" }, "Ski");
+    skiBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); HikePowers.ski(parts); });
+    var feet = h("div", { class: "hike-feet" }, foot("L", "Left"), foot("R", "Right"), hopBtn, pedalBtn, skiBtn);
     parts.feet = feet;
     var powers = h("div", { class: "hike-powers" });
     parts.powers = powers;
-    var what = h("p", { class: "hike-what", "aria-live": "polite" }); // the explanation of the power just turned on
-    parts.what = what;
-    var body = h("main", { class: "screen hike" }, h("div", { class: "hike-count" }, h("p", null, steps, h("small", null, "steps")), time), pad, feet, powers, what);
+    // "Pick your hiker", bottom right of the picture (owner, Dec 12 2026). Demo shows play from here too.
+    pad.appendChild(h("button", { type: "button", class: "hike-pick-btn no-swipe", onclick: function () {
+      HikeSheet.open({ done: function () { powers.dataset.want = ""; draw(parts); }, play: function (kind) { show(parts, kind); } });
+    } }, "Pick your hiker"));
+    var body = h("main", { class: "screen hike" }, h("div", { class: "hike-count" }, h("p", null, steps, h("small", null, "steps")), time), pad, feet, powers);
     return { top: withX(App.top(r.name, "", true), true), body: body, after: function () {
       draw(parts); window.addEventListener("resize", function () { draw(parts); }, { once: true });
       var tick = setInterval(function () { if (!scene.isConnected) clearInterval(tick); else HikePowers.buttons(parts); }, 250); // the countdowns
@@ -137,7 +148,7 @@ var Hike = (function () {
       (function sky() {
         if (!scene.isConnected) return;
         odd = !odd;
-        if (odd && !parts.carry && !parts.float && !parts.party) {
+        if (odd && !parts.carry && !parts.float && !parts.party && !parts.fin && !parts.holding) {
           var wx = HikeWeather.at(HikeSim.at(r, game.steps).mi * 5280, HikeGear.winter());
           if (wx.k || wx.bow || HikeGear.winter()) draw(parts);
         }
@@ -151,17 +162,18 @@ var Hike = (function () {
     var a = HikeSim.at(p.r, p.game.steps), up = a.leg === "up";
     p.steps.textContent = n(p.game.steps);
     p.time.textContent = up ? HikeSim.dur(a.toSummit) + " to the top" : HikeSim.dur(a.toCar) + " to the car";
-    var now = performance.now(), big = p.game.boostId === "big" && HikePowers.live(p.game);
+    var now = performance.now(), m = HikePowers.mode(p);
     HikeDraw.scene(p.scene, p.r, p.game.steps, p.party ? (now - p.party) / 1000 : -1,
-      { big: big, carry: p.carry ? p.carry.kind : "", frac: p.carry ? p.carry.frac : 0, float: p.float ? (now - p.float) / 1000 : -1, popped: !!p.game.popped,
-        pose: p.game.taps || 0, hop: p.hop ? (now - p.hop) / 1000 : -1, ms: now, meet: HikeMeet.now(p), gone: p.gone || [] });
+      { big: m.big, carry: p.carry ? p.carry.kind : "", frac: p.carry ? p.carry.frac : 0, float: p.float ? (now - p.float) / 1000 : -1, popped: !!p.game.popped,
+        pose: p.game.taps || 0, hop: p.hop ? (now - p.hop) / 1000 : -1, ms: now, meet: HikeMeet.now(p), gone: p.gone || [],
+        chase: m.chase, pedal: m.pedal, ski: m.ski, finale: p.fin ? (now - p.fin) / 1000 : -1 });
     HikePowers.buttons(p);
   }
 
   // A tap on a foot button: a step only if it's the other foot from last time.
   /** @param {Parts} p @param {"L" | "R"} f */
   function tapFoot(p, f) {
-    if (p.carry || p.float || p.meet) return; // you're being carried, up in the air, or someone stopped you
+    if (p.carry || p.float || p.meet || p.pedal || p.ski || p.fin) return; // carried, up in the air, stopped, biking, skiing, driving home
     if (HikeGear.look().pack === "balloon" && !p.game.popped) { HikePowers.floatAway(p); return; } // first step with the balloon pack
     if (p.game.foot === f) return; // same foot again: you're hopping, not walking
     p.game.foot = f;
@@ -170,23 +182,53 @@ var Hike = (function () {
   // A tap on Hop (Bunny hop on): one springy hop, one step.
   /** @param {Parts} p */
   function tapHop(p) {
-    if (p.carry || p.float || p.meet || !HikeGear.on("bunny")) return;
+    if (p.carry || p.float || p.meet || p.pedal || p.fin || !HikeGear.on("bunny")) return;
     HikePowers.hop(p);
     step(p);
   }
-  // Summit party (owner, Dec 11 2026: "fun animation upon reaching top"): redraw every frame while it plays.
-  /** @param {Parts} p @param {number} secs how long it plays (Party time's is longer) */
-  function celebrate(p, secs) {
+  // Summit party (owner, Dec 11 2026: "fun animation upon reaching top"; Dec 12 2026: "Party time is not an upgrade
+  // it's just the default for reaching the summit, after reaching the summit make fun of the user..."): the
+  // over-the-top party (js/hikeparty.js) every time, then a little ribbing about the time spent. mock = false for the demo.
+  /** @param {Parts} p @param {string} [peak] the summit's name @param {boolean} [mock] */
+  function celebrate(p, peak, mock) {
     p.party = performance.now();
     (function frame() {
       if (!p.scene.isConnected) return; // left the screen
       draw(p);
-      if (performance.now() - p.party < secs * 1000) requestAnimationFrame(frame); else { p.party = 0; draw(p); }
+      if (performance.now() - p.party < HikeParty.S * 1000) { requestAnimationFrame(frame); return; }
+      p.party = 0; draw(p);
+      if (mock !== false) ribbing(p, peak || "the summit");
     })();
+  }
+  // Words are Claude's draft; the owner can change them.
+  /** @param {Parts} p @param {string} peak */
+  function ribbing(p, peak) {
+    var g = p.game, mins = Math.max(1, Math.round(g.tapMs / 60000)), taps = g.taps || 0;
+    var close = App.sheet("You made it. Sort of.", h("div", null,
+      h("p", null, "Congratulations on standing on top of " + peak + ", a mountain made of pixels. It took you " + n(taps) + " taps and " +
+        (mins === 1 ? "a whole minute" : n(mins) + " minutes") + " of your one real life, spent poking a piece of glass."),
+      h("p", null, "The real one is still out there. It has views, and it doesn't need your thumbs."),
+      h("button", { type: "button", class: "btn wide", onclick: function () { close(); } }, "Keep tapping anyway")));
+  }
+  // The demo's shows (js/hikesheet.js; owner, Dec 12 2026: "a way to see all features in demo"). The passing hiker and
+  // the bear move you to just before the next one on this route.
+  /** @param {Parts} p @param {string} kind */
+  function show(p, kind) {
+    if (kind === "party") { celebrate(p, "", false); return; }
+    if (kind === "car") { p.fin = performance.now(); (function frame() { if (!p.scene.isConnected) return; draw(p); if (performance.now() - (p.fin || 0) < HikeCar.S * 1000) requestAnimationFrame(frame); else { p.fin = 0; draw(p); } })(); return; }
+    var at = HikeMeet.next(p, kind === "bear" ? "bear" : "hiker");
+    if (at < 0) { App.toast("None left on this hike."); return; }
+    p.game.steps = Math.max(0, at - 2); p.met = {}; save(p.game); move(p, 2);
   }
 
   /** @param {Parts} p */
   function step(p) {
+    var game = p.game, now = Date.now();
+    tap(p, game.boostEnd && game.boostEnd > now ? game.boost || 1 : 1);
+  }
+  // One real tap (a step or a pedal) that moves you k steps.
+  /** @param {Parts} p @param {number} k */
+  function tap(p, k) {
     var game = p.game, r = p.r;
     if (game.steps >= r.steps) return;
     var now = Date.now();
@@ -194,20 +236,32 @@ var Hike = (function () {
     game.last = now;
     HikeGear.addStep(); // lifetime taps (unlocks), one per real tap
     game.taps = (game.taps || 0) + 1;
-    var boost = game.boostEnd && game.boostEnd > now ? game.boost || 1 : 1;
-    move(p, boost);
+    move(p, k);
   }
-  // Move k steps along (a tap, a power or a cheat), with the summit party and the finish.
+  // Move k steps along (a tap, a power or a cheat; k < 0 = sliding back on skis), with the summit party and the finish.
   /** @param {Parts} p @param {number} k */
   function move(p, k) {
     var game = p.game, r = p.r, from = game.steps, before = HikeSim.at(r, from).bagged;
-    game.steps = Math.min(r.steps, from + k);
+    game.steps = Math.max(0, Math.min(r.steps, from + k));
     save(game);
-    var topped = HikeSim.at(r, game.steps).bagged > before, wild = HikeGear.on("party");
-    if (topped && !game.cheat) HikeGear.addSummit(); // unlocks the Summit flag (not by Helicopter)
-    if (topped) celebrate(p, wild ? HikeParty.S : HikeArt.PARTY_S); else draw(p);
+    var after = HikeSim.at(r, game.steps).bagged, topped = after > before, peak = topped ? r.peaks[after - 1] : null;
+    if (peak && !game.cheat) HikeGear.addSummit(peak.id); // virtual peaks (the Shardblade, the check); not by Helicopter
+    if (peak && !p.party) celebrate(p, peak.name); else draw(p);
     if (!topped) HikeMeet.check(p, from, game.steps); // a hiker coming down, or a bear by the trail
-    if (game.steps >= r.steps && !p.carry) finish(game, r); // a ride ends with the finish itself (carry)
+    if (game.steps >= r.steps && !p.carry) home(p); // a ride ends with the finish itself (carry)
+  }
+
+  // Back at the car (owner, Dec 12 2026: "Add animation for back to car, hopping in the car and speeding away"),
+  // then the finish.
+  /** @param {Parts} p */
+  function home(p) {
+    if (p.fin) return;
+    p.fin = performance.now(); p.holding = false; p.ski = false;
+    (function frame() {
+      if (!p.scene.isConnected) return;
+      draw(p);
+      if (performance.now() - (p.fin || 0) < HikeCar.S * 1000) requestAnimationFrame(frame); else finish(p.game, p.r);
+    })();
   }
 
   /** @param {Game} game @param {SimRoute} r */
@@ -229,7 +283,7 @@ var Hike = (function () {
       h("a", { class: "btn wide", href: "#hike/pick", onclick: function () { close(); } }, "Pick another hike")));
   }
 
-  HikePowers.bind({ draw: draw, move: move, save: save, finish: finish });
+  HikePowers.bind({ draw: draw, move: move, tap: tap, save: save, finish: function (p) { home(p); } });
 
   return { view: view, badge: badge };
 })();

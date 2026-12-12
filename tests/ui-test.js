@@ -368,20 +368,29 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       await page.locator(".hike").evaluate(el => getComputedStyle(el).backgroundColor === "rgb(255, 255, 255)"), "hike: white page, just steps and time to the top, no bottom row (owner, Dec 11 2026)");
     await page.locator(".hike-x").click(); await page.waitForTimeout(200);
     ok(await page.evaluate(() => location.hash) === "#hike/pick" && await page.locator(".hike-route").count() === 19, "the X on a hike goes back to the hike list (owner, Dec 11 2026)");
-    // Customize (owner, Dec 11-12 2026): hiker, 8 packs (fanny pack free), accessories by sim steps, cheat codes by real
-    // peaks logged; in demo mode everything is unlocked unless the demo switch is off. Winter switched off for the counts.
+    // "Pick your hiker" (owner, Dec 11-12 2026): a panel 3/4 of the screen tall, 8 pack tiles (fanny pack free),
+    // accessories and cheat codes, up to 3 of each; the head is the signed-in hiker's own (no head picker).
+    // In demo mode everything is unlocked unless the demo switch is off. Winter switched off for the counts.
     await page.evaluate(() => { localStorage.setItem("pb-hiker-winter", "0"); });
-    await page.locator(".hike-gear-btn").click(); await page.waitForTimeout(200);
-    ok(/#hike\/gear$/.test(page.url()) && (await page.locator(".hike-gear-btn, header h1, .top h1").allInnerTexts()).join(" ").indexOf("Your hiker") < 0 &&
-      await page.locator(".gear-head").count() === 1 + await page.evaluate(() => App.hikers().length) &&
-      await page.locator(".gear-pack").count() === 8 && await page.locator(".gear-row:disabled").count() === 0 && await page.locator(".gear-suggest-in").count() === 2,
-      "customize: classic + one per crew member, 8 packs, everything open in demo mode, two suggestion boxes");
-    await page.evaluate(() => { localStorage.setItem("pb-hiker-all", "0"); }); await page.reload(); await page.waitForTimeout(300);
-    ok(await page.locator(".gear-pack:disabled").count() === 7 && !(await page.locator(".gear-pack", { hasText: "Fanny pack" }).isDisabled()), "customize: only the fanny pack is free (owner, Dec 12 2026)");
-    await page.fill(".gear-fake", "0"); await page.waitForTimeout(100);
-    var lockedAll = await page.locator(".gear-power.locked").count();
-    await page.fill(".gear-fake", "46"); await page.waitForTimeout(100);
-    ok(lockedAll === 11 && await page.locator(".gear-power.locked").count() === 0, "cheat codes: all locked at 0 peaks, all open at 46 with the demo override");
+    await page.locator(".hike-gear-btn").click(); await page.waitForTimeout(400);
+    const sheetH = await page.locator(".hike-sheet").evaluate(el => el.getBoundingClientRect().height / innerHeight);
+    ok(Math.abs(sheetH - 0.75) < 0.02 && (await page.locator(".hike-sheet h2").innerText()) === "Pick your hiker" && await page.locator(".gear-head").count() === 0 &&
+      await page.locator(".gear-tile").count() === 8 && await page.locator(".gear-row:disabled").count() === 0 && await page.locator(".gear-suggest-in").count() === 2,
+      "pick your hiker: 3/4 panel, no head picker, 8 packs, everything open in demo mode, two suggestion boxes");
+    for (let i = 0; i < 4; i++) await page.locator(".gear-list").first().locator(".gear-row").nth(i).click();
+    ok(await page.locator(".gear-list").first().locator(".gear-row.on").count() === 3 && /3 at a time/.test(await page.locator(".hike-sheet-body > .gear-said").innerText()),
+      "pick your hiker: only 3 accessories at a time (owner, Dec 12 2026)");
+    await page.locator(".hike-sheet-x").click(); await page.waitForTimeout(300);
+    ok(await page.locator(".hike-veil").count() === 0, "pick your hiker: the X closes the panel");
+    await page.evaluate(() => { localStorage.setItem("pb-hiker-all", "0"); });
+    await page.locator(".hike-gear-btn").click(); await page.waitForTimeout(400);
+    ok(await page.locator(".gear-tile:disabled").count() === 7 && !(await page.locator(".gear-tile", { hasText: "Fanny pack" }).isDisabled()), "pick your hiker: only the fanny pack is free (owner, Dec 12 2026)");
+    const codes = () => page.locator(".gear-list").nth(1);
+    await page.fill(".gear-fake", "0"); await page.locator(".gear-fake").dispatchEvent("change"); await page.waitForTimeout(100);
+    var lockedAll = await codes().locator(".gear-row.locked").count();
+    await page.fill(".gear-fake", "46"); await page.locator(".gear-fake").dispatchEvent("change"); await page.waitForTimeout(100);
+    ok(lockedAll === 12 && await codes().locator(".gear-row.locked").count() === 0, "cheat codes: all 12 locked at 0 peaks, all open at 46 with the demo override");
+    await page.locator(".hike-sheet-x").click(); await page.waitForTimeout(300);
     await page.evaluate(() => { ["pb-hiker", "pb-hiker-peaks", "pb-hiker-all", "pb-hiker-winter"].forEach(k => localStorage.removeItem(k)); });
     await page.goto(base + "#hike/pick"); await page.waitForTimeout(200);
     ok(await page.locator(".hike-route").first().evaluate(el => el.classList.contains("going") && /^5 \/ 11,600/.test(el.querySelector(".hike-taps").textContent) && !!el.querySelector(".hike-bar i")),
@@ -390,8 +399,8 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     ok((await page.locator(".hike-count b").innerText()) === "5", "hike list: tapping the hike in progress carries on where it was");
     await page.evaluate(() => { const g = JSON.parse(localStorage.getItem("pb-hike")); g.steps = 11599; localStorage.setItem("pb-hike", JSON.stringify(g)); });
     await page.reload(); await page.waitForTimeout(300);
-    await page.locator(".hike-foot[data-foot='R']").dispatchEvent("pointerdown"); await page.waitForTimeout(200);
-    ok(await page.locator(".sheet", { hasText: "Back at the car" }).count() === 1, "hike: last step = back at the car");
+    await page.locator(".hike-foot[data-foot='R']").dispatchEvent("pointerdown"); await page.waitForTimeout(5000); // the drive home plays first (owner, Dec 12 2026)
+    ok(await page.locator(".sheet", { hasText: "Back at the car" }).count() === 1, "hike: last step = drive home, then back at the car");
     const me = await page.evaluate(() => Data.state.me);
     await page.goto(base + "#person/" + me + "/badges"); await page.waitForTimeout(300);
     ok(await page.locator(".bdg.got", { hasText: "Sore Thumbs" }).count() === 1, "hike: finishing earns the Sore Thumbs badge");
