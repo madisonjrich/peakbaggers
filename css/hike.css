@@ -85,6 +85,10 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 #app .hike-power:disabled { border-color: #c8c8c8; color: #9a9a9a; background: #fff; }
 .gear-power em { display: block; margin-top: 4px; font-size: 13px; font-style: normal; color: #000; }
 .gear-row.locked em { color: #9a9a9a; }
-.gear-pack { display: grid !important; grid-template-columns: 22px 1fr; column-gap: 12px; align-items: center; }
-.gear-pack .gear-swatch { grid-row: 1 / span 2; width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid #000; }
+.gear-pack { display: grid !important; grid-template-columns: 48px 1fr; column-gap: 12px; align-items: center; }
+.gear-pack .gear-pack-pic { grid-row: 1 / span 2; width: 48px; height: 58px; }
 .gear-pack b, .gear-pack span { grid-column: 2; }
+/* Pack colour: one row of round swatches, the picked one ringed (owner, Dec 12 2026). */
+.gear-colours { display: flex; flex-wrap: wrap; gap: 8px; }
+#app .gear-colour { width: 40px; height: 40px; min-height: 40px; padding: 0; border: 1.5px solid #000; border-radius: 50%; }
+#app .gear-colour.on { box-shadow: 0 0 0 3px #fff, 0 0 0 5px #000; }

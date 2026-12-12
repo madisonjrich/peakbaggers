@@ -47,7 +47,7 @@ var HikeDraw = (function () {
     passers(v, step, end);
     HikeArt.flags(g, xy, r.peaks, here.mi, t < 0 ? 1 : Math.min(1, t * 2));
     // Your hiker as set up on the "Your hiker" page (js/hikegear.js): head, backpack, accessories, Bigfoot, Black flies.
-    var me = { head: HikeGear.head(function () { scene(c, r, step, party); }), pack: HikeGear.look().pack,
+    var me = { head: HikeGear.head(function () { scene(c, r, step, party); }), pack: HikeGear.look().pack, colour: HikeGear.packColour(),
       gear: HikeGear.GEAR.filter(function (k) { return HikeGear.wearing(k.id); }).map(function (k) { return k.id; }) };
     g.save(); g.translate(hx, hy - (t < 0 ? 0 : HikeArt.hop(t))); if (HikeGear.on("bigfoot")) g.scale(2, 2);
     hiker(g, here.grade, step, t >= 0, me);
@@ -107,7 +107,7 @@ var HikeDraw = (function () {
   // The hiker from the side, facing right (the way the trail goes): pack, two legs that swap each step, a pole.
   // Leans into the slope going up, back a little coming down.
   // Drawn around (0, 0) = where the boots touch the trail.
-  /** Your own hiker's head, pack and accessories. @typedef {{ head: { img: HTMLImageElement, round: boolean } | null, pack: string, gear: string[] }} Me */
+  /** Your own hiker's head, pack and accessories. @typedef {{ head: { img: HTMLImageElement, round: boolean } | null, pack: string, colour: string, gear: string[] }} Me */
   /** @param {CanvasRenderingContext2D} g @param {number} grade @param {number} step @param {boolean} [cheer] arms up (summit party) @param {Me} [me] */
   function hiker(g, grade, step, cheer, me) {
     if (cheer) grade = 0; // stands up straight to celebrate
@@ -121,7 +121,7 @@ var HikeDraw = (function () {
     if (stride > 0) { g.moveTo(hip[0], hip[1]); g.lineTo(12, -20); g.lineTo(15, -8); g.moveTo(hip[0], hip[1]); g.lineTo(-4, -11); g.lineTo(-13, -1); }
     else { g.moveTo(hip[0], hip[1]); g.lineTo(7, -12); g.lineTo(14, 0); g.moveTo(hip[0], hip[1]); g.lineTo(3, -16); g.lineTo(-5, -9); }
     g.stroke();
-    pack(g, neck, me ? me.pack : "day", me ? me.gear : [], !!me); g.lineWidth = 3.2;
+    pack(g, neck, me ? me.pack : "day", me ? me.gear : [], me ? me.colour : PAPER); g.lineWidth = 3.2;
     g.beginPath(); g.moveTo(hip[0], hip[1]); g.lineTo(neck[0], neck[1]); g.stroke(); // body
     g.beginPath(); g.moveTo(neck[0] + 1, neck[1] + 5); g.lineTo(neck[0] + 4 - stride * 6, neck[1] + 16); if (!cheer) g.stroke(); // arm, swinging against the front leg
     g.lineWidth = 1.4;
@@ -161,11 +161,11 @@ var HikeDraw = (function () {
     g.restore();
   }
 
-  // Backpacks (js/hikegear.js, owner Dec 11 2026: "5 backpack options (different styling and colors)"), filled in their
-  // ADK logo colour with the same black outline, plus the accessories that ride on the pack.
-  /** @param {CanvasRenderingContext2D} g @param {number[]} neck @param {string} kind @param {string[]} wear @param {boolean} mine */
-  function pack(g, neck, kind, wear, mine) {
-    var x = neck[0], y = neck[1], col = mine ? HikeGear.packColour(kind) : PAPER, top = y; // other hikers: plain white daypack
+  // Backpacks (js/hikegear.js, owner Dec 11 2026: "5 backpack options (different styling and colors)"), filled in the
+  // colour picked with the same black outline, plus the accessories that ride on the pack. Other hikers: plain white.
+  /** @param {CanvasRenderingContext2D} g @param {number[]} neck @param {string} kind @param {string[]} wear @param {string} col fill */
+  function pack(g, neck, kind, wear, col) {
+    var x = neck[0], y = neck[1], top = y;
     g.strokeStyle = INK; g.lineWidth = 2;
     /** @param {number} a @param {number} b @param {number} w @param {number} ht @param {number} r @param {string} [f] */
     function box(a, b, w, ht, r, f) { g.fillStyle = f || col; g.beginPath(); g.roundRect(a, b, w, ht, r); g.fill(); g.stroke(); }
@@ -210,5 +210,20 @@ var HikeDraw = (function () {
     }
   }
 
-  return { scene: scene, VERT: VERT };
+  // One pack on its own, drawn big, for the pack list on the "Your hiker" page (owner, Dec 12 2026: "Show preview of
+  // packs in the menu"), in the colour picked. A short line stands in for the hiker's back so the frame and the fanny
+  // pack sit where they ride.
+  /** @param {HTMLCanvasElement} c @param {string} kind @param {string} col */
+  function packPreview(c, kind, col) {
+    var s = fit(c), g = s.g;
+    g.clearRect(0, 0, s.w, s.h);
+    var k = s.h / 40; // packs run from 9 above the neck to 27 below
+    g.save(); g.translate(s.w / 2 + 9 * k, s.h / 2 - 9 * k); g.scale(k, k);
+    g.strokeStyle = INK; g.lineWidth = 3.2; g.lineCap = "round"; g.lineJoin = "round";
+    g.beginPath(); g.moveTo(0, -2); g.lineTo(0, 26); g.stroke(); // the back
+    pack(g, [0, 0], kind, [], col);
+    g.restore();
+  }
+
+  return { scene: scene, packPreview: packPreview, VERT: VERT };
 })();
