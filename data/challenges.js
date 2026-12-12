@@ -89,10 +89,12 @@ BONUS_LISTS.push(
 
   // ---- Fire towers and waterfalls ----
   { id: "hamilton-towers", name: "Hamilton County Fire Tower Challenge", set: "Fire towers and waterfalls", count: "all",
-    src: "https://www.adirondack.net/hiking/challenges/hamilton-county-fire-tower-challenge/", srcName: "adirondack.net",
-    rule: "The 6 mountain towers. The Adirondack Experience museum tower is an optional bonus.", peaks: [
+    src: "https://adirondackexperience.com/recreation/hiking/fire-tower-hikes-challenge", srcName: "adirondackexperience.com",
+    // Buck Mountain (Long Lake) added: adirondackexperience.com lists 7 towers (checked Dec 12 2026; the owner remembered 7).
+    rule: "The 7 mountains. The museum's Whiteface tower is an optional bonus. Climbing the towers isn't required.", peaks: [
       ["Snowy Mountain", 3900.0], ["Wakely Mountain", 3765.0], ["Blue Mountain", 3762.4], ["Pillsbury Mountain", 3606.5],
-      ["Owls Head Mountain", 2781.0], ["Makomis Mountain", 0], ["Adirondack Experience museum tower", 0, "bonus", "Blue Mountain Lake"]] },
+      ["Owls Head Mountain", 2781.0], ["Buck Mountain", 0, "", "Long Lake"], ["Makomis Mountain", 0],
+      ["Adirondack Experience museum tower", 0, "bonus", "Blue Mountain Lake (the old Whiteface tower)"]] },
   { id: "hamilton-falls", name: "Hamilton County Waterfall Challenge", set: "Fire towers and waterfalls", count: "points", need: 12,
     src: "https://www.adirondack.net/hiking/challenges/waterfall/", srcName: "adirondack.net",
     rule: "12 points from any of the 19 falls: easy 1, easy to moderate 2, moderate 3, difficult 4.", peaks: [
