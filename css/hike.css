@@ -92,3 +92,5 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 .gear-colours { display: flex; flex-wrap: wrap; gap: 8px; }
 #app .gear-colour { width: 40px; height: 40px; min-height: 40px; padding: 0; border: 1.5px solid #000; border-radius: 50%; }
 #app .gear-colour.on { box-shadow: 0 0 0 3px #fff, 0 0 0 5px #000; }
+.gear-at { float: right; margin-left: 8px; font-size: 13px; font-weight: 500; color: #000; } /* "5 real peaks" on each super power (owner, Dec 12 2026) */
+.gear-row.locked .gear-at { color: #9a9a9a; }
