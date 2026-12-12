@@ -11,6 +11,13 @@ var BonusRules = (function () {
     return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Math.round(elev);
   }
 
+  /**
+   * A stop's key on one list. Most lists share keys (one tick counts everywhere); a list with `own` keeps its own
+   * ticks, its id in front (owner, Dec 12 2026: North East Ultra 8 versions, same 8 hikes, ticked separately).
+   * @param {BonusList} list @param {BonusPeak} p @returns {string}
+   */
+  function itemKey(list, p) { return (list.own ? list.id + "-" : "") + key(p[0], p[1]); }
+
   // The 46 as Peakbagger names them (list lid=5120, printed Dec 11 2026), with the app's peak id. A 46er on a bonus
   // list is ticked from the hike log, not by hand. tests/rules-test.js checks every key here is on the Hundred Highest.
   /** @type {[string, number, string][]} */
@@ -59,7 +66,7 @@ var BonusRules = (function () {
    */
   function progress(list, has) {
     var counted = list.peaks.filter(function (p) { return p[2] !== "bonus"; });
-    var on = counted.filter(function (p) { return has[key(p[0], p[1])]; });
+    var on = counted.filter(function (p) { return has[itemKey(list, p)]; });
     var need = list.need || counted.length;
     if (list.count === "29er") return { done: Math.min(29, on.length), goal: 29 };
     if (list.count === "tower") {
@@ -74,6 +81,6 @@ var BonusRules = (function () {
     return { done: on.length, goal: counted.length };
   }
 
-  return { key: key, forty6: forty6, ticked: ticked, progress: progress, FORTY6: FORTY6 };
+  return { key: key, itemKey: itemKey, forty6: forty6, ticked: ticked, progress: progress, FORTY6: FORTY6 };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = BonusRules; // for the tests (Node)
