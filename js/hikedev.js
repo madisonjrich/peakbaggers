@@ -15,8 +15,8 @@ var HikeDev = (function () {
   function start() {
     var cfg = Data.state.simconfig || {};
     /** @type {Record<string, { by: string, need: number }>} */ var rules = {};
-    HikeItems.gear().concat(/** @type {any[]} */ (HikeItems.codes())).forEach(function (k) { rules[k.id] = { by: k.by, need: k.need }; });
-    return { order: { gear: HikeItems.gear().map(id), codes: HikeItems.codes().map(id) }, rules: rules, checkFrom: cfg.checkFrom || "", bikeBroken: (cfg.bikeBroken || []).slice() };
+    HikeItems.gear().filter(function (k) { return !k.winter; }).concat(/** @type {any[]} */ (HikeItems.codes())).forEach(function (k) { rules[k.id] = { by: k.by, need: k.need }; });
+    return { order: { gear: HikeItems.gear().filter(function (k) { return !k.winter; }).map(id), codes: HikeItems.codes().map(id) }, rules: rules, checkFrom: cfg.checkFrom || "", bikeBroken: (cfg.bikeBroken || []).slice() };
   }
   /** @param {{ id: string }} k */
   function id(k) { return k.id; }

@@ -52,9 +52,9 @@ var HikeDraw = (function () {
     if (t >= 0) HikeParty.back(g, w, h, t);
     // weather (js/hikeweather.js), but none up in the helicopter (owner, Dec 12 2026)
     var wx = heli ? { kind: "", k: 0, bow: 0 } : HikeWeather.at(ftNow, cold), shk = HikeDisaster.shake(wx, md.ms);
-    g.save(); g.translate(shk[0], shk[1]); // an earthquake shakes everything
-    HikeWeather.back(g, w, h, wx, md.ms);
     var z = fl >= 0 ? HikeBalloon.zoom(fl) : heli ? Math.exp(Math.log(zFit) * far) : 1; // the balloon float and the helicopter zoom out around the hiker
+    g.save(); g.translate(shk[0], shk[1]); // an earthquake shakes everything
+    g.save(); sky(g, w, xy, ftNow, hx, hy, px, z); HikeWeather.back(g, w, h, wx, md.ms); g.restore(); // only above the mountain (owner, round 7)
     g.save(); g.translate(hx, hy); g.scale(z, z); g.translate(-hx, -hy);
     /** @type {SceneView} */ var v = { g: g, r: r, ftNow: ftNow, px: px, xy: xy };
     var from = Math.max(-200, ftNow - VIEW_FT / z), to = Math.min(end + 200, ftNow + VIEW_FT / z), near = z > 0.15; // tiny things only up close
@@ -67,8 +67,9 @@ var HikeDraw = (function () {
       HikeArt.signs(g, xy, px, from, to, end);
       HikeArt.places(g, xy, px, from, to, r.spots);
     }
-    if (cold) line(v, from, to, "#e3e5e9", 9 / z); // winter: snow lying on the trail
+    if (cold && near) HikeWear.snow(g, xy, from, to, ftNow, px); // winter: snow on the ground, packed down behind you
     line(v, from, to, INK, 2 / z, Math.max(4, 0.8 / (px * z))); // 2 px on screen however far out
+    if (cold && near && HikeGear.wearing("shoes")) HikeWear.prints(g, xy, ftNow, px); // snowshoe prints
     if (md.big) HikeExtras.prints(g, xy, ftNow, px); // Bigfoot's footprints
     if (near) HikeMeet.passers(v, step, end, md.meet || null);
     HikeArt.flags(g, xy, r.peaks, here.mi, t < 0 ? 1 : Math.min(1, t * 2));
@@ -107,10 +108,21 @@ var HikeDraw = (function () {
       HikeHeli.draw(g, md.frac, md.ms);
       g.restore();
     }
+    g.save(); if (!heli) sky(g, w, xy, ftNow, hx, hy, px, z);
     if (cold && !heli) HikeExtras.snowfall(g, w, h, md.ms + step * 40);
     HikeWeather.front(g, w, h, wx, md.ms, step, v);
+    g.restore();
     g.restore(); // the shake
     if (t >= 0) HikeParty.front(g, w, h, t);
+  }
+
+  // Clip to the sky: everything above the mountain's outline as drawn (owner, Dec 12 2026, round 7: "Weather should not
+  // continue past the mountain profile"). z = the zoom round (hx, hy), so the outline matches the trail on screen.
+  /** @param {CanvasRenderingContext2D} g @param {number} w @param {(ft: number) => [number, number]} xy @param {number} ftNow @param {number} hx @param {number} hy @param {number} px @param {number} z */
+  function sky(g, w, xy, ftNow, hx, hy, px, z) {
+    g.beginPath(); g.moveTo(-50, -2000);
+    for (var x = -50; x <= w + 50; x += 4) { var y = xy(ftNow + (x - hx) / (z * px))[1]; g.lineTo(x, hy + (y - hy) * z); }
+    g.lineTo(w + 50, -2000); g.closePath(); g.clip();
   }
 
   // A few line-drawn spruces beside the trail (owner, Dec 11 2026: "a few sparse trees to pass"). Each 60 ft stretch

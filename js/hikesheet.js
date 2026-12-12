@@ -1,5 +1,5 @@
 // @ts-check
-// HIKING SIMULATOR: "PICK YOUR HIKER" (owner, Dec 12 2026: "Make customize a 3/4 screen option with pull down at the
+// HIKING SIMULATOR: "CUSTOMIZE" (renamed from "Pick your hiker", owner Dec 12 2026 round 7; owner, Dec 12 2026: "Make customize a 3/4 screen option with pull down at the
 // top", "Change customize to pick your hiker", "the customize button moves to the bottom right of the game screen").
 // A panel three quarters of the screen tall that slides up over the game or the hike list; pull it down by the bar at
 // the top (or tap above it) to close. Backpack, pack colour, up to 3 accessories, up to 3 cheat codes (owner), the
@@ -15,10 +15,10 @@ var HikeSheet = (function () {
   function open(opts) {
     var o = opts || {}, host = document.getElementById("app") || document.body;
     var body = h("div", { class: "hike-sheet-body" });
-    var grab = h("div", { class: "hike-sheet-grab no-swipe" }, h("span", { class: "hike-sheet-bar", "aria-hidden": "true" }), h("h2", null, "Pick your hiker"),
+    var grab = h("div", { class: "hike-sheet-grab no-swipe" }, h("span", { class: "hike-sheet-bar", "aria-hidden": "true" }), h("h2", null, "Customize"),
       h("button", { type: "button", class: "hike-sheet-x", "aria-label": "Close", onclick: function () { close(); } }, App.icon("close")));
     var panel = h("div", { class: "hike-sheet" }, grab, body);
-    var veil = h("div", { class: "hike-veil no-swipe", role: "dialog", "aria-modal": "true", "aria-label": "Pick your hiker" }, panel);
+    var veil = h("div", { class: "hike-veil no-swipe", role: "dialog", "aria-modal": "true", "aria-label": "Customize" }, panel);
     veil.addEventListener("click", function (e) { if (e.target === veil) close(); });
     host.appendChild(veil);
     requestAnimationFrame(function () { veil.classList.add("in"); });
@@ -48,40 +48,67 @@ var HikeSheet = (function () {
     // redraws wait a moment, so a box losing focus as the old rows go can't start a second redraw mid-way
     var l = HikeGear.look(), col = HikeGear.packColour(l), redo = function () { setTimeout(function () { if (body.isConnected) fill(body, o); }, 0); };
     var full = h("p", { class: "gear-said", "aria-live": "polite" });
-    // Backpacks: a compact grid of tiles, each with its picture (owner, Dec 12 2026: "Condense the backpack options").
+    // Backpacks: compact tiles with pictures, only the ones unlocked (owner, Dec 12 2026: "Don't show the pack until
+    // it is unlocked"); each shown in its own colour.
     /** @type {HTMLCanvasElement[]} */ var pics = [];
-    var packs = h("div", { class: "gear-tiles" }, HikeItems.PACKS.map(function (k) {
+    var packs = h("div", { class: "gear-tiles" }, HikeItems.PACKS.filter(HikeGear.packOpen).map(function (k) {
       var pic = /** @type {HTMLCanvasElement} */ (h("canvas", { class: "gear-tile-pic", "aria-hidden": "true" }));
       pic.dataset.pack = k.id; pics.push(pic);
-      var ok = HikeGear.packOpen(k), on = l.pack === k.id;
-      return h("button", { type: "button", class: "gear-tile" + (on ? " on" : ""), "aria-pressed": String(on), disabled: !ok, title: k.what,
-        onclick: function () { HikeGear.setPack(k.id); redo(); } }, pic, h("b", null, k.name), ok ? null : h("small", null, n(k.need) + " steps"));
+      var on = l.pack === k.id;
+      return h("button", { type: "button", class: "gear-tile" + (on ? " on" : ""), "aria-pressed": String(on), title: k.what,
+        onclick: function () { HikeGear.setPack(k.id); redo(); } }, pic, h("b", null, k.name));
     }));
-    requestAnimationFrame(function () { pics.forEach(function (c) { HikeHiker.packPreview(c, c.dataset.pack || "fanny", col); }); });
-    var colours = h("div", { class: "gear-colours" }, HikeItems.COLOURS.map(function (k) {
+    requestAnimationFrame(function () { pics.forEach(function (c) { var id = c.dataset.pack || "fanny"; HikeHiker.packPreview(c, id, HikeGear.packColour(l, id)); }); });
+    var colours = h("div", { class: "gear-colours" }, HikeItems.COLOURS.filter(HikeGear.colourOpen).map(function (k) {
       var b = h("button", { type: "button", class: "gear-colour" + (col === k.hex ? " on" : ""), "aria-pressed": String(col === k.hex), "aria-label": k.name,
         onclick: function () { HikeGear.setColour(k.hex); redo(); } });
       b.style.background = k.hex;
       return b;
     }));
-    /** A row for an accessory or cheat code: its name, what unlocks it (owner: "Show how many virtual steps are needed
-     * for each"), what it does. @param {Gear | Power} k @param {"gear" | "pick"} which */
-    function row(k, which) {
-      var ok = HikeGear.unlocked(k), picked = ok && l[which].indexOf(k.id) >= 0;
+    // Accessories in categories, one worn from each (owner, Dec 12 2026): only the unlocked ones, tap to put on or take off.
+    var offer = HikeGear.gearList();
+    var cats = HikeItems.CATS.map(function (c) {
+      var mine = offer.filter(function (k) { return k.cat === c[0] && HikeGear.unlocked(k); });
+      if (!mine.length) return null;
+      return h("div", { class: "gear-cat" }, h("p", null, c[1]), h("div", { class: "gear-chips" }, mine.map(function (k) {
+        var worn = l.gear.indexOf(k.id) >= 0;
+        return h("button", { type: "button", class: "gear-chip" + (worn ? " on" : ""), "aria-pressed": String(worn), title: k.what,
+          onclick: function () { HikeGear.toggle("gear", k.id); redo(); } }, k.name);
+      })));
+    });
+    // Every unlock and what it takes (owner: "list the unlocks under accessories"): packs, colours, accessories.
+    /** @typedef {{ name: string, kind: string, by: UnlockBy, need: number, what?: string }} Unlock */
+    /** @type {Unlock[]} */ var all = [];
+    HikeItems.PACKS.forEach(function (k) { if (k.need) all.push({ name: k.name, kind: "Pack", by: k.by, need: k.need }); });
+    HikeItems.COLOURS.forEach(function (k) { if (k.need) all.push({ name: k.name, kind: "Pack colour", by: "steps", need: k.need }); });
+    offer.forEach(function (k) {
+      var c = HikeItems.CATS.filter(function (x) { return x[0] === k.cat; })[0];
+      all.push({ name: k.name, kind: (k.winter ? "Winter · " : "") + (c ? c[1] : ""), by: k.by, need: k.need, what: k.what });
+    });
+    var ORDER = { steps: 0, vpeaks: 1, peaks: 2 };
+    all.sort(function (a, b) { return ORDER[a.by] - ORDER[b.by] || a.need - b.need; });
+    var unlocks = h("ul", { class: "gear-unlocks" }, all.map(function (u) {
+      var ok = HikeGear.all() || HikeGear.have(u) >= u.need;
+      return h("li", { class: ok ? "got" : "" }, h("b", null, u.name, h("small", null, u.kind)), h("span", null, HikeGear.rule(u)));
+    }));
+    /** A cheat code row: its name, what unlocks it, what it does. @param {Power} k */
+    function row(k) {
+      var ok = HikeGear.unlocked(k), picked = ok && l.pick.indexOf(k.id) >= 0;
       return h("button", { type: "button", class: "gear-row" + (ok ? "" : " locked") + (picked ? " on" : ""), disabled: !ok, "aria-pressed": String(picked),
         onclick: function () {
-          if (!HikeGear.toggle(which, k.id)) { full.textContent = "You can pick 3 at a time. Drop one first."; return; }
+          if (!HikeGear.toggle("pick", k.id)) { full.textContent = "You can pick 3 cheat codes at a time. Drop one first."; return; }
           redo();
         } },
         h("b", null, k.name, h("small", { class: "gear-at" }, (k.winter ? "Winter · " : "") + HikeGear.rule(k))), h("span", null, k.what),
         ok ? null : h("em", null, n(HikeGear.have(k)) + " so far"));
     }
-    var gear = h("div", { class: "gear-list" }, HikeGear.gearList().map(function (k) { return row(k, "gear"); }));
-    var codes = h("div", { class: "gear-list" }, HikeGear.powers().map(function (k) { return row(k, "pick"); }));
+    var codes = h("div", { class: "gear-list" }, HikeGear.powers().map(row));
+    var you = n(HikeGear.total()) + " steps · " + HikeGear.vpeaks() + " virtual peaks · " + HikeGear.peaks() + " real peaks";
     body.append(
       h("h3", { class: "gear-title" }, "Backpack"), packs,
       h("h3", { class: "gear-title" }, "Pack colour"), colours,
-      h("h3", { class: "gear-title" }, "Accessories", h("small", null, l.gear.length + " of 3")), gear, suggest("accessory", "Suggest an accessory"),
+      h("h3", { class: "gear-title" }, "Accessories"), h("div", { class: "gear-cats" }, cats.some(Boolean) ? cats : h("p", { class: "gear-none" }, "Nothing unlocked yet.")),
+      h("h3", { class: "gear-title" }, "Unlocks", h("small", null, you)), unlocks, suggest("accessory", "Suggest an accessory"),
       h("h3", { class: "gear-title" }, "Cheat codes", h("small", null, l.pick.length + " of 3")), codes, suggest("cheat", "Suggest a cheat code"));
     body.insertBefore(full, body.firstChild);
     var d = demoBox(redo, o);

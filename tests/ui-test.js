@@ -368,24 +368,39 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       await page.locator(".hike").evaluate(el => getComputedStyle(el).backgroundColor === "rgb(255, 255, 255)"), "hike: white page, just steps and time to the top, no bottom row (owner, Dec 11 2026)");
     await page.locator(".hike-x").click(); await page.waitForTimeout(200);
     ok(await page.evaluate(() => location.hash) === "#hike/pick" && await page.locator(".hike-route").count() === 19, "the X on a hike goes back to the hike list (owner, Dec 11 2026)");
-    // "Pick your hiker" (owner, Dec 11-12 2026): a panel 3/4 of the screen tall, 8 pack tiles (fanny pack free),
-    // accessories and cheat codes, up to 3 of each; the head is the signed-in hiker's own (no head picker).
-    // In demo mode everything is unlocked unless the demo switch is off. Winter switched off for the counts.
+    ok(await page.locator(".hike-gear-btn").count() === 0, "hike list: no Customize button on the list (owner, Dec 12 2026, round 7)");
+    // "Customize" (owner, Dec 11-12 2026): a panel 3/4 of the screen tall, opened from the game; packs and colours
+    // unlock by steps and only show once unlocked; accessories in categories, one worn from each; up to 3 cheat codes;
+    // the head is the signed-in hiker's own (no head picker). In demo mode everything is unlocked unless the demo
+    // switch is off. Winter switched off for the counts.
     await page.evaluate(() => { localStorage.setItem("pb-hiker-winter", "0"); });
-    await page.locator(".hike-gear-btn").click(); await page.waitForTimeout(400);
+    await page.locator(".hike-route.going").click(); await page.waitForTimeout(200);
+    await page.locator(".hike-pick-btn").click(); await page.waitForTimeout(400);
     const sheetH = await page.locator(".hike-sheet").evaluate(el => el.getBoundingClientRect().height / innerHeight);
-    ok(Math.abs(sheetH - 0.75) < 0.02 && (await page.locator(".hike-sheet h2").innerText()) === "Pick your hiker" && await page.locator(".gear-head").count() === 0 &&
-      await page.locator(".gear-tile").count() === 8 && await page.locator(".gear-row:disabled").count() === 0 && await page.locator(".gear-suggest-in").count() === 2,
-      "pick your hiker: 3/4 panel, no head picker, 8 packs, everything open in demo mode, two suggestion boxes");
-    for (let i = 0; i < 4; i++) await page.locator(".gear-list").first().locator(".gear-row").nth(i).click();
-    ok(await page.locator(".gear-list").first().locator(".gear-row.on").count() === 3 && /3 at a time/.test(await page.locator(".hike-sheet-body > .gear-said").innerText()),
-      "pick your hiker: only 3 accessories at a time (owner, Dec 12 2026)");
+    ok(Math.abs(sheetH - 0.75) < 0.02 && (await page.locator(".hike-sheet h2").innerText()) === "Customize" && await page.locator(".gear-head").count() === 0 &&
+      await page.locator(".gear-tile").count() === 8 && await page.locator(".gear-colour").count() === 7 && await page.locator(".gear-chip").count() === 13 &&
+      await page.locator(".gear-row:disabled").count() === 0 && await page.locator(".gear-suggest-in").count() === 2,
+      "customize: 3/4 panel, no head picker, 8 packs, 7 colours, 13 accessories, everything open in demo mode, two suggestion boxes");
+    await page.locator(".gear-chip", { hasText: "Bandana" }).click(); await page.waitForTimeout(100);
+    await page.locator(".gear-chip", { hasText: "Sun hat" }).click(); await page.waitForTimeout(100);
+    await page.locator(".gear-chip", { hasText: "Cape" }).click(); await page.waitForTimeout(100);
+    ok(await page.locator(".gear-chip.on").count() === 2 && await page.locator(".gear-chip.on", { hasText: "Sun hat" }).count() === 1,
+      "customize: one accessory per category, a new one replaces the old (owner, Dec 12 2026, round 7)");
+    for (let i = 0; i < 4; i++) await page.locator(".gear-list .gear-row").nth(i).click();
+    ok(await page.locator(".gear-list .gear-row.on").count() === 3 && /3 cheat codes at a time/.test(await page.locator(".hike-sheet-body > .gear-said").innerText()),
+      "customize: only 3 cheat codes at a time (owner, Dec 12 2026)");
     await page.locator(".hike-sheet-x").click(); await page.waitForTimeout(300);
-    ok(await page.locator(".hike-veil").count() === 0, "pick your hiker: the X closes the panel");
-    await page.evaluate(() => { localStorage.setItem("pb-hiker-all", "0"); });
-    await page.locator(".hike-gear-btn").click(); await page.waitForTimeout(400);
-    ok(await page.locator(".gear-tile:disabled").count() === 7 && !(await page.locator(".gear-tile", { hasText: "Fanny pack" }).isDisabled()), "pick your hiker: only the fanny pack is free (owner, Dec 12 2026)");
-    const codes = () => page.locator(".gear-list").nth(1);
+    ok(await page.locator(".hike-veil").count() === 0, "customize: the X closes the panel");
+    await page.evaluate(() => { localStorage.setItem("pb-hiker-winter", "1"); });
+    await page.locator(".hike-pick-btn").click(); await page.waitForTimeout(400);
+    ok(await page.locator(".gear-chip", { hasText: "Expedition suit" }).count() === 1 && await page.locator(".gear-chip", { hasText: "Cape" }).count() === 0 && await page.locator(".gear-chip").count() === 13,
+      "customize: in winter the winter accessories take the place of summer ones (owner, Dec 12 2026, round 7)");
+    await page.locator(".hike-sheet-x").click(); await page.waitForTimeout(300);
+    await page.evaluate(() => { localStorage.setItem("pb-hiker-all", "0"); localStorage.setItem("pb-hiker-winter", "0"); });
+    await page.locator(".hike-pick-btn").click(); await page.waitForTimeout(400);
+    ok(await page.locator(".gear-tile").count() === 1 && await page.locator(".gear-colour").count() === 1 && await page.locator(".gear-chip").count() === 0 &&
+      await page.locator(".gear-unlocks li").count() > 20, "customize: locked packs and colours are hidden, every unlock listed (owner, Dec 12 2026, round 7)");
+    const codes = () => page.locator(".gear-list");
     await page.fill(".gear-fake", "0"); await page.locator(".gear-fake").dispatchEvent("change"); await page.waitForTimeout(100);
     var lockedAll = await codes().locator(".gear-row.locked").count();
     await page.fill(".gear-fake", "46"); await page.locator(".gear-fake").dispatchEvent("change"); await page.waitForTimeout(100);

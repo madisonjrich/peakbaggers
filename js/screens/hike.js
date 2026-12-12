@@ -70,8 +70,7 @@ var Hike = (function () {
       return h("span", { class: "hike-badge", title: "Sore Thumbs" }, p);
     }
     var body = h("main", { class: "screen hike-pick" },
-      h("div", { class: "hike-start" }, h("p", null, "Pick a hike to begin."), // owner, Dec 11 2026: under the tagline
-        h("button", { type: "button", class: "hike-gear-btn", onclick: function () { HikeSheet.open(); } }, "Pick your hiker")), // pack, accessories, cheat codes (js/hikesheet.js; owner, Dec 12 2026)
+      h("div", { class: "hike-start" }, h("p", null, "Pick a hike to begin.")), // owner, Dec 11 2026: under the tagline. Customize is in the game only (owner, Dec 12 2026)
       h("ul", { class: "hike-routes" }, list.map(function (r) {
         var mine = current && current.r.id === r.id ? current.game : null; // the hike in progress: its progress, tap to keep going
         return h("li", null, h("button", { type: "button", class: "hike-route" + (mine ? " going" : "") + (done[r.id] ? " done" : ""),
@@ -135,10 +134,10 @@ var Hike = (function () {
     parts.feet = feet;
     var powers = h("div", { class: "hike-powers" });
     parts.powers = powers;
-    // "Pick your hiker", bottom right of the picture (owner, Dec 12 2026). Demo shows play from here too.
+    // "Customize", bottom right of the picture (owner, Dec 12 2026). Demo shows play from here too.
     pad.appendChild(h("button", { type: "button", class: "hike-pick-btn no-swipe", onclick: function () {
       HikeSheet.open({ done: function () { powers.dataset.want = ""; draw(parts); }, play: function (kind) { show(parts, kind); } });
-    } }, "Pick your hiker"));
+    } }, "Customize"));
     var body = h("main", { class: "screen hike" }, h("div", { class: "hike-count" }, h("p", null, steps, h("small", null, "steps")), time), pad, feet, powers);
     return { top: withX(App.top(r.name, "", true), true), body: body, after: function () {
       draw(parts); window.addEventListener("resize", function () { draw(parts); }, { once: true });
