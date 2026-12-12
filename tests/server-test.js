@@ -117,6 +117,12 @@ ok(call("saveBonus", { tick: { id: "bon00002", person: "p3", peak: "ampersand-mo
 ok(call("saveBonus", { tick: { id: "bon00003", person: "p1", peak: "ampersand-mountain-3352", on: "Y" } }, t3).code === "forbidden", "can't tick someone else's list");
 ok(call("saveBonus", { tick: { id: "bon00004", person: "p3", peak: "=HYPERLINK(1)", on: "Y" } }, t3).ok === false, "bonus peak must be a plain key");
 ok(call("saveBonus", { tick: { id: "bon00005", person: "p3", peak: "ampersand-mountain-3352", on: "yes" } }, t3).ok === false, "bonus on must be Y or blank");
+// The date asked after a tick (owner, Dec 12 2026): kept with the tick, must be a real date, cleared on untick.
+ok(call("saveBonus", { tick: { id: "bon00006", person: "p3", peak: "baker-mountain-2459", on: "Y", date: "2025-08-14" } }, t3).ok &&
+  call("readAll", {}, t1).data.bonus.some(x => x.peak === "baker-mountain-2459" && x.date === "2025-08-14"), "bonus tick keeps its date");
+ok(call("saveBonus", { tick: { id: "bon00007", person: "p3", peak: "baker-mountain-2459", on: "Y", date: "2025-02-30" } }, t3).ok === false, "bonus date must be a real date");
+ok(call("saveBonus", { tick: { id: "bon00008", person: "p3", peak: "baker-mountain-2459", on: "", date: "2025-08-14" } }, t3).ok &&
+  call("readAll", {}, t1).data.bonus.some(x => x.peak === "baker-mountain-2459" && x.on === "" && x.date === ""), "untick clears the date");
 ok(call("saveProfile", { person: "p3", trail: "Nutner", color: "#aa3322" }, t3).ok, "edit own trail name");
 ok(call("saveProfile", { person: "p1", trail: "x" }, t3).code === "forbidden", "can't edit others' profile");
 // Managed person: p2 manages p4 (a baby)

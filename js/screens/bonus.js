@@ -6,6 +6,8 @@
 // once. Peaks of the 46 are ticked from the hike log instead (BonusRules.forty6) and open the peak card.
 // Two lists fill in by themselves: The Grid (from the log) and Hiking Simulator (from finished simulator hikes).
 // Only the hiker (or whoever logs for them, App.canActFor) can tick; everyone else sees the list read-only.
+// Dec 12 2026 (owner): an X closes a list and lands back at the same spot on Peaks; ticking asks the date (Bonus tab
+// `date` column); more lists that aren't on Peakbagger (data/challenges.js), shown under their own small headings.
 var Bonus = (function () {
   "use strict";
   var h = U.h, K = BonusRules.key;
@@ -19,19 +21,60 @@ var Bonus = (function () {
     return h("span", { class: "bonus-count" + (done >= goal ? " full" : "") }, done + " / " + goal);
   }
 
-  // The section on the Peaks page: one row per list, in the order of data/bonuslists.js.
+  // The section on the Peaks page: The Grid and Hiking Simulator first, then the lists in file order, under small
+  // headings by kind (BonusList.set; the Peakbagger lists have none).
   /** @param {Person} person */
   function section(person) {
-    var has = hasFor(person);
+    var has = hasFor(person), sets = /** @type {string[]} */ ([]);
+    BONUS_LISTS.forEach(function (l) { var t = l.set || "Peakbagger lists"; if (sets.indexOf(t) < 0) sets.push(t); });
     return h("section", { class: "bonus", "aria-label": person.name + "'s bonus lists" },
       h("h3", { class: "mt caps" }, "Bonus lists"),
       gridRow(person),
       simRow(person),
-      BONUS_LISTS.map(function (l) {
-        var pr = BonusRules.progress(l, has), href = "#person/" + person.id + "/bonus/" + l.id;
-        return h("a", { class: "pick-row bonus-row", href: href, "aria-label": l.name + ", " + pr.done + " of " + pr.goal },
-          h("span", { class: "pick-name grow" }, l.name), count(pr.done, pr.goal));
+      sets.map(function (t) {
+        return [h("h3", { class: "sub" }, t), BONUS_LISTS.filter(function (l) { return (l.set || "Peakbagger lists") === t; }).map(function (l) {
+          var pr = BonusRules.progress(l, has);
+          return listRow(person, l.id, l.name, pr.done, pr.goal);
+        })];
       }));
+  }
+  // One list's row. Tapping it remembers how far down Peaks was scrolled, so closing the list lands back there.
+  /** @param {Person} person @param {string} id @param {string} name @param {number} done @param {number} goal */
+  function listRow(person, id, name, done, goal) {
+    return h("a", { class: "pick-row bonus-row", href: "#person/" + person.id + "/bonus/" + id, "aria-label": name + ", " + done + " of " + goal,
+      onclick: function (/** @type {Event} */ e) { remember(person.id, /** @type {HTMLElement} */ (e.currentTarget)); } },
+      h("span", { class: "pick-name grow" }, name), count(done, goal));
+  }
+
+  // ---- Back to the same spot (owner, Dec 12 2026) ----
+  // The app redraws Peaks from scratch, so its scroll position is kept here when a list opens and put back when
+  // Peaks is drawn right after leaving a list (X, swipe back, or the Peaks tab).
+  /** @type {{ person: Id, top: number } | null} */ var saved = null;
+  var fromList = false, fromPeaks = false;
+  window.addEventListener("hashchange", function (e) {
+    var list = /#person\/[^/]+\/bonus\//;
+    fromList = list.test(e.oldURL);
+    if (list.test(e.newURL)) fromPeaks = /#person\/[^/]+\/peaks$/.test(e.oldURL);
+  });
+  /** @param {Id} personId @param {HTMLElement} el */
+  function remember(personId, el) {
+    var sc = el.closest(".screen");
+    saved = { person: personId, top: sc ? sc.scrollTop : 0 };
+  }
+  /** Called by js/screens/person.js once Peaks is on screen. @param {Id} personId */
+  function restore(personId) {
+    if (!fromList || !saved || saved.person !== personId) return;
+    var sc = document.querySelector("#app .screen"), top = saved.top;
+    if (sc) sc.scrollTop = top;
+  }
+  // The X at the top right of a list: back to Peaks. If Peaks opened the list, go back in history (as a swipe would).
+  /** @param {Person} person */
+  function xButton(person) {
+    var href = "#person/" + person.id + "/peaks";
+    return h("a", { class: "bonus-x", href: href, "aria-label": "Close the list", onclick: function (/** @type {Event} */ e) {
+      e.preventDefault();
+      if (fromPeaks && history.length > 1) history.back(); else location.replace(href);
+    } }, App.icon("close"));
   }
 
   // The Grid (all 46 in every calendar month, js/screens/peaks.js) as the first bonus list (owner, Dec 11 2026:
@@ -39,8 +82,7 @@ var Bonus = (function () {
   /** @param {Person} person */
   function gridRow(person) {
     var filled = Rules.grid(Data.state, person.id).filled;
-    return h("a", { class: "pick-row bonus-row", href: "#person/" + person.id + "/bonus/grid", "aria-label": "The Grid, " + filled + " of 552" },
-      h("span", { class: "pick-name grow" }, "The Grid"), count(filled, 552));
+    return listRow(person, "grid", "The Grid", filled, 552);
   }
 
   // Hiking Simulator peaks (owner, Dec 11 2026: "Add simulator peaks to bonus list"): all 46, each ticked once the
@@ -58,15 +100,14 @@ var Bonus = (function () {
   /** @param {Person} person */
   function simRow(person) {
     var n = Object.keys(simDone(person.id)).length;
-    return h("a", { class: "pick-row bonus-row", href: "#person/" + person.id + "/bonus/sim", "aria-label": "Hiking Simulator, " + n + " of 46" },
-      h("span", { class: "pick-name grow" }, "Hiking Simulator"), count(n, 46));
+    return listRow(person, "sim", "Hiking Simulator", n, 46);
   }
   // Its page: the 19 routes as headings, each route's peaks under it, ticked from finished simulator hikes.
   /** @param {Person} person */
   function simPage(person) {
     var got = simDone(person.id), n = Object.keys(got).length;
     return h("section", { class: "bonus-page", "aria-label": "Hiking Simulator peaks" },
-      h("div", { class: "row between bonus-title" }, h("h2", null, "Hiking Simulator"), count(n, 46)),
+      h("div", { class: "row bonus-title" }, h("h2", { class: "grow" }, "Hiking Simulator"), count(n, 46)),
       HikeSim.routes().map(function (g) {
         return h("div", { class: "bonus-group", role: "list" }, h("h3", { class: "sub" }, g.name),
           g.peaks.map(function (pid) {
@@ -86,76 +127,140 @@ var Bonus = (function () {
     return s;
   }
 
-  // What a row shows: the check box, the name (and county), the elevation.
-  /** @param {BonusPeak} pk */
-  function rowKids(pk) {
-    var county = pk[2] && pk[2] !== "alt" && pk[2] !== "C" ? pk[2] + " County" : "";
-    return [box(), h("span", { class: "pick-text" }, h("span", { class: "pick-name" }, pk[0]),
-      county ? h("span", { class: "pick-sub" }, county) : null), h("span", { class: "bonus-elev" }, Math.round(pk[1]).toLocaleString() + " ft")];
+  // What a row shows: the check box, the name with a small line under it (county, town, miles, or the date it was
+  // done), and the elevation (none for stops that aren't summits; waterfall points are in the group headings).
+  /** @param {BonusList} l @param {BonusPeak} pk @param {string} [when] */
+  function rowKids(l, pk, when) {
+    var under = l.id === "ny-county-hp" && pk[2] ? pk[2] + " County" : pk[3] || "";
+    var sub = h("span", { class: "pick-sub" }, [under, when ? U.niceDate(when) : ""].filter(Boolean).join(" · "));
+    return [box(), h("span", { class: "pick-text" }, h("span", { class: "pick-name" }, pk[0]), sub),
+      pk[1] ? h("span", { class: "bonus-elev" }, Math.round(pk[1]).toLocaleString() + " ft") : null];
+  }
+  /** The date this hiker gave for a hand tick, if any. @param {Id} personId @param {string} k */
+  function tickDate(personId, k) {
+    var t = (Data.state.bonus || []).filter(function (x) { return x.person === personId && x.peak === k && x.on === "Y"; })[0];
+    return t && t.date || "";
   }
 
-  // A peak the hiker ticks by hand: tap to tick, tap again to untick. Saved at once (works with no signal: outbox).
-  /** @param {Person} person @param {BonusPeak} pk @param {string} k @param {boolean} on @param {() => void} recount */
-  function tickButton(person, pk, k, on, recount) {
+  // A stop the hiker ticks by hand: tap to tick, tap again to untick. Saved at once (works with no signal: outbox).
+  // Ticking then asks when (owner, Dec 12 2026); Skip keeps the tick with no date.
+  /** @param {Person} person @param {BonusList} l @param {BonusPeak} pk @param {string} k @param {boolean} on @param {() => void} recount */
+  function tickButton(person, l, pk, k, on, recount) {
     var b = h("button", { type: "button", class: "pick-row bonus-peak" + (on ? " on" : ""), "aria-pressed": on ? "true" : "false", onclick: function () {
       on = !on;
       Data.send("saveBonus", { tick: { id: U.newId(), person: person.id, peak: k, on: on ? "Y" : "" } });
-      b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+      draw(on ? tickDate(person.id, k) : "");
       recount();
-    } }, rowKids(pk));
+      if (on) askDate(person, pk, k, draw);
+    } }, rowKids(l, pk, on ? tickDate(person.id, k) : ""));
+    /** @param {string} when */
+    function draw(when) {
+      b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+      U.clear(b); rowKids(l, pk, when).forEach(function (c) { if (c) b.appendChild(c); });
+    }
     return b;
   }
 
+  // "When?" after a tick: typed any way, read like the Log's date box (Rules.parseDate). Starts on today.
+  /** @param {Person} person @param {BonusPeak} pk @param {string} k @param {(when: string) => void} done */
+  function askDate(person, pk, k, done) {
+    var input = h("input", { type: "text", id: "bonus-date", autocomplete: "off", maxlength: "40", value: U.niceDate(U.today()) });
+    var read = h("p", { class: "small date-read", "aria-live": "polite" });
+    function check() {
+      var v = Rules.parseDate(input.value);
+      read.classList.toggle("bad", v === null);
+      read.textContent = v === null ? "Can't read that date. Try 9/12/2026, Aug 2012 or 2012." : v === "" ? "Saves with no date" : "Saves as " + U.niceDate(v);
+      return v;
+    }
+    input.addEventListener("input", check);
+    var close = App.sheet(pk[0], h("div", { class: "bonus-when" },
+      h("label", { for: "bonus-date" }, "When did you do it?"), input, read,
+      h("div", { class: "row bonus-when-btns" },
+        h("button", { type: "button", class: "btn light grow", onclick: function () { close(); } }, "Skip"),
+        h("button", { type: "button", class: "btn grow", onclick: function () {
+          var v = check();
+          if (v === null) return;
+          if (v) Data.send("saveBonus", { tick: { id: U.newId(), person: person.id, peak: k, on: "Y", date: v } });
+          done(v || ""); close();
+        } }, "Save"))), "bonus-when-sheet");
+    check();
+  }
+
   // One peak row. A 46er opens the peak card (it's ticked from the log); else mine = a tick button; else plain text.
-  /** @param {Person} person @param {BonusPeak} pk @param {Record<string, boolean>} has @param {() => void} recount */
-  function row(person, pk, has, recount) {
+  /** @param {Person} person @param {BonusList} l @param {BonusPeak} pk @param {Record<string, boolean>} has @param {() => void} recount */
+  function row(person, l, pk, has, recount) {
     var k = K(pk[0], pk[1]), on = !!has[k], cls = "pick-row bonus-peak" + (on ? " on" : "");
     var peak46 = PEAKS.filter(function (p) { return p.id === BonusRules.forty6(k); })[0];
     if (peak46) {
       var p46 = peak46;
       return h("button", { type: "button", class: cls, "aria-label": pk[0] + (on ? ", climbed" : ", not yet") + ", one of the 46: open its card",
-        onclick: function () { PeakCard.open(person, p46); } }, rowKids(pk));
+        onclick: function () { PeakCard.open(person, p46); } }, rowKids(l, pk, firstClimb(person.id, p46.id)));
     }
-    if (App.canActFor(person.id)) return tickButton(person, pk, k, on, recount);
-    return h("div", { class: cls, role: "listitem", "aria-label": pk[0] + (on ? ", done" : ", not yet") }, rowKids(pk));
+    if (App.canActFor(person.id)) return tickButton(person, l, pk, k, on, recount);
+    return h("div", { class: cls, role: "listitem", "aria-label": pk[0] + (on ? ", done" : ", not yet") }, rowKids(l, pk, on ? tickDate(person.id, k) : ""));
   }
 
-  // Group headings where a list has two kinds of peak.
+  /** When a hiker first climbed one of the 46, from the log. @param {Id} personId @param {string} peakId */
+  function firstClimb(personId, peakId) {
+    var c = Rules.personStats(Data.state, personId).first[peakId];
+    return c && c.date || "";
+  }
+
+  // Group headings where a list has two kinds of stop.
   /** @param {BonusList} l @returns {[string, BonusPeak[]][]} */
   function groups(l) {
     if (l.count === "29er") return [["Main peaks", l.peaks.filter(function (p) { return p[2] !== "alt"; })],
       ["Alternates", l.peaks.filter(function (p) { return p[2] === "alt"; })]];
     if (l.count === "tower") return [["Adirondack towers", l.peaks.filter(function (p) { return p[2] !== "C"; })],
       ["Catskill towers", l.peaks.filter(function (p) { return p[2] === "C"; })]];
+    if (l.count === "points") return ["1", "2", "3", "4"].map(function (n) {
+      return /** @type {[string, BonusPeak[]]} */ ([POINTS[n], l.peaks.filter(function (p) { return p[2] === n; })]);
+    });
+    var extra = l.peaks.filter(function (p) { return p[2] === "bonus"; });
+    if (extra.length) return [["", l.peaks.filter(function (p) { return p[2] !== "bonus"; })], ["Bonus", extra]];
     return [["", l.peaks]];
   }
+  /** @type {Record<string, string>} */
+  var POINTS = { "1": "Easy, 1 point", "2": "Easy to moderate, 2 points", "3": "Moderate, 3 points", "4": "Difficult, 4 points" };
+  /** @type {Record<string, string>} */
   var RULE = { all: "", "29er": "Any 29 of these: alternates can stand in for main peaks.",
     tower: "18 of the 27 Adirondack towers and all 5 Catskill towers." };
 
   // The checklist page for one list.
   /** @param {Person} person @param {string} listId */
   function page(person, listId) {
+    var pg = listPage(person, listId), title = pg.querySelector(".bonus-title");
+    if (title) title.appendChild(xButton(person));
+    return pg;
+  }
+  /** @param {Person} person @param {string} listId @returns {HTMLElement} */
+  function listPage(person, listId) {
     if (listId === "grid") return Peaks.grid(person);
     if (listId === "sim") return simPage(person);
     var l = BONUS_LISTS.filter(function (x) { return x.id === listId; })[0];
-    if (!l) return h("p", null, "That list isn't in the app.");
+    if (!l) return h("section", { class: "bonus-page" }, h("div", { class: "row bonus-title" }, h("h2", { class: "grow" }, "Not found")),
+      h("p", null, "That list isn't in the app."));
     var list = l, has = hasFor(person), pr = BonusRules.progress(list, has);
-    var counter = count(pr.done, pr.goal);
+    var counter = count(pr.done, pr.goal), pts = list.count === "points" ? " points" : "";
+    counter.textContent += pts;
     function recount() {
       var now = BonusRules.progress(list, hasFor(person));
-      counter.textContent = now.done + " / " + now.goal;
+      counter.textContent = now.done + " / " + now.goal + pts;
       counter.classList.toggle("full", now.done >= now.goal);
     }
+    var any46 = list.peaks.some(function (pk) { return BonusRules.forty6(K(pk[0], pk[1])); });
+    var src = list.lid ? h("a", { href: "https://www.peakbagger.com/list.aspx?lid=" + list.lid, target: "_blank", rel: "noopener" }, "Peakbagger.com")
+      : list.src ? h("a", { href: list.src, target: "_blank", rel: "noopener" }, list.srcName || "source") : null;
     return h("section", { class: "bonus-page", "aria-label": list.name },
-      h("div", { class: "row between bonus-title" }, h("h2", null, list.name), counter),
+      h("div", { class: "row bonus-title" }, h("h2", { class: "grow" }, list.name), counter),
       groups(list).map(function (g) {
         return h("div", { class: "bonus-group", role: App.canActFor(person.id) ? null : "list" },
           g[0] ? h("h3", { class: "sub" }, g[0]) : null,
-          g[1].map(function (pk) { return row(person, pk, has, recount); }));
+          g[1].map(function (pk) { return row(person, list, pk, has, recount); }));
       }),
-      h("p", { class: "fine mt" }, RULE[list.count] ? RULE[list.count] + " " : "", "Peaks of the 46 tick themselves from the log. List: ",
-        h("a", { href: "https://www.peakbagger.com/list.aspx?lid=" + list.lid, target: "_blank", rel: "noopener" }, "Peakbagger.com"), "."));
+      h("p", { class: "fine mt" }, list.rule || RULE[list.count] ? (list.rule || RULE[list.count]) + " " : "",
+        any46 ? "Peaks of the 46 tick themselves from the log. " : "", src ? ["List: ", src, "."] : null));
   }
 
-  return { section: section, page: page };
+  return { section: section, page: page, restore: restore };
 })();

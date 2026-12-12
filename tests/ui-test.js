@@ -308,6 +308,14 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     ok(await page.locator(".bonus-page .bonus-peak").count() === 46 && await page.locator(".bonus-page .bonus-peak.on").count() === 2 &&
       (await page.locator(".bonus-title .bonus-count").innerText()) === "2 / 46", "Hiking Simulator list: 46 peaks, a finished Cascade and Porter ticks 2");
     await page.evaluate(() => { Data.state.simhikes = []; history.back(); }); await page.waitForTimeout(250);
+    // Dec 12 2026 (owner): the X closes a list and lands back at the same spot on Peaks.
+    await page.locator(".bonus .bonus-row", { hasText: "Saranac Lake 6" }).scrollIntoViewIfNeeded();
+    const spot = await page.evaluate(() => document.querySelector("#app .screen").scrollTop);
+    await page.locator(".bonus .bonus-row", { hasText: "Saranac Lake 6" }).click(); await page.waitForTimeout(250);
+    ok(await page.locator(".bonus-title .bonus-x").count() === 1, "a bonus list has an X");
+    await page.locator(".bonus-x").click(); await page.waitForTimeout(300);
+    const back = await page.evaluate(() => document.querySelector("#app .screen").scrollTop);
+    ok(/\/peaks$/.test(page.url()) && spot > 200 && Math.abs(back - spot) < 2, "X goes back to Peaks at the same spot (" + spot + " -> " + back + ")");
     await page.locator(".bonus .bonus-row", { hasText: "Saranac Lake 6" }).click(); await page.waitForTimeout(250);
     ok(/#person\/d-ash\/bonus\/saranac-6$/.test(page.url()) && await page.locator(".bonus-page .bonus-peak").count() === 6, "bonus list opens as a 6-row checklist");
     const sl6 = async () => (await page.locator(".bonus-title .bonus-count").innerText()).trim();
@@ -315,6 +323,13 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await page.locator(".bonus-peak", { hasText: "Scarface" }).click(); await page.waitForTimeout(150);
     ok(was === "5 / 6" && await sl6() === "6 / 6" && await page.locator(".bonus-peak.on", { hasText: "Scarface" }).count() === 1, "ticking a peak ticks it and moves the count (" + was + ")");
     ok(await page.evaluate(() => (Data.state.bonus || []).some(t => t.person === "d-ash" && t.peak === "scarface-mountain-3072" && t.on === "Y")), "the tick is saved (Bonus tab row)");
+    // Then it asks when (owner, Dec 12 2026): typed like the Log's date box.
+    ok(await page.locator(".sheet label", { hasText: "When did you do it?" }).count() === 1, "ticking asks the date");
+    await page.locator("#bonus-date").fill("8/14/2025");
+    ok((await page.locator(".bonus-when .date-read").innerText()).indexOf("2025") >= 0, "the date line says what will be saved");
+    await page.locator(".sheet button", { hasText: "Save" }).click(); await page.waitForTimeout(150);
+    ok(await page.locator(".veil").count() === 0 && await page.evaluate(() => Data.state.bonus.some(t => t.peak === "scarface-mountain-3072" && t.date === "2025-08-14")) &&
+      (await page.locator(".bonus-peak.on", { hasText: "Scarface" }).innerText()).indexOf("2025") >= 0, "the date is saved with the tick and shown on the row");
     await page.locator(".bonus-peak", { hasText: "Scarface" }).click(); await page.waitForTimeout(150);
     ok(await sl6() === "5 / 6" && await page.evaluate(() => Data.state.bonus.filter(t => t.person === "d-ash" && t.peak === "scarface-mountain-3072").length === 1), "unticking keeps one row per peak");
     await page.locator(".person-tabs a", { hasText: "Peaks" }).click(); await page.waitForTimeout(200);
@@ -324,6 +339,14 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await page.goto(base + "#person/d-ash/bonus/adk-100"); await page.waitForTimeout(200);
     const bagged = await page.evaluate(() => Rules.personStats(Data.state, "d-ash").count);
     ok(await page.locator(".bonus-peak.on").count() >= bagged, "46ers on a bonus list tick themselves from the log");
+    // Non-Peakbagger challenges (owner, Dec 12 2026): points for waterfalls, and the 4,000-footers explanation.
+    await page.goto(base + "#person/d-ash/bonus/hamilton-falls"); await page.waitForTimeout(200);
+    ok(await page.locator(".bonus-page .bonus-peak").count() === 19 && (await page.locator(".bonus-title .bonus-count").innerText()) === "0 / 12 points", "waterfall list: 19 falls, 12 points");
+    await page.locator(".bonus-peak", { hasText: "OK Slip" }).click(); await page.waitForTimeout(150);
+    await page.locator(".sheet button", { hasText: "Skip" }).click(); await page.waitForTimeout(150);
+    ok((await page.locator(".bonus-title .bonus-count").innerText()) === "4 / 12 points" && await page.evaluate(() => Data.state.bonus.some(t => t.peak === "ok-slip-falls-0" && t.on === "Y" && !t.date)), "a 4-point fall adds 4; Skip keeps the tick with no date");
+    await page.goto(base + "#person/d-ash/bonus/adk-4000-objective"); await page.waitForTimeout(200);
+    ok((await page.locator(".bonus-page .fine").innerText()).indexOf("Couchsachraga") >= 0, "4,000-footers page says how it differs from the 46");
     await page.goto(base + "#person/" + await page.evaluate(() => Data.state.me) + "/peaks"); await page.waitForTimeout(300);
     await page.locator(".board .tile").first().click(); await page.waitForTimeout(100);
     ok(await page.locator(".sheet .sheet-stats .stat-row:not(.key-event)").count() === 5, "peak panel shows its numbers");
