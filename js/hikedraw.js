@@ -43,7 +43,8 @@ var HikeDraw = (function () {
     function xy(ft) { return [hx + (ft - ftNow) * px, hy - (HikeSim.groundAt(r, ft / 5280) - here.ft) * px * VERT]; }
     g.clearRect(0, 0, w, h);
     if (wild && t >= 0) HikeParty.back(g, w, h, t);
-    var wx = HikeWeather.at(ftNow, HikeGear.winter()); // rain, storms, wind, fog, sun, rainbows (js/hikeweather.js)
+    var wx = HikeWeather.at(ftNow, HikeGear.winter()), shk = HikeDisaster.shake(wx, mode ? mode.ms : 0); // weather (js/hikeweather.js)
+    g.save(); g.translate(shk[0], shk[1]); // an earthquake shakes everything
     HikeWeather.back(g, w, h, wx, mode ? mode.ms : 0);
     var md = mode || { big: false, carry: "", frac: 0, float: -1, popped: false, pose: step, hop: -1, ms: 0 }, fl = md.float, cold = HikeGear.winter();
     var heli = md.carry === "heli";
@@ -90,7 +91,8 @@ var HikeDraw = (function () {
     g.restore();
     g.restore(); // the zoom
     if (cold) HikeExtras.snowfall(g, w, h, md.ms + step * 40);
-    HikeWeather.front(g, w, h, wx, md.ms, step);
+    HikeWeather.front(g, w, h, wx, md.ms, step, v);
+    g.restore(); // the shake
     if (t >= 0) { if (wild) HikeParty.front(g, w, h, t); else HikeArt.confetti(g, w, h, t); }
   }
 

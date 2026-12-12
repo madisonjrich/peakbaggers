@@ -5,7 +5,8 @@
 // a lightning bolt now and then), wind (streaks, the hiker leans in, the sun hat blows off), fog (the trail ahead
 // fades out), blazing sun (sunglasses). After rain or a storm a rainbow hangs in the sky for a while. Winter turns
 // rain into a blizzard and storms into thundersnow. Just for looks: the pace doesn't change. Mix, lengths and
-// drawings are Claude's calls. Lightning flashes are single and at least 3 seconds apart (no strobe).
+// drawings are Claude's calls. Half the weather is absurd (js/hikedisaster.js: hurricane, sharknado, avalanche,
+// earthquake, mudslide; owner, Dec 12 2026). Lightning flashes are single and at least 3 seconds apart (no strobe).
 /** what the sky is doing here: kind, k = how strong (0..1, ramps in and out), bow = rainbow strength (0..1)
  * @typedef {{ kind: string, k: number, bow: number }} Wx */
 var HikeWeather = (function () {
@@ -20,17 +21,18 @@ var HikeWeather = (function () {
   /** The weather at ft feet along the trail. @param {number} ft @param {boolean} cold winter @returns {Wx} */
   function at(ft, cold) {
     var z = Math.floor(ft / ZONE), into = ft - z * ZONE - START, out = { kind: "", k: 0, bow: 0 };
-    if (z < 1 || noise(z) > 0.45) return out; // never right at the trailhead
-    var kind = KINDS[Math.floor(noise(z + 0.3) * KINDS.length)];
+    if (z < 1 || noise(z) > 0.5) return out; // never right at the trailhead
+    var odd = HikeDisaster.KINDS, kind = noise(z + 0.53) < 0.5 ? odd[(z * 3) % odd.length] : KINDS[Math.floor(noise(z + 0.3) * KINDS.length)]; // half of it absurd
+    if (cold && kind === "mudslide") kind = "avalanche";
     if (cold && kind === "rain") kind = "blizzard"; else if (cold && kind === "storm") kind = "thundersnow"; else if (cold && kind === "sun") kind = "wind";
     if (into >= 0 && into <= LEN) { out.kind = kind; out.k = ease(Math.min(into, LEN - into) / RAMP); }
     else if (!cold && (kind === "rain" || kind === "storm") && into > LEN && into < LEN + 700) out.bow = ease((into - LEN) / 150) * (1 - ease((into - LEN - 500) / 200)); // the rainbow after
     return out;
   }
   /** @param {Wx} wx */
-  function wet(wx) { return wx.kind === "rain" || wx.kind === "storm"; }
+  function wet(wx) { return wx.kind === "rain" || wx.kind === "storm" || wx.kind === "hurricane"; }
   /** @param {Wx} wx */
-  function windy(wx) { return wx.kind === "wind" || wx.kind === "blizzard" || wx.kind === "thundersnow"; }
+  function windy(wx) { return wx.kind === "wind" || wx.kind === "hurricane" || wx.kind === "blizzard" || wx.kind === "thundersnow"; }
 
   // Behind everything: the dark storm sky, the sun, the rainbow.
   /** @param {CanvasRenderingContext2D} g @param {number} w @param {number} h @param {Wx} wx @param {number} ms */
@@ -42,7 +44,8 @@ var HikeWeather = (function () {
       g.restore();
     }
     if (!wx.k) return;
-    if (wx.kind === "storm" || wx.kind === "thundersnow") { g.save(); g.globalAlpha = 0.22 * wx.k; g.fillStyle = "#3b3d42"; g.fillRect(0, 0, w, h); g.restore(); }
+    HikeDisaster.back(g, w, h, wx, ms);
+    if (wx.kind === "storm" || wx.kind === "thundersnow" || wx.kind === "hurricane") { g.save(); g.globalAlpha = 0.22 * wx.k; g.fillStyle = "#3b3d42"; g.fillRect(0, 0, w, h); g.restore(); }
     if (wx.kind === "sun") { // a big blazing sun, its rays turning slowly
       var x = w * 0.82, y = h * 0.16, r = 18;
       g.save(); g.globalAlpha = wx.k; g.fillStyle = "#F8BA0F"; g.strokeStyle = INK; g.lineWidth = 1.6;
@@ -54,12 +57,13 @@ var HikeWeather = (function () {
   }
 
   // In front of everything: rain, snow, wind streaks, fog, a lightning bolt.
-  /** @param {CanvasRenderingContext2D} g @param {number} w @param {number} h @param {Wx} wx @param {number} ms @param {number} seed changes every step, so the rain moves as you walk too */
-  function front(g, w, h, wx, ms, seed) {
+  /** @param {CanvasRenderingContext2D} g @param {number} w @param {number} h @param {Wx} wx @param {number} ms @param {number} seed changes every step, so the rain moves as you walk too @param {SceneView} v the side view */
+  function front(g, w, h, wx, ms, seed, v) {
     if (!wx.k) return;
+    HikeDisaster.front(g, w, h, wx, ms, v);
     var k = wx.k, i, x, y;
     g.save();
-    if (wet(wx)) { // slanted rain
+    if (wx.kind === "rain" || wx.kind === "storm") { // slanted rain
       g.strokeStyle = "#7d8088"; g.lineWidth = 1.2; g.beginPath();
       for (i = 0; i < Math.round((wx.kind === "storm" ? 110 : 70) * k); i++) {
         x = (noise(i) * w + ms / 9 * (0.6 + noise(i + 1) * 0.4) + seed * 3) % (w + 40) - 20;
@@ -109,8 +113,9 @@ var HikeWeather = (function () {
       var x = neck[0] + 8, top = hy - 22;
       g.lineWidth = 3.2; g.beginPath(); g.moveTo(neck[0] + 1, neck[1] + 5); g.lineTo(x, neck[1] - 2); g.stroke(); // arm
       g.lineWidth = 1.4; g.beginPath(); g.moveTo(x, neck[1] - 2); g.lineTo(x, top); g.stroke(); // handle
-      g.fillStyle = "#D21219"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - 13, top + 3); g.quadraticCurveTo(x, top - 12, x + 13, top + 3);
-      g.quadraticCurveTo(x + 6.5, top - 1, x, top + 3); g.quadraticCurveTo(x - 6.5, top - 1, x - 13, top + 3); g.closePath(); g.fill(); g.stroke();
+      var flip = wx.kind === "hurricane" ? -1 : 1; // a hurricane blows it inside out
+      g.fillStyle = "#D21219"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - 13, top + 3 - (flip < 0 ? 10 : 0)); g.quadraticCurveTo(x, top - 12 * flip, x + 13, top + 3 - (flip < 0 ? 10 : 0));
+      g.quadraticCurveTo(x + 6.5, top - flip, x, top + 3); g.quadraticCurveTo(x - 6.5, top - flip, x - 13, top + 3 - (flip < 0 ? 10 : 0)); g.closePath(); g.fill(); g.stroke();
     } else if (wx.kind === "sun") { // sunglasses
       g.fillStyle = INK; g.lineWidth = 1; g.beginPath(); g.moveTo(hx - 5, hy - 2); g.lineTo(hx + 7, hy - 2); g.stroke();
       g.beginPath(); g.roundRect(hx + 2, hy - 3, 6, 4, 1.5); g.fill();
@@ -118,7 +123,7 @@ var HikeWeather = (function () {
     g.restore();
   }
   /** how far the hiker leans into the wind (radians) @param {Wx} wx */
-  function lean(wx) { return windy(wx) ? 0.22 * wx.k : 0; }
+  function lean(wx) { return windy(wx) ? (wx.kind === "hurricane" ? 0.45 : 0.22) * wx.k : 0; }
   /** the sun hat blows away in the wind @param {Wx} wx */
   function hatOff(wx) { return windy(wx) && wx.k > 0.5; }
 

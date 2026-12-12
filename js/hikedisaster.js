@@ -1,0 +1,136 @@
+// @ts-check
+// HIKING SIMULATOR: ABSURD WEATHER (owner, Dec 12 2026: "Add some absurd weather too like hurricane, sharknado,
+// avalanche, earthquake, mudslide"). js/hikeweather.js picks where they happen; this file draws them. Looks only:
+// the pace doesn't change. All drawings are Claude's calls.
+//  - hurricane: sideways rain, gale streaks, the umbrella blown inside out, a cow tumbling past now and then.
+//  - sharknado: a grey funnel on the horizon with sharks circling in it, and a shark flying past.
+//  - avalanche: a wall of snow rolls down over you every few seconds; you pop back out of the pile.
+//  - earthquake: the picture shakes (a few px, no flashing), the ground cracks, rocks bounce.
+//  - mudslide: brown mud sliding down the trail, over your boots.
+var HikeDisaster = (function () {
+  "use strict";
+  var INK = "#000000", PAPER = "#ffffff", GREY = "#8a8d94", MUD = "#7a4a1e";
+  /** @param {number} n */
+  function noise(n) { return HikeArt.noise(n + 0.271); }
+  var KINDS = ["hurricane", "sharknado", "avalanche", "earthquake", "mudslide"];
+
+  /** How much the picture shakes (earthquake), as [dx, dy] px. @param {Wx} wx @param {number} ms @returns {[number, number]} */
+  function shake(wx, ms) { return wx.kind === "earthquake" ? [Math.sin(ms / 23) * 3.5 * wx.k, Math.cos(ms / 31) * 2.5 * wx.k] : [0, 0]; }
+
+  // Behind the trail: the shark tornado.
+  /** @param {CanvasRenderingContext2D} g @param {number} w @param {number} h @param {Wx} wx @param {number} ms */
+  function back(g, w, h, wx, ms) {
+    if (wx.kind !== "sharknado" || !wx.k) return;
+    var cx = w * 0.72 + Math.sin(ms / 2600) * w * 0.12, base = h * 0.8, top = 0, j;
+    g.save(); g.globalAlpha = wx.k; g.strokeStyle = GREY; g.lineWidth = 1.5;
+    /** the funnel's middle and half-width at height f (0 ground, 1 sky) @param {number} f */
+    function ring(f) { return { x: cx + Math.sin(ms / 300 + f * 6) * 10 * f, y: base - (base - top) * f, r: 6 + f * f * 80 }; }
+    for (j = 0; j <= 16; j++) { var q = ring(j / 16); g.beginPath(); g.ellipse(q.x, q.y, q.r, 3 + q.r * 0.12, 0, 0, Math.PI * 2); g.stroke(); }
+    for (j = 0; j < 6; j++) { // sharks going round inside it
+      var f = 0.25 + noise(j) * 0.65, a = ms / 520 + j * 1.05, p = ring(f), sx = p.x + Math.cos(a) * p.r * 0.85;
+      shark(g, sx, p.y + Math.sin(a) * 4, 0.8 + f * 0.6, Math.sin(a) > 0 ? 1 : -1, Math.sin(a) * 0.4);
+    }
+    g.restore();
+  }
+
+  // In front of everything (and over the hiker): rain, cows, sharks, snow, cracks, mud. v = the side view, for the
+  // trail and where you are.
+  /** @param {CanvasRenderingContext2D} g @param {number} w @param {number} h @param {Wx} wx @param {number} ms @param {SceneView} v */
+  function front(g, w, h, wx, ms, v) {
+    if (!wx.k || KINDS.indexOf(wx.kind) < 0) return;
+    var k = wx.k, me = v.xy(v.ftNow), i, x, y, t;
+    g.save(); g.lineCap = "round"; g.lineJoin = "round";
+    if (wx.kind === "hurricane") {
+      g.strokeStyle = "#7d8088"; g.lineWidth = 1.3; g.beginPath(); // rain blowing nearly sideways
+      for (i = 0; i < Math.round(150 * k); i++) {
+        x = w - (noise(i) * w + ms / 1.4 * (0.7 + noise(i + 1) * 0.5)) % (w + 60) + 30; y = (noise(i + 2) * h + ms / 5 * (0.7 + noise(i + 3) * 0.5)) % (h + 20) - 10;
+        g.moveTo(x, y); g.lineTo(x - 18, y + 6);
+      }
+      g.stroke();
+      t = (ms % 5200) / 5200; // a cow tumbling past, right to left
+      if (t < 0.6) { g.globalAlpha = k; cow(g, w + 40 - t / 0.6 * (w + 80), h * 0.3 + Math.sin(t * 9) * 20, ms / 160); g.globalAlpha = 1; }
+    }
+    if (wx.kind === "sharknado") { // now and then one flies right past you
+      t = (ms % 4600) / 4600;
+      if (t < 0.45) { g.globalAlpha = k; var fx = w + 30 - t / 0.45 * (w + 60); shark(g, fx, me[1] - 80 + Math.pow((fx - me[0]) / w, 2) * 120, 2, -1, Math.sin(ms / 90) * 0.15); g.globalAlpha = 1; }
+    }
+    if (wx.kind === "avalanche") avalanche(g, w, h, k, ms, me);
+    if (wx.kind === "earthquake") { // a crack opening in the ground at your feet, rocks hopping
+      g.strokeStyle = INK; g.lineWidth = 1.8; g.beginPath(); g.moveTo(me[0] - 34, me[1] + 2);
+      for (i = 1; i <= 8; i++) g.lineTo(me[0] - 34 + i * 10, me[1] + 2 + (i % 2 ? 6 : 1) * k + Math.sin(ms / 50 + i) * 1.5);
+      g.stroke();
+      g.fillStyle = PAPER; g.lineWidth = 1.4;
+      for (i = 0; i < 4; i++) {
+        var rx = me[0] - 70 + i * 48, hop = Math.abs(Math.sin(ms / 140 + i * 1.7)) * 14 * k, ry = v.xy(v.ftNow + (rx - me[0]) / v.px)[1] - hop;
+        g.beginPath(); g.moveTo(rx - 6, ry); g.lineTo(rx - 4, ry - 5); g.lineTo(rx + 3, ry - 6); g.lineTo(rx + 6, ry); g.closePath(); g.fill(); g.stroke();
+      }
+    }
+    if (wx.kind === "mudslide") mud(g, k, ms, v);
+    g.restore();
+  }
+
+  // A wall of snow every 4.5 s: rolls in from the right, buries you for a moment, you pop back out.
+  /** @param {CanvasRenderingContext2D} g @param {number} w @param {number} h @param {number} k @param {number} ms @param {[number, number]} me */
+  function avalanche(g, w, h, k, ms, me) {
+    var t = (ms % 4500) / 4500, front = w + 60 - t / 0.55 * (w + 160), i;
+    g.fillStyle = PAPER; g.strokeStyle = "#9da0a7"; g.lineWidth = 1.5;
+    if (t < 0.55) { // a wall of snow: filled in behind a billowing front edge that leans back up the slope
+      g.globalAlpha = k; g.beginPath(); g.moveTo(front, me[1] + 14); g.lineTo(front + 240, -20); g.lineTo(front + w * 3, -20); g.lineTo(front + w * 3, h); g.lineTo(front, h); g.closePath(); g.fill();
+      for (i = 0; i < 16; i++) {
+        var f = i / 15, x = front + f * 240 + Math.sin(ms / 90 + i) * 5, y = me[1] + 10 - f * (me[1] + 30), r = 16 + noise(i) * 16;
+        g.beginPath(); g.arc(x, y, r, Math.PI * 0.5, Math.PI * 1.5); g.fill(); g.stroke();
+      }
+      for (i = 0; i < 5; i++) { // snowballs bouncing out ahead
+        var bx = front - 20 - i * 16, by = me[1] + 6 - Math.abs(Math.sin(ms / 110 + i * 2)) * 24 - i * 4;
+        g.beginPath(); g.arc(bx, by, 4 + noise(i + 3) * 4, 0, Math.PI * 2); g.fill(); g.stroke();
+      }
+    }
+    var buried = front < me[0] - 20 && t < 0.8; // the front has gone past you
+    if (buried) { // a pile of snow where you stood, an arm sticking out
+      g.globalAlpha = k; g.beginPath(); g.ellipse(me[0], me[1] + 2, 34, 68, 0, Math.PI, 0); g.closePath(); g.fill(); g.stroke();
+      g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.moveTo(me[0] + 6, me[1] - 62); g.lineTo(me[0] + 10 + Math.sin(ms / 70) * 5, me[1] - 80); g.stroke(); // waving for help
+    }
+    g.globalAlpha = 1;
+  }
+
+  // Mud sliding down the trail (downhill = the lower side), thick over your boots.
+  /** @param {CanvasRenderingContext2D} g @param {number} k @param {number} ms @param {SceneView} v */
+  function mud(g, k, ms, v) {
+    var down = HikeSim.groundAt(v.r, (v.ftNow + 60) / 5280) > HikeSim.groundAt(v.r, (v.ftNow - 60) / 5280) ? -1 : 1, f, p;
+    g.globalAlpha = k; g.strokeStyle = MUD; g.lineWidth = 10; g.beginPath();
+    for (f = -180; f <= 180; f += 6) { p = v.xy(v.ftNow + f); if (f === -180) g.moveTo(p[0], p[1] - 3); else g.lineTo(p[0], p[1] - 3); }
+    g.stroke();
+    g.fillStyle = MUD;
+    for (var i = 0; i < 14; i++) { // lumps of mud sliding along
+      f = ((noise(i) * 360 + down * ms / 18) % 360 + 360) % 360 - 180; p = v.xy(v.ftNow + f);
+      g.beginPath(); g.ellipse(p[0], p[1] - 7, 5 + noise(i + 1) * 5, 4 + noise(i + 2) * 3, 0, 0, Math.PI * 2); g.fill();
+    }
+    p = v.xy(v.ftNow); g.beginPath(); g.ellipse(p[0] + 3, p[1] - 6, 16, 8, 0, 0, Math.PI * 2); g.fill(); // over your boots
+    g.globalAlpha = 1;
+  }
+
+  // A shark from the side. s = size, dir = 1 facing right / -1 left, tilt = radians.
+  /** @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} s @param {number} dir @param {number} tilt */
+  function shark(g, x, y, s, dir, tilt) {
+    g.save(); g.translate(x, y); g.rotate(tilt); g.scale(dir * s, s);
+    g.fillStyle = "#6b6e75"; g.strokeStyle = INK; g.lineWidth = 1 / s;
+    g.beginPath(); g.moveTo(12, 0); g.quadraticCurveTo(4, -6, -8, -2); g.lineTo(-14, -7); g.lineTo(-12, 0); g.lineTo(-14, 6); g.lineTo(-8, 2);
+    g.quadraticCurveTo(4, 5, 12, 0); g.closePath(); g.fill(); g.stroke(); // body and tail
+    g.beginPath(); g.moveTo(0, -4); g.lineTo(-3, -11); g.lineTo(-5, -3); g.closePath(); g.fill(); g.stroke(); // fin
+    g.fillStyle = PAPER; g.beginPath(); g.arc(8, -1.5, 0.9, 0, Math.PI * 2); g.fill(); // eye
+    g.restore();
+  }
+  // A cow, tumbling. a = how far it has turned.
+  /** @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} a */
+  function cow(g, x, y, a) {
+    g.save(); g.translate(x, y); g.rotate(a); g.strokeStyle = INK; g.fillStyle = PAPER; g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(-10, 5); g.lineTo(-10, 12); g.moveTo(-5, 5); g.lineTo(-5, 12); g.moveTo(5, 5); g.lineTo(5, 12); g.moveTo(10, 5); g.lineTo(10, 12); g.stroke(); // legs
+    g.beginPath(); g.roundRect(-13, -6, 26, 12, 4); g.fill(); g.stroke(); // body
+    g.fillStyle = INK; g.beginPath(); g.ellipse(-4, -1, 4, 3, 0.3, 0, Math.PI * 2); g.ellipse(6, 2, 3, 2.2, 0, 0, Math.PI * 2); g.fill(); // spots
+    g.fillStyle = PAPER; g.beginPath(); g.roundRect(12, -10, 9, 8, 3); g.fill(); g.stroke(); // head
+    g.beginPath(); g.moveTo(13, -10); g.lineTo(11, -14); g.moveTo(19, -10); g.lineTo(21, -14); g.stroke(); // horns
+    g.restore();
+  }
+
+  return { KINDS: KINDS, shake: shake, back: back, front: front };
+})();
