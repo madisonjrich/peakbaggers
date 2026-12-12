@@ -35,9 +35,14 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
   -webkit-tap-highlight-color: transparent; }
 /* Left and right step buttons (owner, Dec 12 2026): big, side by side, in thumb reach; the foot to tap next is filled. */
 .hike-feet { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 10px; }
-#app .hike-foot { min-height: 72px; border: 1.5px solid #000; border-radius: 16px; background: #fff; color: #000; font: 500 18px var(--sign-font);
+/* Step buttons shaped like bare footprints (owner, Dec 12 2026): white with a black outline; the foot to tap next is filled black. */
+#app .hike-foot { display: flex; justify-content: center; align-items: center; min-height: 96px; padding: 4px 0; border: 0; background: none;
   touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
-#app .hike-foot.next { background: #000; color: #fff; }
+#app .hike-foot svg { height: 92px; width: auto; fill: #fff; stroke: #000; stroke-width: 2.5; }
+#app .hike-foot.next svg { fill: #000; }
+#app .hike-foot:active svg { transform-origin: center; scale: .94; }
+.hike-what { flex: none; min-height: 20px; margin: 4px 0 0; font-size: 14px; text-align: center; color: #000; } /* the power just turned on */
+.gear-pack:disabled .gear-pack-pic { opacity: .35; }
 .hike-scene { display: block; width: 100%; height: 100%; }
 
 /* The X top right: closes the simulator back to Crew (owner, Dec 11 2026). Below the blur, like all controls. */
@@ -85,6 +90,12 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 #app .hike-power:disabled { border-color: #c8c8c8; color: #9a9a9a; background: #fff; }
 .gear-power em { display: block; margin-top: 4px; font-size: 13px; font-style: normal; color: #000; }
 .gear-row.locked em { color: #9a9a9a; }
-.gear-pack { display: grid !important; grid-template-columns: 22px 1fr; column-gap: 12px; align-items: center; }
-.gear-pack .gear-swatch { grid-row: 1 / span 2; width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid #000; }
+.gear-pack { display: grid !important; grid-template-columns: 48px 1fr; column-gap: 12px; align-items: center; }
+.gear-pack .gear-pack-pic { grid-row: 1 / span 2; width: 48px; height: 58px; }
 .gear-pack b, .gear-pack span { grid-column: 2; }
+/* Pack colour: one row of round swatches, the picked one ringed (owner, Dec 12 2026). */
+.gear-colours { display: flex; flex-wrap: wrap; gap: 8px; }
+#app .gear-colour { width: 40px; height: 40px; min-height: 40px; padding: 0; border: 1.5px solid #000; border-radius: 50%; }
+#app .gear-colour.on { box-shadow: 0 0 0 3px #fff, 0 0 0 5px #000; }
+.gear-at { float: right; margin-left: 8px; font-size: 13px; font-weight: 500; color: #000; } /* "5 real peaks" on each super power (owner, Dec 12 2026) */
+.gear-row.locked .gear-at { color: #9a9a9a; }

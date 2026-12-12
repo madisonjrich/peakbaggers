@@ -371,12 +371,12 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     // Your hiker (owner, Dec 11-12 2026): hiker, 5 packs, accessories by sim steps, super powers by real peaks logged
     await page.locator(".hike-gear-btn").click(); await page.waitForTimeout(200);
     ok(/#hike\/gear$/.test(page.url()) && await page.locator(".gear-head").count() === 1 + await page.evaluate(() => App.hikers().length) &&
-      await page.locator(".gear-pack").count() === 5 && await page.locator(".gear-row:disabled").count() === 6 && await page.locator(".gear-code").count() === 0,
-      "your hiker: classic + one per crew member, 5 packs, accessories locked at first, no cheat codes");
+      await page.locator(".gear-pack").count() === 8 && await page.locator(".gear-row:disabled").count() === 14 && await page.locator(".gear-code").count() === 0,
+      "your hiker: classic + one per crew member, 8 packs (7 locked at first), accessories locked at first, no cheat codes");
     await page.fill(".gear-fake", "0"); await page.waitForTimeout(100);
     var lockedAll = await page.locator(".gear-power.locked").count();
     await page.fill(".gear-fake", "46"); await page.waitForTimeout(100);
-    ok(lockedAll === 9 && await page.locator(".gear-power.locked").count() === 0, "super powers: all locked at 0 peaks, all open at 46 with the demo override");
+    ok(lockedAll === 12 && await page.locator(".gear-power.locked").count() === 0, "super powers: all locked at 0 peaks, all open at 46 with the demo override");
     await page.evaluate(() => { localStorage.removeItem("pb-hiker"); localStorage.removeItem("pb-hiker-peaks"); });
     await page.goto(base + "#hike/pick"); await page.waitForTimeout(200);
     ok(await page.locator(".hike-route").first().evaluate(el => el.classList.contains("going") && /^5 \/ 11,600/.test(el.querySelector(".hike-taps").textContent) && !!el.querySelector(".hike-bar i")),
