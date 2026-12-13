@@ -140,29 +140,38 @@ var HikeArt = (function () {
   // Wearing the snorkel and fins (owner, Dec 12 2026): they're sea creatures instead (js/hikesea.js).
   /** @param {number} i a 700 ft stretch */
   function hasAnimal(i) { return HikeDemo.zoo() || noise(i + 0.61) <= 0.33; }
-  /** gone = bears that gave you a ride (they don't stay by the trail); sea = sea creatures instead.
-   * @param {CanvasRenderingContext2D} g @param {XY} xy @param {number} px @param {number} a @param {number} b @param {number} end @param {{ gone: number[], sea: boolean }} opts */
+  /** Where the animal of 700 ft stretch i stands (ft) and which it is, or null. @param {number} i @returns {{ i: number, at: number, kind: string } | null} */
+  function spot(i) {
+    var at = i * 700 + 100 + noise(i + 0.23) * 500;
+    return hasAnimal(i) ? { i: i, at: at, kind: ["deer", "chipmunk", "birds", "moose", "bear"][Math.floor(noise(i + 0.37) * 5)] } : null;
+  }
+  /** gone = bears that gave you a ride (they don't stay by the trail); sea = sea creatures instead; meet = the animal
+   * you're doing something with (js/hikechat.js moves it), t seconds in.
+   * @param {CanvasRenderingContext2D} g @param {XY} xy @param {number} px @param {number} a @param {number} b @param {number} end @param {{ gone: number[], sea: boolean, meet?: { kind: string, i: number, choice: string, t: number } | null }} opts */
   function animals(g, xy, px, a, b, end, opts) {
     for (var i = Math.floor(a / 700); i <= b / 700; i++) {
-      var at = i * 700 + 100 + noise(i + 0.23) * 500;
-      if (!hasAnimal(i) || at < 0 || at > end) continue;
-      var p = xy(at), kind = Math.floor(noise(i + 0.37) * 5), k = px * 1.5;
+      var s = spot(i);
+      if (!s || s.at < 0 || s.at > end) continue;
+      var p = xy(s.at), kind = HikeChat.KINDS.indexOf(s.kind), k = px * 1.5, m = opts.meet && opts.meet.i === i && opts.meet.kind === s.kind ? opts.meet : null;
       if (kind === 4 && opts.gone.indexOf(i) >= 0) continue;
-      g.save(); g.translate(p[0], p[1]); pen(g, 1.6);
+      var c = m ? HikeChat.find(m.kind, m.choice) : undefined, d = c && c.them ? HikeChat.critter(c.them, m ? m.t : 0) : [0, 0];
+      if (c && c.them === "climb" && m && m.t >= 1) continue; // it's on your head now (js/hikechat.js draws it there)
+      g.save(); g.translate(p[0] + d[0], p[1] + d[1]); if (c && (c.them === "leave" || c.them === "dash" || (c.them === "grab" && m && m.t > 0.8))) g.scale(-1, 1); // turns and goes
+      pen(g, 1.6);
       if (opts.sea) HikeSea.draw(g, k, kind, i); else [deer, chipmunk, birds, moose, bear][kind](g, k);
+      if (c && c.them === "grab" && m && m.t > 0.8) { g.lineWidth = 1.2; g.strokeRect(2 * k, -7 * k, 4 * k, 5 * k); } // the trail mix bag
       g.restore();
     }
   }
-  // The bears between a and b ft (js/hikemeet.js asks if you'd like a ride): same spots as animals() draws them.
-  /** @param {number} a @param {number} b @returns {{ i: number, at: number }[]} */
-  function bears(a, b) {
+  // The animals between a and b ft (js/hikemeet.js asks about them): same spots as animals() draws them.
+  /** @param {number} a @param {number} b @returns {{ i: number, at: number, kind: string }[]} */
+  function critters(a, b) {
     var out = [];
-    for (var i = Math.floor(a / 700); i <= b / 700; i++) {
-      var at = i * 700 + 100 + noise(i + 0.23) * 500;
-      if (hasAnimal(i) && Math.floor(noise(i + 0.37) * 5) === 4 && at >= a && at <= b) out.push({ i: i, at: at });
-    }
+    for (var i = Math.floor(a / 700); i <= b / 700; i++) { var s = spot(i); if (s && s.at >= a && s.at <= b) out.push(s); }
     return out;
   }
+  /** just the bears @param {number} a @param {number} b */
+  function bears(a, b) { return critters(a, b).filter(function (s) { return s.kind === "bear"; }); }
   /** @param {CanvasRenderingContext2D} g @param {number} k scale (px per ft-ish) */
   function deer(g, k) {
     g.beginPath();
@@ -244,5 +253,5 @@ var HikeArt = (function () {
     });
   }
 
-  return { places: places, lakes: lakes, signs: signs, noise: noise, zoo: [deer, chipmunk, birds, moose, bear], bear: bear, bears: bears, rocks: rocks, animals: animals, flags: flags };
+  return { places: places, lakes: lakes, signs: signs, noise: noise, zoo: [deer, chipmunk, birds, moose, bear], bear: bear, bears: bears, critters: critters, spot: spot, rocks: rocks, animals: animals, flags: flags };
 })();

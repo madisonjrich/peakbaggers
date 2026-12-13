@@ -38,31 +38,38 @@ var HikeHiker = (function () {
       stride > 0 ? [[[X(12), -20], [X(15), -8]], [[X(-4), -11], [X(-13), -1]]] : [[[X(7), -12], [X(14), 0]], [[X(3), -16], [X(-5), -9]]];
     // sleeves (owner, Dec 12 2026, round 7: "Puffy jacket on the sleeves also"): the expedition suit covers arms, legs
     // and body in orange; the puffy jacket puts fat blue sleeves on the arms
-    var suit = gear.indexOf("suit") >= 0, sleeve = suit ? SUIT : gear.indexOf("puffy") >= 0 ? "#3A9FD8" : "";
+    var suit = gear.indexOf("suit") >= 0, sleeve = suit ? SUIT : HikeFun.sleeve(gear) || (gear.indexOf("puffy") >= 0 ? "#3A9FD8" : "");
+    var trousers = suit ? SUIT : HikeFun.legs(gear); // the suit, the superhero suit or the tuxedo cover the legs and body too
     g.beginPath();
     legs.forEach(function (lg) { g.moveTo(hip[0], hip[1]); g.lineTo(lg[0][0], lg[0][1]); g.lineTo(lg[1][0], lg[1][1]); });
-    HikeWear.limb(g, suit ? SUIT : "");
+    HikeWear.limb(g, trousers);
     if (gear.indexOf("gaiters") >= 0) HikeWear.gaiters(g, legs);
     if (me) HikeExtras.feet(g, legs.map(function (lg) { return lg[1]; }), !!me.bigfoot); // Bigfoot feet
     if (me) HikeWear.feet(g, legs.map(function (lg) { return lg[1]; }), gear, step); // snowshoes, microspikes, flip-flops
+    if (me) HikeFun.feet(g, legs.map(function (lg) { return lg[1]; }), gear); // clown shoes, golden boots
     if (me && !me.sit && !bike) HikeKit.feet(g, legs.map(function (lg) { return lg[1]; }), gear); // fins, skis
     if (gear.indexOf("blade") >= 0) HikeKit.blade(g, neck); // the Shardblade, on the back behind the pack
     if (gear.indexOf("cape") >= 0) HikeWear.cape(g, hip, neck, step); // behind the pack
     packStep = step; pack(g, neck, me ? me.pack : "day", me ? me.gear : [], me ? me.colour : PAPER); g.lineWidth = 3.2;
-    g.beginPath(); g.moveTo(hip[0], hip[1]); g.lineTo(neck[0], neck[1]); HikeWear.limb(g, suit ? SUIT : ""); // body
+    g.beginPath(); g.moveTo(hip[0], hip[1]); g.lineTo(neck[0], neck[1]); HikeWear.limb(g, trousers); // body
+    HikeFun.back(g, gear, neck, step); // camp chair, hammock, jetpack, bubble machine (on the pack)
+    HikeFun.body(g, gear, hip, neck, step); // kilt, tutu, tuxedo, superhero suit
+    HikeFun.shoulder(g, gear, neck, step); // the chipmunk or the parrot
     if (me && me.gear.indexOf("puffy") >= 0) HikeExtras.puffy(g, hip, neck);
     if (gear.indexOf("poncho") >= 0) HikeWear.poncho(g, hip, neck);
     var rock = !!me && me.gear.indexOf("rock") >= 0 && !cheer && !check && !bike; // Big rock: held out in front instead of the pole
+    var hand = me && !cheer && !check && !bike && !act ? HikeFun.held(gear) : ""; // poles, cone, boombox, map, disco ball, trophy (js/hikefun.js)
     if (check) { HikeKit.checkArms(g, neck, sleeve); cheer = true; } // both hands holding up the million dollar check
     if (bike) { g.beginPath(); g.moveTo(neck[0] + 1, neck[1] + 5); g.lineTo(neck[0] + 8, neck[1] + 11); g.lineTo(neck[0] + 13, neck[1] + 17); HikeWear.limb(g, sleeve); } // hands on the handlebars
     else if (act) arm(g, neck, act, sleeve); // waving or slapping, with the free arm
     else if (wx && HikeWeather.wet(wx) && wx.k > 0) { /* the arm holds the umbrella (drawn with the head) */ }
-    else { g.beginPath(); g.moveTo(neck[0] + 1, neck[1] + 5); g.lineTo(neck[0] + 4 - stride * 6, neck[1] + 16); if (!cheer && !rock) HikeWear.limb(g, sleeve); } // arm, swinging against the front leg
+    else { g.beginPath(); g.moveTo(neck[0] + 1, neck[1] + 5); g.lineTo(neck[0] + 4 - stride * 6, neck[1] + 16); if (!cheer && !rock && !hand) HikeWear.limb(g, sleeve); } // arm, swinging against the front leg
     g.lineWidth = 1.4;
     if (bike || check || (me && me.slide)) { /* no pole */ }
     else if (cheer) { // both arms up, pole held high
       g.lineWidth = 3.2; g.beginPath(); g.moveTo(neck[0] - 12, neck[1] - 16); g.lineTo(neck[0], neck[1] + 3); g.lineTo(neck[0] + 14, neck[1] - 16); HikeWear.limb(g, sleeve);
       g.lineWidth = 1.4; g.beginPath(); g.moveTo(neck[0] + 14, neck[1] - 16); g.lineTo(neck[0] + 22, neck[1] - 34); g.stroke();
+    } else if (hand) { HikeFun.hands(g, hand, neck, stride, function (gg) { HikeWear.limb(gg, sleeve); }); // instead of the arm and the pole
     } else if (rock) { // owner, Dec 12 2026: "big rock accessory that you hold out in front, instead of the walking stick"
       g.lineWidth = 3.2; g.beginPath(); g.moveTo(neck[0] + 1, neck[1] + 5); g.lineTo(neck[0] + 14, neck[1] + 10); HikeWear.limb(g, sleeve); // both arms straight out
       var rx = neck[0] + 22, ry = neck[1] + 10 + (stride > 0 ? 1 : -1); // bobs a little with each step
@@ -84,7 +91,7 @@ var HikeHiker = (function () {
     } else {
       hy = neck[1] - 7; rad = 6;
       g.fillStyle = INK; g.beginPath(); g.arc(hx, hy, rad, 0, Math.PI * 2); g.fill(); // head
-      if (wear.indexOf("hat") < 0 && wear.indexOf("woolhat") < 0 && !suit) { g.beginPath(); g.moveTo(hx, hy - 4); g.lineTo(hx + 10, hy - 2); g.lineTo(hx, hy + 1); g.fill(); } // cap brim
+      if (!wear.some(function (x) { return ["hat", "woolhat", "cowboy", "viking", "pirate", "wizard", "crown", "clava", "bugnet"].indexOf(x) >= 0; }) && !suit) { g.beginPath(); g.moveTo(hx, hy - 4); g.lineTo(hx + 10, hy - 2); g.lineTo(hx, hy + 1); g.fill(); } // cap brim
     }
     top = hy - rad;
     if (wear.indexOf("bandana") >= 0) { // red, tied round the forehead (owner, Dec 12 2026), the knot's ends behind
@@ -107,6 +114,8 @@ var HikeHiker = (function () {
       g.beginPath(); g.ellipse(hx, top + 2, 12, 2, 0, 0, Math.PI * 2); g.fill();
     }
     if (suit) HikeWear.hood(g, hx, hy, rad);
+    HikeFun.face(g, wear, hx, hy, rad); // bug net, balaclava, fake mustache
+    HikeFun.head(g, wear, hx, hy, rad, top); // cowboy hat, viking helmet, pirate hat, wizard hat, unicorn horn, crown, canoe
     if (wear.indexOf("woolhat") >= 0) HikeWear.woolhat(g, hx, top, rad);
     if (wear.indexOf("shades") >= 0 && !(wx && HikeWeather.wet(wx))) HikeWear.shades(g, hx, hy, rad);
     if (wear.indexOf("goggles") >= 0) HikeExtras.goggles(g, hx, hy, rad);
@@ -118,11 +127,13 @@ var HikeHiker = (function () {
     g.restore();
   }
 
-  // The free arm waving (hand up, rocking side to side) or slapping (wound back, then swung out to head height).
+  // The free arm waving (hand up, rocking side to side), saluting, reaching out, or slapping (wound back, then swung out to head height).
   /** @param {CanvasRenderingContext2D} g @param {number[]} neck @param {Act} act @param {string} sleeve */
   function arm(g, neck, act, sleeve) {
     var t = act.t, sx = neck[0] + 1, sy = neck[1] + 5, hand;
     if (act.kind === "wave") hand = [sx + 10 + Math.sin(t * 16) * 7, sy - 30];
+    else if (act.kind === "salute") hand = [sx + 9, sy - 17]; // fingers to the brow
+    else if (act.kind === "reach") hand = [sx + 20, sy - 3]; // straight out in front (high five, fist bump, handing over)
     else hand = t < 0.4 ? [sx - 12 * Math.min(1, t / 0.25), sy + 4] : t < 0.55 ? [sx - 12 + 40 * (t - 0.4) / 0.15, sy + 4 - 12 * (t - 0.4) / 0.15] : [sx + 26, sy - 8];
     g.lineWidth = 3.2; g.beginPath(); g.moveTo(sx, sy); g.lineTo((sx + hand[0]) / 2 + (act.kind === "wave" ? 5 : 0), (sy + hand[1]) / 2 + 2); g.lineTo(hand[0], hand[1]); HikeWear.limb(g, sleeve);
     g.fillStyle = INK; g.beginPath(); g.arc(hand[0], hand[1], 2.6, 0, Math.PI * 2); g.fill(); // the hand

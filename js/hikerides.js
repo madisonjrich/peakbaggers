@@ -1,0 +1,219 @@
+// @ts-check
+// HIKING SIMULATOR: THE NEW CHEAT CODES' LOOKS (owner approved the list Dec 13 2026). Rides you hold (horse, mountain
+// goat, pack mule, T. rex, lawn mower, golf cart, snowmobile, parade float, skateboard, snowboard), rides that carry you
+// (zipline, bushwhack, super jump, cannon, hang glider, trampoline, hot air balloon, teleport, gravity off, eagle, time
+// warp, dragon, UFO), and what the speed boosts look like (pogo stick, ninja flips, rocket shoes, tailwind,
+// rollerblades, ice skates, speed walking). Drawn around (0, 0) = where your boots are on the trail. All drawings and
+// heights are Claude's calls.
+/** draws you: o.cheer = arms up, o.pose = which stride, o.me = changes to your look (sit, slide, ski...)
+ * @typedef {(g: CanvasRenderingContext2D, o: { cheer?: boolean, pose?: number, me?: Partial<Me> }) => void} DrawMe */
+var HikeRides = (function () {
+  "use strict";
+  var INK = "#000000", PAPER = "#ffffff", VERT = 3;
+  var MOUNTS = ["horse", "goat", "mule", "trex", "mower", "golf", "snowmobile", "parade"], BOARDS = ["skate", "board"];
+  var AIR = ["zip", "bushwhack", "jump", "cannon", "glider", "tramp", "hotair", "teleport", "gravity", "eagle", "warp", "dragon", "ufo"];
+  /** a ride drawn here (not the moose, bear, stranger, car or butt slide) @param {string} kind */
+  function has(kind) { return MOUNTS.indexOf(kind) >= 0 || BOARDS.indexOf(kind) >= 0 || AIR.indexOf(kind) >= 0; }
+  /** @param {CanvasRenderingContext2D} g @param {string} fill @param {number} [lw] */
+  function paint(g, fill, lw) { g.fillStyle = fill; g.fill(); g.strokeStyle = INK; g.lineWidth = lw || 1.6; g.stroke(); }
+  /** @param {number} f 0..1 @param {number} hgt */
+  function arc(f, hgt) { return Math.sin(Math.PI * Math.max(0, Math.min(1, f))) * hgt; }
+
+  /** @param {CanvasRenderingContext2D} g @param {string} kind @param {number} frac 0..1 through a carried ride @param {number} ms @param {number} grade @param {number} pose @param {DrawMe} me */
+  function draw(g, kind, frac, ms, grade, pose, me) {
+    var tilt = -Math.atan(VERT * grade / 100), leg = Math.sin(ms / 60) * 5;
+    g.save(); g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = INK;
+    if (MOUNTS.indexOf(kind) >= 0) { g.rotate(tilt); var seat = mount(g, kind, ms, leg); g.translate(seat[0], seat[1]); me(g, { pose: 0, me: { sit: true } }); }
+    else if (BOARDS.indexOf(kind) >= 0) { // standing on a board, square to the trail
+      g.rotate(tilt);
+      g.beginPath(); g.moveTo(-14, -3); g.lineTo(18, -3); g.quadraticCurveTo(23, -3, 23, -7); g.lineTo(-17, -7); g.quadraticCurveTo(-18, -3, -14, -3); paint(g, kind === "board" ? "#3A9FD8" : "#8a5a2b", 1.4);
+      if (kind === "skate") { g.fillStyle = INK; [-9, 14].forEach(function (x) { g.beginPath(); g.arc(x, -1, 2.4, 0, Math.PI * 2); g.fill(); }); }
+      g.translate(0, -5); me(g, { pose: 0, me: { ski: true } });
+    } else air(g, kind, frac, ms, tilt, pose, me);
+    g.restore();
+  }
+
+  // Animals and machines you sit on. Returns where you sit.
+  /** @param {CanvasRenderingContext2D} g @param {string} kind @param {number} ms @param {number} leg @returns {[number, number]} */
+  function mount(g, kind, ms, leg) {
+    if (kind === "horse" || kind === "mule" || kind === "goat") {
+      var col = kind === "horse" ? "#8a5a2b" : kind === "mule" ? "#9a8f86" : PAPER, s = kind === "goat" ? 0.75 : kind === "mule" ? 0.9 : 1.1;
+      g.save(); g.scale(s, s); g.lineWidth = 3;
+      g.beginPath(); g.moveTo(-16, -22); g.lineTo(-17 + leg, 0); g.moveTo(-10, -22); g.lineTo(-9 - leg, 0); g.moveTo(12, -22); g.lineTo(11 - leg, 0); g.moveTo(17, -22); g.lineTo(18 + leg, 0); g.stroke();
+      g.beginPath(); g.ellipse(0, -27, 21, 9, 0, 0, Math.PI * 2); paint(g, col, 2);
+      g.beginPath(); g.moveTo(15, -32); g.lineTo(24, -48); g.lineTo(34, -44); g.lineTo(33, -39); g.lineTo(25, -40); g.lineTo(21, -28); g.closePath(); paint(g, col, 2);
+      if (kind === "goat") { g.beginPath(); g.moveTo(25, -48); g.quadraticCurveTo(20, -58, 14, -54); g.lineWidth = 2.4; g.stroke(); g.beginPath(); g.moveTo(32, -40); g.lineTo(32, -34); g.stroke(); } // horns, beard
+      else { g.beginPath(); g.moveTo(24, -48); g.lineTo(23, kind === "mule" ? -58 : -53); g.lineTo(27, -47); g.lineWidth = 1.6; g.stroke(); } // ears
+      if (kind === "mule") { g.beginPath(); g.roundRect(-14, -38, 10, 12, 2); paint(g, "#D21219"); g.beginPath(); g.roundRect(4, -38, 9, 12, 2); paint(g, "#3A9FD8"); } // packs
+      g.strokeStyle = kind === "horse" ? "#3a2410" : INK; g.lineWidth = 3; g.beginPath(); g.moveTo(-20, -28); g.quadraticCurveTo(-28, -24 + leg * 0.4, -27, -14); g.stroke(); // tail
+      g.restore();
+      return [-2 * s, -33 * s];
+    }
+    if (kind === "trex") {
+      g.save(); g.lineWidth = 3.4;
+      g.beginPath(); g.moveTo(-6, -30); g.lineTo(-10 + leg, -12); g.lineTo(-6 + leg, 0); g.moveTo(6, -30); g.lineTo(4 - leg, -12); g.lineTo(9 - leg, 0); g.stroke();
+      g.beginPath(); g.moveTo(-40, -36); g.quadraticCurveTo(-10, -52, 16, -46); g.lineTo(24, -62); g.lineTo(46, -62); g.lineTo(48, -52); g.lineTo(30, -50); g.quadraticCurveTo(20, -28, 4, -28); g.quadraticCurveTo(-20, -28, -40, -36); paint(g, "#047A3B", 2);
+      g.beginPath(); g.moveTo(20, -40); g.lineTo(26, -36); g.lineWidth = 2; g.stroke(); // a tiny arm
+      g.fillStyle = INK; g.beginPath(); g.arc(37, -58, 1.6, 0, Math.PI * 2); g.fill();
+      g.restore(); return [-4, -46];
+    }
+    if (kind === "parade") { // a flat float with a skirt, flags and confetti falling (slowly; no flashing)
+      g.beginPath(); g.rect(-34, -18, 68, 12); paint(g, "#F8BA0F", 2);
+      g.fillStyle = INK; [-24, 24].forEach(function (x) { g.beginPath(); g.arc(x, -3, 4, 0, Math.PI * 2); g.fill(); });
+      [[-30, "#D21219"], [30, "#3A9FD8"]].forEach(function (f) { var x = /** @type {number} */ (f[0]); g.lineWidth = 1.4; g.beginPath(); g.moveTo(x, -18); g.lineTo(x, -48); g.stroke(); g.beginPath(); g.moveTo(x, -48); g.lineTo(x + 12, -44); g.lineTo(x, -40); g.closePath(); paint(g, /** @type {string} */ (f[1]), 1); });
+      var cols = ["#D21219", "#F8BA0F", "#047A3B", "#3A9FD8", "#8B4FB0"];
+      for (var i = 0; i < 22; i++) { var t = (ms / 2600 + i / 22) % 1; g.fillStyle = cols[i % 5]; g.fillRect(-60 + ((i * 37) % 120) + Math.sin(t * 8 + i) * 6, -110 + t * 110, 3, 2); }
+      return [-4, -18];
+    }
+    // the machines: lawn mower, golf cart, snowmobile
+    if (kind === "mower") {
+      g.beginPath(); g.rect(-18, -16, 34, 10); paint(g, "#047A3B", 2);
+      g.beginPath(); g.rect(-12, -24, 12, 8); paint(g, "#F8BA0F", 1.6); // seat
+      g.fillStyle = INK; [[-12, 6], [12, 4]].forEach(function (w) { g.beginPath(); g.arc(w[0], -w[1], w[1], 0, Math.PI * 2); g.fill(); });
+      g.lineWidth = 1.6; g.beginPath(); g.moveTo(8, -16); g.lineTo(6, -30); g.lineTo(12, -30); g.stroke(); // steering
+      for (var j = 0; j < 5; j++) { var u = (ms / 400 + j / 5) % 1; g.fillStyle = "#047A3B"; g.globalAlpha = 1 - u; g.fillRect(-22 - u * 26, -4 - u * 14 + Math.sin(j * 3) * 4, 2, 4); } // grass flying
+      g.globalAlpha = 1; return [-6, -24];
+    }
+    if (kind === "golf") {
+      g.beginPath(); g.moveTo(-24, -6); g.lineTo(24, -6); g.lineTo(26, -20); g.lineTo(-22, -20); g.closePath(); paint(g, PAPER, 2);
+      g.lineWidth = 2; g.beginPath(); g.moveTo(-20, -20); g.lineTo(-20, -60); g.moveTo(18, -20); g.lineTo(20, -60); g.stroke();
+      g.beginPath(); g.rect(-24, -64, 48, 5); paint(g, "#047A3B", 1.6); // the roof
+      g.fillStyle = INK; [-14, 16].forEach(function (x) { g.beginPath(); g.arc(x, -5, 5, 0, Math.PI * 2); g.fill(); });
+      return [-6, -20];
+    }
+    // snowmobile
+    g.beginPath(); g.moveTo(-26, -6); g.lineTo(10, -6); g.lineTo(28, -12); g.lineTo(22, -22); g.lineTo(-20, -22); g.closePath(); paint(g, "#D21219", 2);
+    g.lineWidth = 2.4; g.beginPath(); g.moveTo(-26, -2); g.lineTo(14, -2); g.moveTo(20, 0); g.lineTo(34, 0); g.quadraticCurveTo(38, 0, 38, -4); g.stroke(); // track and ski
+    for (var k = 0; k < 6; k++) { var v = (ms / 350 + k / 6) % 1; g.globalAlpha = 1 - v; g.fillStyle = "#e4e9f1"; g.strokeStyle = "#a9b2c0"; g.lineWidth = 1; g.beginPath(); g.arc(-30 - v * 30, -4 - v * 16, 2 + k % 3, 0, Math.PI * 2); g.fill(); g.stroke(); }
+    g.globalAlpha = 1; return [-8, -22];
+  }
+
+  // Rides that lift you off the trail or move you some other odd way. frac = how far through the ride.
+  /** @param {CanvasRenderingContext2D} g @param {string} kind @param {number} f @param {number} ms @param {number} tilt @param {number} pose @param {DrawMe} me */
+  function air(g, kind, f, ms, tilt, pose, me) {
+    var i, y;
+    if (kind === "zip") { // a cable from up behind to down ahead, you hanging from a pulley
+      g.save(); g.strokeStyle = "#5b5f66"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-600, -150 - 120); g.lineTo(600, -150 + 120); g.stroke(); g.restore();
+      g.translate(0, -150); g.rotate(0.2); g.beginPath(); g.arc(0, -4, 4, 0, Math.PI * 2); paint(g, "#F8BA0F", 1.2); g.rotate(-0.2);
+      g.translate(-3, 66); me(g, { cheer: true, pose: 1 }); return;
+    }
+    if (kind === "bushwhack") { // running through the trees: branches and leaves flying round you
+      me(g, { pose: Math.floor(ms / 90) });
+      for (i = 0; i < 10; i++) { var u = (ms / 500 + i / 10) % 1; g.save(); g.globalAlpha = 1 - u; g.translate(10 - u * 70, -40 + Math.sin(i * 2.3) * 30 - u * 20); g.rotate(u * 6 + i);
+        g.strokeStyle = i % 2 ? "#5b3a1c" : "#047A3B"; g.lineWidth = i % 2 ? 1.6 : 3; g.beginPath(); g.moveTo(-5, 0); g.lineTo(5, 0); g.stroke(); g.restore(); }
+      return;
+    }
+    if (kind === "jump" || kind === "cannon") {
+      y = arc(f, kind === "cannon" ? 190 : 130);
+      if (kind === "cannon" && f < 0.18) { // the cannon going off where you were (one puff, no flash)
+        g.save(); g.translate(-20 - f * 200, 0); g.rotate(-0.6); g.beginPath(); g.roundRect(-4, -12, 34, 14, 4); paint(g, "#5b5f66", 2); g.restore();
+        g.fillStyle = "rgba(160, 160, 160, .6)"; g.beginPath(); g.arc(-f * 200, -20, 10 + f * 80, 0, Math.PI * 2); g.fill();
+      }
+      g.translate(0, -y); if (kind === "cannon") g.rotate(-0.5 + f); me(g, { cheer: true, pose: 1 }); return;
+    }
+    if (kind === "glider") { // hanging under a triangle wing
+      y = arc(Math.min(1, f * 1.6), 70) * (f > 0.6 ? 1 - (f - 0.6) / 0.4 : 1);
+      g.translate(0, -60 - y * 0.6);
+      g.beginPath(); g.moveTo(-50, -62); g.lineTo(54, -66); g.lineTo(6, -82); g.closePath(); paint(g, "#D21219", 1.6);
+      g.lineWidth = 1.2; g.beginPath(); g.moveTo(4, -70); g.lineTo(4, -48); g.moveTo(-6, -48); g.lineTo(14, -48); g.stroke();
+      me(g, { cheer: true, pose: 1 }); return;
+    }
+    if (kind === "tramp") { // a trampoline that comes with you
+      var b = Math.abs(Math.sin(f * Math.PI * 6)) * 70;
+      g.save(); g.rotate(tilt); g.lineWidth = 2; g.beginPath(); g.moveTo(-22, 0); g.lineTo(-18, -10); g.moveTo(22, 0); g.lineTo(18, -10); g.stroke();
+      g.beginPath(); g.moveTo(-22, -10); g.quadraticCurveTo(0, -10 + (b < 6 ? 5 : 0), 22, -10); g.lineWidth = 2.6; g.stroke(); g.restore();
+      g.translate(0, -10 - b); me(g, { cheer: b > 20, pose: 0 }); return;
+    }
+    if (kind === "hotair") { // in a basket under a striped balloon
+      y = 60 + arc(f, 110);
+      g.translate(0, -y);
+      g.beginPath(); g.rect(-14, -4, 28, 16); paint(g, "#b98b4e", 1.6);
+      g.lineWidth = 1; g.beginPath(); g.moveTo(-13, -4); g.lineTo(-24, -70); g.moveTo(13, -4); g.lineTo(24, -70); g.stroke();
+      g.beginPath(); g.arc(0, -104, 42, 0, Math.PI * 2); g.save(); g.clip();
+      ["#D21219", "#F8BA0F", "#047A3B", "#3A9FD8", "#8B4FB0", "#F07F1A"].forEach(function (c, j) { g.fillStyle = c; g.fillRect(-42 + j * 14, -150, 14, 92); }); g.restore();
+      g.strokeStyle = INK; g.lineWidth = 1.6; g.beginPath(); g.arc(0, -104, 42, 0, Math.PI * 2); g.stroke();
+      g.translate(0, 8); me(g, { cheer: true, pose: 0 }); return;
+    }
+    if (kind === "teleport") { // sparkle out, sparkle in further on (fades, no flashing)
+      var a = f < 0.4 ? 1 - f / 0.4 : f > 0.6 ? (f - 0.6) / 0.4 : 0;
+      g.save(); g.globalAlpha = a; me(g, { pose: 0 }); g.restore();
+      g.fillStyle = "#8B4FB0"; for (i = 0; i < 12; i++) { var r = 14 + (1 - a) * 22, ang = i * Math.PI / 6 + ms / 300; g.globalAlpha = 1 - a * 0.7; g.fillRect(Math.cos(ang) * r - 1, -30 + Math.sin(ang) * r * 1.4 - 1, 2.4, 2.4); }
+      g.globalAlpha = 1; return;
+    }
+    if (kind === "gravity") { // floating along upside down, turning slowly
+      y = 30 + arc(f, 60);
+      g.translate(0, -y - 30); g.rotate(Math.PI * Math.min(1, f * 3) * (f > 0.8 ? (1 - f) / 0.2 : 1)); g.translate(0, 30);
+      me(g, { cheer: true, pose: 0 }); return;
+    }
+    if (kind === "eagle") { // an eagle has your pack in its feet
+      y = 40 + arc(f, 120); g.translate(0, -y);
+      me(g, { cheer: false, pose: 1 });
+      var flap = Math.sin(ms / 110) * 18;
+      g.translate(-8, -72);
+      g.lineWidth = 1.6; g.beginPath(); g.moveTo(-6, 10); g.lineTo(-6, 20); g.moveTo(4, 10); g.lineTo(2, 20); g.stroke(); // legs down to the pack
+      g.beginPath(); g.ellipse(0, 4, 16, 7, -0.1, 0, Math.PI * 2); paint(g, "#5b3a1c", 1.4);
+      g.beginPath(); g.arc(16, -1, 5, 0, Math.PI * 2); paint(g, PAPER, 1.4);
+      g.fillStyle = "#F8BA0F"; g.beginPath(); g.moveTo(20, -2); g.lineTo(26, 0); g.lineTo(20, 2); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(-6, 0); g.quadraticCurveTo(-30, -20 - flap, -54, -8 - flap); g.quadraticCurveTo(-28, -2, -6, 6); paint(g, "#5b3a1c", 1.4);
+      g.beginPath(); g.moveTo(6, 0); g.quadraticCurveTo(24, -24 - flap, 44, -14 - flap); g.quadraticCurveTo(24, -4, 6, 6); paint(g, "#5b3a1c", 1.4);
+      return;
+    }
+    if (kind === "warp") { // a blur of copies of you behind, and a clock spinning
+      for (i = 5; i >= 1; i--) { g.save(); g.globalAlpha = 0.12 * (6 - i); g.translate(-i * 14, 0); me(g, { pose: Math.floor(ms / 60) + i }); g.restore(); }
+      me(g, { pose: Math.floor(ms / 60) });
+      g.translate(0, -100); g.beginPath(); g.arc(0, 0, 14, 0, Math.PI * 2); paint(g, PAPER, 1.6);
+      g.lineWidth = 1.6; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(ms / 60) * 10, Math.sin(ms / 60) * 10); g.moveTo(0, 0); g.lineTo(Math.cos(ms / 700) * 6, Math.sin(ms / 700) * 6); g.stroke();
+      return;
+    }
+    if (kind === "dragon") { // riding a green dragon, wings beating
+      y = 40 + arc(f, 120); g.translate(0, -y);
+      var w = Math.sin(ms / 140) * 22;
+      g.beginPath(); g.moveTo(-60, -10); g.quadraticCurveTo(-30, -30, 0, -24); g.quadraticCurveTo(26, -22, 36, -40); g.lineTo(52, -42); g.lineTo(50, -34); g.lineTo(38, -32); g.quadraticCurveTo(26, -6, 0, -8); g.quadraticCurveTo(-30, -6, -60, -10); paint(g, "#047A3B", 1.8);
+      g.beginPath(); g.moveTo(-10, -22); g.quadraticCurveTo(-26, -60 - w, -50, -64 - w); g.quadraticCurveTo(-30, -40, -20, -20); paint(g, "#2f8f55", 1.4);
+      g.fillStyle = "#F07F1A"; g.beginPath(); g.moveTo(52, -38); g.lineTo(70 + Math.sin(ms / 80) * 4, -42); g.lineTo(70 + Math.sin(ms / 90) * 4, -32); g.closePath(); g.fill(); // a little fire
+      g.translate(-4, -24); me(g, { pose: 0, me: { sit: true } }); return;
+    }
+    // ufo: beamed up, carried, beamed down
+    var up = f < 0.3 ? f / 0.3 : f > 0.7 ? (1 - f) / 0.3 : 1;
+    g.save(); g.translate(0, -150);
+    g.fillStyle = "rgba(248, 186, 15, .25)"; g.beginPath(); g.moveTo(-10, 6); g.lineTo(10, 6); g.lineTo(34, 150); g.lineTo(-34, 150); g.closePath(); g.fill();
+    g.beginPath(); g.ellipse(0, 0, 40, 9, 0, 0, Math.PI * 2); paint(g, "#9aa0a8", 1.8);
+    g.beginPath(); g.ellipse(0, -6, 16, 12, 0, Math.PI, 0); paint(g, "#cfe6f5", 1.4);
+    g.restore();
+    g.translate(0, -up * 130); g.rotate(Math.sin(ms / 300) * 0.3 * up); me(g, { cheer: true, pose: 0 });
+  }
+
+  // What the speed boosts and the size switches look like, drawn on top of the hiker-frame (before or after you).
+  /** pogo stick bounce height for the hiker @param {string} look @param {number} ms */
+  function lift(look, ms) { return look === "pogo" ? Math.abs(Math.sin(ms / 130)) * 22 : look === "rocket" ? 6 + Math.sin(ms / 50) * 2 : 0; }
+  /** a whole turn every 0.6 s for Ninja flips @param {string} look @param {number} ms */
+  function spin(look, ms) { return look === "ninja" ? ((ms / 600) % 1) * Math.PI * 2 : look === "speed" ? Math.sin(ms / 70) * 0.12 : 0; }
+  /** under your feet: pogo stick, rollerblades, ice skates, rocket flames; behind you: the tailwind
+   * @param {CanvasRenderingContext2D} g @param {string} look @param {number} ms @param {number} up how high you are off the trail */
+  function under(g, look, ms, up) {
+    g.save(); g.lineCap = "round"; g.strokeStyle = INK;
+    if (look === "pogo") { g.lineWidth = 2; g.beginPath(); g.moveTo(4, -26); g.lineTo(4, up); g.stroke(); g.beginPath(); g.moveTo(-4, -8); g.lineTo(12, -8); g.stroke(); g.lineWidth = 1.2; g.beginPath(); for (var i = 0; i < 4; i++) { g.moveTo(1, -4 + i * 2.4); g.lineTo(7, -3 + i * 2.4); } g.stroke(); }
+    if (look === "blades" || look === "skates") { // under each foot, drawn at the boots
+      g.lineWidth = 1.4; [[-8, 0], [12, 0]].forEach(function (p) {
+        if (look === "blades") { g.fillStyle = "#D21219"; g.fillRect(p[0] - 6, p[1] + 1, 14, 2.4); g.fillStyle = INK; [-4, 0, 4].forEach(function (d) { g.beginPath(); g.arc(p[0] + 1 + d, p[1] + 5, 1.8, 0, Math.PI * 2); g.fill(); }); }
+        else { g.strokeStyle = "#5b5f66"; g.beginPath(); g.moveTo(p[0] - 6, p[1] + 4); g.lineTo(p[0] + 9, p[1] + 4); g.quadraticCurveTo(p[0] + 11, p[1] + 3, p[0] + 10, p[1] + 1); g.stroke(); }
+      });
+    }
+    if (look === "rocket") { g.fillStyle = "#F07F1A"; [-8, 12].forEach(function (x) { var l = 10 + Math.sin(ms / 40 + x) * 3; g.beginPath(); g.moveTo(x - 4, 0); g.lineTo(x - 1, l); g.lineTo(x + 2, 0); g.closePath(); g.fill(); }); }
+    if (look === "tailwind") { g.strokeStyle = "#8a8d94"; g.lineWidth = 1.2; g.beginPath(); for (var j = 0; j < 7; j++) { var t = (ms / 400 + j / 7) % 1, x = -90 + t * 80, y = -60 + j * 9; g.moveTo(x, y); g.lineTo(x + 26, y); } g.stroke(); }
+    g.restore();
+  }
+
+  // The unicycle, under you while you pedal it. a = the crank angle.
+  /** @param {CanvasRenderingContext2D} g @param {number} a */
+  function unicycle(g, a) {
+    g.save(); g.strokeStyle = INK; g.lineWidth = 2;
+    g.beginPath(); g.arc(4, -11, 11, 0, Math.PI * 2); g.stroke();
+    g.lineWidth = 1; g.beginPath(); for (var i = 0; i < 6; i++) { var s = a + i * Math.PI / 3; g.moveTo(4, -11); g.lineTo(4 + Math.cos(s) * 11, -11 + Math.sin(s) * 11); } g.stroke();
+    g.lineWidth = 2; g.beginPath(); g.moveTo(4, -11); g.lineTo(1, -24); g.stroke();
+    g.beginPath(); g.ellipse(1, -25, 6, 2, 0, 0, Math.PI * 2); paint(g, "#D21219", 1.2);
+    g.restore();
+  }
+
+  return { has: has, draw: draw, lift: lift, spin: spin, under: under, unicycle: unicycle };
+})();
