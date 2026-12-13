@@ -91,7 +91,13 @@ var BONUS_LISTS = [
     ["Pitchoff Mountain", 3505.3], ["Blue Ridge - East Peak", 3496.7], ["Fishing Brook Range - South Peak", 3494.0], ["Sawtooth #5", 3475.3],
     ["Puffer Mountain", 3471.0], ["Blue Ridge Mountain", 3470.3], ["Wolf Pond Mountain", 3455.4], ["Morgan Mountain", 3452.1],
     ["Sawtooth #4", 3449.7], ["Cellar Mountain", 3442.2], ["Blue Ridge - West Peak", 3438.9], ["Brown Pond Mountain", 3429.6]] },
-  { id: "adk-4000-objective", name: "Adirondack 4000-footers (objective)", lid: 21421, count: "all", peaks: [
+  { id: "adk-4000-objective", name: "Adirondack 4000-footers (objective)", lid: 21421, count: "all",
+    // Why it differs from the 46 (owner asked, Dec 12 2026). tests/bonus-test.js checks the names against the lists.
+    rule: "Not the same as the 46. The 46 is the Marshall brothers' list from the 1920s, kept as it was. This list " +
+      "counts every summit at 4,000 ft or more that rises far enough above the dip to its higher neighbour. " +
+      "Of the 46 it leaves out Iroquois, Gray, Armstrong, Donaldson, South Dix, Emmons and Dial (over 4,000 ft, but too " +
+      "close to a higher peak) and Cliff, Nye and Couchsachraga (under 4,000 ft). It adds Table Top Middle Peak, Pough, " +
+      "Yard and MacNaughton.", peaks: [
     ["Mount Marcy", 5343.6], ["Algonquin Peak", 5114.5], ["Mount Haystack", 4948.4], ["Mount Skylight", 4926.3],
     ["Whiteface Mountain", 4862.0], ["Dix Mountain", 4858.1], ["Basin Mountain", 4856.8], ["Gothics", 4742.0],
     ["Mount Colden", 4720.1], ["Nippletop", 4632.6], ["Giant Mountain", 4628.6], ["Mount Redfield", 4613.4],

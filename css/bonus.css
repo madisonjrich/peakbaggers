@@ -17,3 +17,13 @@ div.bonus-peak { cursor: default; }
 .bonus-peak.on .bonus-box { background: var(--adk-green); border-color: var(--adk-green); }
 .bonus-peak.on .bonus-box path { stroke: #fff; }
 .bonus-peak:focus-visible, .bonus-row:focus-visible { outline: 2px solid var(--j-yellow); outline-offset: 2px; }
+/* Dec 12 2026 (owner): small headings between kinds of list, the X that closes a list, the "When?" sheet. */
+.bonus > h3.sub { font: 500 15px var(--body-font); letter-spacing: 0; margin: 20px 2px 4px; color: var(--j-muted); }
+.bonus-title { gap: 10px; }
+#app .bonus-x { flex: none; width: 44px; height: 44px; margin: -10px -12px -10px 0; display: flex; align-items: center; justify-content: center; color: var(--j-ink); }
+#app .bonus-x svg { width: 24px; height: 24px; }
+#app .bonus-x:active { opacity: .5; }
+.bonus-x:focus-visible { outline: 2px solid var(--j-yellow); outline-offset: -4px; border-radius: 12px; }
+.bonus-when .date-read { margin: 6px 2px 0; color: var(--quiet); }
+.bonus-when .date-read.bad { color: #ffb4b4; }
+.bonus-when-btns { gap: 10px; margin-top: 18px; }

@@ -42,7 +42,7 @@ interface CrewFlavor { id: string; name: string; added_by?: Id; added_at?: strin
 interface SimHike { id: Id; person: Id; route: string; steps: number | string; date: DateText; updated_at?: string; }
 /** A bonus-list peak ticked by hand (Bonus tab, owner Dec 11 2026). One row per person + peak; on "" = unticked again.
  * peak = BonusRules.key (Peakbagger name + rounded elevation). */
-interface BonusTick { id: Id; person: Id; peak: string; on: YesBlank | string; updated_at?: string; }
+interface BonusTick { id: Id; person: Id; peak: string; on: YesBlank | string; date?: DateText; updated_at?: string; }
 interface PhotoRec { id: Id; person: Id; peak: string; file?: string; trip?: Id; by?: Id; updated_at?: string; deleted?: YesBlank | string; }
 
 /** Hiking Simulator settings from developer mode (SimConfig tab, owner only; owner Dec 12 2026): the order of the
@@ -83,10 +83,15 @@ type ServerResult =
   | { ok: false; code: "forbidden" | "bad" | "error" | "signin" | undefined; error?: string };
 
 // ---- Reference data (data/*.js) ----
-/** One peak on a bonus list: Peakbagger name, elevation (ft), and "alt" (29er alternate), "C" (Catskill tower) or a county. */
-type BonusPeak = [string, number] | [string, number, string];
-/** A bonus peak list (data/bonuslists.js). count: how the list is finished (js/bonusrules.js progress). */
-interface BonusList { id: string; name: string; lid: number; count: "all" | "29er" | "tower"; peaks: BonusPeak[]; }
+/** One stop on a bonus list: name, elevation (ft; 0 = not a summit, none shown), a tag ("alt" = 29er alternate,
+ * "C" = Catskill tower, "bonus" = optional extra, "1".."4" = waterfall points, or a county), and a small line under the name. */
+type BonusPeak = [string, number] | [string, number, string] | [string, number, string, string];
+/** A bonus list (data/bonuslists.js, data/challenges.js). count: how the list is finished (js/bonusrules.js progress);
+ * need: how many ("some") or how many points ("points"). lid: Peakbagger list; src/srcName: any other source. */
+interface BonusList {
+  id: string; name: string; lid?: number; src?: string; srcName?: string; set?: string; rule?: string; own?: boolean;
+  count: "all" | "29er" | "tower" | "some" | "points" | "tiers"; need?: number; peaks: BonusPeak[];
+}
 interface Peak { id: string; name: string; short: string; elev: number; lat: number; lon: number; diff?: number; ascent?: number; miles?: number; hours?: number; }
 interface Group { id: string; name: string; peaks: string[]; miles?: number; gain?: number; src?: string; trailhead?: string; }
 interface Flavor { id: string; name: string; onSite?: boolean; }

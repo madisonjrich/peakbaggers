@@ -38,7 +38,7 @@ var Peaks = (function () {
     // Its own page since Dec 11 2026 (#person/ID/bonus/grid, owner: "make the 46er grid a bonus list"), with the same
     // title and count as the other bonus lists (css/bonus.css).
     return h("section", { class: "grid-46 bonus-page", "aria-label": person.name + "'s Grid" },
-      h("div", { class: "row between bonus-title" }, h("h2", null, "The Grid"),
+      h("div", { class: "row bonus-title" }, h("h2", { class: "grow" }, "The Grid"),
         h("span", { class: "bonus-count" + (g.filled >= 552 ? " full" : "") }, g.filled + " / 552")),
       h("table", { class: "grid-table" }, h("thead", null, head), h("tbody", null, rows)),
       g.unplaced ? h("p", { class: "fine" }, g.unplaced + (g.unplaced > 1 ? " climbs have" : " climb has") + " no month, so " +
