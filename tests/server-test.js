@@ -108,6 +108,18 @@ ok(call("saveSimHike", { hike: { id: "sim00001", route: "cascade-and-porter", st
   W.sheets.SimHikes.rows.filter(r => r[0] === "sim00001").length === 1, "simulator finish sent twice = one row");
 ok(call("saveSimHike", { hike: { id: "sim00002", route: "=HYPERLINK(1)", steps: 5, date: "" } }, t3).ok === false, "simulator route must be a plain id");
 ok(call("saveSimHike", { hike: { id: "sim00003", route: "allen", steps: 0, date: "" } }, t3).ok === false, "simulator steps must be over 0");
+// Simulator suggestions (owner, Dec 12 2026): saved to the owner's Suggestions tab, never sent back to phones
+ok(call("saveSuggestion", { suggestion: { id: "sug00001", kind: "cheat", text: "=Jetpack" } }, t3).ok &&
+  W.sheets.Suggestions.rows.some(r => r[0] === "sug00001" && r[1] === "p3" && r[2] === "cheat" && r[3] === "'=Jetpack") &&
+  call("readAll", {}, t1).data.suggestions === undefined, "suggestion saved as plain text for the owner, not shown in the app");
+ok(call("saveSuggestion", { suggestion: { id: "sug00002", kind: "other", text: "x" } }, t3).ok === false, "suggestion kind must be accessory or cheat");
+// Simulator developer mode (owner, Dec 12 2026): only the sheet's owner saves it; every phone reads it
+const simCfg = { order: { gear: ["hat", "bandana"], codes: ["car"] }, rules: { hat: { by: "vpeaks", need: 2 } }, checkFrom: "p1", bikeBroken: ["p3"] };
+ok(call("saveSimConfig", { config: simCfg }, t3).ok === false, "only the owner can save simulator settings");
+ok(call("saveSimConfig", { config: simCfg }, t1).ok && call("readAll", {}, t3).data.simconfig.rules.hat.need === 2 &&
+  call("readAll", {}, t3).data.canDev === false && call("readAll", {}, t1).data.canDev === true, "owner saves simulator settings; everyone reads them; only the owner may edit");
+ok(call("saveSimConfig", { config: { rules: { hat: { by: "=1+1", need: 2 } } } }, t1).ok === false, "simulator rule must be steps / vpeaks / peaks");
+ok(call("saveSimConfig", { config: { order: { gear: ["<script>"] } } }, t1).ok === false, "simulator order holds plain ids only");
 // Bonus-list ticks (owner, Dec 11 2026): one row per person + peak, untick keeps the row, only for yourself
 ok(call("saveBonus", { tick: { id: "bon00001", person: "p3", peak: "ampersand-mountain-3352", on: "Y" } }, t3).ok &&
   call("readAll", {}, t1).data.bonus.some(x => x.person === "p3" && x.peak === "ampersand-mountain-3352" && x.on === "Y"), "bonus tick saved and everyone can read it");

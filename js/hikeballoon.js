@@ -26,13 +26,13 @@ var HikeBalloon = (function () {
   /** @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {"up" | "air" | "drag"} state */
   function balloons(g, x, y, state) {
     g.strokeStyle = INK; g.lineCap = "round"; g.lineJoin = "round";
-    var spots = state === "up" ? [[-18, -58], [-4, -66], [-28, -64]] : state === "air" ? [[-14, 26], [-8, 30], [-20, 30]] : [[-40, 0], [-50, 0], [-60, 0]];
+    var spots = state === "up" ? [[-20, -74], [-2, -88], [-38, -84]] : state === "air" ? [[-14, 26], [-8, 30], [-20, 30]] : [[-40, 0], [-50, 0], [-60, 0]];
     spots.forEach(function (sp, i) {
       var bx = x + sp[0], by = state === "drag" ? -2 : y + sp[1];
       g.lineWidth = 1; g.beginPath(); g.moveTo(x - 10, y + 2);
-      g.quadraticCurveTo((x - 10 + bx) / 2 - (state === "up" ? 4 : 0), (y + by) / 2 + (state === "drag" ? 10 : 0), bx, by + (state === "up" ? 9 : 0)); g.stroke();
+      g.quadraticCurveTo((x - 10 + bx) / 2 - (state === "up" ? 4 : 0), (y + by) / 2 + (state === "drag" ? 10 : 0), bx, by + (state === "up" ? 14 : 0)); g.stroke();
       g.fillStyle = COLS[i]; g.lineWidth = 1.5; g.beginPath();
-      if (state === "up") { g.ellipse(bx, by, 7, 9, 0, 0, Math.PI * 2); g.fill(); g.stroke(); g.beginPath(); g.moveTo(bx - 2, by + 9); g.lineTo(bx + 2, by + 9); g.lineTo(bx, by + 11); g.closePath(); g.fill(); g.stroke(); }
+      if (state === "up") { g.ellipse(bx, by, 11, 14, 0, 0, Math.PI * 2); g.fill(); g.stroke(); g.beginPath(); g.moveTo(bx - 2.5, by + 14); g.lineTo(bx + 2.5, by + 14); g.lineTo(bx, by + 17); g.closePath(); g.fill(); g.stroke(); } // bigger (owner, Dec 12 2026)
       else { g.moveTo(bx - 3, by - 2); g.lineTo(bx + 1, by - 4); g.lineTo(bx + 4, by - 1); g.lineTo(bx + 1, by + 2); g.lineTo(bx - 2, by + 1); g.closePath(); g.fill(); g.stroke(); } // a popped scrap
     });
   }

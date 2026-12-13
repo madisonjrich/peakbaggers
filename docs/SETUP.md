@@ -8,7 +8,7 @@ In Google Sheets: File > Make a copy. Keep it as a backup, because the next step
 
 ## 2. Add the server code to the sheet
 1. Open the real sheet, then go to Extensions > Apps Script. This opens a code editor tied to the sheet.
-2. For each file in this repo's `apps-script/` folder (Code, Store, Auth, Check, Writes, Photos, TripDocs, Routes, SimHikes, Bonus, Setup):
+2. For each file in this repo's `apps-script/` folder (Code, Store, Auth, Check, Writes, Photos, TripDocs, Routes, SimHikes, Bonus, Suggestions, Setup):
    click **+** > Script, name it the same (e.g. `Auth`), and paste the whole file in.
    Delete the starter `myFunction` file if it is empty.
 3. Press the save icon.
@@ -135,3 +135,15 @@ Delete their row in **Sessions** (signs them out everywhere) and clear their ema
   and `Code.gs`: run `setupSheets` once (it adds the tab), then redeploy.
 - Dec 12 2026: ticks also keep a `date` (asked right after ticking). Copy the updated `Bonus.gs` and `Store.gs`,
   run `setupSheets` again (it adds the `date` column at the end of the Bonus tab), then redeploy.
+
+## Simulator suggestions (Dec 12 2026)
+- The Customize page has two boxes, "Suggest an accessory" and "Suggest a cheat code". Each suggestion lands as a row on
+  the `Suggestions` tab (who sent it, what kind, the text). The app never downloads that tab, so only you see it.
+  After adding `Suggestions.gs` and the updated `Store.gs` and `Code.gs`: run `setupSheets` once (it adds the tab), then redeploy.
+
+## Simulator developer mode (Dec 12 2026)
+- "Pick your hiker" has a Developer mode section for the sheet's owner: drag accessories and cheat codes into a new
+  order, change what unlocks each one, pick who signs the million dollar check and whose bike pedal is broken.
+  "Save for everyone" writes one row on the `SimConfig` tab. Only a Roster row with role `owner` can save it (set that
+  on your own Roster row). After adding `SimConfig.gs` and the updated `Store.gs` and `Code.gs`: run `setupSheets`
+  once (it adds the tab), then redeploy.

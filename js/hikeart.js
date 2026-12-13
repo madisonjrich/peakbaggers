@@ -1,11 +1,10 @@
 // @ts-check
-// HIKING SIMULATOR SCENERY (owner, Dec 11 2026): sparse rocks, a few animals, flags on the summits you've reached,
-// and the summit party (the hiker jumps with arms up while black and white confetti falls). Black line drawings only,
+// HIKING SIMULATOR SCENERY (owner, Dec 11 2026): sparse rocks, a few animals, flags on the summits you've reached
+// (the summit party itself is js/hikeparty.js). Black line drawings only,
 // to match the Line Rider look. js/hikedraw.js calls these; each thing sits at the same spot every time.
 var HikeArt = (function () {
   "use strict";
   var INK = "#000000", PAPER = "#ffffff", FAR = "#a8a8a8"; // FAR: grey for things in the background
-  var PARTY_S = 2.2; // how long the summit party lasts (seconds)
   /** feet along the trail -> screen point @typedef {(ft: number) => [number, number]} XY */
 
   // Same made-up number every time for the same spot.
@@ -21,9 +20,10 @@ var HikeArt = (function () {
     for (var i = Math.floor(a / 80); i <= b / 80; i++) {
       var at = i * 80 + noise(i + 0.11) * 50;
       if (noise(i + 0.5) > 0.2 || at < 0 || at > end) continue;
-      var p = xy(at), s = (7 + noise(i + 0.9) * 9) * px;
-      g.beginPath(); g.moveTo(p[0] - s, p[1]); g.lineTo(p[0] - s * 0.8, p[1] - s * 0.6); g.lineTo(p[0] - s * 0.1, p[1] - s * 0.9);
-      g.lineTo(p[0] + s * 0.7, p[1] - s * 0.55); g.lineTo(p[0] + s, p[1]); g.fillStyle = PAPER; g.fill(); g.stroke();
+      var p = xy(at), q = xy(at + 4), s = (7 + noise(i + 0.9) * 9) * px;
+      g.save(); g.translate(p[0], p[1]); g.rotate(Math.atan2(q[1] - p[1], q[0] - p[0])); // sits flat on the slope (owner, Dec 12 2026: "Rocks should tilt based on slope")
+      g.beginPath(); g.moveTo(-s, 0); g.lineTo(-s * 0.8, -s * 0.6); g.lineTo(-s * 0.1, -s * 0.9);
+      g.lineTo(s * 0.7, -s * 0.55); g.lineTo(s, 0); g.fillStyle = PAPER; g.fill(); g.stroke(); g.restore();
     }
   }
 
@@ -136,18 +136,42 @@ var HikeArt = (function () {
   }
 
   // Animals: about one in three 700 ft stretches has one: a deer, a chipmunk, two birds overhead, a moose or a black
-  // bear (owner, Dec 11 2026: "Moose and bear").
-  /** @param {CanvasRenderingContext2D} g @param {XY} xy @param {number} px @param {number} a @param {number} b @param {number} end */
-  function animals(g, xy, px, a, b, end) {
+  // bear (owner, Dec 11 2026: "Moose and bear"). Demo "Animals everywhere" (js/hikedemo.js): every stretch has one.
+  // Wearing the snorkel and fins (owner, Dec 12 2026): they're sea creatures instead (js/hikesea.js).
+  /** @param {number} i a 700 ft stretch */
+  function hasAnimal(i) { return HikeDemo.zoo() || noise(i + 0.61) <= 0.33; }
+  /** Where the animal of 700 ft stretch i stands (ft) and which it is, or null. @param {number} i @returns {{ i: number, at: number, kind: string } | null} */
+  function spot(i) {
+    var at = i * 700 + 100 + noise(i + 0.23) * 500;
+    return hasAnimal(i) ? { i: i, at: at, kind: ["deer", "chipmunk", "birds", "moose", "bear"][Math.floor(noise(i + 0.37) * 5)] } : null;
+  }
+  /** gone = bears that gave you a ride (they don't stay by the trail); sea = sea creatures instead; meet = the animal
+   * you're doing something with (js/hikechat.js moves it), t seconds in.
+   * @param {CanvasRenderingContext2D} g @param {XY} xy @param {number} px @param {number} a @param {number} b @param {number} end @param {{ gone: number[], sea: boolean, meet?: { kind: string, i: number, choice: string, t: number } | null }} opts */
+  function animals(g, xy, px, a, b, end, opts) {
     for (var i = Math.floor(a / 700); i <= b / 700; i++) {
-      var at = i * 700 + 100 + noise(i + 0.23) * 500;
-      if (noise(i + 0.61) > 0.33 || at < 0 || at > end) continue;
-      var p = xy(at), kind = Math.floor(noise(i + 0.37) * 5), k = px * 1.5;
-      g.save(); g.translate(p[0], p[1]); pen(g, 1.6);
-      [deer, chipmunk, birds, moose, bear][kind](g, k);
+      var s = spot(i);
+      if (!s || s.at < 0 || s.at > end) continue;
+      var p = xy(s.at), kind = HikeChat.KINDS.indexOf(s.kind), k = px * 1.5, m = opts.meet && opts.meet.i === i && opts.meet.kind === s.kind ? opts.meet : null;
+      if (kind === 4 && opts.gone.indexOf(i) >= 0) continue;
+      var c = m ? HikeChat.find(m.kind, m.choice) : undefined, d = c && c.them ? HikeChat.critter(c.them, m ? m.t : 0) : [0, 0];
+      if (c && c.them === "climb" && m && m.t >= 1) continue; // it's on your head now (js/hikechat.js draws it there)
+      g.save(); g.translate(p[0] + d[0], p[1] + d[1]); if (c && (c.them === "leave" || c.them === "dash" || (c.them === "grab" && m && m.t > 0.8))) g.scale(-1, 1); // turns and goes
+      pen(g, 1.6);
+      if (opts.sea) HikeSea.draw(g, k, kind, i); else [deer, chipmunk, birds, moose, bear][kind](g, k);
+      if (c && c.them === "grab" && m && m.t > 0.8) { g.lineWidth = 1.2; g.strokeRect(2 * k, -7 * k, 4 * k, 5 * k); } // the trail mix bag
       g.restore();
     }
   }
+  // The animals between a and b ft (js/hikemeet.js asks about them): same spots as animals() draws them.
+  /** @param {number} a @param {number} b @returns {{ i: number, at: number, kind: string }[]} */
+  function critters(a, b) {
+    var out = [];
+    for (var i = Math.floor(a / 700); i <= b / 700; i++) { var s = spot(i); if (s && s.at >= a && s.at <= b) out.push(s); }
+    return out;
+  }
+  /** just the bears @param {number} a @param {number} b */
+  function bears(a, b) { return critters(a, b).filter(function (s) { return s.kind === "bear"; }); }
   /** @param {CanvasRenderingContext2D} g @param {number} k scale (px per ft-ish) */
   function deer(g, k) {
     g.beginPath();
@@ -176,15 +200,31 @@ var HikeArt = (function () {
     g.lineTo(15 * k, -34 * k); g.lineTo(13 * k, -30 * k); g.lineTo(13 * k, -23 * k);
     g.stroke();
   }
-  // Black bear: filled in black, round back, small ear, short legs.
-  /** @param {CanvasRenderingContext2D} g @param {number} k */
-  function bear(g, k) {
-    g.beginPath();
-    g.moveTo(-10 * k, -3 * k); g.quadraticCurveTo(-11 * k, -14 * k, -2 * k, -14 * k); g.quadraticCurveTo(6 * k, -15 * k, 8 * k, -10 * k); // back
-    g.lineTo(13 * k, -9 * k); g.lineTo(13 * k, -6 * k); g.lineTo(8 * k, -5 * k); // head and snout
-    g.lineTo(8 * k, 0); g.lineTo(5 * k, 0); g.lineTo(5 * k, -4 * k); g.lineTo(-5 * k, -4 * k); g.lineTo(-5 * k, 0); g.lineTo(-8 * k, 0); g.closePath(); // legs
-    g.fill();
-    g.beginPath(); g.arc(8.5 * k, -11.5 * k, 1.4 * k, 0, Math.PI * 2); g.fill(); // ear
+  // Black bear (redrawn Dec 12 2026, owner: "The bear looks like a pig"): a long, heavy black body with a hump over
+  // the shoulders, the head held low, a long grey muzzle, round ears on top, thick legs with big paws. sw = how far
+  // the legs swing (0 standing; js/hikeextras.js makes them gallop for a ride).
+  /** @param {CanvasRenderingContext2D} g @param {number} k @param {number} [sw] */
+  function bear(g, k, sw) {
+    var s = sw || 0;
+    g.save(); g.fillStyle = INK; g.strokeStyle = INK; g.lineCap = "round"; g.lineJoin = "round";
+    g.lineWidth = 3.2 * k; g.beginPath(); // legs: thick, front pair and back pair swinging against each other
+    g.moveTo(-10 * k, -7 * k); g.lineTo(-11 * k + s * k, -0.8 * k); g.moveTo(-6.5 * k, -7 * k); g.lineTo(-6 * k - s * k, -0.8 * k);
+    g.moveTo(6 * k, -7 * k); g.lineTo(6 * k - s * k, -0.8 * k); g.moveTo(9.5 * k, -7 * k); g.lineTo(10 * k + s * k, -0.8 * k);
+    g.stroke();
+    g.beginPath(); // body: rump, back, shoulder hump, neck sloping down to the head
+    g.moveTo(-13 * k, -6 * k); g.quadraticCurveTo(-15 * k, -15 * k, -6 * k, -15.5 * k); g.quadraticCurveTo(2 * k, -16 * k, 5 * k, -17.5 * k);
+    g.quadraticCurveTo(9 * k, -17 * k, 11 * k, -13.5 * k); g.lineTo(14 * k, -13 * k); // forehead
+    g.quadraticCurveTo(17 * k, -12.5 * k, 20 * k, -10.5 * k); g.lineTo(19.5 * k, -8.8 * k); // long snout to the nose
+    g.quadraticCurveTo(15 * k, -8 * k, 11 * k, -7.5 * k); g.quadraticCurveTo(10 * k, -5 * k, 7 * k, -5.5 * k); // jaw and chest
+    g.quadraticCurveTo(-3 * k, -4 * k, -13 * k, -6 * k); g.closePath(); g.fill(); // belly
+    g.beginPath(); g.arc(10.6 * k, -15.4 * k, 1.9 * k, 0, Math.PI * 2); g.fill(); // round ear on top
+    g.fillStyle = "#9a9a9a"; g.beginPath(); g.moveTo(15.5 * k, -12.4 * k); g.quadraticCurveTo(18 * k, -11.5 * k, 20 * k, -10.5 * k);
+    g.lineTo(19.5 * k, -8.8 * k); g.quadraticCurveTo(17 * k, -8.4 * k, 15 * k, -8.6 * k); g.closePath(); g.fill(); // grey muzzle
+    g.fillStyle = INK; g.beginPath(); g.arc(19.8 * k, -10 * k, 0.9 * k, 0, Math.PI * 2); g.fill(); // nose
+    g.fillStyle = PAPER; g.beginPath(); g.arc(13.6 * k, -12.4 * k, 0.6 * k, 0, Math.PI * 2); g.fill(); // eye
+    g.fillStyle = INK; g.beginPath(); // paws
+    [[-11 + s, 0], [-6 - s, 0], [6 - s, 0], [10 + s, 0]].forEach(function (q) { g.ellipse((q[0] + 0.8) * k, -0.9 * k, 2 * k, 1 * k, 0, 0, Math.PI * 2); });
+    g.fill(); g.restore();
   }
   /** @param {CanvasRenderingContext2D} g @param {number} k */
   function chipmunk(g, k) {
@@ -213,19 +253,5 @@ var HikeArt = (function () {
     });
   }
 
-  // The summit party, t seconds in: confetti falling over the whole picture, some black, some outlined.
-  /** @param {CanvasRenderingContext2D} g @param {number} w @param {number} h @param {number} t */
-  function confetti(g, w, h, t) {
-    pen(g, 1.2);
-    for (var i = 0; i < 46; i++) {
-      var x = noise(i) * w + Math.sin(t * 3 + i) * 10, y = -10 + t * (h * 0.45 + noise(i + 0.4) * h * 0.5) - noise(i + 0.8) * 60;
-      g.save(); g.translate(x, y); g.rotate(t * 6 * (noise(i + 0.2) - 0.5) + i);
-      if (i % 2) g.fillRect(-3, -1.5, 6, 3); else g.strokeRect(-3, -1.5, 6, 3);
-      g.restore();
-    }
-  }
-  /** Jump height (px) of the hiker t seconds into the party: three hops, smaller each time. @param {number} t */
-  function hop(t) { return t >= PARTY_S ? 0 : Math.abs(Math.sin(t / PARTY_S * Math.PI * 3)) * 16 * (1 - t / PARTY_S); }
-
-  return { places: places, lakes: lakes, signs: signs, noise: noise, zoo: [deer, chipmunk, birds, moose, bear], rocks: rocks, animals: animals, flags: flags, confetti: confetti, hop: hop, PARTY_S: PARTY_S };
+  return { places: places, lakes: lakes, signs: signs, noise: noise, zoo: [deer, chipmunk, birds, moose, bear], bear: bear, bears: bears, critters: critters, spot: spot, rocks: rocks, animals: animals, flags: flags };
 })();

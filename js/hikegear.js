@@ -1,101 +1,86 @@
 // @ts-check
-// HIKING SIMULATOR: YOUR HIKER (owner, Dec 11 2026: "add option to customize hiker, pick an avatar head and backpack.
-// also come up with a fun cheat code menu and some upgrades and super powers"; reworked the same night: "Don't say head
-// just say choose your hiker", "Give 5 backpack options (different styling and colors)", "Super powers should unlock with
-// actual real peaks logged", "Accessories should unlock from step count within the simulator", "Get rid of the cheat
-// codes, move them into superpowers, explain what each super power does"). Kept on this phone (localStorage).
-//  - Hiker: the classic stick hiker with a cap, or any crew member's picture as the head.
-//  - Backpack: 5 styles, all free, each drawn as a small preview. Colour picked on its own (owner, Dec 12 2026: "Show
-//    preview of packs in the menu, and allow colors to be changed independently"); 7 colours from the ADK logo set.
-//  - Accessories: unlock with lifetime steps tapped in the simulator; wear as many as you like.
-//  - Super powers: unlock with real 46 peaks logged (the signed-in hiker's count from the log). "button" powers show
-//    as buttons during a hike; "switch" powers are turned on here and stay on. Moose juice and Helicopter move you
-//    without tapping, so a hike that used them doesn't save a finish (no badge, no bonus-list ticks).
-//  - DEMO mode only: a box at the bottom pretends a number of peaks logged (owner: "let me override the log for the
-//    demo"); ignored once the app runs on the real sheet.
+// HIKING SIMULATOR: YOUR HIKER'S SETUP, kept on this phone (localStorage): backpack and its colour, accessories,
+// cheat codes. The lists are in js/hikeitems.js; the "Pick your hiker" panel is js/hikesheet.js. Owner's requests,
+// Dec 11-12 2026:
+//  - Your hiker's head is the signed-in hiker's own avatar (no picking someone else any more), or the stick head.
+//  - Backpacks and colours unlock with lifetime simulator steps (fanny pack and red free; three packs by virtual
+//    peaks); each pack keeps its own colour.
+//  - Accessories and cheat codes unlock by simulator steps, virtual peaks (different peaks summited in the simulator)
+//    or real 46 peaks logged, as js/hikeitems.js (or developer mode) says. One accessory per category, 3 cheat codes.
+//  - Winter (Dec 21 to Mar 21, the 46er club's winter dates) adds winter accessories and cheat codes.
+//  - DEMO mode only: everything unlocked to try out, with switches to see the locks and to try winter.
+//  - Kept per person (review, Dec 13 2026): the setup, lifetime steps, virtual peaks and the hike in progress are saved
+//    under the signed-in hiker's id, so someone else signing in on the same phone starts fresh (mine()).
 var HikeGear = (function () {
   "use strict";
-  var h = U.h, KEY = "pb-hiker", TOTAL = "pb-hike-total", FAKE = "pb-hiker-peaks", TOPS = "pb-hike-summits";
+  var KEY = "pb-hiker", TOTAL = "pb-hike-total", FAKE = "pb-hiker-peaks", TOPS = "pb-hike-tops", MAX = 3;
+  var ALL = "pb-hiker-all", COLD = "pb-hiker-winter"; // demo switches: unlock everything (default on), winter
+  var PACKS = HikeItems.PACKS, COLOURS = HikeItems.COLOURS;
 
-  /** colour = the pack colour picked ("" = the pack's own starting colour). pick = super powers chosen on this page: only those show as buttons in the game (owner, Dec 12 2026: "you should have
-   * to select from the menu before it shows up in game"). @typedef {{ head: string, pack: string, colour: string, gear: string[], on: string[], pick: string[] }} Look */
-  /** Backpacks: style = how hikedraw.js draws it; colour = its starting colour until one is picked.
-   * need = lifetime simulator steps to unlock. @type {{ id: string, name: string, need: number, colour: string, what: string }[]} */
-  var PACKS = [ // only the daypack to start; the rest unlock with simulator steps (owner, Dec 12 2026; step counts = Claude's calls)
-    { id: "day", name: "Daypack", need: 0, colour: "#D21219", what: "Light, everything you need for a day hike." },
-    { id: "fanny", name: "Fanny pack", need: 500, colour: "#F8BA0F", what: "Travelling light. Maybe too light." },
-    { id: "ruck", name: "Canvas rucksack", need: 2000, colour: "#8a4b16", what: "Round and a little lumpy. A classic." },
-    { id: "big", name: "Overnight pack", need: 4000, colour: "#047A3B", what: "Tall, with a sleeping pad rolled underneath." },
-    { id: "frame", name: "Frame pack", need: 7500, colour: "#3A9FD8", what: "An old-school external frame." },
-    { id: "tower", name: "Extra tall pack", need: 12500, colour: "#F8BA0F", what: "Taller than you. It flops with every step." },
-    { id: "sled", name: "Expedition sled", need: 17500, colour: "#3A9FD8", what: "Pulled behind you on a rope. For the winter 46." },
-    { id: "balloon", name: "Balloon pack", need: 25000, colour: "#D21219", what: "A pack with balloons tied on. What could go wrong?" } // js/hikeballoon.js
-  ];
-  /** Pack colours: the ADK 46-R logo set plus the app's light green and ghost grey (CLAUDE.md "Colours").
-   * @type {{ name: string, hex: string }[]} */
-  var COLOURS = [
-    { name: "Red", hex: "#D21219" }, { name: "Green", hex: "#047A3B" }, { name: "Blue", hex: "#3A9FD8" },
-    { name: "Brown", hex: "#8a4b16" }, { name: "Yellow", hex: "#F8BA0F" }, { name: "Light green", hex: "#8EE0A8" },
-    { name: "Grey", hex: "#C9CCD1" }
-  ];
-  /** Accessories: need = lifetime steps tapped in the simulator; summit = needs a summit reached in the simulator instead
-   * (owner, Dec 12 2026: "Summit flag should only unlock when a peak is summited").
-   * @type {{ id: string, name: string, need: number, what: string, summit?: boolean }[]} */
-  var GEAR = [
-    { id: "hat", name: "Sun hat", need: 1000, what: "A wide brim for the open summits." },
-    { id: "bandana", name: "Bandana", need: 2500, what: "Red, around the neck." },
-    { id: "bear", name: "Bear canister", need: 5000, what: "Strapped on top of the pack. The bears are not impressed." },
-    { id: "lamp", name: "Headlamp", need: 10000, what: "For the alpine start." },
-    { id: "guitar", name: "Lean-to guitar", need: 15000, what: "Someone has to play at the lean-to." },
-    { id: "rock", name: "Big rock", need: 20000, what: "Carried out in front of you instead of a pole. No reason." }, // owner, Dec 12 2026
-    { id: "flag", name: "Summit flag", need: 0, summit: true, what: "A little flag flying off the pack." }
-  ];
-  /** Super powers. peaks = real 46 peaks logged to unlock. kind "button": used during a hike from a button (once per
-   * hike unless many); "switch": turned on here and stays on. mult = steps per tap for secs; jump = steps at once;
-   * cheat = moves you without tapping, so the hike won't count. ride = you're carried (kind: what draws it, js/hikeextras.js)
-   * this many steps in secs seconds. Owner, Dec 12 2026 (later): all timed boosts last 1 minute; Trail magic became the
-   * Friendly stranger's piggyback ride; Moose juice renamed Stewart's sugar rush (its id stays "moose"); Bigfoot = big feet.
-   * Owner, Dec 12 2026: added Bunny hop, Big steps, Moose friend; the sugar rush comes from gummy worms. Their peak counts
-   * are Claude's calls.
-   * @typedef {{ id: string, name: string, peaks: number, kind: "button" | "switch", what: string, secs: number, mult: number, jump: number, cheat: boolean, many?: boolean, ride?: { kind: string, steps: number, secs: number } }} Power */
-  /** @type {Power[]} */
-  var POWERS = [
-    { id: "bigfoot", name: "Bigfoot", peaks: 1, kind: "switch", what: "Giant feet on your hiker. Just for looks.", secs: 0, mult: 1, jump: 0, cheat: false },
-    { id: "bunny", name: "Bunny hop", peaks: 2, kind: "switch", what: "Floppy bunny ears, and you hop: tap the same step button as often as you like.", secs: 0, mult: 1, jump: 0, cheat: false },
-    { id: "flies", name: "Black flies", peaks: 3, kind: "switch", what: "A cloud of black flies follows your head. Very realistic. Just for looks.", secs: 0, mult: 1, jump: 0, cheat: false },
-    { id: "wind", name: "Second wind", peaks: 5, kind: "button", what: "Every tap counts as 2 steps for 1 minute. Once per hike.", secs: 60, mult: 2, jump: 0, cheat: false },
-    { id: "big", name: "Big steps", peaks: 8, kind: "button", what: "Giant strides: every tap counts as 4 steps for 1 minute. Once per hike.", secs: 60, mult: 4, jump: 0, cheat: false },
-    { id: "magic", name: "Friendly stranger", peaks: 10, kind: "button", what: "A friendly stranger gives you a piggyback ride 1,000 steps up the trail. Once per hike.", secs: 0, mult: 1, jump: 0, cheat: false, ride: { kind: "stranger", steps: 1000, secs: 5 } },
-    { id: "party", name: "Party time", peaks: 15, kind: "switch", what: "Summit parties go completely over the top: strobe lights, a disco ball, fireworks.", secs: 0, mult: 1, jump: 0, cheat: false },
-    { id: "moosey", name: "Moose friend", peaks: 20, kind: "button", what: "A friendly moose carries you for 100 steps. Once per hike.", secs: 0, mult: 1, jump: 0, cheat: false, ride: { kind: "moose", steps: 100, secs: 8 }},
-    { id: "sugar", name: "Gummy worm sugar rush", peaks: 23, kind: "button", what: "A handful of gummy worms: every tap counts as 3 steps for 1 minute. Once per hike.", secs: 60, mult: 3, jump: 0, cheat: false },
-    { id: "moose", name: "Stewart's sugar rush", peaks: 30, kind: "switch", what: "Every tap counts as 10 steps. Hikes with it on don't count for the badge.", secs: 0, mult: 10, jump: 0, cheat: true },
-    { id: "heli", name: "Helicopter", peaks: 40, kind: "button", what: "A helicopter flies you to the next summit, as often as you like. A hike that uses it doesn't count for the badge.", secs: 0, mult: 1, jump: 0, cheat: true, many: true },
-    { id: "fever", name: "Summit fever", peaks: 46, kind: "button", what: "Only for 46ers. Every tap counts as 5 steps for 1 minute. Once per hike.", secs: 60, mult: 5, jump: 0, cheat: false }
-  ];
-
+  /** colours = each pack's own colour (owner, Dec 12 2026: "Pack color should only change the selected pack"; missing =
+   * red); gear = accessories worn (one per category); on = switch cheat codes turned on; pick = cheat codes chosen
+   * (only those show in the game). @typedef {{ pack: string, colours: Record<string, string>, gear: string[], on: string[], pick: string[] }} Look */
+  /** The signed-in hiker's own copy of a key (review, Dec 13 2026). Before Dec 13 the keys had no id: the first hiker
+   * to open the simulator on this phone takes over what was there. No one signed in: the plain key. @param {string} k */
+  function mine(k) {
+    var me = Data.state && Data.state.me;
+    if (!me) return k;
+    var at = k + "." + me;
+    try { var old = localStorage.getItem(k); if (old !== null && localStorage.getItem(at) === null) { localStorage.setItem(at, old); localStorage.removeItem(k); } } catch (e) { /* private mode */ }
+    return at;
+  }
   /** @returns {Look} */
   function look() {
     /** @param {unknown} a */ function list(a) { return Array.isArray(a) ? a.map(String) : []; }
     try {
-      var x = JSON.parse(localStorage.getItem(KEY) || "null");
+      var x = JSON.parse(localStorage.getItem(mine(KEY)) || "null");
       if (x && typeof x === "object") {
-        var pk = String(x.pack || "day"), co = String(x.colour || "");
-        return { head: String(x.head || "stick"), pack: PACKS.some(function (k) { return k.id === pk && total() >= k.need; }) ? pk : "day", // a locked pack falls back to the daypack
-          colour: COLOURS.some(function (k) { return k.hex === co; }) ? co : "", gear: list(x.gear), on: list(x.on), pick: list(x.pick) };
+        var pk = String(x.pack || "fanny");
+        /** @type {Record<string, string>} */ var cols = {};
+        var had = x.colours && typeof x.colours === "object" ? x.colours : {};
+        if (x.colour && !x.colours) had = { [pk]: x.colour }; // the old one colour for every pack: kept for the pack it was on
+        Object.keys(had).forEach(function (id) { var hex = String(had[id]); if (COLOURS.some(function (k) { return k.hex === hex; })) cols[id] = hex; });
+        return { pack: PACKS.some(function (k) { return k.id === pk && packOpen(k); }) ? pk : "fanny", // a locked pack falls back to the free one
+          colours: cols, gear: list(x.gear).slice(0, 12), on: list(x.on), pick: list(x.pick).slice(0, MAX) };
       }
     } catch (e) { /* fall through */ }
-    return { head: "stick", pack: "day", colour: "", gear: [], on: [], pick: [] };
+    return { pack: "fanny", colours: {}, gear: [], on: [], pick: [] };
   }
   /** @param {Look} l */
-  function keep(l) { try { localStorage.setItem(KEY, JSON.stringify(l)); } catch (e) { /* private mode */ } headImg = null; headFor = ""; }
-  function total() { return +(localStorage.getItem(TOTAL) || 0) || 0; }
-  /** summits reached in the simulator on this phone (not by Helicopter or Moose juice) */
-  function summits() { return +(localStorage.getItem(TOPS) || 0) || 0; }
-  function addSummit() { try { localStorage.setItem(TOPS, String(summits() + 1)); } catch (e) { /* private mode */ } }
-  /** an accessory is unlocked @param {{ need: number, summit?: boolean }} k */
-  function has(k) { return k.summit ? summits() > 0 : total() >= k.need; }
-  function addStep() { try { localStorage.setItem(TOTAL, String(total() + 1)); } catch (e) { /* private mode */ } }
+  function keep(l) { try { localStorage.setItem(mine(KEY), JSON.stringify(l)); } catch (e) { /* private mode */ } }
+  /** @param {string} k */
+  function num(k) { return +(localStorage.getItem(k) || 0) || 0; }
+  /** @param {string} k @param {string | null} v */
+  function put(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* private mode */ } }
+  function total() { return num(mine(TOTAL)); }
+  function addStep() { put(mine(TOTAL), String(total() + 1)); }
+  /** peaks reached in the simulator on this phone (not by Helicopter) @returns {string[]} */
+  function tops() { try { var a = JSON.parse(localStorage.getItem(mine(TOPS)) || "[]"); return Array.isArray(a) ? a.map(String) : []; } catch (e) { return []; } }
+  /** @param {string} peakId */
+  function addSummit(peakId) { var t = tops(); if (t.indexOf(peakId) < 0) put(mine(TOPS), JSON.stringify(t.concat([peakId]))); }
+  /** Virtual peaks: different peaks summited in the simulator, on this phone or on finished hikes on the sheet. */
+  function vpeaks() {
+    /** @type {Record<string, boolean>} */ var got = {};
+    tops().forEach(function (p) { got[p] = true; });
+    (Data.state.simhikes || []).forEach(function (s) {
+      if (s.person !== Data.state.me) return;
+      var g = GROUPS.filter(function (x) { return x.id === s.route; })[0];
+      if (g) g.peaks.forEach(function (p) { got[p] = true; });
+    });
+    return Object.keys(got).length;
+  }
+  /** DEMO only: everything unlocked (on unless switched off) */
+  function all() { return !!Data.demo && localStorage.getItem(ALL) !== "0"; }
+  /** Winter: Dec 21 to Mar 21 inclusive, as the 46er club counts it (CLAUDE.md "Winter 46"). DEMO can switch it on. */
+  function winter() {
+    if (Data.demo && localStorage.getItem(COLD)) return localStorage.getItem(COLD) === "1";
+    var d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate();
+    return md >= 1221 || md <= 321;
+  }
+  /** a pack you may use @param {{ by: UnlockBy, need: number }} k */
+  function packOpen(k) { return all() || have(k) >= k.need; }
+  /** a pack colour you may use @param {{ need: number }} c */
+  function colourOpen(c) { return all() || total() >= c.need; }
   /** The demo override (a number 0-46), or null to use the log. Only in DEMO mode. */
   function fake() {
     if (!Data.demo) return null;
@@ -105,40 +90,105 @@ var HikeGear = (function () {
   function logged() { return Data.state.me ? Rules.personStats(Data.state, Data.state.me).count : 0; }
   /** Real 46 peaks the signed-in hiker has logged, or the demo override. */
   function peaks() { var f = fake(); return f !== null ? f : logged(); }
-  /** @param {string} id */
-  function power(id) { return POWERS.filter(function (k) { return k.id === id; })[0]; }
-  /** @param {Power} k */
-  function unlocked(k) { return peaks() >= k.peaks; }
-  /** a switch power is on when it was turned on AND is still unlocked @param {string} id */
-  function on(id) { var k = power(id); return !!k && k.kind === "switch" && ready(k) && look().on.indexOf(id) >= 0; }
-  /** unlocked AND chosen on the Your hiker page, so it shows in the game @param {Power} k */
-  function ready(k) { return unlocked(k) && look().pick.indexOf(k.id) >= 0; }
-  /** an accessory is worn when picked AND unlocked @param {string} id */
-  function wearing(id) { var k = GEAR.filter(function (x) { return x.id === id; })[0]; return !!k && has(k) && look().gear.indexOf(id) >= 0; }
-  /** turn a switch power on or off (from its button in the game) @param {string} id */
-  function toggle(id) { var l = look(); l.on = l.on.indexOf(id) >= 0 ? l.on.filter(function (x) { return x !== id; }) : l.on.concat([id]); keep(l); }
-  /** steps one tap gives from switch powers */
-  function tapMult() { return on("moose") ? 10 : 1; }
-  /** Your pack's colour: the one picked, else the pack's own. @param {Look} [l] */
-  function packColour(l) {
-    var x = l || look(), k = PACKS.filter(function (p) { return p.id === x.pack; })[0];
-    return x.colour || (k ? k.colour : "#D21219");
+  /** how far along you are toward what unlocks k @param {{ by: UnlockBy }} k */
+  function have(k) { return k.by === "steps" ? total() : k.by === "vpeaks" ? vpeaks() : peaks(); }
+  /** an accessory or cheat code you may use @param {{ by: UnlockBy, need: number, winter?: boolean }} k */
+  function unlocked(k) { return (!k.winter || winter()) && (all() || have(k) >= k.need); }
+  /** "1,000 steps", "1 virtual peak", "3 real peaks", "all 46 real peaks" @param {{ by: UnlockBy, need: number }} k */
+  function rule(k) {
+    if (k.by === "steps") return n(k.need) + " steps";
+    var what = k.by === "vpeaks" ? "virtual peak" : "real peak";
+    return k.need >= 46 ? "all 46 " + what + "s" : k.need + " " + what + (k.need === 1 ? "" : "s");
   }
+  /** The cheat codes offered right now. In winter a winter one stands in the place of its summer one (swap), with the
+   * summer one's unlock, like the accessories. */
+  function powers() {
+    var cold = winter();
+    return HikeItems.codes().filter(function (k) { return !k.winter; }).map(function (k) {
+      var w = cold ? HikeItems.POWERS.filter(function (x) { return x.swap === k.id; })[0] : undefined;
+      return w ? Object.assign({}, w, { by: k.by, need: k.need }) : k;
+    });
+  }
+  /** The accessories offered right now. In winter a winter one stands in the place of its summer one, with the summer
+   * one's unlock (as developer mode may have changed it). */
+  function gearList() {
+    var list = HikeItems.gear(), cold = winter();
+    return list.filter(function (k) { return !k.winter; }).map(function (k) {
+      var w = cold ? HikeItems.GEAR.filter(function (x) { return x.swap === k.id; })[0] : undefined;
+      return w ? Object.assign({}, w, { by: k.by, need: k.need }) : k;
+    });
+  }
+  // What's open right now, as "kind:name" (owner, Dec 13 2026: "add a little note on screen when new accessory is
+  // unlocked"). Packs and colours count too. Nothing when "Unlock everything" is on (demo).
+  function opened() {
+    if (all()) return [];
+    return PACKS.filter(packOpen).map(function (k) { return "Backpack:" + k.name; })
+      .concat(COLOURS.filter(colourOpen).map(function (c) { return "Pack colour:" + c.name; }))
+      .concat(gearList().filter(unlocked).map(function (k) { return "Accessory:" + k.name; }));
+  }
+  /** Run fn (a step or a summit), then say what it newly unlocked: ["Accessory: Bandana"]. @param {() => void} fn @returns {string[]} */
+  function news(fn) {
+    var before = opened();
+    fn();
+    return opened().filter(function (x) { return before.indexOf(x) < 0; }).map(function (x) { return x.replace(":", ": "); });
+  }
+  /** @param {string} id */
+  function power(id) { return HikeItems.POWERS.filter(function (k) { return k.id === id; })[0]; }
+  /** The picked cheat codes that are on offer and unlocked right now. A winter code picked in winter, or one that
+   * developer mode has since locked, doesn't count against the 3 (review, Dec 13 2026: after Mar 21 those used to fill
+   * the slots out of sight, so nothing new could be picked). */
+  function picks() { var offer = powers(); return look().pick.filter(function (id) { return offer.some(function (k) { return k.id === id && unlocked(k); }); }); }
+  /** unlocked AND chosen, so it shows in the game @param {Power} k */
+  function ready(k) { return unlocked(k) && look().pick.indexOf(k.id) >= 0; }
+  /** a switch cheat code is on when it was turned on AND is ready @param {string} id */
+  function on(id) { var k = power(id); return !!k && k.kind === "switch" && ready(k) && look().on.indexOf(id) >= 0; }
+  /** an accessory is worn when picked AND unlocked @param {string} id */
+  function wearing(id) { var k = gearList().filter(function (x) { return x.id === id; })[0]; return !!k && unlocked(k) && look().gear.indexOf(id) >= 0; }
+  /** Turn a switch cheat code on (every other one goes off: only one at a time, owner) or off. @param {string} id @param {boolean} want */
+  function setOn(id, want) { var l = look(); l.on = want ? [id] : []; keep(l); }
+  /** Pick or drop an accessory ("gear": one per category, a new one replaces the old) or cheat code ("pick": up to 3,
+   * owner; false when full). @param {"gear" | "pick"} which @param {string} id @returns {boolean} */
+  function toggle(which, id) {
+    var l = look(), list = l[which];
+    if (list.indexOf(id) >= 0) l[which] = list.filter(function (x) { return x !== id; });
+    else if (which === "gear") {
+      var cat = catOf(id);
+      l.gear = list.filter(function (x) { return catOf(x) !== cat; }).concat([id]);
+    } else if (picks().length >= MAX) return false;
+    else l[which] = picks().concat([id]); // hidden ones (winter codes out of season, locked ones) are let go
+    keep(l); return true;
+  }
+  /** @param {string} id */
+  function catOf(id) { var k = HikeItems.GEAR.filter(function (x) { return x.id === id; })[0]; return k ? k.cat : ""; }
+  /** @param {string} pack */
+  function setPack(pack) { var l = look(); l.pack = pack; keep(l); }
+  /** @param {string} hex */
+  function setColour(hex) { var l = look(); l.colours[l.pack] = hex; keep(l); }
+  /** The worn pack's colour: the one picked for it, else red. @param {Look} [l] @param {string} [pack] another pack's */
+  function packColour(l, pack) { var x = l || look(); return x.colours[pack || x.pack] || COLOURS[0].hex; }
+  /** the signed-in hiker @returns {Person | undefined} */
+  function me() { return Data.state.people.filter(function (p) { return p.id === Data.state.me; })[0]; }
+  /** whose name goes on the million dollar check as the payer (developer mode; owner Dec 12 2026) */
+  function checkFrom() {
+    var id = Data.state.simconfig && Data.state.simconfig.checkFrom, p = Data.state.people.filter(function (x) { return x.id === id; })[0];
+    return p ? p.name : "The Management";
+  }
+  /** this hiker's bike pedal is broken (developer mode; owner Dec 12 2026) */
+  function bikeBroken() { var c = Data.state.simconfig; return !!c && !!c.bikeBroken && c.bikeBroken.indexOf(Data.state.me) >= 0; }
 
-  // The head picture for the canvas, loaded once per choice. null while loading or for the stick head.
+  // The head picture for the canvas: the signed-in hiker's own (owner, Dec 12 2026: "the avatar is based on who is
+  // signed in"), loaded once. null while loading, or for the stick head.
   /** @type {HTMLImageElement | null} */ var headImg = null;
   var headFor = "", round = false;
   /** @param {() => void} [ready] called once the picture has loaded, to redraw */
   function head(ready) {
-    var l = look();
-    if (l.head === "stick") return null;
-    if (headFor === l.head) return headImg && headImg.complete && headImg.naturalWidth ? { img: headImg, round: round } : null;
-    headFor = l.head; headImg = null;
-    var p = Data.state.people.filter(function (x) { return x.id === l.head; })[0];
+    var p = me();
     if (!p) return null;
+    if (headFor === p.id) return headImg && headImg.complete && headImg.naturalWidth ? { img: headImg, round: round } : null;
+    headFor = p.id; headImg = null;
     var cut = Photos.find(p.id, "head"), prof = Photos.find(p.id, "profile");
     var demo = /^img\/crew-demo\/[a-z0-9-]+\.jpg$/.test(p.pic || "") ? p.pic || "" : "";
-    var want = l.head;
+    var want = p.id;
     /** @param {string} u @param {boolean} r */
     function use(u, r) {
       if (headFor !== want) return;
@@ -149,90 +199,11 @@ var HikeGear = (function () {
     else if (demo) use(demo, true);
     return null;
   }
-
-  // The "Your hiker" page (#hike/gear).
-  /** @returns {View} */
-  function view() {
-    var l = look();
-    var heads = h("div", { class: "gear-heads" }), packs = h("div", { class: "gear-list" }), colours = h("div", { class: "gear-colours" });
-    var gear = h("div", { class: "gear-list" }), powers = h("div", { class: "gear-list" });
-    /** @param {string} label @param {boolean} chosen @param {() => void} fn @param {HTMLElement} pic */
-    function pick(label, chosen, fn, pic) {
-      return h("button", { type: "button", class: "gear-head" + (chosen ? " on" : ""), "aria-pressed": String(chosen), onclick: fn }, pic, h("span", null, label));
-    }
-    function draw() {
-      l = look();
-      var steps = total(), have = peaks();
-      U.clear(heads);
-      heads.appendChild(pick("Classic", l.head === "stick", function () { l.head = "stick"; keep(l); draw(); }, h("span", { class: "gear-stick", "aria-hidden": "true" })));
-      App.hikers().forEach(function (p) {
-        heads.appendChild(pick(p.trail || p.name, l.head === p.id, function () { l.head = p.id; keep(l); draw(); }, Faces.head(p)));
-      });
-      U.clear(packs);
-      var col = packColour(l);
-      /** @type {HTMLCanvasElement[]} */ var pics = [];
-      PACKS.forEach(function (k) {
-        var pic = /** @type {HTMLCanvasElement} */ (h("canvas", { class: "gear-pack-pic", width: "60", height: "72", "aria-hidden": "true" }));
-        pic.dataset.pack = k.id; pics.push(pic);
-        var open = steps >= k.need;
-        packs.appendChild(h("button", { type: "button", class: "gear-row gear-pack" + (l.pack === k.id ? " on" : ""), "aria-pressed": String(l.pack === k.id), disabled: !open,
-          onclick: function () { l.pack = k.id; keep(l); draw(); } }, pic, h("b", null, k.name),
-          h("span", null, open ? k.what : "Unlocks at " + n(k.need) + " steps in the simulator (" + n(steps) + " so far).")));
-      });
-      // drawn once the rows are on the page (the canvas needs its size); every pack shows in the colour picked
-      requestAnimationFrame(function () { pics.forEach(function (c) { HikeDraw.packPreview(c, c.dataset.pack || "day", col); }); });
-      U.clear(colours);
-      COLOURS.forEach(function (k) {
-        var b = h("button", { type: "button", class: "gear-colour" + (col === k.hex ? " on" : ""), "aria-pressed": String(col === k.hex), "aria-label": k.name,
-          onclick: function () { l.colour = k.hex; keep(l); draw(); } });
-        b.style.background = k.hex;
-        colours.appendChild(b);
-      });
-      U.clear(gear);
-      GEAR.forEach(function (k) {
-        var ok = has(k), worn = ok && l.gear.indexOf(k.id) >= 0;
-        gear.appendChild(h("button", { type: "button", class: "gear-row" + (worn ? " on" : ""), disabled: !ok, "aria-pressed": String(worn),
-          onclick: function () { l.gear = worn ? l.gear.filter(function (x) { return x !== k.id; }) : l.gear.concat([k.id]); keep(l); draw(); } },
-          h("b", null, k.name + (worn ? " (wearing)" : "")),
-          h("span", null, ok ? k.what : k.summit ? "Unlocks when you reach a summit in the simulator." : "Unlocks at " + n(k.need) + " steps in the simulator (" + n(steps) + " so far).")));
-      });
-      U.clear(powers);
-      POWERS.forEach(function (k) {
-        var ok = have >= k.peaks, at = k.peaks >= 46 ? "all 46" : k.peaks + (k.peaks === 1 ? " real peak" : " real peaks");
-        var picked = ok && l.pick.indexOf(k.id) >= 0;
-        powers.appendChild(h("button", { type: "button", class: "gear-row gear-power" + (ok ? "" : " locked") + (picked ? " on" : ""), disabled: !ok, "aria-pressed": String(picked),
-          onclick: function () { l.pick = picked ? l.pick.filter(function (x) { return x !== k.id; }) : l.pick.concat([k.id]); keep(l); draw(); } },
-          h("b", null, k.name, h("small", { class: "gear-at" }, at)), h("span", null, k.what),
-          ok ? null : h("em", null, "Unlocks at " + at + " logged (" + have + " so far).")));
-      });
-    }
-    var body = h("main", { class: "screen hike-pick hike-gear" },
-      h("h2", { class: "gear-title" }, "Choose your hiker"), heads,
-      h("h2", { class: "gear-title" }, "Backpack"), packs,
-      h("h2", { class: "gear-title" }, "Pack colour"), colours,
-      h("h2", { class: "gear-title" }, "Accessories"), gear,
-      h("h2", { class: "gear-title" }, "Super powers"), powers,
-      demoBox());
-    // DEMO only: pretend a number of the 46 logged, to show the locks (owner, Dec 11 2026).
-    function demoBox() {
-      if (!Data.demo) return null;
-      var f = fake();
-      var num = h("input", { type: "number", class: "gear-fake", min: "0", max: "46", inputmode: "numeric", "aria-label": "Peaks logged, demo only",
-        value: f === null ? "" : String(f), placeholder: String(logged()) });
-      num.addEventListener("input", function () {
-        try { if (num.value === "") localStorage.removeItem(FAKE); else localStorage.setItem(FAKE, num.value); } catch (e) { /* private mode */ }
-        draw();
-      });
-      return h("div", { class: "gear-demo" }, h("label", null, "Demo only: peaks logged ", num, " of 46"), h("p", null, "Empty = use the log."));
-    }
-    draw();
-    var top = App.top("Your hiker", "", true);
-    top.appendChild(h("a", { class: "hike-x", href: "#hike/pick", "aria-label": "Back to the hike list" }, App.icon("close")));
-    return { top: top, body: body };
-  }
   /** @param {number} x */
   function n(x) { return Math.round(x).toLocaleString("en-US"); }
 
-  return { view: view, look: look, head: head, total: total, addStep: addStep, addSummit: addSummit, peaks: peaks, power: power, unlocked: unlocked, ready: ready,
-    on: on, toggle: toggle, wearing: wearing, tapMult: tapMult, packColour: packColour, COLOURS: COLOURS, POWERS: POWERS, PACKS: PACKS, GEAR: GEAR };
+  return { news: news, look: look, mine: mine, picks: picks, head: head, total: total, addStep: addStep, addSummit: addSummit, vpeaks: vpeaks, peaks: peaks, fake: fake, logged: logged,
+    power: power, powers: powers, gearList: gearList, unlocked: unlocked, ready: ready, on: on, setOn: setOn, wearing: wearing, toggle: toggle,
+    setPack: setPack, setColour: setColour, packOpen: packOpen, colourOpen: colourOpen, packColour: packColour, winter: winter, all: all, rule: rule, have: have,
+    me: me, checkFrom: checkFrom, bikeBroken: bikeBroken, put: put, MAX: MAX, keys: { ALL: ALL, COLD: COLD, FAKE: FAKE } };
 })();
