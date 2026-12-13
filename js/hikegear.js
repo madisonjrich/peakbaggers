@@ -100,8 +100,15 @@ var HikeGear = (function () {
     var what = k.by === "vpeaks" ? "virtual peak" : "real peak";
     return k.need >= 46 ? "all 46 " + what + "s" : k.need + " " + what + (k.need === 1 ? "" : "s");
   }
-  /** the cheat codes offered right now (winter ones only in winter) */
-  function powers() { return HikeItems.codes().filter(function (k) { return !k.winter || winter(); }); }
+  /** The cheat codes offered right now. In winter a winter one stands in the place of its summer one (swap), with the
+   * summer one's unlock, like the accessories. */
+  function powers() {
+    var cold = winter();
+    return HikeItems.codes().filter(function (k) { return !k.winter; }).map(function (k) {
+      var w = cold ? HikeItems.POWERS.filter(function (x) { return x.swap === k.id; })[0] : undefined;
+      return w ? Object.assign({}, w, { by: k.by, need: k.need }) : k;
+    });
+  }
   /** The accessories offered right now. In winter a winter one stands in the place of its summer one, with the summer
    * one's unlock (as developer mode may have changed it). */
   function gearList() {
@@ -110,6 +117,20 @@ var HikeGear = (function () {
       var w = cold ? HikeItems.GEAR.filter(function (x) { return x.swap === k.id; })[0] : undefined;
       return w ? Object.assign({}, w, { by: k.by, need: k.need }) : k;
     });
+  }
+  // What's open right now, as "kind:name" (owner, Dec 13 2026: "add a little note on screen when new accessory is
+  // unlocked"). Packs and colours count too. Nothing when "Unlock everything" is on (demo).
+  function opened() {
+    if (all()) return [];
+    return PACKS.filter(packOpen).map(function (k) { return "Backpack:" + k.name; })
+      .concat(COLOURS.filter(colourOpen).map(function (c) { return "Pack colour:" + c.name; }))
+      .concat(gearList().filter(unlocked).map(function (k) { return "Accessory:" + k.name; }));
+  }
+  /** Run fn (a step or a summit), then say what it newly unlocked: ["Accessory: Bandana"]. @param {() => void} fn @returns {string[]} */
+  function news(fn) {
+    var before = opened();
+    fn();
+    return opened().filter(function (x) { return before.indexOf(x) < 0; }).map(function (x) { return x.replace(":", ": "); });
   }
   /** @param {string} id */
   function power(id) { return HikeItems.POWERS.filter(function (k) { return k.id === id; })[0]; }
@@ -181,7 +202,7 @@ var HikeGear = (function () {
   /** @param {number} x */
   function n(x) { return Math.round(x).toLocaleString("en-US"); }
 
-  return { look: look, mine: mine, picks: picks, head: head, total: total, addStep: addStep, addSummit: addSummit, vpeaks: vpeaks, peaks: peaks, fake: fake, logged: logged,
+  return { news: news, look: look, mine: mine, picks: picks, head: head, total: total, addStep: addStep, addSummit: addSummit, vpeaks: vpeaks, peaks: peaks, fake: fake, logged: logged,
     power: power, powers: powers, gearList: gearList, unlocked: unlocked, ready: ready, on: on, setOn: setOn, wearing: wearing, toggle: toggle,
     setPack: setPack, setColour: setColour, packOpen: packOpen, colourOpen: colourOpen, packColour: packColour, winter: winter, all: all, rule: rule, have: have,
     me: me, checkFrom: checkFrom, bikeBroken: bikeBroken, put: put, MAX: MAX, keys: { ALL: ALL, COLD: COLD, FAKE: FAKE } };

@@ -94,7 +94,7 @@ var HikePowers = (function () {
       c.save(game); c.draw(p);
       return;
     }
-    if (k.kind === "pedal" && HikeGear.bikeBroken()) { // owner, Dec 12 2026 (who it is is set in developer mode, not here)
+    if (k.id === "bike" && HikeGear.bikeBroken()) { // owner, Dec 12 2026 (who it is is set in developer mode, not here)
       var close = HikeSheet.pop("Bike", h("div", null, h("p", null, "Sorry, you have to talk to your landlord and then get the pedal fixed first."),
         h("button", { type: "button", class: "btn wide", onclick: function () { close(); } }, "OK")));
       return;
@@ -118,6 +118,17 @@ var HikePowers = (function () {
   /** @param {Game} game @param {string} id @param {number} from when it ended (ms) */
   function rest(game, id, from) { game.wait = Object.assign({}, game.wait || {}); game.wait[id] = from + WAIT_MS; }
 
+  // End whatever cheat code is moving you, now (js/screens/hike.js: you reached a summit). Its recharge starts now.
+  /** @param {Parts} p */
+  function halt(p) {
+    var now = Date.now();
+    stopBoost(p.game);
+    if (p.carry) { rest(p.game, p.carry.id, now); p.carry = undefined; }
+    if (p.pedal) { rest(p.game, p.pedal.id || "bike", now); p.pedal = undefined; }
+    if (p.ski) p.ski = false;
+    p.holding = false;
+    C().save(p.game);
+  }
   // Carried along n steps in secs seconds: the Friendly stranger, a bear (js/hikemeet.js), the Helicopter
   // (js/hikeheli.js says when in its flight the steps go by). Taps do nothing meanwhile.
   /** @param {Parts} p @param {string} kind @param {string} id @param {number} n @param {number} secs */
@@ -126,6 +137,7 @@ var HikePowers = (function () {
     p.carry = { kind: kind, id: id, frac: 0, end: Date.now() + secs * 1000 };
     var end = p.carry.end;
     (function frame() {
+      if (!p.carry || p.carry.end !== end) { c.draw(p); return; } // stopped at a summit (halt)
       if (!p.scene.isConnected) { // left the screen mid-ride: you still get the whole ride, then the recharge (review, Dec 13 2026)
         var rest0 = Math.min(p.r.steps, from + n) - p.game.steps;
         if (rest0 > 0) c.move(p, rest0); // still carried, so no pop-ups; the finish waits for the game to open again
@@ -162,6 +174,7 @@ var HikePowers = (function () {
       p.carry = { kind: kind, id: k.id, frac: 0, end: Date.now() + k.secs * 1000 };
       var end = p.carry.end;
       (function tick() { // the window closes after k.secs, held or not
+        if (!p.carry || p.carry.end !== end) return; // stopped at a summit (halt) or something else took over
         if (!p.scene.isConnected) { p.carry = undefined; rest(p.game, k.id, end); C().save(p.game); return; } // left: the recharge still runs
         if (Date.now() < end) { setTimeout(tick, 100); return; }
         p.carry = undefined; p.holding = false; rest(p.game, k.id, end); c.save(p.game); c.draw(p);
@@ -169,7 +182,18 @@ var HikePowers = (function () {
       })();
     }
     if (!p.carry || p.carry.id !== k.id) return;
-    glide(p, function () { return k.look === "slide" ? slideRate(p) : k.rate || 100; }, function () { return !!p.carry && p.carry.id === k.id; });
+    glide(p, function () { return rateOf(p, k); }, function () { return !!p.carry && p.carry.id === k.id; });
+  }
+  // Steps a second for a hold cheat code. Most go at a fixed rate; a few go by the slope here (Claude's numbers):
+  // Mountain goat 180 uphill (over 5%) and 40 elsewhere; Skateboard slower uphill; Snowboard faster downhill.
+  /** @param {Parts} p @param {Power} k */
+  function rateOf(p, k) {
+    var gr = HikeSim.at(p.r, p.game.steps).grade, base = k.rate || 100;
+    if (k.look === "slide") return slideRate(p);
+    if (k.look === "goat") return gr > 5 ? 180 : 40;
+    if (k.look === "skate") return Math.max(15, Math.min(120, base - gr * 3));
+    if (k.look === "board") return Math.max(15, Math.min(180, base - gr * 6));
+    return base;
   }
   // Butt slide (owner, Dec 12 2026: "It needs to work on the downhill", "similar to ski but only on steep parts, if
   // it's not that steep you have to sit and scoot"): on a steep downhill you slide, faster the steeper; anywhere else
@@ -211,8 +235,9 @@ var HikePowers = (function () {
   /** @param {Parts} p @param {Power} k */
   function pedal(p, k) {
     var c = C(), end = Date.now() + k.secs * 1000;
-    p.pedal = { end: end, turn: 0, mult: k.mult };
+    p.pedal = { end: end, turn: 0, mult: k.mult, look: k.look || "bike", id: k.id };
     (function tick() {
+      if (!p.pedal || p.pedal.end !== end) { c.draw(p); return; } // stopped at a summit (halt)
       if (!p.scene.isConnected) { p.pedal = undefined; rest(p.game, k.id, end); c.save(p.game); return; } // left: the recharge still runs
       if (Date.now() < end) { setTimeout(tick, 100); return; }
       p.pedal = undefined; rest(p.game, k.id, end); c.save(p.game); c.draw(p);
@@ -253,11 +278,12 @@ var HikePowers = (function () {
   /** what the side view draws for the cheat codes going on @param {Parts} p */
   function mode(p) {
     var game = p.game, run = live(game);
-    return { big: run && game.boostId === "bigfoot", chase: run && game.boostId === "angry", pedal: p.pedal ? p.pedal.turn * Math.PI : -1, ski: !!p.ski, scoot: !!p.carry && p.carry.kind === "slide" && !sliding(p) };
+    return { big: run && game.boostId === "bigfoot", chase: run && game.boostId === "angry", pedal: p.pedal ? p.pedal.turn * Math.PI : -1, ski: !!p.ski, scoot: !!p.carry && p.carry.kind === "slide" && !sliding(p),
+      look: run && game.boostId ? (HikeItems.POWERS.filter(function (k) { return k.id === game.boostId; })[0] || { look: "" }).look || "" : "", uni: !!p.pedal && p.pedal.look === "uni" };
   }
 
   /** redraw the picture (js/hikemeet.js) @param {Parts} p */
   function redraw(p) { C().draw(p); }
 
-  return { bind: bind, held: held, buttons: buttons, floatAway: floatAway, hop: hop, live: live, busy: busy, ride: carry, redraw: redraw, ski: ski, pedalOnce: pedalOnce, mode: mode };
+  return { bind: bind, halt: halt, held: held, buttons: buttons, floatAway: floatAway, hop: hop, live: live, busy: busy, ride: carry, redraw: redraw, ski: ski, pedalOnce: pedalOnce, mode: mode };
 })();

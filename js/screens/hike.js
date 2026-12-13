@@ -20,7 +20,7 @@
  * (Moose friend, Car, Ski); pedal = the Bike going (until end, pedal turns, steps a pedal); ski = holding Ski;
  * fin = when the drive home began (performance.now() ms), 0 = not yet. meet = a hiker or bear stopping you (js/hikemeet.js): which,
  * what you chose, when it began; met = who you've already met; gone = bears that gave you a ride. All kept on screen only.
- * @typedef {{ game: Game, r: SimRoute, scene: HTMLCanvasElement, steps: HTMLElement, time: HTMLElement, party: number, carry?: { kind: string, id: string, frac: number, end: number }, float?: number, hop?: number, holding?: boolean, pedal?: { end: number, turn: number, mult: number, side?: "L" | "R" }, ski?: boolean, fin?: number, powers?: HTMLElement, feet?: HTMLElement, meet?: { kind: string, i: number, choice: string, t0: number }, met?: Record<string, boolean>, gone?: number[] }} Parts */
+ * @typedef {{ game: Game, r: SimRoute, scene: HTMLCanvasElement, steps: HTMLElement, time: HTMLElement, party: number, carry?: { kind: string, id: string, frac: number, end: number }, float?: number, hop?: number, holding?: boolean, pedal?: { end: number, turn: number, mult: number, side?: "L" | "R", look?: string, id?: string }, ski?: boolean, fin?: number, powers?: HTMLElement, feet?: HTMLElement, meet?: { kind: string, i: number, choice: string, t0: number }, met?: Record<string, boolean>, gone?: number[], owed?: number }} Parts */
 var Hike = (function () {
   "use strict";
   var h = U.h, KEY = "pb-hike", IDLE_MS = 10000;
@@ -174,7 +174,7 @@ var Hike = (function () {
     HikeDraw.scene(p.scene, p.r, p.game.steps, p.party ? (now - p.party) / 1000 : -1,
       { big: m.big, carry: p.carry ? p.carry.kind : "", frac: p.carry ? p.carry.frac : 0, float: p.float ? (now - p.float) / 1000 : -1, popped: !!p.game.popped,
         pose: p.game.taps || 0, hop: p.hop ? (now - p.hop) / 1000 : -1, ms: now, meet: HikeMeet.now(p), gone: p.gone || [],
-        chase: m.chase, pedal: m.pedal, ski: m.ski, scoot: m.scoot, finale: p.fin ? (now - p.fin) / 1000 : -1 });
+        chase: m.chase, pedal: m.pedal, ski: m.ski, scoot: m.scoot, look: m.look, uni: m.uni, finale: p.fin ? (now - p.fin) / 1000 : -1 });
     HikePowers.buttons(p);
   }
 
@@ -183,7 +183,7 @@ var Hike = (function () {
   function tapFoot(p, f) {
     if (p.carry || p.float || p.meet || p.pedal || p.ski || p.fin) return; // carried, up in the air, stopped, biking, skiing, driving home
     if (HikeDisaster.stuck()) { // under an avalanche: every tap digs (js/hikedisaster.js)
-      if (HikeDisaster.dig()) { HikeGear.addStep(); p.game.taps = (p.game.taps || 0) + 1; }
+      if (HikeDisaster.dig()) { unlockNote(p, HikeGear.news(HikeGear.addStep)); p.game.taps = (p.game.taps || 0) + 1; }
       draw(p); return;
     }
     if (HikeGear.look().pack === "balloon" && !p.game.popped) { HikePowers.floatAway(p); return; } // first step with the balloon pack
@@ -197,11 +197,11 @@ var Hike = (function () {
   function tapHop(p) {
     if (p.carry || p.float || p.meet || p.pedal || p.fin || !HikeGear.on("bunny")) return;
     if (HikeDisaster.stuck()) { // buried: a hop digs, like a step (review, Dec 13 2026)
-      if (HikeDisaster.dig()) { HikeGear.addStep(); p.game.taps = (p.game.taps || 0) + 1; }
+      if (HikeDisaster.dig()) { unlockNote(p, HikeGear.news(HikeGear.addStep)); p.game.taps = (p.game.taps || 0) + 1; }
       draw(p); return;
     }
     HikePowers.hop(p);
-    step(p);
+    step(p, 2); // a hop goes further (owner, Dec 13 2026: "Hop button makes you go further")
     HikeDisaster.maybe(p); // an avalanche can catch you hopping too
   }
   // Summit party (owner, Dec 11 2026: "fun animation upon reaching top"; Dec 12 2026: "Party time is not an upgrade
@@ -239,10 +239,11 @@ var Hike = (function () {
     p.game.steps = Math.max(0, at - 2); p.met = {}; save(p.game); move(p, 2);
   }
 
-  /** @param {Parts} p */
-  function step(p) {
-    var game = p.game, now = Date.now();
-    tap(p, game.boostEnd && game.boostEnd > now ? game.boost || 1 : 1);
+  // One step (or a hop, base 2), times any speed boost, times Tiny mode (a quarter) or Sloth mode (a half).
+  /** @param {Parts} p @param {number} [base] */
+  function step(p, base) {
+    var game = p.game, now = Date.now(), slow = HikeGear.on("tiny") ? 0.25 : HikeGear.on("sloth") ? 0.5 : 1;
+    tap(p, (base || 1) * (game.boostEnd && game.boostEnd > now ? game.boost || 1 : 1) * slow);
   }
   // One real tap (a step or a pedal) that moves you k steps.
   /** @param {Parts} p @param {number} k */
@@ -252,9 +253,10 @@ var Hike = (function () {
     var now = Date.now();
     if (game.last && now - game.last < IDLE_MS) game.tapMs += now - game.last; // only time spent tapping counts
     game.last = now;
-    HikeGear.addStep(); // lifetime taps (unlocks), one per real tap
+    unlockNote(p, HikeGear.news(HikeGear.addStep)); // lifetime taps (unlocks), one per real tap
     game.taps = (game.taps || 0) + 1;
-    move(p, k);
+    if (k !== Math.round(k)) { p.owed = (p.owed || 0) + k; k = Math.floor(p.owed); p.owed -= k; } // part steps add up
+    if (k) move(p, k); else draw(p);
   }
   // Move k steps along (a tap, a power or a cheat; k < 0 = sliding back on skis), with the summit party and the finish.
   /** @param {Parts} p @param {number} k */
@@ -263,15 +265,39 @@ var Hike = (function () {
     // best = the most summits reached on this hike: sliding back down on skis and walking up again doesn't replay a
     // summit's party (review, Dec 13 2026). Hikes started before then: the summits behind you count as reached.
     var best = Math.max(game.best || 0, before);
-    game.steps = Math.max(0, Math.min(r.steps, from + k));
+    var to = Math.max(0, Math.min(r.steps, from + k)), top = best < r.peaks.length ? Math.ceil(r.steps * r.peaks[best].mi / r.miles - 1e-9) : -1;
+    // Always stop at the top (owner, Dec 13 2026: "always stop at the top of the peak, no matter what super power is
+    // being used"): a move that would carry you past the next summit you haven't reached stops on it, and the cheat
+    // code going on ends there (its recharge starts).
+    if (top > from && to >= top) { to = top; if (!(p.carry && p.carry.kind === "heli")) HikePowers.halt(p); }
+    game.steps = to;
     var after = HikeSim.at(r, game.steps).bagged, topped = after > best, peak = topped ? r.peaks[after - 1] : null;
     game.best = Math.max(best, after);
     save(game);
-    if (peak && !game.cheat) HikeGear.addSummit(peak.id); // virtual peaks (the Shardblade, the check); not by Helicopter
+    if (peak && !game.cheat) { var pid = peak.id; unlockNote(p, HikeGear.news(function () { HikeGear.addSummit(pid); })); } // virtual peaks (the Shardblade, the check); not by Helicopter
     // No ribbing about your taps when the Helicopter flew you there (review, Dec 13 2026)
     if (peak && !p.party) celebrate(p, peak.name, !(p.carry && p.carry.kind === "heli")); else draw(p);
     if (!topped) HikeMeet.check(p, from, game.steps); // a hiker coming down, or a bear by the trail
     if (game.steps >= r.steps && !p.carry) home(p); // a ride ends with the finish itself (carry)
+  }
+
+  // A little note over the picture when something new unlocks (owner, Dec 13 2026): "New! Accessory: Bandana",
+  // gone after 3.5 s; a second one waits its turn.
+  /** @param {Parts} p @param {string[]} what */
+  function unlockNote(p, what) {
+    var pad = p.scene.parentElement;
+    if (!pad || !what.length) return;
+    var q = (pad.dataset.notes ? JSON.parse(pad.dataset.notes) : []).concat(what);
+    pad.dataset.notes = JSON.stringify(q);
+    if (pad.querySelector(".hike-new")) return;
+    (function next() {
+      var list = JSON.parse(pad.dataset.notes || "[]"), text = list.shift();
+      pad.dataset.notes = JSON.stringify(list);
+      if (!text || !pad.isConnected) return;
+      var note = h("p", { class: "hike-new", role: "status" }, h("b", null, "New! "), text);
+      pad.appendChild(note);
+      setTimeout(function () { note.remove(); next(); }, 3500);
+    })();
   }
 
   // Back at the car (owner, Dec 12 2026: "Add animation for back to car, hopping in the car and speeding away"),
