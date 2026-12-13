@@ -11,6 +11,13 @@ var BonusRules = (function () {
     return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Math.round(elev);
   }
 
+  /**
+   * A stop's key on one list. Most lists share keys (one tick counts everywhere); a list with `own` keeps its own
+   * ticks, its id in front (owner, Dec 12 2026: North East Ultra 8 versions, same 8 hikes, ticked separately).
+   * @param {BonusList} list @param {BonusPeak} p @returns {string}
+   */
+  function itemKey(list, p) { return (list.own ? list.id + "-" : "") + key(p[0], p[1]); }
+
   // The 46 as Peakbagger names them (list lid=5120, printed Dec 11 2026), with the app's peak id. A 46er on a bonus
   // list is ticked from the hike log, not by hand. tests/rules-test.js checks every key here is on the Hundred Highest.
   /** @type {[string, number, string][]} */
@@ -51,20 +58,35 @@ var BonusRules = (function () {
   }
 
   /**
-   * How far along a list is. "all": every peak. "29er": 29, alternates stand in for main peaks.
-   * "tower": up to 18 Adirondack towers + all 5 Catskill towers (23).
+   * How far along a list is. Stops tagged "bonus" are optional extras and never count.
+   * "all": every stop. "29er": 29, alternates stand in for main peaks. "tower": up to 18 Adirondack towers + all
+   * 5 Catskill towers (23). "some": any `need` of them (Chester Challenge: 6 of 11). "points": each stop's tag is
+   * its points, `need` points finish it (Hamilton County Waterfall Challenge: 12). "tiers": Indian Lake 4-3-2-1,
+   * 4 easy + 3 moderate + 2 difficult + 1 signature peak (Snowy or Blue; the other can count as a difficult one).
    * @param {BonusList} list @param {Record<string, boolean>} has @returns {{ done: number, goal: number }}
    */
   function progress(list, has) {
-    var on = list.peaks.filter(function (p) { return has[key(p[0], p[1])]; });
+    var counted = list.peaks.filter(function (p) { return p[2] !== "bonus"; });
+    var on = counted.filter(function (p) { return has[itemKey(list, p)]; });
+    var need = list.need || counted.length;
     if (list.count === "29er") return { done: Math.min(29, on.length), goal: 29 };
     if (list.count === "tower") {
       var cat = on.filter(function (p) { return p[2] === "C"; }).length;
       return { done: Math.min(18, on.length - cat) + cat, goal: 23 };
     }
-    return { done: on.length, goal: list.peaks.length };
+    if (list.count === "some") return { done: Math.min(need, on.length), goal: need };
+    if (list.count === "tiers") { // Indian Lake 4-3-2-1: tag = the tier; the spare signature peak may fill a "2" slot
+      /** @param {string} t */ var n = function (t) { return on.filter(function (p) { return p[2] === t; }).length; };
+      var sig = n("1");
+      return { done: Math.min(4, n("4")) + Math.min(3, n("3")) + Math.min(2, n("2") + Math.max(0, sig - 1)) + Math.min(1, sig), goal: 10 };
+    }
+    if (list.count === "points") {
+      var pts = on.reduce(function (sum, p) { return sum + (Number(p[2]) || 0); }, 0);
+      return { done: Math.min(need, pts), goal: need };
+    }
+    return { done: on.length, goal: counted.length };
   }
 
-  return { key: key, forty6: forty6, ticked: ticked, progress: progress, FORTY6: FORTY6 };
+  return { key: key, itemKey: itemKey, forty6: forty6, ticked: ticked, progress: progress, FORTY6: FORTY6 };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = BonusRules; // for the tests (Node)

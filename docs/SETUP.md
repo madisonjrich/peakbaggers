@@ -159,6 +159,8 @@ delete that email's row on the **Codes** tab and they can ask again right away. 
 - Ticks on the bonus peak lists (Peaks page) are saved on the `Bonus` tab: one row per person + peak (`peak` is the
   app's key, e.g. `ampersand-mountain-3352`; `on` is Y or blank). After adding `Bonus.gs` and the updated `Store.gs`
   and `Code.gs`: run `setupSheets` once (it adds the tab), then redeploy.
+- Dec 12 2026: ticks also keep a `date` (asked right after ticking). Copy the updated `Bonus.gs` and `Store.gs`,
+  run `setupSheets` again (it adds the `date` column at the end of the Bonus tab), then redeploy.
 
 ## Simulator suggestions (Dec 12 2026)
 - The Customize page has two boxes, "Suggest an accessory" and "Suggest a cheat code". Each suggestion lands as a row on

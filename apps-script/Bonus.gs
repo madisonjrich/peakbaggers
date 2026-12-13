@@ -3,10 +3,11 @@
 // peak = the app's key for a bonus peak: Peakbagger name + rounded elevation, e.g. "ampersand-mountain-3352".
 // Only the hiker, someone who logs for them, or the owner can tick for them (canActFor).
 
-// payload: { tick: { id, person, peak, on } }
+// date (owner, Dec 12 2026): when it was done, asked right after ticking; "" = not given. Unticking clears it.
+// payload: { tick: { id, person, peak, on, date? } }
 function saveBonus(me, p) {
   var t = p.tick || {};
-  if (!isId(t.id) || typeof t.peak !== "string" || !/^[a-z0-9-]{3,80}$/.test(t.peak) || (t.on !== "Y" && t.on !== "")) {
+  if (!isId(t.id) || typeof t.peak !== "string" || !/^[a-z0-9-]{3,80}$/.test(t.peak) || (t.on !== "Y" && t.on !== "") || !isDateText(t.date || "")) {
     throw userError("Bad bonus tick.");
   }
   return withLock(function () {
@@ -16,7 +17,7 @@ function saveBonus(me, p) {
     }
     var old = readTable("Bonus").filter(function (r) { return r.person === t.person && r.peak === t.peak; })[0];
     var now = nowIso();
-    upsert("Bonus", { id: old ? old.id : t.id, person: t.person, peak: t.peak, on: t.on, updated_at: now });
+    upsert("Bonus", { id: old ? old.id : t.id, person: t.person, peak: t.peak, on: t.on, date: t.on === "Y" ? t.date || "" : "", updated_at: now });
     return { ok: true, updated_at: now };
   });
 }
