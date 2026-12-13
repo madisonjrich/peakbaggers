@@ -69,7 +69,12 @@ function reshareTripDoc(link, going) {
   var m = /\/document\/d\/([\w-]+)/.exec(link || "");
   if (!m) return;
   try {
-    var file = DriveApp.getFileById(m[1]);
-    if (file.getOwner() && file.getOwner().getEmail() === Session.getEffectiveUser().getEmail()) shareTripDoc(file, going);
+    // Only a Google Doc the app made (it sits in the trip docs folder). Without this check, a pasted link with the
+    // id of any other file you own (even this sheet) would hand edit access to the people going.
+    var file = DriveApp.getFileById(m[1]), folderId = PropertiesService.getScriptProperties().getProperty("TRIP_DOC_FOLDER");
+    if (file.getMimeType() !== "application/vnd.google-apps.document" || !folderId) return;
+    var parents = file.getParents(), inFolder = false;
+    while (parents.hasNext()) if (parents.next().getId() === folderId) inFolder = true;
+    if (inFolder && file.getOwner() && file.getOwner().getEmail() === Session.getEffectiveUser().getEmail()) shareTripDoc(file, going);
   } catch (e) { console.error("Trip doc not shared: " + e); }
 }

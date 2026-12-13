@@ -7,7 +7,6 @@
 function saveSuggestion(me, p) {
   var x = p.suggestion || {}, text = String(x.text || "").trim();
   if (!isId(x.id) || (x.kind !== "accessory" && x.kind !== "cheat") || !text || text.length > 500) throw userError("Bad suggestion.");
-  if (/^[=+\-@]/.test(text)) text = "'" + text;
   return withLock(function () {
     var old = readTable("Suggestions").filter(function (r) { return r.id === x.id; })[0];
     if (old) return { ok: true, updated_at: old.updated_at }; // sent twice (weak signal): already saved

@@ -11,6 +11,7 @@ const W = makeWorld(), { call, sent, drive, props } = W;
 // --- Sign-in ---
 ok(call("readAll", {}, "nope").code === "signin", "no token -> sign in");
 ok(call("requestCode", { email: "stranger@x.com" }).ok && sent.length === 0, "stranger gets same answer but no email");
+ok(!W.sheets.Codes || !W.sheets.Codes.rows.some(r => r.includes("stranger@x.com")), "a stranger's request writes nothing to the sheet");
 ok(call("requestCode", { email: "not an email" }).ok === false, "bad email refused");
 call("requestCode", { email: "ASH@x.com " });
 ok(sent.length === 1 && sent[0].to === "ash@x.com", "code emailed to roster member (case/space ignored)");
@@ -69,7 +70,10 @@ ok(W.sheets.Climbs.rows.some(r => r[0] === "c0000001" && r[1] === "trip0001" && 
 ok(call("saveTrip", { trip: { id: "trip0003", start: "2026-09-01" }, climbs: [{ id: "c0000004", person: "p1", peak: "nye", date: "2026-09-01" }] }, t3).code === "forbidden", "can't log a new trip only for someone else");
 ok(call("saveTrip", { trip: { id: "trip0004", start: "2026-13-01" }, climbs: [{ id: "c0000005", person: "p3", peak: "nye", date: "2026-13-01" }] }, t3).ok === false, "bad month refused");
 ok(call("saveTrip", { trip: { id: "trip0005", start: "2026-09-02" }, climbs: [{ id: "c0000006", person: "p3", peak: "pyramid", date: "2026-09-02" }] }, t3).ok === false, "non-46 peak refused");
-ok(call("deleteTrip", { id: "trip0001" }, t3).ok, "member (after joining) may delete");
+ok(call("saveTrip", { trip: { id: "trip0001", start: "2026-09-12", title: "edited" }, climbs: [{ id: "c0000003", person: "p3", peak: "marcy", date: "2026-09-12" }], known: ["c0000001", "c0000002", "c0000003"] }, t3).ok &&
+  W.sheets.Climbs.rows.some(r => r[0] === "c0000001" && r[5] !== "Y"), "someone who joined can't take others' climbs off the trip");
+ok(call("deleteTrip", { id: "trip0001" }, t3).code === "forbidden", "joining a trip doesn't let you delete it for everyone");
+ok(call("deleteTrip", { id: "trip0001" }, t1).ok, "the trip's maker may delete it");
 
 ok(call("saveTrip", { trip: { id: "trip0010", start: "2026-11-01" }, climbs: [{ id: "c0000010", person: "p3", peak: "nye", date: "2026-11-01" }],
   note: { id: "note0010", person: "p3", text: "+great day" } }, t3).ok && W.sheets.Notes.rows.some(r => r[0] === "note0010" && r[3] === "+great day"), "note saved with its trip, as text");
@@ -110,7 +114,7 @@ ok(call("saveSimHike", { hike: { id: "sim00002", route: "=HYPERLINK(1)", steps: 
 ok(call("saveSimHike", { hike: { id: "sim00003", route: "allen", steps: 0, date: "" } }, t3).ok === false, "simulator steps must be over 0");
 // Simulator suggestions (owner, Dec 12 2026): saved to the owner's Suggestions tab, never sent back to phones
 ok(call("saveSuggestion", { suggestion: { id: "sug00001", kind: "cheat", text: "=Jetpack" } }, t3).ok &&
-  W.sheets.Suggestions.rows.some(r => r[0] === "sug00001" && r[1] === "p3" && r[2] === "cheat" && r[3] === "'=Jetpack") &&
+  W.sheets.Suggestions.rows.some(r => r[0] === "sug00001" && r[1] === "p3" && r[2] === "cheat" && r[3] === "=Jetpack") &&
   call("readAll", {}, t1).data.suggestions === undefined, "suggestion saved as plain text for the owner, not shown in the app");
 ok(call("saveSuggestion", { suggestion: { id: "sug00002", kind: "other", text: "x" } }, t3).ok === false, "suggestion kind must be accessory or cheat");
 // Simulator developer mode (owner, Dec 12 2026): only the sheet's owner saves it; every phone reads it
@@ -152,6 +156,13 @@ ok(madeId && drive[madeId].text === "Big $1 trip Dates: Fri Jul 30, 2027 to Sun 
 ok(madeId && drive[madeId].editors.join() === "cedar@x.com" && drive.tpl.text.indexOf("[peaks]") >= 0, "trip doc shared with who's going; template untouched");
 call("savePlan", { trip: { id: "plan0012", start: "2027-07-30", plan: "marcy", going: "p3,p1", doc: made.doc } }, t3);
 ok(madeId && drive[madeId].editors.join() === "cedar@x.com,ash@x.com", "someone added to the plan gets the doc too");
+drive.sheetfile = { type: "application/vnd.google-apps.spreadsheet", editors: [] };
+drive.loosedoc = { type: "application/vnd.google-apps.document", editors: [] };
+call("savePlan", { trip: { id: "plan0013", start: "2027-07-30", plan: "marcy", going: "p3", doc: "https://docs.google.com/document/d/sheetfile/edit" } }, t3);
+call("savePlan", { trip: { id: "plan0014", start: "2027-07-30", plan: "marcy", going: "p3", doc: "https://docs.google.com/document/d/loosedoc/edit" } }, t3);
+ok(drive.sheetfile.editors.length === 0 && drive.loosedoc.editors.length === 0, "a pasted link never shares a file the app didn't make (e.g. the sheet)");
+ok(call("savePlan", { trip: { id: "plan0012", start: "2027-07-30", plan: "marcy", going: "p2", doc: "https://evil.example/x" } }, t2).code === "forbidden", "can't take over someone's plan by listing yourself");
+ok(call("saveTrip", { trip: { id: "plan0012", start: "2027-07-30" }, climbs: [{ id: "c0000700", person: "p2", peak: "marcy", date: "2027-07-30" }] }, t2).code === "forbidden", "can't turn someone's plan into your trip");
 delete props.TRIP_DOC_TEMPLATE;
 ok(call("savePlan", { trip: { id: "plan0011", start: "2027-07-30", plan: "marcy", going: "p3", doc: "javascript:alert(1)" } }, t3).ok === false, "non-https trip doc link refused");
 ok(call("savePlan", { trip: { id: "plan0007", start: "2026-12-27", plan: "dix", going: "p3" } }, t3).ok && call("deleteTrip", { id: "plan0007" }, t2).code === "forbidden", "someone not going can't delete a plan");
