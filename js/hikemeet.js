@@ -4,11 +4,11 @@
 //    each one passes you once). As one reaches you a question pops up over the picture: "Slap or wave?" Either way
 //    you do it (owner: "provide animation for both"): a wave gets a wave back; a slap knocks them back a step, and
 //    then you get told off (owner: "that is very bad trail etiquette"). Only while you're walking (no cheat code going).
-//  - Black bears (js/hikeart.js puts them by the trail): "Ask for a ride?" Yes = the bear gallops you 50 steps.
+//  - Black bears (js/hikeart.js puts them by the trail): "Ask for a ride?" Yes = the bear gallops you 250 steps over 7 seconds.
 // Taps do nothing while a question is up. Who you've met is kept on screen only (a reload asks again).
 var HikeMeet = (function () {
   "use strict";
-  var h = U.h, ACT_S = 1.6, BEAR_STEPS = 50, BEAR_S = 2; // the slap or wave lasts ACT_S seconds; the bear ride (Claude's calls)
+  var h = U.h, ACT_S = 1.6, BEAR_STEPS = 250, BEAR_S = 7, DANCE_S = 4; // the slap or wave lasts ACT_S seconds, a dance party DANCE_S; the bear ride (owner, Dec 12 2026: "needs to last longer"; numbers Claude's)
   var NEAR = 26; // a passer stops this many feet ahead of you while you choose
 
   /** Where hiker i starts coming down (ft along the trail), or -1 if that stretch has nobody. @param {number} i */
@@ -33,9 +33,26 @@ var HikeMeet = (function () {
         g.rotate(-0.45 * k);
         if (mine.t > 0.5 && mine.t < 1.1) star(g, 4, -50);
       }
-      HikeHiker.hiker(g, -gr, step + i, false, undefined, mine && mine.choice === "wave" && mine.t > 0.25 ? { kind: "wave", t: mine.t - 0.25 } : undefined);
+      if (mine && mine.choice === "dance") { g.translate(0, -bounce(mine.t)); HikeHiker.hiker(g, 0, Math.floor(mine.t * 4) + 1, true); }
+      else HikeHiker.hiker(g, -gr, step + i, false, undefined, mine && mine.choice === "wave" && mine.t > 0.25 ? { kind: "wave", t: mine.t - 0.25 } : undefined);
       g.restore();
     }
+  }
+  // Dance party (owner, Dec 12 2026: "add the option for dance party"): both of you bounce with your arms up, feet
+  // swapping four times a second, and music notes float up between you. Colours change slowly (no flashing).
+  /** how high a dancer is off the ground, t seconds in @param {number} t */
+  function bounce(t) { return Math.abs(Math.sin(t * Math.PI * 2)) * 7; }
+  /** @param {CanvasRenderingContext2D} g @param {number} x @param {number} y ground between the two dancers @param {number} t */
+  function notes(g, x, y, t) {
+    var cols = ["#D21219", "#F8BA0F", "#047A3B", "#3A9FD8"];
+    g.save(); g.lineWidth = 1.6;
+    for (var i = 0; i < 6; i++) {
+      var f = ((t * 0.5 + i / 6) % 1), nx = x + Math.sin(f * 6 + i) * 22, ny = y - 30 - f * 90;
+      g.globalAlpha = Math.min(1, (1 - f) * 2); g.fillStyle = g.strokeStyle = cols[i % 4];
+      g.beginPath(); g.ellipse(nx, ny, 3.4, 2.6, -0.4, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.moveTo(nx + 3, ny - 1); g.lineTo(nx + 3, ny - 14); g.lineTo(nx + 8, ny - 11); g.stroke();
+    }
+    g.restore();
   }
   // A little burst where the slap lands.
   /** @param {CanvasRenderingContext2D} g @param {number} x @param {number} y */
@@ -86,7 +103,7 @@ var HikeMeet = (function () {
       p.meet.choice = choice; p.meet.t0 = performance.now();
       (function frame() {
         if (!p.scene.isConnected || !p.meet) return;
-        if (performance.now() - p.meet.t0 >= ACT_S * 1000) { p.meet = undefined; HikePowers.redraw(p); if (choice === "slap") scold(); return; }
+        if (performance.now() - p.meet.t0 >= (choice === "dance" ? DANCE_S : ACT_S) * 1000) { p.meet = undefined; HikePowers.redraw(p); if (choice === "slap") scold(); return; }
         HikePowers.redraw(p); requestAnimationFrame(frame);
       })();
     }
@@ -104,7 +121,7 @@ var HikeMeet = (function () {
     }
     var box = m.kind === "bear" ?
       h("div", { class: "hike-ask", role: "dialog", "aria-label": "A bear" }, h("p", null, "Ask for a ride?"), h("div", null, btn("Yes", "yes"), btn("No thanks", "no"))) :
-      h("div", { class: "hike-ask", role: "dialog", "aria-label": "A hiker coming down" }, h("p", null, "Slap or wave?"), h("div", null, btn("Slap", "slap"), btn("Wave", "wave")));
+      h("div", { class: "hike-ask", role: "dialog", "aria-label": "A hiker coming down" }, h("p", null, "Slap, wave or dance party?"), h("div", null, btn("Slap", "slap"), btn("Wave", "wave"), btn("Dance party", "dance")));
     pad.appendChild(box);
     HikePowers.redraw(p);
   }
@@ -124,5 +141,5 @@ var HikeMeet = (function () {
     return ft < 0 ? -1 : Math.ceil(ft / end * p.r.steps);
   }
 
-  return { passers: passers, check: check, now: now, next: next, ACT_S: ACT_S };
+  return { passers: passers, check: check, now: now, next: next, ACT_S: ACT_S, bounce: bounce, notes: notes };
 })();

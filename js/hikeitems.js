@@ -7,8 +7,8 @@
 /** What unlocks something: "steps" = lifetime simulator steps, "vpeaks" = different peaks summited in the simulator
  * ("virtual peaks"), "peaks" = real 46 peaks logged (owner, Dec 12 2026: "type in the steps, virtual peak, or real
  * peak criteria"). @typedef {"steps" | "vpeaks" | "peaks"} UnlockBy */
-/** An accessory. winter = only offered Dec 21 to Mar 21.
- * @typedef {{ id: string, name: string, by: UnlockBy, need: number, what: string, winter?: boolean }} Gear */
+/** An accessory. cat = its category (one worn per category); winter = only offered Dec 21 to Mar 21, in place of
+ * the summer one named by swap. @typedef {{ id: string, name: string, cat: string, by: UnlockBy, need: number, what: string, winter?: boolean, swap?: string }} Gear */
 /** A cheat code. kind: "switch" stays on until tapped off; "boost" = mult steps a tap for secs; "ride" = carried
  * ride.steps in ride.secs; "hold" = carried rate steps a second while you hold the button (up to secs); "pedal" = a
  * Pedal button replaces the step buttons for secs, mult steps a pedal. Then secs of recharge (owner, Dec 12 2026:
@@ -18,40 +18,51 @@
 var HikeItems = (function () {
   "use strict";
   var S = 5; // seconds on, and seconds to recharge (owner, Dec 12 2026)
-  /** Backpacks: need = lifetime simulator steps to unlock. The fanny pack is free; the daypack comes next (owner).
-   * @type {{ id: string, name: string, need: number, what: string }[]} */
+  // Owner, Dec 12 2026 (round 7): "Lock backpacks and colors behind number of steps", each upgrade a few minutes of
+  // tapping; about 10 unlocks by steps within the first hike and 46 by virtual peaks (one per peak). Draft list:
+  // project files hiking-sim/round7-unlock-list.md (Claude's numbers, for the owner to change).
+  /** Backpacks. The fanny pack is free; three come with virtual peaks. @type {{ id: string, name: string, by: UnlockBy, need: number, what: string }[]} */
   var PACKS = [
-    { id: "fanny", name: "Fanny pack", need: 0, what: "Travelling light. Maybe too light." },
-    { id: "day", name: "Daypack", need: 500, what: "Light, everything you need for a day hike." },
-    { id: "ruck", name: "Canvas rucksack", need: 2000, what: "Round and a little lumpy. A classic." },
-    { id: "big", name: "Overnight pack", need: 4000, what: "Tall, with a sleeping pad rolled underneath." },
-    { id: "frame", name: "Frame pack", need: 7500, what: "An old-school external frame." },
-    { id: "tower", name: "Extra tall pack", need: 12500, what: "Taller than you. It flops with every step." },
-    { id: "sled", name: "Expedition sled", need: 17500, what: "Pulled behind you on a rope. For the winter 46." },
-    { id: "balloon", name: "Balloon pack", need: 25000, what: "A pack with balloons tied on. What could go wrong?" } // js/hikeballoon.js
+    { id: "fanny", name: "Fanny pack", by: "steps", need: 0, what: "Travelling light. Maybe too light." },
+    { id: "day", name: "Daypack", by: "steps", need: 700, what: "Light, everything you need for a day hike." },
+    { id: "ruck", name: "Canvas rucksack", by: "steps", need: 1800, what: "Round and a little lumpy. A classic." },
+    { id: "big", name: "Overnight pack", by: "steps", need: 3300, what: "Tall, with a sleeping pad rolled underneath." },
+    { id: "frame", name: "Frame pack", by: "steps", need: 5200, what: "An old-school external frame." },
+    { id: "tower", name: "Extra tall pack", by: "vpeaks", need: 5, what: "Taller than you. It flops with every step." },
+    { id: "sled", name: "Expedition sled", by: "vpeaks", need: 15, what: "Pulled behind you on a rope. For the winter 46." },
+    { id: "balloon", name: "Balloon pack", by: "vpeaks", need: 25, what: "A pack with balloons tied on. What could go wrong?" } // js/hikeballoon.js
   ];
-  /** Pack colours: the rainbow (owner, Dec 12 2026). The pack stays the first colour until another is picked.
-   * @type {{ name: string, hex: string }[]} */
+  /** Pack colours: the rainbow (owner, Dec 12 2026), red free, the rest by steps. Each pack keeps its own colour.
+   * @type {{ name: string, hex: string, need: number }[]} */
   var COLOURS = [
-    { name: "Red", hex: "#D21219" }, { name: "Orange", hex: "#F07F1A" }, { name: "Yellow", hex: "#F8BA0F" },
-    { name: "Green", hex: "#047A3B" }, { name: "Blue", hex: "#3A9FD8" }, { name: "Indigo", hex: "#3F4AA8" }, { name: "Violet", hex: "#8B4FB0" }
+    { name: "Red", hex: "#D21219", need: 0 }, { name: "Orange", hex: "#F07F1A", need: 300 }, { name: "Yellow", hex: "#F8BA0F", need: 1200 },
+    { name: "Green", hex: "#047A3B", need: 2500 }, { name: "Blue", hex: "#3A9FD8", need: 4200 }, { name: "Indigo", hex: "#3F4AA8", need: 6500 }, { name: "Violet", hex: "#8B4FB0", need: 8000 }
   ];
-  /** Accessories (owner, Dec 12 2026: bandana first; bear canister gone; Shardblade replaces the summit flag; snorkel
-   * and fins; skis for winter; the million dollar check for all 46 virtual peaks). @type {Gear[]} */
+  /** Accessory categories: one item worn from each (owner, Dec 12 2026: "group them in categories to turn them on or off"). */
+  var CATS = [["head", "Head"], ["face", "Face"], ["hands", "Hands"], ["body", "Body"], ["feet", "Feet"], ["back", "On your back"]];
+  /** Accessories, by virtual peaks. Winter ones (swap = the summer one they stand in for, Dec 21 to Mar 21; owner: "just
+   * swapped in place of some of the summer accessories") take the summer one's place and unlock. @type {Gear[]} */
   var GEAR = [
-    { id: "bandana", name: "Bandana", by: "steps", need: 1000, what: "Red, tied round your forehead." },
-    { id: "hat", name: "Sun hat", by: "steps", need: 2500, what: "A wide brim for the open summits. Not wind-proof." },
-    { id: "snorkel", name: "Snorkel and fins", by: "steps", need: 7500, what: "For the wet sections. While you wear them, the animals are sea creatures." },
-    { id: "lamp", name: "Headlamp", by: "steps", need: 10000, what: "For the alpine start. The beam reaches the edge of the screen." },
-    { id: "guitar", name: "Lean-to guitar", by: "steps", need: 15000, what: "Someone has to play at the lean-to." },
-    { id: "rock", name: "Big rock", by: "steps", need: 20000, what: "Carried out in front of you instead of a pole. No reason." },
-    { id: "blade", name: "Shardblade", by: "vpeaks", need: 1, what: "A comically large sword. Earned on your first simulator summit." },
-    { id: "check", name: "Million dollar check", by: "vpeaks", need: 46, what: "One million dollars, held over your head. You can definitely use it in real life (maybe)." },
-    { id: "spikes", name: "Microspikes", by: "steps", need: 1000, winter: true, what: "Little spikes on your boots for the ice." },
-    { id: "shoes", name: "Snowshoes", by: "steps", need: 2500, winter: true, what: "Big flat frames on your feet for the deep snow." },
-    { id: "skis", name: "Skis", by: "steps", need: 4000, winter: true, what: "Hold the Ski button to glide. Downhill is fast. Uphill you slide backwards." },
-    { id: "puffy", name: "Puffy jacket", by: "steps", need: 5000, winter: true, what: "Very puffy. Very warm." },
-    { id: "goggles", name: "Goggles", by: "steps", need: 8000, winter: true, what: "For the wind on the summits." }
+    { id: "blade", name: "Shardblade", cat: "hands", by: "vpeaks", need: 1, what: "A comically large sword. Earned on your first simulator summit." },
+    { id: "bandana", name: "Bandana", cat: "head", by: "vpeaks", need: 2, what: "Red, tied round your forehead." },
+    { id: "shades", name: "Sunglasses", cat: "face", by: "vpeaks", need: 3, what: "Very cool. Very dark." },
+    { id: "hat", name: "Sun hat", cat: "head", by: "vpeaks", need: 4, what: "A wide brim for the open summits. Not wind-proof." },
+    { id: "lamp", name: "Headlamp", cat: "head", by: "vpeaks", need: 6, what: "For the alpine start. The beam reaches the edge of the screen." },
+    { id: "gaiters", name: "Gaiters", cat: "feet", by: "vpeaks", need: 8, what: "Keeps the mud out of your boots. Mostly." },
+    { id: "poncho", name: "Rain poncho", cat: "body", by: "vpeaks", need: 9, what: "Bright yellow. Covers you and your pack." },
+    { id: "guitar", name: "Lean-to guitar", cat: "back", by: "vpeaks", need: 10, what: "Someone has to play at the lean-to." },
+    { id: "snorkel", name: "Snorkel and fins", cat: "feet", by: "vpeaks", need: 12, what: "For the wet sections. While you wear them, the animals are sea creatures." },
+    { id: "rock", name: "Big rock", cat: "hands", by: "vpeaks", need: 14, what: "Carried out in front of you instead of a pole. No reason." },
+    { id: "cape", name: "Cape", cat: "body", by: "vpeaks", need: 17, what: "Red, flowing behind you. Heroic." },
+    { id: "flops", name: "Flip-flops", cat: "feet", by: "vpeaks", need: 19, what: "Not recommended for the 46. Flip, flop." },
+    { id: "check", name: "Million dollar check", cat: "hands", by: "vpeaks", need: 46, what: "One million dollars, held over your head. You can definitely use it in real life (maybe)." },
+    { id: "goggles", name: "Goggles", cat: "face", by: "vpeaks", need: 3, winter: true, swap: "shades", what: "For the wind on the summits." },
+    { id: "woolhat", name: "Wool hat", cat: "head", by: "vpeaks", need: 4, winter: true, swap: "hat", what: "Striped, with a pom-pom." },
+    { id: "spikes", name: "Microspikes", cat: "feet", by: "vpeaks", need: 8, winter: true, swap: "gaiters", what: "Little spikes on your boots for the ice." },
+    { id: "puffy", name: "Puffy jacket", cat: "body", by: "vpeaks", need: 9, winter: true, swap: "poncho", what: "Very puffy, sleeves too. Very warm." },
+    { id: "shoes", name: "Snowshoes", cat: "feet", by: "vpeaks", need: 12, winter: true, swap: "snorkel", what: "Old-school woven snowshoes. They leave big prints." },
+    { id: "suit", name: "Expedition suit", cat: "body", by: "vpeaks", need: 17, winter: true, swap: "cape", what: "A one-piece down suit with a fur hood. For Everest, or Marcy in February." },
+    { id: "skis", name: "Skis", cat: "feet", by: "vpeaks", need: 19, winter: true, swap: "flops", what: "Hold the Ski button to glide. Downhill is fast. Uphill you slide backwards." }
   ];
   /** Cheat codes. Party time is gone: the big summit party is now what every summit gets (owner, Dec 12 2026).
    * Bigfoot and Big steps are one (owner). @type {Power[]} */
@@ -69,7 +80,7 @@ var HikeItems = (function () {
     { id: "fever", name: "Summit fever", by: "peaks", need: 46, kind: "boost", what: "Only for 46ers. Every tap counts as 5 steps.", secs: S, mult: 5, cheat: false },
     { id: "trench", name: "Broken trail", by: "peaks", need: 3, kind: "boost", winter: true, what: "Someone broke trail ahead of you: every tap counts as 2 steps.", secs: S, mult: 2, cheat: false },
     { id: "cocoa", name: "Hot cocoa", by: "peaks", need: 10, kind: "boost", winter: true, what: "A thermos of hot cocoa: every tap counts as 3 steps.", secs: S, mult: 3, cheat: false },
-    { id: "slide", name: "Butt slide", by: "peaks", need: 20, kind: "boost", winter: true, what: "Sit down and slide: every tap counts as 6 steps. Works best going down.", secs: S, mult: 6, cheat: false },
+    { id: "slide", name: "Butt slide", by: "peaks", need: 20, kind: "hold", winter: true, what: "Hold the button and sit down. On steep downhills you slide, fast. Anywhere else you scoot along on your bottom.", secs: S, mult: 1, cheat: false, look: "slide" },
     { id: "heli", name: "Helicopter", by: "peaks", need: 46, kind: "ride", what: "A helicopter flies you high over the mountain to the next summit. A hike that uses it doesn't count for the badge.", secs: S, mult: 1, cheat: true } // always last (owner)
   ];
 
@@ -91,5 +102,5 @@ var HikeItems = (function () {
   /** the cheat codes, in order (the Helicopter last unless developer mode moved it) @returns {Power[]} */
   function codes() { return tuned(POWERS, "codes"); }
 
-  return { PACKS: PACKS, COLOURS: COLOURS, GEAR: GEAR, POWERS: POWERS, gear: gear, codes: codes, S: S };
+  return { PACKS: PACKS, COLOURS: COLOURS, CATS: CATS, GEAR: GEAR, POWERS: POWERS, gear: gear, codes: codes, S: S };
 })();

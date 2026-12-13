@@ -3,9 +3,10 @@
 // cheat codes. The lists are in js/hikeitems.js; the "Pick your hiker" panel is js/hikesheet.js. Owner's requests,
 // Dec 11-12 2026:
 //  - Your hiker's head is the signed-in hiker's own avatar (no picking someone else any more), or the stick head.
-//  - Backpacks unlock with lifetime simulator steps (the fanny pack is free); the colour is picked on its own.
+//  - Backpacks and colours unlock with lifetime simulator steps (fanny pack and red free; three packs by virtual
+//    peaks); each pack keeps its own colour.
 //  - Accessories and cheat codes unlock by simulator steps, virtual peaks (different peaks summited in the simulator)
-//    or real 46 peaks logged, as js/hikeitems.js (or developer mode) says. Up to 3 of each at a time (owner).
+//    or real 46 peaks logged, as js/hikeitems.js (or developer mode) says. One accessory per category, 3 cheat codes.
 //  - Winter (Dec 21 to Mar 21, the 46er club's winter dates) adds winter accessories and cheat codes.
 //  - DEMO mode only: everything unlocked to try out, with switches to see the locks and to try winter.
 var HikeGear = (function () {
@@ -14,20 +15,25 @@ var HikeGear = (function () {
   var ALL = "pb-hiker-all", COLD = "pb-hiker-winter"; // demo switches: unlock everything (default on), winter
   var PACKS = HikeItems.PACKS, COLOURS = HikeItems.COLOURS;
 
-  /** colour = the pack colour picked ("" = the first one); gear = accessories worn; on = switch cheat codes turned
-   * on; pick = cheat codes chosen (only those show in the game). @typedef {{ pack: string, colour: string, gear: string[], on: string[], pick: string[] }} Look */
+  /** colours = each pack's own colour (owner, Dec 12 2026: "Pack color should only change the selected pack"; missing =
+   * red); gear = accessories worn (one per category); on = switch cheat codes turned on; pick = cheat codes chosen
+   * (only those show in the game). @typedef {{ pack: string, colours: Record<string, string>, gear: string[], on: string[], pick: string[] }} Look */
   /** @returns {Look} */
   function look() {
     /** @param {unknown} a */ function list(a) { return Array.isArray(a) ? a.map(String) : []; }
     try {
       var x = JSON.parse(localStorage.getItem(KEY) || "null");
       if (x && typeof x === "object") {
-        var pk = String(x.pack || "fanny"), co = String(x.colour || "");
+        var pk = String(x.pack || "fanny");
+        /** @type {Record<string, string>} */ var cols = {};
+        var had = x.colours && typeof x.colours === "object" ? x.colours : {};
+        if (x.colour && !x.colours) had = { [pk]: x.colour }; // the old one colour for every pack: kept for the pack it was on
+        Object.keys(had).forEach(function (id) { var hex = String(had[id]); if (COLOURS.some(function (k) { return k.hex === hex; })) cols[id] = hex; });
         return { pack: PACKS.some(function (k) { return k.id === pk && packOpen(k); }) ? pk : "fanny", // a locked pack falls back to the free one
-          colour: COLOURS.some(function (k) { return k.hex === co; }) ? co : "", gear: list(x.gear).slice(0, MAX), on: list(x.on), pick: list(x.pick).slice(0, MAX) };
+          colours: cols, gear: list(x.gear).slice(0, 12), on: list(x.on), pick: list(x.pick).slice(0, MAX) };
       }
     } catch (e) { /* fall through */ }
-    return { pack: "fanny", colour: "", gear: [], on: [], pick: [] };
+    return { pack: "fanny", colours: {}, gear: [], on: [], pick: [] };
   }
   /** @param {Look} l */
   function keep(l) { try { localStorage.setItem(KEY, JSON.stringify(l)); } catch (e) { /* private mode */ } }
@@ -60,8 +66,10 @@ var HikeGear = (function () {
     var d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate();
     return md >= 1221 || md <= 321;
   }
-  /** @param {{ need: number }} k */
-  function packOpen(k) { return all() || total() >= k.need; }
+  /** a pack you may use @param {{ by: UnlockBy, need: number }} k */
+  function packOpen(k) { return all() || have(k) >= k.need; }
+  /** a pack colour you may use @param {{ need: number }} c */
+  function colourOpen(c) { return all() || total() >= c.need; }
   /** The demo override (a number 0-46), or null to use the log. Only in DEMO mode. */
   function fake() {
     if (!Data.demo) return null;
@@ -83,8 +91,15 @@ var HikeGear = (function () {
   }
   /** the cheat codes offered right now (winter ones only in winter) */
   function powers() { return HikeItems.codes().filter(function (k) { return !k.winter || winter(); }); }
-  /** the accessories offered right now */
-  function gearList() { return HikeItems.gear().filter(function (k) { return !k.winter || winter(); }); }
+  /** The accessories offered right now. In winter a winter one stands in the place of its summer one, with the summer
+   * one's unlock (as developer mode may have changed it). */
+  function gearList() {
+    var list = HikeItems.gear(), cold = winter();
+    return list.filter(function (k) { return !k.winter; }).map(function (k) {
+      var w = cold ? HikeItems.GEAR.filter(function (x) { return x.swap === k.id; })[0] : undefined;
+      return w ? Object.assign({}, w, { by: k.by, need: k.need }) : k;
+    });
+  }
   /** @param {string} id */
   function power(id) { return HikeItems.POWERS.filter(function (k) { return k.id === id; })[0]; }
   /** unlocked AND chosen, so it shows in the game @param {Power} k */
@@ -92,24 +107,29 @@ var HikeGear = (function () {
   /** a switch cheat code is on when it was turned on AND is ready @param {string} id */
   function on(id) { var k = power(id); return !!k && k.kind === "switch" && ready(k) && look().on.indexOf(id) >= 0; }
   /** an accessory is worn when picked AND unlocked @param {string} id */
-  function wearing(id) { var k = HikeItems.GEAR.filter(function (x) { return x.id === id; })[0]; return !!k && unlocked(k) && look().gear.indexOf(id) >= 0; }
+  function wearing(id) { var k = gearList().filter(function (x) { return x.id === id; })[0]; return !!k && unlocked(k) && look().gear.indexOf(id) >= 0; }
   /** Turn a switch cheat code on (every other one goes off: only one at a time, owner) or off. @param {string} id @param {boolean} want */
   function setOn(id, want) { var l = look(); l.on = want ? [id] : []; keep(l); }
-  /** Pick or drop an accessory ("gear") or cheat code ("pick"). Up to 3 of each (owner): false when full.
-   * @param {"gear" | "pick"} which @param {string} id @returns {boolean} */
+  /** Pick or drop an accessory ("gear": one per category, a new one replaces the old) or cheat code ("pick": up to 3,
+   * owner; false when full). @param {"gear" | "pick"} which @param {string} id @returns {boolean} */
   function toggle(which, id) {
     var l = look(), list = l[which];
     if (list.indexOf(id) >= 0) l[which] = list.filter(function (x) { return x !== id; });
-    else if (list.length >= MAX) return false;
+    else if (which === "gear") {
+      var cat = catOf(id);
+      l.gear = list.filter(function (x) { return catOf(x) !== cat; }).concat([id]);
+    } else if (list.length >= MAX) return false;
     else l[which] = list.concat([id]);
     keep(l); return true;
   }
+  /** @param {string} id */
+  function catOf(id) { var k = HikeItems.GEAR.filter(function (x) { return x.id === id; })[0]; return k ? k.cat : ""; }
   /** @param {string} pack */
   function setPack(pack) { var l = look(); l.pack = pack; keep(l); }
   /** @param {string} hex */
-  function setColour(hex) { var l = look(); l.colour = hex; keep(l); }
-  /** Your pack's colour: the one picked, else the first (it doesn't change when you change packs, owner). @param {Look} [l] */
-  function packColour(l) { return (l || look()).colour || COLOURS[0].hex; }
+  function setColour(hex) { var l = look(); l.colours[l.pack] = hex; keep(l); }
+  /** The worn pack's colour: the one picked for it, else red. @param {Look} [l] @param {string} [pack] another pack's */
+  function packColour(l, pack) { var x = l || look(); return x.colours[pack || x.pack] || COLOURS[0].hex; }
   /** the signed-in hiker @returns {Person | undefined} */
   function me() { return Data.state.people.filter(function (p) { return p.id === Data.state.me; })[0]; }
   /** whose name goes on the million dollar check as the payer (developer mode; owner Dec 12 2026) */
@@ -148,6 +168,6 @@ var HikeGear = (function () {
 
   return { look: look, head: head, total: total, addStep: addStep, addSummit: addSummit, vpeaks: vpeaks, peaks: peaks, fake: fake, logged: logged,
     power: power, powers: powers, gearList: gearList, unlocked: unlocked, ready: ready, on: on, setOn: setOn, wearing: wearing, toggle: toggle,
-    setPack: setPack, setColour: setColour, packOpen: packOpen, packColour: packColour, winter: winter, all: all, rule: rule, have: have,
+    setPack: setPack, setColour: setColour, packOpen: packOpen, colourOpen: colourOpen, packColour: packColour, winter: winter, all: all, rule: rule, have: have,
     me: me, checkFrom: checkFrom, bikeBroken: bikeBroken, put: put, MAX: MAX, keys: { ALL: ALL, COLD: COLD, FAKE: FAKE } };
 })();

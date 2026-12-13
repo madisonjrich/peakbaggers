@@ -40,9 +40,21 @@ var HikeExtras = (function () {
   /** @param {CanvasRenderingContext2D} g @param {string} kind "moose" | "stranger" | "bear" @param {number} ms a clock, for the legs @param {(g: CanvasRenderingContext2D) => void} person @returns {[number, number]} */
   function under(g, kind, ms, person) {
     if (kind === "moose") { moose(g, ms); return [-2, -36]; }
+    if (kind === "slide") { spray(g, ms); return [0, 21]; } // a butt slide: sitting on the snow, legs out front
+    if (kind === "scoot") return [Math.abs(Math.sin(ms / 120)) * 3, 21 - Math.abs(Math.sin(ms / 120)) * 2]; // not steep enough: scooting along on your bottom
     if (kind === "bear") { HikeArt.bear(g, 2.2, Math.sin(ms / 45) * 2.5); return [-2, -36]; } // a bear ride: galloping (js/hikemeet.js)
     person(g); // the stranger, walking; you ride piggyback, sitting on their pack
     return [-9, -30];
+  }
+  // Snow spraying up behind a butt slide.
+  /** @param {CanvasRenderingContext2D} g @param {number} ms */
+  function spray(g, ms) {
+    g.save(); g.fillStyle = "#e4e9f1"; g.strokeStyle = "#a9b2c0"; g.lineWidth = 1;
+    for (var i = 0; i < 9; i++) {
+      var f = ((ms / 420 + i / 9) % 1), x = -8 - f * 40, y = -2 - Math.sin(f * Math.PI) * (10 + (i % 3) * 6);
+      g.globalAlpha = 1 - f; g.beginPath(); g.arc(x, y, 2 + (i % 3), 0, Math.PI * 2); g.fill(); g.stroke();
+    }
+    g.restore();
   }
   // The Moose friend, walking (owner, Dec 12 2026: "Moose friend legs should move"): the same moose as on the trail
   // (js/hikeart.js), bigger, its legs swinging in pairs.
@@ -64,19 +76,16 @@ var HikeExtras = (function () {
   }
 
   // On each foot (pts = where the feet are): Bigfoot feet (owner, Dec 12 2026: "make them look like big foot feet"):
-  // big, black, five toes, hairy ankles; snowshoes; microspikes.
-  /** @param {CanvasRenderingContext2D} g @param {number[][]} pts @param {string[]} wear @param {boolean} big */
-  function feet(g, pts, wear, big) {
+  // big, black, five toes, hairy ankles. (Snowshoes, microspikes and flip-flops: js/hikewear.js.)
+  /** @param {CanvasRenderingContext2D} g @param {number[][]} pts @param {boolean} big */
+  function feet(g, pts, big) {
+    if (!big) return;
     g.save(); g.strokeStyle = INK; g.fillStyle = INK; g.lineCap = "round";
     pts.forEach(function (f) {
       var x = f[0], y = f[1];
-      if (big) {
-        g.beginPath(); g.ellipse(x + 5, y - 3, 12, 5, 0, 0, Math.PI * 2); g.fill(); // the foot
-        for (var t = 0; t < 5; t++) { g.beginPath(); g.arc(x + 16 + (t < 2 ? 1 : 0), y - 7 + t * 2, 2.1 - t * 0.2, 0, Math.PI * 2); g.fill(); } // toes
-        g.lineWidth = 1; g.beginPath(); for (var hr = -2; hr <= 4; hr += 2) { g.moveTo(x + hr - 2, y - 7); g.lineTo(x + hr - 4, y - 12); } g.stroke(); // hair
-      }
-      if (wear.indexOf("shoes") >= 0) { g.lineWidth = 1.5; g.fillStyle = PAPER; g.beginPath(); g.ellipse(x + 3, y + 1, 12, 2.5, 0, 0, Math.PI * 2); g.fill(); g.stroke(); g.fillStyle = INK; }
-      else if (wear.indexOf("spikes") >= 0) { g.lineWidth = 1.2; g.beginPath(); for (var s = -3; s <= 6; s += 3) { g.moveTo(x + s, y); g.lineTo(x + s, y + 3); } g.stroke(); }
+      g.beginPath(); g.ellipse(x + 5, y - 3, 12, 5, 0, 0, Math.PI * 2); g.fill(); // the foot
+      for (var t = 0; t < 5; t++) { g.beginPath(); g.arc(x + 16 + (t < 2 ? 1 : 0), y - 7 + t * 2, 2.1 - t * 0.2, 0, Math.PI * 2); g.fill(); } // toes
+      g.lineWidth = 1; g.beginPath(); for (var hr = -2; hr <= 4; hr += 2) { g.moveTo(x + hr - 2, y - 7); g.lineTo(x + hr - 4, y - 12); } g.stroke(); // hair
     });
     g.restore();
   }
