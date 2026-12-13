@@ -26,6 +26,9 @@ function saveTrip(me, p) {
     var oldClimbs = all.filter(function (c) { return c.trip === t.id && c.deleted !== "Y"; });
     var people = uniq((old && !wasPlan ? oldClimbs : climbs).map(function (c) { return c.person; }));
     var member = me.role === "owner" || people.some(function (id) { return canActFor(me, id, roster); });
+    // A plan can only be turned into a trip by its maker or someone going (not by anyone who lists themselves).
+    if (wasPlan && me.role !== "owner" && old.created_by !== me.id &&
+      !String(old.going || "").split(",").some(function (id) { return canActFor(me, id, roster); })) member = false;
     if (!member) throw userError(old ? "You can only change trips you were on." : "A new trip has to include you.", "forbidden");
     if (!old && !p.force) {
       var peaks = climbs.map(function (c) { return c.peak; });
@@ -42,6 +45,8 @@ function saveTrip(me, p) {
     var rows = climbs.map(function (c) { return { id: c.id, trip: t.id, person: c.person, peak: c.peak, date: c.date || "", deleted: "" }; });
     oldClimbs.forEach(function (oc) {
       var gone = known.indexOf(oc.id) >= 0 && !climbs.some(function (c) { return c.id === oc.id; });
+      // Only the trip's maker, the owner, or the hiker themselves (or who logs for them) can take a climb off.
+      if (gone && !(me.role === "owner" || (old && old.created_by === me.id) || canActFor(me, oc.person, roster))) gone = false;
       if (gone) rows.push({ id: oc.id, deleted: "Y" });
     });
     upsertMany("Climbs", rows);
@@ -72,7 +77,8 @@ function savePlan(me, p) {
     if (old && (old.deleted === "Y" || old.status !== "plan")) throw userError("That plan is gone or already logged.");
     var mine = function (ids) { return ids.some(function (id) { return canActFor(me, id, roster); }); };
     var oldGoing = old ? String(old.going || "").split(",") : [];
-    var ok = old ? old.created_by === me.id || mine(oldGoing) || mine(going) : mine(going);
+    // An existing plan: its maker, someone already going, or the owner. (Not anyone who adds themselves.)
+    var ok = old ? me.role === "owner" || old.created_by === me.id || mine(oldGoing) : mine(going);
     if (!ok) throw userError(old ? "Only people going can change this plan." : "A plan has to include you.", "forbidden");
     var now = nowIso();
     upsert("Trips", { id: t.id, start: t.start || "", end: t.end || "", title: text(t.title, 120), status: "plan",
@@ -162,12 +168,15 @@ function deleteTrip(me, p) {
     var roster = readTable("Roster"), t = readTable("Trips").filter(function (x) { return x.id === p.id; })[0];
     if (!t) throw userError("No such trip.");
     var cs = readTable("Climbs").filter(function (c) { return c.trip === t.id && c.deleted !== "Y"; });
-    var ok = me.role === "owner" || cs.some(function (c) { return canActFor(me, c.person, roster); });
+    // Who logged it, the owner, or someone whose climbs are the only ones on it. (Joining a trip doesn't
+    // let you delete everyone else's climbs.)
+    var ok = me.role === "owner" || t.created_by === me.id ||
+      (cs.length > 0 && cs.every(function (c) { return canActFor(me, c.person, roster); }));
     // A plan has no climbs: its maker or anyone going can delete it.
     if (t.status === "plan") ok = ok || t.created_by === me.id || String(t.going || "").split(",").some(function (id) { return canActFor(me, id, roster); });
-    if (!ok) throw userError("You can only delete trips you were on.", "forbidden");
+    if (!ok) throw userError("Only the person who logged this trip can delete it.", "forbidden");
     upsert("Trips", { id: t.id, deleted: "Y", updated_by: me.id, updated_at: nowIso() });
-    cs.forEach(function (c) { upsert("Climbs", { id: c.id, deleted: "Y" }); });
+    upsertMany("Climbs", cs.map(function (c) { return { id: c.id, deleted: "Y" }; })); // one sheet write, not one per climb
     return { ok: true };
   });
 }

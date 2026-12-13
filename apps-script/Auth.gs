@@ -29,6 +29,8 @@ function rosterByEmail(email) {
 function requestCode(p) {
   var email = cleanEmail(p.email);
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw userError("That doesn't look like an email address.");
+  if (!anonBudget()) throw userError("Too many sign-in tries right now. Try again in an hour.", "slow_down");
+  if (!rosterByEmail(email)) return strangerCode(email);
   return withLock(function () {
     var person = rosterByEmail(email);
     var row = readTable("Codes").filter(function (c) { return c.email === email; })[0] || {};
@@ -48,6 +50,25 @@ function requestCode(p) {
   });
 }
 
+// Someone not on the Roster asked for a code: same answers as crew, but nothing is written to the sheet
+// (a flood of made-up emails used to add a Codes row each and slow every save). Counted in the script's cache.
+function strangerCode(email) {
+  var cache = CacheService.getScriptCache(), key = "rc:" + sha256Hex(email), n = +(cache.get(key) || 0);
+  if (n >= CODES_PER_DAY || !mailBudget(false)) throw userError("Too many codes today. Try again tomorrow.", "slow_down");
+  cache.put(key, String(n + 1), 21600); // 6 hours, the cache's longest
+  return { ok: true };
+}
+
+// All sign-in calls together (they need no session, so anyone can send them): at most ANON_PER_HOUR an hour.
+// Checked before the lock, so a flood can't hold up the crew's saves. Crew already signed in are not affected.
+var ANON_PER_HOUR = 300;
+function anonBudget() {
+  var cache = CacheService.getScriptCache(), key = "anon:" + new Date().toISOString().slice(0, 13), n = +(cache.get(key) || 0);
+  if (n >= ANON_PER_HOUR) return false;
+  cache.put(key, String(n + 1), 3700);
+  return true;
+}
+
 // Counts code emails per day for everyone together. Returns false when today's limit is used up.
 function mailBudget(willSend) {
   var props = PropertiesService.getScriptProperties(), today = new Date().toISOString().slice(0, 10);
@@ -61,6 +82,8 @@ function mailBudget(willSend) {
 // Every kind of failure (wrong, expired, too many tries, not crew) gets the same answer.
 function verifyCode(p) {
   var email = cleanEmail(p.email), code = String(p.code || "").replace(/\D/g, "");
+  if (!anonBudget()) throw userError("Too many sign-in tries right now. Try again in an hour.", "slow_down");
+  if (!readTable("Codes").some(function (c) { return c.email === email; })) throw userError(BAD_CODE, "bad_code"); // no lock for strangers
   return withLock(function () {
     var row = readTable("Codes").filter(function (c) { return c.email === email; })[0];
     if (!row) throw userError(BAD_CODE, "bad_code");

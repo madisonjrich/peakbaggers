@@ -19,8 +19,12 @@ var Log = (function () {
     var oldClimbs = old ? Rules.live(s.climbs).filter(function (c) { return c.trip === editId; }) : [];
     // A planned trip (owner, Dec 9 2026): "Start the trip log" opens it here, filled in from the plan.
     var plan = !!old && U.isPlan(old);
-    // Only people on a trip (or logging for someone on it) can change it. Others can join it. A plan has no climbs yet: anyone can log it.
-    var canEdit = !old || plan || oldClimbs.some(function (c) { return App.canActFor(c.person); });
+    // Only people on a trip (or logging for someone on it) can change it. Others can join it. A plan has no climbs
+    // yet: its maker or anyone going can log it. Deleting a whole trip: its maker, or when all its climbs are yours
+    // (the server checks the same, Writes.gs).
+    var canEdit = !old || oldClimbs.some(function (c) { return App.canActFor(c.person); }) ||
+      (plan && (old.created_by === s.me || String(old.going || "").split(",").some(function (id) { return App.canActFor(id); })));
+    var canDelete = !!old && (old.created_by === s.me || (oldClimbs.length > 0 && oldClimbs.every(function (c) { return App.canActFor(c.person); })));
     // A new trip that was started but not saved comes back (after switching tabs, a call, or iOS reloading the app).
     var draft = old ? null : loadDraft(s);
     var tripId = draft ? draft.tripId : old ? old.id : U.newId(); // made once, so a double tap can't make two trips
@@ -283,7 +287,7 @@ var Log = (function () {
       starBtn, starLabel, forBox,
       // Save stays in reach at the bottom of the screen, with any problem shown right above it.
       old ? null : startOver,
-      old && canEdit && !plan ? h("button", { class: "btn red wide mt", onclick: del }, "Delete trip") : null,
+      old && canDelete && !plan ? h("button", { class: "btn red wide mt", onclick: del }, "Delete trip") : null,
       h("div", { class: "save-bar" }, msg, mainBtn));
     body.addEventListener("input", keepDraft);
     body.addEventListener("click", keepDraft); // runs after each button's own handler

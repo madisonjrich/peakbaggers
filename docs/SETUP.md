@@ -115,6 +115,10 @@ Sign in on two phones, log a hike on one, pull it up on the other, try it in air
 ## Taking someone's access away
 Delete their row in **Sessions** (signs them out everywhere) and clear their email in **Roster** (can't sign back in).
 
+## Someone can't get a sign-in code ("Too many codes today")
+Each email gets 8 codes and 8 wrong guesses a day. If someone hits that (or a stranger used up their tries on purpose),
+delete that email's row on the **Codes** tab and they can ask again right away. Phones already signed in are not affected.
+
 ## 46er patches (kept out of the public repo)
 - The Crew tiles show the round 46-R patch for anyone with all 46, and the winter rocker under it for anyone with
   all 46 in winter. The pictures are never in the repo: put them in your Drive (any folder), then in the Apps Script
