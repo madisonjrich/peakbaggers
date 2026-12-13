@@ -25,7 +25,7 @@ function makeWorld() {
   const store = v => { incoming.push(v); return (typeof v === "string" && v[0] === "'") ? v.slice(1) : v; };
   const ctx = {
     console,
-    SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: n => sheets[n] || null, insertSheet: n => (sheets[n] = Sheet(n)) }), flush() {} },
+    SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSpreadsheetTimeZone: () => "America/New_York", setSpreadsheetTimeZone() {}, getSheetByName: n => sheets[n] || null, insertSheet: n => (sheets[n] = Sheet(n)) }), flush() {} },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) },
     Utilities: {

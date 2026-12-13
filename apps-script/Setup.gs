@@ -4,6 +4,8 @@
 
 function setupSheets() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
+  // The crew hikes in New York: the sheet's clock is New York time (File > Settings shows it), whatever the account's default.
+  ss.setSpreadsheetTimeZone("America/New_York");
   Object.keys(TABS).forEach(function (name) {
     var sh = ss.getSheetByName(name) || ss.insertSheet(name);
     var cols = TABS[name].length;

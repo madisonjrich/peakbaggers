@@ -3,17 +3,36 @@
 These are one-time steps. Each one says what it does in plain words.
 Do them on a computer; the Apps Script editor is painful on a phone.
 
-## 1. Make a copy of the sheet first
-In Google Sheets: File > Make a copy. Keep it as a backup, because the next steps add tabs to the real sheet.
+## 1. Make a new, private sheet for the app
+The app's server lives inside a Google Sheet, and anyone who can edit that sheet can also edit the server code,
+which runs as you (it sends email from your Gmail and can reach your Drive). So the app gets its own sheet that
+only you can open. Your old 46er sheet stays as it is; Claude prepares its history for import (step 7).
+1. In Google Sheets: Blank spreadsheet. Name it e.g. "Peak Baggers app (private)".
+2. Don't share it with anyone. The crew reaches the data only through the app.
 
 ## 2. Add the server code to the sheet
-1. Open the real sheet, then go to Extensions > Apps Script. This opens a code editor tied to the sheet.
-2. For each file in this repo's `apps-script/` folder (Code, Store, Auth, Check, Writes, Photos, TripDocs, Routes, SimHikes, Bonus, Suggestions, Setup):
-   click **+** > Script, name it the same (e.g. `Auth`), and paste the whole file in.
-   Delete the starter `myFunction` file if it is empty.
+1. In the new sheet, go to Extensions > Apps Script. This opens a code editor tied to the sheet.
+2. For each file in this repo's `apps-script/` folder (Code, Store, Auth, Check, Writes, Photos, TripDocs, Routes,
+   SimHikes, SimConfig, Bonus, Suggestions, Setup: 13 files): click **+** > Script, name it the same (e.g. `Auth`),
+   and paste the whole file in. Delete the starter `Code.gs` text first, then paste ours into it.
 3. Press the save icon.
 
-## 3. Create the app's tabs
+## 3. Add the Script Properties (where the private Drive files are)
+Project Settings (gear, left side) > Script Properties > Add script property. Each value is a Drive id: the long
+part of the file's or folder's link (between `/d/` or `/folders/` and the next `/`). Claude has the ids.
+
+| Property | Points to | Without it |
+|---|---|---|
+| `TRIP_DOC_TEMPLATE` | the trip doc template | no trip docs are made |
+| `PATCH_46R`, `PATCH_WINTER` | the 46-R patch and the winter rocker | no patch on Crew tiles |
+| `PATCH_PEAKS_FOLDER` | folder of the 46 peak patches | no patch on peak cards |
+| `SCOOPS_FOLDER` | folder of the scoop cut-outs | Scoops buttons keep the faded photo |
+| `HEADS_FOLDER` | folder of ready-made heads | no head choices on Update profile |
+| `ROUTES_FILE` | the routes file | map shows the DEC trails |
+
+Don't add `SECRET`, `PHOTO_FOLDER` or `TRIP_DOC_FOLDER`: the server makes those itself.
+
+## 4. Create the app's tabs
 1. In the editor's function menu (top bar), pick `setupSheets` and press **Run**.
 2. Google asks for permission the first time. It lists: see and edit this spreadsheet, send email as you,
    and see, edit, create and delete your Google Drive files.
@@ -21,29 +40,32 @@ In Google Sheets: File > Make a copy. Keep it as a backup, because the next step
    - Email: sends the sign-in codes from your Gmail.
    - Google Docs: makes each planned trip's doc from your template (see "Trip docs" below).
    - Drive: the crew's own peak photos are saved in a folder called **Peak Baggers photos** in your Drive.
-     Google only offers this permission as "all of Drive". The code in `Photos.gs` only ever touches that one folder.
-     The folder is not shared with anyone; the app hands a photo only to someone signed in.
-3. New tabs appear: Roster, Sessions, Codes, Trips, Climbs, Notes, Ratings, Flavors, Photos.
-   It also makes the **Peak Baggers photos** folder in your Drive.
-   Your old tabs (List, Summary, Calc...) are not changed.
+     Google only offers this permission as "all of Drive". The code only touches the folders and files named above.
+     Nothing is shared with anyone; the app hands a file only to someone signed in.
+   Google may first say "Google hasn't verified this app": that is normal for your own script.
+   Click Advanced > Go to (your project) > Allow.
+3. New tabs appear (Roster, Sessions, Codes, Trips, Climbs, Notes, Ratings, Flavors, Photos, SimHikes, Bonus,
+   Suggestions, SimConfig, and others). It also sets the sheet's time zone to New York and makes the
+   **Peak Baggers photos** folder in your Drive. Running it again later is safe: it only adds what is missing.
+4. Never rename or reorder the columns on these tabs: the server finds each column by its header.
 
-## 4. Fill in the Roster tab (one row per person)
+## 5. Fill in the Roster tab (one row per person)
 | Column | What to put |
 |---|---|
-| id | A short id with no spaces, e.g. `p-mad`. **Never change it later** (every climb points to it). |
-| email | The email they will sign in with. Leave blank for someone who never signs in (the baby). |
+| id | A short id with no spaces, e.g. `p-1`. **Never change it later** (every climb points to it). |
+| email | The email they will sign in with. Leave blank for someone who never signs in (e.g. a child who hikes along). |
 | name | First name as shown in the app. |
 | trail | Leave blank. Each person fills in their own trail name in the app. |
 | color | Optional, e.g. `#B3362B`. |
-| team | `couple` for the two of you; blank for everyone else. |
+| team | The same word (e.g. `couple`) on two rows makes a shared goal on Stats; blank for everyone else. |
 | hiker | `Y` |
-| managed_by | For the baby: your id. That lets you log his hikes. Blank for everyone else. |
-| role | `owner` for you (you can fix anyone's entries); blank for everyone else. |
+| managed_by | For someone who never signs in: the id of the person who logs their hikes. Blank for everyone else. |
+| role | `owner` on your own row (you can fix anyone's entries and save Simulator settings); blank for everyone else. |
 | finish | Blank. People can set their planned 46th peak in the app. |
 | club_number | Optional 46er number if you want it shown. |
 | tips | A letter for the crew member whose trail tips show on the Crew page ("Tips from" their trail name): A for the first set of tips (Y also works), B for the second (see data/tips.js). Leave empty for everyone else. |
 
-## 5. Put the app online (deploy the web app)
+## 6. Put the app online (deploy the web app)
 1. In the Apps Script editor: Deploy > New deployment > gear icon > **Web app**.
 2. Execute as: **Me**. Who has access: **Anyone**.
    "Anyone" only means anyone can *reach* the address. The code refuses everything except sign-in
@@ -54,19 +76,19 @@ In Google Sheets: File > Make a copy. Keep it as a backup, because the next step
 **After any change to the .gs files later:** Deploy > Manage deployments > pencil icon > Version: **New version** > Deploy.
 Without this the old code keeps running.
 
-## 6. Safety check
-Pick `checkTextSafety` in the function menu and press Run. View > Logs (or Execution log) should say
-`SAFE: the note stayed as text.` If it says NOT SAFE, stop and tell Claude.
+## 7. Safety check
+Pick `checkTextSafety` in the function menu and press Run. The Execution log should say
+`SAFE: every test note stayed exactly as typed.` If it says NOT SAFE, stop and tell Claude.
 
-## 7. Bring the old data in
+## 8. Bring the old data in
 Claude prepares the import rows privately (they never go in the public repo). You paste them into
 Trips, Climbs, Notes and Ratings, then check the flagged rows list.
 
-## 8. Install on each iPhone
+## 9. Install on each iPhone
 Open the app's address in **Safari** > Share button > **Add to Home Screen**. Then sign in with your email code.
 (Other browsers on iPhone cannot add it as an app.)
 
-## 9. Real-phone test (only a human can do this)
+## 10. Real-phone test (only a human can do this)
 Sign in on two phones, log a hike on one, pull it up on the other, try it in airplane mode, and say how it feels.
 
 ## Trip docs (how they work)

@@ -28,7 +28,7 @@ function readTable(name) {
   var values = tab(name).getDataRange().getValues();
   if (values.length < 1) return [];
   var head = values[0].map(function (h) { return String(h).trim(); });
-  var tz = Session.getScriptTimeZone();
+  var tz = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone(); // the sheet's own clock, so a typed date never slips a day
   return values.slice(1).map(function (r, i) {
     var o = { _row: i + 2 };
     head.forEach(function (h, j) {

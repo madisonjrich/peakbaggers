@@ -83,6 +83,29 @@ var App = (function () {
     if (view.after) view.after();
   }
 
+  // Coming back to the app (iPhone keeps it paused in the background for days): send anything waiting, then fetch
+  // the crew's latest from the sheet, at most once a minute. The screen is redrawn only if something changed, and
+  // never on screens where a redraw would lose what you're doing (typing on Log/Plan, the map's view, a game, an open panel).
+  var lastRefresh = 0;
+  var REDRAW_OK = ["crew", "person", "trips", "planned", "tripdoc", "scoops"];
+  function resumeRefresh() {
+    if (Data.demo || !Data.signedIn() || Date.now() - lastRefresh < 60000) return;
+    lastRefresh = Date.now();
+    var before = snapshot();
+    Data.flush().then(function () { return Data.refresh(); }).then(function () {
+      var name = (location.hash.replace(/^#/, "") || "crew").split("/")[0];
+      var busy = document.querySelector(".veil") || (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
+      if (snapshot() !== before && REDRAW_OK.indexOf(name) >= 0 && !busy) {
+        var old = root.querySelector(".screen"), y = old ? old.scrollTop : 0; // keep the reader's place
+        depth--; // a redraw is not a new step for swipe-back
+        route();
+        var now = root.querySelector(".screen"); if (now) now.scrollTop = y;
+      }
+    }, function () { /* offline or signed out: keep what we have */ });
+  }
+  // The data as text, minus the server's clock, so two reads can be compared.
+  function snapshot() { return JSON.stringify(Object.assign({}, Data.state, { asOf: "" })); }
+
   // A strip under the header on every screen while changes are still on this phone only. Tap to try sending now.
   /** @type {HTMLButtonElement | null} */ var unsent = null;
   function drawUnsent() {
@@ -156,10 +179,11 @@ var App = (function () {
     // (worst when you leave the app with the keyboard open). The app never scrolls as a page, so put it back.
     function unshift() { if (window.scrollY || document.documentElement.scrollTop) window.scrollTo(0, 0); }
     document.addEventListener("focusout", function () { setTimeout(unshift, 100); });
-    document.addEventListener("visibilitychange", function () { if (!document.hidden) setTimeout(unshift, 100); });
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) { setTimeout(unshift, 100); resumeRefresh(); } });
     window.addEventListener("pageshow", unshift);
     route();
     Data.reaskHeld(); // a "join that trip?" question left unanswered last time
+    lastRefresh = Date.now();
     Data.refresh().then(route, function () { /* offline or signed out: show what we have */ });
     if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");
   }
