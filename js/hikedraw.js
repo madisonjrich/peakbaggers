@@ -28,7 +28,7 @@ var HikeDraw = (function () {
    * a bunny hop (-1 = none), ms = a clock, meet = a slap or wave going on (js/hikemeet.js), gone = bears that gave you
    * a ride, pedal = the bike's crank angle (-1 = not biking), chase = the Angry bear is after you, ski = holding Ski,
    * finale = seconds into driving off at the end (-1 = not yet).
-   * @typedef {{ big: boolean, carry: string, frac: number, float: number, popped: boolean, pose: number, hop: number, ms: number, meet?: { i: number, choice: string, t: number } | null, gone?: number[], pedal?: number, chase?: boolean, ski?: boolean, finale?: number }} Mode */
+   * @typedef {{ big: boolean, carry: string, frac: number, float: number, popped: boolean, pose: number, hop: number, ms: number, meet?: { kind: string, i: number, choice: string, t: number } | null, gone?: number[], pedal?: number, chase?: boolean, ski?: boolean, scoot?: boolean, look?: string, uni?: boolean, finale?: number }} Mode */
   /** @param {HTMLCanvasElement} c @param {HikeRoute} r @param {number} step @param {number} [party] @param {Mode} [mode] */
   function scene(c, r, step, party, mode) {
     var t = party === undefined || party < 0 || party >= HikeParty.S ? -1 : party;
@@ -52,9 +52,9 @@ var HikeDraw = (function () {
     if (t >= 0) HikeParty.back(g, w, h, t);
     // weather (js/hikeweather.js), but none up in the helicopter (owner, Dec 12 2026)
     var wx = heli ? { kind: "", k: 0, bow: 0 } : HikeWeather.at(ftNow, cold), shk = HikeDisaster.shake(wx, md.ms);
-    g.save(); g.translate(shk[0], shk[1]); // an earthquake shakes everything
-    HikeWeather.back(g, w, h, wx, md.ms);
     var z = fl >= 0 ? HikeBalloon.zoom(fl) : heli ? Math.exp(Math.log(zFit) * far) : 1; // the balloon float and the helicopter zoom out around the hiker
+    g.save(); g.translate(shk[0], shk[1]); // an earthquake shakes everything
+    g.save(); sky(g, w, xy, ftNow, hx, hy, px, z); HikeWeather.back(g, w, h, wx, md.ms); g.restore(); // only above the mountain (owner, round 7)
     g.save(); g.translate(hx, hy); g.scale(z, z); g.translate(-hx, -hy);
     /** @type {SceneView} */ var v = { g: g, r: r, ftNow: ftNow, px: px, xy: xy };
     var from = Math.max(-200, ftNow - VIEW_FT / z), to = Math.min(end + 200, ftNow + VIEW_FT / z), near = z > 0.15; // tiny things only up close
@@ -63,12 +63,13 @@ var HikeDraw = (function () {
     if (near) {
       dots(v, from, to); trees(v, from, to);
       HikeArt.rocks(g, xy, px, from, to, end);
-      HikeArt.animals(g, xy, px, from, to, end, { gone: md.gone || [], sea: sea });
+      HikeArt.animals(g, xy, px, from, to, end, { gone: md.gone || [], sea: sea, meet: md.meet });
       HikeArt.signs(g, xy, px, from, to, end);
       HikeArt.places(g, xy, px, from, to, r.spots);
     }
-    if (cold) line(v, from, to, "#e3e5e9", 9 / z); // winter: snow lying on the trail
+    if (cold && near) HikeWear.snow(g, xy, from, to, ftNow, px); // winter: snow on the ground, packed down behind you
     line(v, from, to, INK, 2 / z, Math.max(4, 0.8 / (px * z))); // 2 px on screen however far out
+    if (cold && near && HikeGear.wearing("shoes")) HikeWear.prints(g, xy, ftNow, px); // snowshoe prints
     if (md.big) HikeExtras.prints(g, xy, ftNow, px); // Bigfoot's footprints
     if (near) HikeMeet.passers(v, step, end, md.meet || null);
     HikeArt.flags(g, xy, r.peaks, here.mi, t < 0 ? 1 : Math.min(1, t * 2));
@@ -79,25 +80,43 @@ var HikeDraw = (function () {
     /** @type {Me} */ var me = { head: HikeGear.head(function () { scene(c, r, step, party, mode); }), pack: HikeGear.look().pack, colour: HikeGear.packColour(),
       gear: HikeItems.GEAR.filter(function (k) { return HikeGear.wearing(k.id); }).map(function (k) { return k.id; }), big: md.big, bunny: HikeGear.on("bunny"),
       bigfoot: md.big, wx: wx, flies: HikeGear.on("flies"), name: you ? you.trail || you.name : "You", from: HikeGear.checkFrom(),
-      pedal: md.pedal !== undefined && md.pedal >= 0 ? md.pedal : undefined, sit: md.carry === "moose" || md.carry === "stranger" || md.carry === "bear" || md.carry === "car" };
+      pedal: md.pedal !== undefined && md.pedal >= 0 ? md.pedal : undefined, sit: md.carry === "moose" || md.carry === "stranger" || md.carry === "bear" || md.carry === "car" || md.carry === "slide" };
+    if (md.carry === "slide") me.slide = true;
+    if (near && !heli && fin < 0) HikeFun.follow(g, xy, ftNow, me.gear, md.pose); // Little Loki, the llama, the baby moose walking behind
     if (md.ski) me.ski = true;
     var lift = fl >= 0 ? HikeBalloon.rise(fl) : t >= 0 ? HikeParty.hop(t) : md.hop >= 0 && md.hop < 0.5 ? Math.sin(Math.PI * md.hop / 0.5) * 34 : 0; // a springy bunny hop (owner: "more spring")
-    var act = md.meet ? { kind: md.meet.choice, t: md.meet.t } : undefined; // slapping or waving at a passing hiker
+    // Meeting someone (js/hikemeet.js, js/hikechat.js): what you do, t seconds in
+    var mt = md.meet || null, chat = mt ? HikeChat.find(mt.kind, mt.choice) : undefined, yo = chat && chat.you && mt ? HikeChat.you(chat.you, mt.t) : {}, gr = here.grade;
+    var act = mt && yo.arm ? { kind: yo.arm, t: mt.t } : undefined;
+    lift += yo.lift || 0;
     if (fin >= 0) HikeCar.finale(g, fin, md.ms, [hx, hy], function (gg, sit, pose) { HikeHiker.hiker(gg, 0, pose, false, Object.assign({}, me, { sit: sit, wx: undefined, pedal: undefined, ski: false })); });
     else if (!heli) {
       g.save(); g.translate(hx, hy - lift);
-      if (me.sit && md.carry !== "car") { // carried: the Moose friend, the Friendly stranger or a bear underneath
-        g.save(); g.rotate(Math.atan(VERT * here.grade / 100) * 0.35);
-        var seat = HikeExtras.under(g, md.carry, md.ms, function (gg) { HikeHiker.hiker(gg, here.grade, step); });
-        g.restore(); g.translate(seat[0], seat[1]);
+      if (me.sit && md.carry !== "car") { // carried: the Moose friend, the Friendly stranger or a bear underneath, or a butt slide
+        // square to the trail like the hiker (owner, Dec 12 2026: "align the moose so the moose is also perpendicular
+        // with the profile"): the ride tips with the slope and you sit square on it
+        g.rotate(-Math.atan(VERT * gr / 100)); gr = 0;
+        var seat = HikeExtras.under(g, md.carry === "slide" && md.scoot ? "scoot" : md.carry, md.ms, function (gg) { HikeHiker.hiker(gg, 0, step); });
+        g.translate(seat[0], seat[1]);
       }
       if (md.carry === "car") HikeCar.drive(g, md.ms, here.grade, function (gg) { HikeHiker.hiker(gg, 0, md.pose, false, me); });
+      else if (HikeRides.has(md.carry)) HikeRides.draw(g, md.carry, md.frac, md.ms, here.grade, md.pose, function (gg, o) { // the new rides (js/hikerides.js)
+        HikeHiker.hiker(gg, 0, o.pose === undefined ? md.pose : o.pose, !!o.cheer, Object.assign({}, me, { wx: undefined }, o.me || {}));
+      });
       else {
-        if (me.pedal !== undefined) { g.save(); g.rotate(-Math.atan(VERT * here.grade / 100)); HikeKit.bike(g, me.pedal, me.colour); g.restore(); }
-        HikeHiker.hiker(g, here.grade, md.pose, t >= 0, me, act); // arms up to celebrate
+        var look = md.look || "", size = HikeGear.on("tiny") ? 0.4 : HikeGear.on("giant") ? 2.4 : 1, moon = HikeGear.on("moonwalk");
+        g.save(); g.rotate(-Math.atan(VERT * gr / 100)); g.scale(size, size); // Tiny mode, Giant mode: shrunk or grown from the boots
+        g.translate(0, -HikeRides.lift(look, md.ms)); HikeRides.under(g, look, md.ms, HikeRides.lift(look, md.ms)); // pogo stick, skates, rocket flames, tailwind
+        g.translate(0, -24); g.rotate(HikeRides.spin(look, md.ms)); g.translate(0, 24); // Ninja flips round the hips; Speed walker's hips
+        if (moon) g.scale(-1, 1); // Moonwalk: facing back, still going forward
+        if (me.pedal !== undefined) { if (md.uni) HikeRides.unicycle(g, me.pedal); else HikeKit.bike(g, me.pedal, me.colour); }
+        g.translate(yo.dx || 0, 0); if (yo.bow) { g.translate(0, -24); g.rotate(yo.bow); g.translate(0, 24); } // backing away, bowing from the hips
+        HikeHiker.hiker(g, 0, yo.pose !== undefined ? yo.pose : md.pose, t >= 0 || !!yo.cheer, me, act); // arms up to celebrate (or dance)
+        g.restore();
       }
       if (fl >= 0) HikeBalloon.bird(g, fl);
       g.restore();
+      if (chat && mt) HikeChat.fx(g, chat, mt.t, [hx + (yo.dx || 0), hy], xy(mt.kind === "passer" ? HikeMeet.stand(mt.i, ftNow) : (HikeArt.spot(mt.i) || { at: ftNow + 30 }).at), mt.i); // notes, bubbles
     }
     g.restore(); // the zoom
     if (heli) { // you and the helicopter, drawn at a size you can still see however far out the view is
@@ -107,10 +126,21 @@ var HikeDraw = (function () {
       HikeHeli.draw(g, md.frac, md.ms);
       g.restore();
     }
+    g.save(); if (!heli) sky(g, w, xy, ftNow, hx, hy, px, z);
     if (cold && !heli) HikeExtras.snowfall(g, w, h, md.ms + step * 40);
     HikeWeather.front(g, w, h, wx, md.ms, step, v);
+    g.restore();
     g.restore(); // the shake
     if (t >= 0) HikeParty.front(g, w, h, t);
+  }
+
+  // Clip to the sky: everything above the mountain's outline as drawn (owner, Dec 12 2026, round 7: "Weather should not
+  // continue past the mountain profile"). z = the zoom round (hx, hy), so the outline matches the trail on screen.
+  /** @param {CanvasRenderingContext2D} g @param {number} w @param {(ft: number) => [number, number]} xy @param {number} ftNow @param {number} hx @param {number} hy @param {number} px @param {number} z */
+  function sky(g, w, xy, ftNow, hx, hy, px, z) {
+    g.beginPath(); g.moveTo(-50, -2000);
+    for (var x = -50; x <= w + 50; x += 4) { var y = xy(ftNow + (x - hx) / (z * px))[1]; g.lineTo(x, hy + (y - hy) * z); }
+    g.lineTo(w + 50, -2000); g.closePath(); g.clip();
   }
 
   // A few line-drawn spruces beside the trail (owner, Dec 11 2026: "a few sparse trees to pass"). Each 60 ft stretch

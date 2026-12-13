@@ -12,7 +12,7 @@
  * boost = steps per tap until boostEnd (ms), from cheat code boostId; wait = when each cheat code can be used again
  * (ms); cheat = the Helicopter moved you (no badge); taps = taps so far (the legs swap every tap); popped = the
  * balloon pack's balloons are popped on this hike.
- * @typedef {{ route: string, steps: number, tapMs: number, last: number, id?: string, boost?: number, boostEnd?: number, boostId?: string, wait?: Record<string, number>, cheat?: boolean, foot?: "L" | "R", popped?: boolean, taps?: number }} Game */
+ * @typedef {{ route: string, steps: number, tapMs: number, last: number, id?: string, boost?: number, boostEnd?: number, boostId?: string, wait?: Record<string, number>, cheat?: boolean, foot?: "L" | "R", popped?: boolean, taps?: number, avalAt?: number, best?: number }} Game */
 /** @typedef {NonNullable<ReturnType<typeof HikeSim.route>>} SimRoute */
 /** party = when the last summit was reached (performance.now() ms), 0 = none; carry = being carried (Moose friend,
  * Friendly stranger, Helicopter): by what, by which power, how far through (0..1); float = when the balloon float
@@ -20,7 +20,7 @@
  * (Moose friend, Car, Ski); pedal = the Bike going (until end, pedal turns, steps a pedal); ski = holding Ski;
  * fin = when the drive home began (performance.now() ms), 0 = not yet. meet = a hiker or bear stopping you (js/hikemeet.js): which,
  * what you chose, when it began; met = who you've already met; gone = bears that gave you a ride. All kept on screen only.
- * @typedef {{ game: Game, r: SimRoute, scene: HTMLCanvasElement, steps: HTMLElement, time: HTMLElement, party: number, carry?: { kind: string, id: string, frac: number, end: number }, float?: number, hop?: number, holding?: boolean, pedal?: { end: number, turn: number, mult: number }, ski?: boolean, fin?: number, powers?: HTMLElement, feet?: HTMLElement, meet?: { kind: string, i: number, choice: string, t0: number }, met?: Record<string, boolean>, gone?: number[] }} Parts */
+ * @typedef {{ game: Game, r: SimRoute, scene: HTMLCanvasElement, steps: HTMLElement, time: HTMLElement, party: number, carry?: { kind: string, id: string, frac: number, end: number }, float?: number, hop?: number, holding?: boolean, pedal?: { end: number, turn: number, mult: number, side?: "L" | "R", look?: string, id?: string }, ski?: boolean, fin?: number, powers?: HTMLElement, feet?: HTMLElement, meet?: { kind: string, i: number, choice: string, t0: number }, met?: Record<string, boolean>, gone?: number[], owed?: number }} Parts */
 var Hike = (function () {
   "use strict";
   var h = U.h, KEY = "pb-hike", IDLE_MS = 10000;
@@ -28,9 +28,9 @@ var Hike = (function () {
   var TAGLINE = "Hiking, but with your thumbs. Real routes, real waypoints, real summit-level determination.";
 
   /** @returns {Game | null} */
-  function load() { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } }
+  function load() { try { return JSON.parse(localStorage.getItem(HikeGear.mine(KEY)) || "null"); } catch (e) { return null; } }
   /** @param {Game | null} g */
-  function save(g) { try { if (g) localStorage.setItem(KEY, JSON.stringify(g)); else localStorage.removeItem(KEY); } catch (e) { /* private mode: still playable */ } }
+  function save(g) { try { if (g) localStorage.setItem(HikeGear.mine(KEY), JSON.stringify(g)); else localStorage.removeItem(HikeGear.mine(KEY)); } catch (e) { /* private mode: still playable */ } }
   /** @param {number} x */
   function n(x) { return Math.round(x).toLocaleString("en-US"); }
 
@@ -70,8 +70,7 @@ var Hike = (function () {
       return h("span", { class: "hike-badge", title: "Sore Thumbs" }, p);
     }
     var body = h("main", { class: "screen hike-pick" },
-      h("div", { class: "hike-start" }, h("p", null, "Pick a hike to begin."), // owner, Dec 11 2026: under the tagline
-        h("button", { type: "button", class: "hike-gear-btn", onclick: function () { HikeSheet.open(); } }, "Pick your hiker")), // pack, accessories, cheat codes (js/hikesheet.js; owner, Dec 12 2026)
+      h("div", { class: "hike-start" }, h("p", null, "Pick a hike to begin.")), // owner, Dec 11 2026: under the tagline. Customize is in the game only (owner, Dec 12 2026)
       h("ul", { class: "hike-routes" }, list.map(function (r) {
         var mine = current && current.r.id === r.id ? current.game : null; // the hike in progress: its progress, tap to keep going
         return h("li", null, h("button", { type: "button", class: "hike-route" + (mine ? " going" : "") + (done[r.id] ? " done" : ""),
@@ -100,7 +99,7 @@ var Hike = (function () {
       if (location.hash === "#hike") App.route(); else location.hash = "#hike"; // same address: no hashchange, so redraw
     }
     if (!current || !current.game.steps) return go();
-    var close = App.sheet("Start over?", h("div", null,
+    var close = HikeSheet.pop("Start over?", h("div", null,
       h("p", null, "You're " + n(current.game.steps) + " steps into " + current.r.name + "."),
       h("button", { type: "button", class: "btn wide", onclick: function () { close(); go(); } }, "Start the new hike"),
       h("button", { type: "button", class: "btn wide light mt", onclick: function () { close(); } }, "Keep my hike")));
@@ -112,6 +111,7 @@ var Hike = (function () {
     var steps = h("b", null), time = h("p", { class: "hike-time" });
     var pad = h("div", { class: "hike-pad" }, scene);
     /** @type {Parts} */ var parts = { game: game, r: r, scene: scene, steps: steps, time: time, party: 0 };
+    HikeDisaster.reset();
     // Left and right step buttons (owner, Dec 12 2026). Feet take turns, like real walking: the same foot twice in a
     // row doesn't move you (Claude's call), and the foot to tap next is the filled one.
     /** @param {"L" | "R"} f @param {string} label */
@@ -126,22 +126,30 @@ var Hike = (function () {
     var hopBtn = h("button", { type: "button", class: "hike-hop no-swipe" }, "Hop");
     hopBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); tapHop(parts); });
     hopBtn.addEventListener("keydown", function (e) { if (e.key === " " || e.key === "Enter") { e.preventDefault(); tapHop(parts); } });
-    // Bike: one Pedal button while it's going; Skis (winter accessory): a Ski button to hold (owner, Dec 12 2026).
-    var pedalBtn = h("button", { type: "button", class: "hike-hop hike-pedal no-swipe" }, "Pedal");
-    pedalBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); HikePowers.pedalOnce(parts); });
+    // Bike: Left and Right pedals that take turns while it's going; Skis (winter accessory): a Ski button to hold (owner, Dec 12 2026).
+    /** @param {"L" | "R"} side */
+    function pedalBtn(side) {
+      var b = h("button", { type: "button", class: "hike-pedal no-swipe", "data-pedal": side, "aria-label": (side === "L" ? "Left" : "Right") + " pedal" }, side === "L" ? "Left" : "Right");
+      b.addEventListener("pointerdown", function (e) { e.preventDefault(); HikePowers.pedalOnce(parts, side); });
+      return b;
+    }
     var skiBtn = h("button", { type: "button", class: "hike-ski no-swipe" }, "Ski");
     skiBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); HikePowers.ski(parts); });
-    var feet = h("div", { class: "hike-feet" }, foot("L", "Left"), foot("R", "Right"), hopBtn, pedalBtn, skiBtn);
+    var feet = h("div", { class: "hike-feet" }, foot("L", "Left"), foot("R", "Right"), hopBtn, pedalBtn("L"), pedalBtn("R"), skiBtn);
     parts.feet = feet;
     var powers = h("div", { class: "hike-powers" });
     parts.powers = powers;
-    // "Pick your hiker", bottom right of the picture (owner, Dec 12 2026). Demo shows play from here too.
+    // "Customize", bottom right of the picture (owner, Dec 12 2026). Demo shows play from here too.
     pad.appendChild(h("button", { type: "button", class: "hike-pick-btn no-swipe", onclick: function () {
       HikeSheet.open({ done: function () { powers.dataset.want = ""; draw(parts); }, play: function (kind) { show(parts, kind); } });
-    } }, "Pick your hiker"));
+    } }, "Customize"));
     var body = h("main", { class: "screen hike" }, h("div", { class: "hike-count" }, h("p", null, steps, h("small", null, "steps")), time), pad, feet, powers);
     return { top: withX(App.top(r.name, "", true), true), body: body, after: function () {
-      draw(parts); window.addEventListener("resize", function () { draw(parts); }, { once: true });
+      draw(parts);
+      // every resize or turn of the phone redraws (it used to be the first one only), until the game is closed
+      window.addEventListener("resize", function again() { if (scene.isConnected) draw(parts); else window.removeEventListener("resize", again); });
+      // Back at the car but not finished (closed during a ride or the drive home): finish now (review, Dec 13 2026)
+      if (game.steps >= r.steps) home(parts);
       var tick = setInterval(function () { if (!scene.isConnected) clearInterval(tick); else HikePowers.buttons(parts); }, 250); // the countdowns
       // Weather and winter snow keep moving between taps: redraw about 30 times a second while there's any.
       var odd = false;
@@ -166,7 +174,7 @@ var Hike = (function () {
     HikeDraw.scene(p.scene, p.r, p.game.steps, p.party ? (now - p.party) / 1000 : -1,
       { big: m.big, carry: p.carry ? p.carry.kind : "", frac: p.carry ? p.carry.frac : 0, float: p.float ? (now - p.float) / 1000 : -1, popped: !!p.game.popped,
         pose: p.game.taps || 0, hop: p.hop ? (now - p.hop) / 1000 : -1, ms: now, meet: HikeMeet.now(p), gone: p.gone || [],
-        chase: m.chase, pedal: m.pedal, ski: m.ski, finale: p.fin ? (now - p.fin) / 1000 : -1 });
+        chase: m.chase, pedal: m.pedal, ski: m.ski, scoot: m.scoot, look: m.look, uni: m.uni, finale: p.fin ? (now - p.fin) / 1000 : -1 });
     HikePowers.buttons(p);
   }
 
@@ -174,17 +182,27 @@ var Hike = (function () {
   /** @param {Parts} p @param {"L" | "R"} f */
   function tapFoot(p, f) {
     if (p.carry || p.float || p.meet || p.pedal || p.ski || p.fin) return; // carried, up in the air, stopped, biking, skiing, driving home
+    if (HikeDisaster.stuck()) { // under an avalanche: every tap digs (js/hikedisaster.js)
+      if (HikeDisaster.dig()) { unlockNote(p, HikeGear.news(HikeGear.addStep)); p.game.taps = (p.game.taps || 0) + 1; }
+      draw(p); return;
+    }
     if (HikeGear.look().pack === "balloon" && !p.game.popped) { HikePowers.floatAway(p); return; } // first step with the balloon pack
     if (p.game.foot === f) return; // same foot again: you're hopping, not walking
     p.game.foot = f;
     step(p);
+    HikeDisaster.maybe(p); // an avalanche can catch you while you walk
   }
   // A tap on Hop (Bunny hop on): one springy hop, one step.
   /** @param {Parts} p */
   function tapHop(p) {
     if (p.carry || p.float || p.meet || p.pedal || p.fin || !HikeGear.on("bunny")) return;
+    if (HikeDisaster.stuck()) { // buried: a hop digs, like a step (review, Dec 13 2026)
+      if (HikeDisaster.dig()) { unlockNote(p, HikeGear.news(HikeGear.addStep)); p.game.taps = (p.game.taps || 0) + 1; }
+      draw(p); return;
+    }
     HikePowers.hop(p);
-    step(p);
+    step(p, 2); // a hop goes further (owner, Dec 13 2026: "Hop button makes you go further")
+    HikeDisaster.maybe(p); // an avalanche can catch you hopping too
   }
   // Summit party (owner, Dec 11 2026: "fun animation upon reaching top"; Dec 12 2026: "Party time is not an upgrade
   // it's just the default for reaching the summit, after reaching the summit make fun of the user..."): the
@@ -204,7 +222,7 @@ var Hike = (function () {
   /** @param {Parts} p @param {string} peak */
   function ribbing(p, peak) {
     var g = p.game, mins = Math.max(1, Math.round(g.tapMs / 60000)), taps = g.taps || 0;
-    var close = App.sheet("You made it. Sort of.", h("div", null,
+    var close = HikeSheet.pop("You made it. Sort of.", h("div", null,
       h("p", null, "Congratulations on standing on top of " + peak + ", a mountain made of pixels. It took you " + n(taps) + " taps and " +
         (mins === 1 ? "a whole minute" : n(mins) + " minutes") + " of your one real life, spent poking a piece of glass."),
       h("p", null, "The real one is still out there. It has views, and it doesn't need your thumbs."),
@@ -221,10 +239,11 @@ var Hike = (function () {
     p.game.steps = Math.max(0, at - 2); p.met = {}; save(p.game); move(p, 2);
   }
 
-  /** @param {Parts} p */
-  function step(p) {
-    var game = p.game, now = Date.now();
-    tap(p, game.boostEnd && game.boostEnd > now ? game.boost || 1 : 1);
+  // One step (or a hop, base 2), times any speed boost, times Tiny mode (a quarter) or Sloth mode (a half).
+  /** @param {Parts} p @param {number} [base] */
+  function step(p, base) {
+    var game = p.game, now = Date.now(), slow = HikeGear.on("tiny") ? 0.25 : HikeGear.on("sloth") ? 0.5 : 1;
+    tap(p, (base || 1) * (game.boostEnd && game.boostEnd > now ? game.boost || 1 : 1) * slow);
   }
   // One real tap (a step or a pedal) that moves you k steps.
   /** @param {Parts} p @param {number} k */
@@ -234,21 +253,51 @@ var Hike = (function () {
     var now = Date.now();
     if (game.last && now - game.last < IDLE_MS) game.tapMs += now - game.last; // only time spent tapping counts
     game.last = now;
-    HikeGear.addStep(); // lifetime taps (unlocks), one per real tap
+    unlockNote(p, HikeGear.news(HikeGear.addStep)); // lifetime taps (unlocks), one per real tap
     game.taps = (game.taps || 0) + 1;
-    move(p, k);
+    if (k !== Math.round(k)) { p.owed = (p.owed || 0) + k; k = Math.floor(p.owed); p.owed -= k; } // part steps add up
+    if (k) move(p, k); else draw(p);
   }
   // Move k steps along (a tap, a power or a cheat; k < 0 = sliding back on skis), with the summit party and the finish.
   /** @param {Parts} p @param {number} k */
   function move(p, k) {
     var game = p.game, r = p.r, from = game.steps, before = HikeSim.at(r, from).bagged;
-    game.steps = Math.max(0, Math.min(r.steps, from + k));
+    // best = the most summits reached on this hike: sliding back down on skis and walking up again doesn't replay a
+    // summit's party (review, Dec 13 2026). Hikes started before then: the summits behind you count as reached.
+    var best = Math.max(game.best || 0, before);
+    var to = Math.max(0, Math.min(r.steps, from + k)), top = best < r.peaks.length ? Math.ceil(r.steps * r.peaks[best].mi / r.miles - 1e-9) : -1;
+    // Always stop at the top (owner, Dec 13 2026: "always stop at the top of the peak, no matter what super power is
+    // being used"): a move that would carry you past the next summit you haven't reached stops on it, and the cheat
+    // code going on ends there (its recharge starts).
+    if (top > from && to >= top) { to = top; if (!(p.carry && p.carry.kind === "heli")) HikePowers.halt(p); }
+    game.steps = to;
+    var after = HikeSim.at(r, game.steps).bagged, topped = after > best, peak = topped ? r.peaks[after - 1] : null;
+    game.best = Math.max(best, after);
     save(game);
-    var after = HikeSim.at(r, game.steps).bagged, topped = after > before, peak = topped ? r.peaks[after - 1] : null;
-    if (peak && !game.cheat) HikeGear.addSummit(peak.id); // virtual peaks (the Shardblade, the check); not by Helicopter
-    if (peak && !p.party) celebrate(p, peak.name); else draw(p);
+    if (peak && !game.cheat) { var pid = peak.id; unlockNote(p, HikeGear.news(function () { HikeGear.addSummit(pid); })); } // virtual peaks (the Shardblade, the check); not by Helicopter
+    // No ribbing about your taps when the Helicopter flew you there (review, Dec 13 2026)
+    if (peak && !p.party) celebrate(p, peak.name, !(p.carry && p.carry.kind === "heli")); else draw(p);
     if (!topped) HikeMeet.check(p, from, game.steps); // a hiker coming down, or a bear by the trail
     if (game.steps >= r.steps && !p.carry) home(p); // a ride ends with the finish itself (carry)
+  }
+
+  // A little note over the picture when something new unlocks (owner, Dec 13 2026): "New! Accessory: Bandana",
+  // gone after 3.5 s; a second one waits its turn.
+  /** @param {Parts} p @param {string[]} what */
+  function unlockNote(p, what) {
+    var pad = p.scene.parentElement;
+    if (!pad || !what.length) return;
+    var q = (pad.dataset.notes ? JSON.parse(pad.dataset.notes) : []).concat(what);
+    pad.dataset.notes = JSON.stringify(q);
+    if (pad.querySelector(".hike-new")) return;
+    (function next() {
+      var list = JSON.parse(pad.dataset.notes || "[]"), text = list.shift();
+      pad.dataset.notes = JSON.stringify(list);
+      if (!text || !pad.isConnected) return;
+      var note = h("p", { class: "hike-new", role: "status" }, h("b", null, "New! "), text);
+      pad.appendChild(note);
+      setTimeout(function () { note.remove(); next(); }, 3500);
+    })();
   }
 
   // Back at the car (owner, Dec 12 2026: "Add animation for back to car, hopping in the car and speeding away"),
@@ -268,7 +317,7 @@ var Hike = (function () {
   function finish(game, r) {
     if (game.cheat) { // the Helicopter moved you: no finish saved, so no badge and no bonus-list ticks (owner, Dec 12 2026)
       save(null);
-      var shut = App.sheet("Back at the car (sort of)", h("div", null,
+      var shut = HikeSheet.pop("Back at the car (sort of)", h("div", null,
         h("p", null, r.name + ", with a little help from the Helicopter. This one doesn't count: no badge, no ticks. Leave it off for a hike that counts."),
         h("a", { class: "btn wide", href: "#hike/pick", onclick: function () { shut(); } }, "Pick another hike")));
       return;
@@ -276,7 +325,7 @@ var Hike = (function () {
     var first = !badge(Data.state.me).got;
     Data.send("saveSimHike", { hike: { id: game.id || U.newId(), route: r.id, steps: r.steps, date: U.today() } });
     save(null);
-    var close = App.sheet("Back at the car", h("div", null,
+    var close = HikeSheet.pop("Back at the car", h("div", null,
       h("p", null, r.name + ": " + n(r.steps) + " steps, " + HikeSim.dur(HikeSim.at(r, r.steps).hours) + " on the trail, " +
         HikeSim.dur(game.tapMs / 3600000) + " of tapping."),
       first ? h("p", null, "New badge: Sore Thumbs.") : null,

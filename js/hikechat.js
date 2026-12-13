@@ -1,0 +1,180 @@
+// @ts-check
+// HIKING SIMULATOR: WHAT YOU CAN DO WHEN YOU MEET SOMEONE (owner approved the lists Dec 13 2026, on the unlock list
+// page). A hiker coming down: Slap is always offered, and two more choices shuffle in from the pool, a different pair
+// for each hiker. Animals (now and then) and every bear ask too, each with its own choices. Everything here is for
+// fun and doesn't move you, except the bear ride (js/hikemeet.js). Slap and feeding a bear get a telling-off pop-up.
+// Animations, timings and the words in the speech bubbles are Claude's calls.
+/** what happens: label = the button, secs = how long it plays, you / them = the animations, say = a speech bubble
+ * (who: "you" or "them"; at = from when, seconds), fx = an extra effect
+ * @typedef {{ id: string, label: string, secs: number, you?: string, them?: string, say?: { who: string, text: string, at: number }[], fx?: string }} Chat */
+var HikeChat = (function () {
+  "use strict";
+  var INK = "#000000", PAPER = "#ffffff";
+  /** @type {Chat} */ var SLAP = { id: "slap", label: "Slap", secs: 1.6, you: "slap", them: "knocked" };
+  /** @type {Chat[]} */ var HIKER = [
+    { id: "wave", label: "Wave", secs: 1.6, you: "wave", them: "wave" },
+    { id: "dance", label: "Dance party", secs: 4, you: "dance", them: "dance", fx: "notes" },
+    { id: "five", label: "High five", secs: 2.4, you: "cheer", them: "cheer", say: [{ who: "you", text: "Missed.", at: 0.6 }, { who: "them", text: "Got it!", at: 1.4 }], fx: "clap" },
+    { id: "fist", label: "Fist bump", secs: 2, you: "reach", them: "reach", fx: "confetti" },
+    { id: "shake", label: "Secret handshake", secs: 2.6, you: "dance", them: "dance", fx: "spin" },
+    { id: "bow", label: "Bow deeply", secs: 2.2, you: "bow", them: "bowlow" },
+    { id: "salute", label: "Salute", secs: 2, you: "salute", them: "salute" },
+    { id: "hug", label: "Hug", secs: 2.2, you: "reach", them: "reach", fx: "hearts" },
+    { id: "rps", label: "Rock paper scissors", secs: 2.6, you: "pump", them: "pump", fx: "rps" },
+    { id: "arm", label: "Arm wrestle", secs: 2.4, you: "reach", them: "cheer", say: [{ who: "you", text: "You lose. Again.", at: 1.2 }] },
+    { id: "far", label: "How much farther?", secs: 2.4, say: [{ who: "them", text: "Just 10 more minutes!", at: 0.3 }, { who: "you", text: "(It isn't.)", at: 1.5 }] },
+    { id: "mix", label: "Share trail mix", secs: 2.2, you: "reach", them: "reach", say: [{ who: "you", text: "They took all the M&Ms.", at: 0.9 }] },
+    { id: "hats", label: "Trade hats", secs: 2, you: "reach", them: "reach", say: [{ who: "them", text: "Nice hat.", at: 0.8 }], fx: "hat" },
+    { id: "selfie", label: "Take a selfie", secs: 2.2, you: "reach", say: [{ who: "you", text: "Say cheese!", at: 0.2 }], fx: "photo" },
+    { id: "duet", label: "Sing a duet", secs: 3, you: "sway", them: "sway", fx: "notes" },
+    { id: "joke", label: "Tell a bad joke", secs: 3.6, say: [{ who: "you", text: "Why did the hiker bring a ladder?", at: 0.1 }, { who: "you", text: "To take it to the next level.", at: 1.3 }, { who: "them", text: "Ugh.", at: 2.4 }, { who: "them", text: "(chirp, chirp)", at: 3 }] },
+    { id: "race", label: "Race them", secs: 2.4, you: "run", them: "race", say: [{ who: "you", text: "Never mind.", at: 1.7 }] },
+    { id: "gaiters", label: "Compliment their gaiters", secs: 2, say: [{ who: "you", text: "Nice gaiters!", at: 0.1 }], fx: "blush" },
+    { id: "tree", label: "Pretend to be a tree", secs: 2.6, you: "tree", say: [{ who: "them", text: "...?", at: 0.8 }] }
+  ];
+  /** @type {Record<string, Chat[]>} */ var ANIMALS = {
+    deer: [
+      { id: "apple", label: "Feed an apple", secs: 2.4, you: "reach", them: "near", say: [{ who: "them", text: "Crunch.", at: 0.8 }] },
+      { id: "stare", label: "Staring contest", secs: 2.6, say: [{ who: "you", text: "You blinked first.", at: 1.6 }] },
+      { id: "race", label: "Race", secs: 2.4, you: "run", them: "dash", say: [{ who: "you", text: "It waited for you.", at: 1.6 }] },
+      { id: "tiptoe", label: "Tiptoe past", secs: 2.4, you: "tiptoe" }],
+    chipmunk: [
+      { id: "mix", label: "Share trail mix", secs: 2.4, you: "reach", them: "grab", say: [{ who: "you", text: "It took the whole bag.", at: 1.2 }] },
+      { id: "pet", label: "Pet it", secs: 2.4, you: "reach", them: "climb", say: [{ who: "you", text: "It's on your hat now.", at: 1.2 }], fx: "munk" },
+      { id: "chase", label: "Chase it", secs: 2.6, you: "run", them: "circle" }],
+    birds: [
+      { id: "whistle", label: "Whistle back", secs: 2.6, fx: "notes" },
+      { id: "flap", label: "Flap your arms", secs: 2.2, you: "flap" },
+      { id: "crumbs", label: "Feed crumbs", secs: 2.6, you: "reach", fx: "flock" }],
+    moose: [
+      { id: "bow", label: "Bow", secs: 2.2, you: "bow", say: [{ who: "them", text: "Bonk.", at: 1 }] },
+      { id: "antlers", label: "Antler impression", secs: 2.4, you: "cheer", say: [{ who: "them", text: "Not impressed.", at: 1 }] },
+      { id: "back", label: "Back away slowly", secs: 2.4, you: "back", say: [{ who: "you", text: "Good call.", at: 1.4 }] },
+      { id: "photo", label: "Take a photo", secs: 2.2, you: "run", them: "charge", say: [{ who: "you", text: "Too close!", at: 0.4 }] }],
+    bear: [
+      { id: "ride", label: "Ask for a ride", secs: 0 },
+      { id: "big", label: "Make yourself big", secs: 2.4, you: "cheer", them: "leave" },
+      { id: "back", label: "Back away slowly", secs: 2.4, you: "back", say: [{ who: "you", text: "Good call.", at: 1.4 }] },
+      { id: "feed", label: "Feed it", secs: 0 }]
+  };
+  var KINDS = ["deer", "chipmunk", "birds", "moose", "bear"];
+  /** @param {number} n */
+  function noise(n) { return HikeArt.noise(n + 0.417); }
+
+  /** The choices to show. Passing hiker i: Slap, then two from the pool, a different pair for each hiker. An animal:
+   * three (the bear always offers the ride). @param {string} kind "passer" or an animal @param {number} i @returns {Chat[]} */
+  function options(kind, i) {
+    if (kind === "passer") return [SLAP].concat(shuffled(HIKER, i).slice(0, 2));
+    var all = ANIMALS[kind] || [];
+    if (kind === "bear") return [all[0]].concat(shuffled(all.slice(1), i).slice(0, 2));
+    return shuffled(all, i).slice(0, 3);
+  }
+  /** @template T @param {T[]} list @param {number} i @returns {T[]} */
+  function shuffled(list, i) { return list.map(function (x, j) { return { x: x, k: noise(i * 7.3 + j * 1.9) }; }).sort(function (a, b) { return a.k - b.k; }).map(function (o) { return o.x; }); }
+  /** @param {string} kind @param {string} id @returns {Chat | undefined} */
+  function find(kind, id) { return (kind === "passer" ? [SLAP].concat(HIKER) : ANIMALS[kind] || []).filter(function (c) { return c.id === id; })[0]; }
+  /** the line over the choices @param {string} kind */
+  function question(kind) {
+    if (kind === "passer") return "A hiker coming down!";
+    return "A " + (kind === "birds" ? "flock of birds" : kind) + "!";
+  }
+
+  // How you move. t = seconds in. Returns changes to how you're drawn.
+  /** @param {string} anim @param {number} t @returns {{ arm?: string, cheer?: boolean, bow?: number, lift?: number, pose?: number, dx?: number }} */
+  function you(anim, t) {
+    switch (anim) {
+      case "wave": case "slap": case "salute": return { arm: anim };
+      case "reach": return { arm: "reach" };
+      case "dance": return { cheer: true, lift: bounce(t), pose: Math.floor(t * 4) };
+      case "cheer": case "tree": return { cheer: true };
+      case "pump": return { arm: t % 0.6 < 0.3 ? "reach" : "salute" };
+      case "sway": return { bow: Math.sin(t * 4) * 0.15 };
+      case "bow": return { bow: 0.7 * Math.sin(Math.PI * Math.min(1, t / 1.6)) };
+      case "run": return { pose: Math.floor(t * 10) };
+      case "tiptoe": return { pose: Math.floor(t * 2), lift: Math.abs(Math.sin(t * Math.PI * 2)) * 4 };
+      case "flap": return { cheer: Math.floor(t * 6) % 2 === 0, lift: Math.sin(Math.PI * Math.min(1, t / 1.6)) * 22 };
+      case "back": return { pose: Math.floor(t * 2), dx: -t * 6 };
+      default: return {};
+    }
+  }
+  /** a dancer's bounce @param {number} t */
+  function bounce(t) { return Math.abs(Math.sin(t * Math.PI * 2)) * 7; }
+  // How the hiker coming down moves (drawn facing you, mirrored, so +dx is toward you).
+  /** @param {string} anim @param {number} t @returns {{ cheer?: boolean, bow?: number, lift?: number, pose?: number, dx?: number, wave?: boolean, arm?: string }} */
+  function them(anim, t) {
+    switch (anim) {
+      case "wave": return { wave: true };
+      case "dance": return { cheer: true, lift: bounce(t), pose: Math.floor(t * 4) + 1 };
+      case "cheer": return { cheer: true };
+      case "reach": case "salute": return { arm: anim };
+      case "pump": return { arm: t % 0.6 < 0.3 ? "reach" : "salute" };
+      case "sway": return { bow: -Math.sin(t * 4) * 0.15 };
+      case "bowlow": return { bow: 0.95 * Math.sin(Math.PI * Math.min(1, t / 1.6)) };
+      case "race": return { pose: Math.floor(t * 10), dx: -t * t * 40 };
+      default: return {};
+    }
+  }
+  // How an animal moves for its choice: [dx, dy] in screen px (+x = ahead, toward you it's -x).
+  /** @param {string} anim @param {number} t @returns {[number, number]} */
+  function critter(anim, t) {
+    switch (anim) {
+      case "near": return [-Math.min(1, t / 1.2) * 10, 0];
+      case "dash": return [t < 1.2 ? t * 70 : 84, 0];
+      case "grab": return [t < 0.8 ? -t * 20 : -16 + (t - 0.8) * 90, 0];
+      case "climb": return [-Math.min(1, t) * 40, -Math.sin(Math.PI * Math.min(1, t)) * 30]; // hops at you, then sits on your hat (fx "hat-munk")
+      case "circle": return [Math.cos(t * 5) * 30 - 20, Math.sin(t * 5) * 8 - 4];
+      case "charge": return [-Math.min(1, t / 0.6) * 40, 0];
+      case "leave": return [t * t * 30, 0];
+      default: return [0, 0];
+    }
+  }
+
+  // Effects and speech bubbles, drawn over the picture. me / at = where you and they stand (screen).
+  /** @param {CanvasRenderingContext2D} g @param {Chat} c @param {number} t @param {number[]} me @param {number[]} at @param {number} i */
+  function fx(g, c, t, me, at, i) {
+    var mid = [(me[0] + at[0]) / 2, Math.min(me[1], at[1])], cols = ["#D21219", "#F8BA0F", "#047A3B", "#3A9FD8", "#8B4FB0"], j;
+    g.save(); g.lineCap = "round"; g.lineJoin = "round";
+    if (c.fx === "munk" && t >= 1) { g.save(); g.translate(me[0] + 3, me[1] - 66); g.strokeStyle = g.fillStyle = INK; g.lineWidth = 1.6; HikeArt.zoo[1](g, 1.7); g.restore(); } // the chipmunk on your head
+    if (c.fx === "hat" && t > 0.5 && t < 1.5) [[me, at], [at, me]].forEach(function (ab, n) { // two hats fly over each other
+      var q = (t - 0.5), x = ab[0][0] + (ab[1][0] - ab[0][0]) * q, y = ab[0][1] - 70 - Math.sin(Math.PI * q) * (n ? 20 : 34);
+      g.fillStyle = n ? "#6b6b6b" : "#c9a46a"; g.strokeStyle = INK; g.lineWidth = 1.2; g.beginPath(); g.ellipse(x, y, 8, 2.2, 0, 0, Math.PI * 2); g.fill(); g.stroke(); g.fillRect(x - 4.5, y - 6, 9, 5);
+    });
+    if (c.fx === "notes") HikeMeet.notes(g, mid[0], mid[1], t);
+    if (c.fx === "confetti" && t > 0.7) for (j = 0; j < 24; j++) { var a = j * 0.9, d = (t - 0.7) * 70; g.fillStyle = cols[j % 5]; g.globalAlpha = Math.max(0, 1 - (t - 0.7) / 1.2); g.fillRect(mid[0] + Math.cos(a) * d, mid[1] - 34 + Math.sin(a) * d + (t - 0.7) * 20, 3, 2); }
+    if (c.fx === "clap" && t > 1.3 && t < 1.9) star(g, mid[0], mid[1] - 46);
+    if (c.fx === "hearts") for (j = 0; j < 3; j++) { var f = (t / 1.6 + j / 3) % 1; g.globalAlpha = 1 - f; heart(g, mid[0] - 8 + j * 8, mid[1] - 60 - f * 30); }
+    if (c.fx === "blush") { g.fillStyle = "rgba(240, 120, 150, .6)"; g.beginPath(); g.arc(at[0] - 4, at[1] - 48, 3, 0, Math.PI * 2); g.fill(); }
+    if (c.fx === "photo" && t > 0.9) { // one soft flash (it fades; no strobe), then the photo
+      g.globalAlpha = Math.max(0, 1 - (t - 0.9) / 0.4) * 0.7; g.fillStyle = PAPER; g.fillRect(-2000, -2000, 6000, 6000); g.globalAlpha = 1;
+      g.fillStyle = PAPER; g.strokeStyle = INK; g.lineWidth = 1.4; g.save(); g.translate(mid[0], mid[1] - 90); g.rotate(-0.08); g.beginPath(); g.rect(-20, -18, 40, 40); g.fill(); g.stroke();
+      g.fillStyle = "#cfe6f5"; g.fillRect(-16, -14, 32, 26); g.fillStyle = INK; g.beginPath(); g.arc(-6, 2, 3, 0, Math.PI * 2); g.arc(6, 2, 3, 0, Math.PI * 2); g.fill(); g.restore();
+    }
+    if (c.fx === "rps") { var signs = ["Rock", "Paper", "Scissors"], k = Math.min(2, Math.floor(t / 0.6)); bubble(g, mid[0], mid[1] - 70, t < 1.8 ? signs[k] + "..." : ["You win!", "They win.", "A tie."][Math.floor(noise(i + 3.3) * 3)]); }
+    if (c.fx === "flock") for (j = 0; j < 9; j++) { var q = Math.min(1, t / 1.2), bx = me[0] + (noise(i + j) - 0.5) * 60, by = me[1] - 20 - noise(i + j + 9) * 60; g.strokeStyle = INK; g.lineWidth = 1.4; g.beginPath(); var x0 = bx + (1 - q) * 160, y0 = by - (1 - q) * 120; g.moveTo(x0 - 5, y0 - 3); g.lineTo(x0, y0); g.lineTo(x0 + 5, y0 - 3); g.stroke(); }
+    (c.say || []).forEach(function (s, n) {
+      var next = (c.say || [])[n + 1];
+      if (t >= s.at && (!next || t < next.at)) bubble(g, s.who === "you" ? Math.min(me[0], at[0] - 20) - 26 : Math.max(at[0], me[0] + 20) + 26, (s.who === "you" ? me[1] : at[1]) - 78, s.text); // one at a time; yours to the left, theirs to the right
+    });
+    g.restore();
+  }
+  /** a speech bubble with words in it @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {string} text */
+  function bubble(g, x, y, text) {
+    g.save(); g.font = "500 13px Roboto, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    var w = Math.min(220, g.measureText(text).width + 16);
+    g.fillStyle = PAPER; g.strokeStyle = INK; g.lineWidth = 1.4; g.beginPath(); g.roundRect(x - w / 2, y - 12, w, 24, 10); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(x - 4, y + 12); g.lineTo(x, y + 19); g.lineTo(x + 4, y + 12); g.fill(); g.stroke();
+    g.fillStyle = INK; g.fillText(text, x, y, 210); g.restore();
+  }
+  /** @param {CanvasRenderingContext2D} g @param {number} x @param {number} y */
+  function star(g, x, y) {
+    g.save(); g.strokeStyle = INK; g.lineWidth = 1.6; g.beginPath();
+    for (var a = 0; a < 8; a++) { var c = Math.cos(a * Math.PI / 4), s = Math.sin(a * Math.PI / 4); g.moveTo(x + c * 6, y + s * 6); g.lineTo(x + c * 12, y + s * 12); }
+    g.stroke(); g.restore();
+  }
+  /** @param {CanvasRenderingContext2D} g @param {number} x @param {number} y */
+  function heart(g, x, y) {
+    g.fillStyle = "#D21219"; g.beginPath(); g.moveTo(x, y + 4); g.bezierCurveTo(x - 6, y - 1, x - 3, y - 6, x, y - 2); g.bezierCurveTo(x + 3, y - 6, x + 6, y - 1, x, y + 4); g.fill();
+  }
+
+  return { options: options, find: find, question: question, you: you, them: them, critter: critter, fx: fx, bounce: bounce, KINDS: KINDS };
+})();

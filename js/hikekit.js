@@ -24,12 +24,12 @@ var HikeKit = (function () {
   }
 
   // Both arms up, hands where the check's bottom corners are.
-  /** @param {CanvasRenderingContext2D} g @param {number[]} neck */
-  function checkArms(g, neck) {
+  /** @param {CanvasRenderingContext2D} g @param {number[]} neck @param {string} sleeve puffy / suit sleeve colour, or "" */
+  function checkArms(g, neck, sleeve) {
     g.lineWidth = 3.2; g.strokeStyle = INK; g.beginPath();
     g.moveTo(neck[0] - 18, neck[1] - 34); g.lineTo(neck[0] - 8, neck[1] - 12); g.lineTo(neck[0], neck[1] + 4);
     g.moveTo(neck[0] + 22, neck[1] - 34); g.lineTo(neck[0] + 10, neck[1] - 12); g.lineTo(neck[0], neck[1] + 4);
-    g.stroke();
+    HikeWear.limb(g, sleeve);
   }
   // The check itself, absurdly large, over the head. to = your name, from = who signed it (developer mode).
   /** @param {CanvasRenderingContext2D} g @param {number[]} neck @param {string} to @param {string} from */
