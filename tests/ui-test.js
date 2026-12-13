@@ -6,6 +6,8 @@ const ROOT = path.join(__dirname, ".."), OUT = path.join(__dirname, "screenshots
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2" };
 fs.mkdirSync(OUT, { recursive: true });
 const server = http.createServer((req, res) => {
+  // The tests always run on the made-up demo crew, never the live sheet: serve config.js with no server address.
+  if (req.url.startsWith("/js/config.js")) { res.writeHead(200, { "Content-Type": "text/javascript" }); return res.end('var PB_CONFIG = { API_URL: "" };'); }
   if (req.url.startsWith("/sw-next.js")) { // sw.js as the next app version would be (for the update test)
     res.writeHead(200, { "Content-Type": "text/javascript" });
     return res.end(fs.readFileSync(path.join(ROOT, "sw.js"), "utf8").replace(/var CACHE = "pb-v\d+"/, 'var CACHE = "pb-v-next"'));
