@@ -25,6 +25,10 @@ var HikePowers = (function () {
   /** You're doing something other than walking: a boost, a ride, holding, pedalling or skiing (owner, Dec 12 2026:
    * "Only interact with the other hiker or animals when you are walking"). @param {Parts} p */
   function busy(p) { return live(p.game) || !!p.carry || !!p.pedal || !!p.ski || !!p.float; }
+  /** Held in place: under an avalanche (you dig your way out) or a hiker or bear is asking you something. No cheat code
+   * or Ski starts then (review, Dec 13 2026: the car, moose, bike, hop and skis used to carry you off still buried,
+   * and a ride could leave the question hanging). @param {Parts} p */
+  function held(p) { return HikeDisaster.stuck() || !!p.meet; }
 
   // The step buttons' state, and the cheat code buttons. Cheap to call often: it only rebuilds when something changed.
   /** @param {Parts} p */
@@ -51,7 +55,7 @@ var HikePowers = (function () {
     function isOn(k) { return k.kind === "switch" ? HikeGear.on(k.id) : (run && game.boostId === k.id) || (!!p.carry && p.carry.id === k.id) || (!!p.pedal && k.kind === "pedal"); }
     /** "run" = going, "rest" = recharging, "" = ready @param {Power} k */
     function phase(k) { return k.kind !== "switch" && isOn(k) ? "run" : !isOn(k) && (wait[k.id] || 0) > now ? "rest" : ""; }
-    var want = mine.map(function (k) { return k.id + (isOn(k) ? "+" : "") + phase(k); }).join(",") + (p.carry || p.float || p.pedal ? ",busy" : "");
+    var want = mine.map(function (k) { return k.id + (isOn(k) ? "+" : "") + phase(k); }).join(",") + (p.carry || p.float || p.pedal ? ",busy" : "") + (held(p) ? ",held" : "");
     if (box.dataset.want === want) return; // nothing changed: leave the buttons alone (the bars move by CSS)
     box.dataset.want = want;
     U.clear(box);
@@ -60,7 +64,7 @@ var HikePowers = (function () {
       var fill = h("span", { class: "hike-fill", "aria-hidden": "true" });
       var b = h("button", { type: "button", class: "hike-power no-swipe" + (on ? " on" : "") + (ph ? " " + ph : "") + (hold ? " hold" : ""),
         "aria-pressed": k.kind === "switch" ? String(on) : null,
-        disabled: ph === "rest" || (ph === "run" && !hold) || ((!!p.carry || !!p.float || !!p.pedal) && !on) }, fill, h("span", { class: "hike-lbl" }, k.name));
+        disabled: ph === "rest" || (ph === "run" && !hold) || ((!!p.carry || !!p.float || !!p.pedal || held(p)) && !on) }, fill, h("span", { class: "hike-lbl" }, k.name));
       if (hold) b.addEventListener("pointerdown", function (e) { e.preventDefault(); press(p, k); });
       else b.addEventListener("click", function () { use(p, k); });
       if (ph === "run") bar(fill, k.kind === "ride" ? (k.ride ? k.ride.secs : HikeHeli.S) * 1000 : k.secs * 1000, endOf(p, k) - now, true);
@@ -82,6 +86,7 @@ var HikePowers = (function () {
   /** @param {Parts} p @param {Power} k */
   function use(p, k) {
     var game = p.game, c = C();
+    if (held(p) && !(k.kind === "switch" && HikeGear.on(k.id))) return; // buried or being asked (a switch can still go off)
     if (k.kind === "switch") {
       var was = HikeGear.on(k.id);
       stopBoost(game);
@@ -90,7 +95,7 @@ var HikePowers = (function () {
       return;
     }
     if (k.kind === "pedal" && HikeGear.bikeBroken()) { // owner, Dec 12 2026 (who it is is set in developer mode, not here)
-      var close = App.sheet("Bike", h("div", null, h("p", null, "Sorry, you have to talk to your landlord and then get the pedal fixed first."),
+      var close = HikeSheet.pop("Bike", h("div", null, h("p", null, "Sorry, you have to talk to your landlord and then get the pedal fixed first."),
         h("button", { type: "button", class: "btn wide", onclick: function () { close(); } }, "OK")));
       return;
     }
@@ -121,7 +126,11 @@ var HikePowers = (function () {
     p.carry = { kind: kind, id: id, frac: 0, end: Date.now() + secs * 1000 };
     var end = p.carry.end;
     (function frame() {
-      if (!p.scene.isConnected) { p.carry = undefined; return; }
+      if (!p.scene.isConnected) { // left the screen mid-ride: you still get the whole ride, then the recharge (review, Dec 13 2026)
+        var rest0 = Math.min(p.r.steps, from + n) - p.game.steps;
+        if (rest0 > 0) c.move(p, rest0); // still carried, so no pop-ups; the finish waits for the game to open again
+        p.carry = undefined; rest(p.game, id, Date.now()); c.save(p.game); return;
+      }
       var f = Math.min(1, (performance.now() - t0) / (secs * 1000)), go = kind === "heli" ? HikeHeli.go(f) : f;
       p.carry = { kind: kind, id: id, frac: f, end: end };
       var want = Math.min(p.r.steps, from + Math.round(n * go));
@@ -148,12 +157,12 @@ var HikePowers = (function () {
   function press(p, k) {
     var c = C(), kind = k.look || "moose";
     if (!p.carry) { // first press: it starts
-      if ((p.game.wait && (p.game.wait[k.id] || 0) > Date.now()) || p.float || p.pedal) return;
+      if ((p.game.wait && (p.game.wait[k.id] || 0) > Date.now()) || p.float || p.pedal || held(p)) return;
       HikeGear.setOn("", false); stopBoost(p.game);
       p.carry = { kind: kind, id: k.id, frac: 0, end: Date.now() + k.secs * 1000 };
       var end = p.carry.end;
       (function tick() { // the window closes after k.secs, held or not
-        if (!p.scene.isConnected) { p.carry = undefined; return; }
+        if (!p.scene.isConnected) { p.carry = undefined; rest(p.game, k.id, end); C().save(p.game); return; } // left: the recharge still runs
         if (Date.now() < end) { setTimeout(tick, 100); return; }
         p.carry = undefined; p.holding = false; rest(p.game, k.id, end); c.save(p.game); c.draw(p);
         if (p.game.steps >= p.r.steps) c.finish(p);
@@ -192,7 +201,7 @@ var HikePowers = (function () {
   // you go backwards"): steps a second from the slope here; fast downhill, slow on the flat, backwards uphill.
   /** @param {Parts} p */
   function ski(p) {
-    if (p.carry || p.float || p.pedal || p.meet) return;
+    if (p.carry || p.float || p.pedal || held(p)) return;
     p.ski = true;
     glide(p, function () { return Math.max(-30, Math.min(120, 10 - HikeSim.at(p.r, p.game.steps).grade * 6)); }, function () { return !!p.ski; });
     window.addEventListener("pointerup", function () { p.ski = false; }, { once: true });
@@ -204,14 +213,14 @@ var HikePowers = (function () {
     var c = C(), end = Date.now() + k.secs * 1000;
     p.pedal = { end: end, turn: 0, mult: k.mult };
     (function tick() {
-      if (!p.scene.isConnected) { p.pedal = undefined; return; }
+      if (!p.scene.isConnected) { p.pedal = undefined; rest(p.game, k.id, end); c.save(p.game); return; } // left: the recharge still runs
       if (Date.now() < end) { setTimeout(tick, 100); return; }
       p.pedal = undefined; rest(p.game, k.id, end); c.save(p.game); c.draw(p);
     })();
   }
   /** one push on a pedal; the same pedal twice in a row does nothing (like the feet) @param {Parts} p @param {"L" | "R"} side */
   function pedalOnce(p, side) {
-    if (!p.pedal || p.meet || p.pedal.side === side) return;
+    if (!p.pedal || held(p) || p.pedal.side === side) return;
     p.pedal.side = side;
     p.pedal.turn += 1;
     C().tap(p, p.pedal.mult);
@@ -250,5 +259,5 @@ var HikePowers = (function () {
   /** redraw the picture (js/hikemeet.js) @param {Parts} p */
   function redraw(p) { C().draw(p); }
 
-  return { bind: bind, buttons: buttons, floatAway: floatAway, hop: hop, live: live, busy: busy, ride: carry, redraw: redraw, ski: ski, pedalOnce: pedalOnce, mode: mode };
+  return { bind: bind, held: held, buttons: buttons, floatAway: floatAway, hop: hop, live: live, busy: busy, ride: carry, redraw: redraw, ski: ski, pedalOnce: pedalOnce, mode: mode };
 })();

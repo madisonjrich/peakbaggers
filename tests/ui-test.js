@@ -406,13 +406,13 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await page.fill(".gear-fake", "46"); await page.locator(".gear-fake").dispatchEvent("change"); await page.waitForTimeout(100);
     ok(lockedAll === 12 && await codes().locator(".gear-row.locked").count() === 0, "cheat codes: all 12 locked at 0 peaks, all open at 46 with the demo override");
     await page.locator(".hike-sheet-x").click(); await page.waitForTimeout(300);
-    await page.evaluate(() => { ["pb-hiker", "pb-hiker-peaks", "pb-hiker-all", "pb-hiker-winter"].forEach(k => localStorage.removeItem(k)); });
+    await page.evaluate(() => { [HikeGear.mine("pb-hiker"), "pb-hiker-peaks", "pb-hiker-all", "pb-hiker-winter"].forEach(k => localStorage.removeItem(k)); });
     await page.goto(base + "#hike/pick"); await page.waitForTimeout(200);
     ok(await page.locator(".hike-route").first().evaluate(el => el.classList.contains("going") && /^5 \/ 11,600/.test(el.querySelector(".hike-taps").textContent) && !!el.querySelector(".hike-bar i")),
       "hike list: the hike in progress is on top with its progress (owner, Dec 11 2026)");
     await page.locator(".hike-route.going").click(); await page.waitForTimeout(200);
     ok((await page.locator(".hike-count b").innerText()) === "5", "hike list: tapping the hike in progress carries on where it was");
-    await page.evaluate(() => { const g = JSON.parse(localStorage.getItem("pb-hike")); g.steps = 11599; localStorage.setItem("pb-hike", JSON.stringify(g)); });
+    await page.evaluate(() => { const k = HikeGear.mine("pb-hike"), g = JSON.parse(localStorage.getItem(k)); g.steps = 11599; localStorage.setItem(k, JSON.stringify(g)); });
     await page.reload(); await page.waitForTimeout(300);
     await page.locator(".hike-foot[data-foot='R']").dispatchEvent("pointerdown"); await page.waitForTimeout(5000); // the drive home plays first (owner, Dec 12 2026)
     ok(await page.locator(".sheet", { hasText: "Back at the car" }).count() === 1, "hike: last step = drive home, then back at the car");
@@ -420,7 +420,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await page.goto(base + "#person/" + me + "/badges"); await page.waitForTimeout(300);
     ok(await page.locator(".bdg.got", { hasText: "Sore Thumbs" }).count() === 1, "hike: finishing earns the Sore Thumbs badge");
     ok(await page.evaluate(() => Data.state.simhikes.some(x => x.person === Data.state.me && x.route === "cascade-and-porter")), "hike: the finish is saved to the shared data (so everyone sees the badge)");
-    await page.evaluate(() => localStorage.removeItem("pb-hike"));
+    await page.evaluate(() => localStorage.removeItem(HikeGear.mine("pb-hike")));
     // Map: every hiker's name fits across the top, nothing scrolls sideways
     await page.goto(base + "#map"); await page.waitForTimeout(400);
     ok(await page.locator(".map-chips").evaluate(el => el.scrollWidth <= el.clientWidth + 1), "map: names fit, no sideways scroll");

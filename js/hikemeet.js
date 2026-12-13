@@ -109,7 +109,7 @@ var HikeMeet = (function () {
     }
     // owner, Dec 12 2026: "Scold the user for selecting slap the other hiker, that is very bad trail etiquette"
     function scold() {
-      var close = App.sheet("Really?", h("div", null,
+      var close = HikeSheet.pop("Really?", h("div", null,
         h("p", null, "You slapped a hiker coming down the trail. That is very bad trail etiquette. Uphill hikers have the right of way, and nobody has the right to slap."),
         h("button", { type: "button", class: "btn wide", onclick: function () { close(); } }, "Sorry")));
     }

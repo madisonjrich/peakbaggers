@@ -109,7 +109,7 @@ var HikeSheet = (function () {
       h("h3", { class: "gear-title" }, "Pack colour"), colours,
       h("h3", { class: "gear-title" }, "Accessories"), h("div", { class: "gear-cats" }, cats.some(Boolean) ? cats : h("p", { class: "gear-none" }, "Nothing unlocked yet.")),
       h("h3", { class: "gear-title" }, "Unlocks", h("small", null, you)), unlocks, suggest("accessory", "Suggest an accessory"),
-      h("h3", { class: "gear-title" }, "Cheat codes", h("small", null, l.pick.length + " of 3")), codes, suggest("cheat", "Suggest a cheat code"));
+      h("h3", { class: "gear-title" }, "Cheat codes", h("small", null, HikeGear.picks().length + " of 3")), codes, suggest("cheat", "Suggest a cheat code"));
     body.insertBefore(full, body.firstChild);
     var d = demoBox(redo, o);
     if (d) body.append(d);
@@ -157,7 +157,7 @@ var HikeSheet = (function () {
       flip(localStorage.getItem(K.ALL) !== "0", "Unlock everything", function (v) { HikeGear.put(K.ALL, v ? "1" : "0"); }),
       flip(localStorage.getItem(K.COLD) === "1", "Winter", function (v) { HikeGear.put(K.COLD, v ? "1" : "0"); }),
       flip(HikeDemo.zoo(), "Animals everywhere", function (v) { HikeDemo.setZoo(v); }),
-      h("label", { class: "gear-flip" }, "Weather ", wx),
+      h("label", { class: "gear-flip" }, h("span", { class: "gear-flip-lbl" }, "Weather"), wx),
       h("label", null, "Peaks logged ", numIn, " of 46 (when not all unlocked)"),
       play ? h("div", { class: "gear-shows" }, HikeDemo.SHOWS.map(function (s) {
         return h("button", { type: "button", class: "gear-off", onclick: function () { if (play) play(s[0]); } }, s[1]);
@@ -166,5 +166,10 @@ var HikeSheet = (function () {
   /** @param {number} x */
   function n(x) { return Math.round(x).toLocaleString("en-US"); }
 
-  return { open: open };
+  // The game's own pop-ups (scold, ribbing, finish, start over, bike): App.sheet in the game's white, black-and-white
+  // look instead of the app's dark panel (review, Dec 13 2026; css/hike.css .hike-pop).
+  /** @param {string} title @param {HTMLElement} content @returns {() => void} */
+  function pop(title, content) { return App.sheet(title, content, "hike-pop"); }
+
+  return { open: open, pop: pop };
 })();

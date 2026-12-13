@@ -201,3 +201,25 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 .gear-unlocks span { flex: none; font-size: 13px; font-variant-numeric: tabular-nums; }
 .gear-unlocks li.got span::before { content: "✓ "; }
 .gear-none { margin: 0; color: #767676; font-size: 15px; } /* Accessories, before the first one unlocks */
+
+/* Review fixes (Dec 13 2026). The game's pop-ups (HikeSheet.pop): white with black, like the game and Customize,
+   not the app's dark frosted panel. */
+:root .veil:has(> .hike-pop) { background: rgba(0, 0, 0, .35); -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root .sheet.hike-pop { background: #fff; color: #000; border-top: 0; -webkit-backdrop-filter: none; backdrop-filter: none; color-scheme: light; }
+:root .sheet.hike-pop::before { background: #c8c8c8; }
+:root .sheet.hike-pop h2, :root .sheet.hike-pop p { color: #000; }
+:root .sheet.hike-pop .close { background: #fff; color: #000; border: 1.5px solid #000; }
+:root .sheet.hike-pop .btn { background: #000; color: #fff; border: 0; }
+:root .sheet.hike-pop .btn.light { background: #fff; color: #000; border: 1.5px solid #000; }
+/* Demo and developer switches: plain black-and-white tick boxes on the white panel (were dark squares, yellow when on). */
+#app .hike-sheet .gear-flip input[type=checkbox], .hike-sheet .gear-flip input[type=checkbox] { width: 22px; height: 22px; border: 1.5px solid #000; border-radius: 5px; background-color: #fff; }
+#app .hike-sheet .gear-flip input[type=checkbox]:checked, .hike-sheet .gear-flip input[type=checkbox]:checked { background-color: #000;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 8.5l4 4 8-9' fill='none' stroke='%23fff' stroke-width='2.6'/%3E%3C/svg%3E"); }
+.gear-flip-lbl { flex: none; white-space: nowrap; }
+.gear-flip .gear-select { flex: 1; min-width: 0; }
+/* The "Slap, wave or dance party?" question on narrow phones (320 px): it fits the screen and the buttons share it. */
+@media (max-width: 374px) {
+  .hike-ask { width: calc(100% - 16px); padding: 10px 8px; }
+  .hike-ask div { width: 100%; }
+  #app .hike-ask-btn { flex: 1; min-width: 0; padding: 0 6px; font-size: 15px; }
+}
