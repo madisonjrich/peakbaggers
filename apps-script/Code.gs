@@ -1,7 +1,8 @@
 // PEAK BAGGERS server: the only door into the private Google Sheet.
-// Copy every file in apps-script/ into the sheet's Extensions > Apps Script editor (see docs/SETUP.md).
-// After ANY change: Deploy > Manage deployments > Edit > Version: New version > Deploy.
-// Otherwise the web address keeps running the old code.
+// Merging a change to apps-script/ into main sends it to Google and updates the live web address by itself
+// (.github/workflows/deploy-apps-script.yml, see docs/DEPLOY.md). The hand way, if that is ever off:
+// copy every file into the sheet's Extensions > Apps Script editor, then Deploy > Manage deployments > Edit >
+// Version: New version > Deploy. Otherwise the web address keeps running the old code.
 
 // The phone sends: POST, body = JSON text {action, token, payload}.
 function doPost(e) {
@@ -40,6 +41,7 @@ function crewActions() {
 
 function handle(req) {
   if (!req || typeof req.action !== "string") throw userError("Bad request.");
+  keepSheetsUpToDate(); // new code may need a new tab or column (apps-script/Setup.gs)
   var payload = (req.payload && typeof req.payload === "object") ? req.payload : {};
   var pub = publicActions(), crew = crewActions();
   if (pub.hasOwnProperty(req.action)) return pub[req.action](payload);

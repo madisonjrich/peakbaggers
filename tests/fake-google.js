@@ -14,6 +14,7 @@ function makeWorld() {
       getRange: (r, c, nr, nc) => ({
         getValues: () => rows.slice(r - 1, r - 1 + (nr || 1)).map(x => x.slice(c - 1, c - 1 + (nc || 1))),
         setValues: v => { v.forEach((line, i) => line.forEach((val, j) => { (rows[r - 1 + i] = rows[r - 1 + i] || [])[c - 1 + j] = store(val); })); },
+        setValue: val => { (rows[r - 1] = rows[r - 1] || [])[c - 1] = store(val); },
         setNumberFormat: () => {}, getFormula: () => ""
       }),
       setFrozenRows: () => {}, deleteRow: r => rows.splice(r - 1, 1), insertRowsAfter: () => {}

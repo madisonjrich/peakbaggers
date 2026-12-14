@@ -1,0 +1,91 @@
+# Sends the server code (apps-script/) to Google and updates the live web app, after a merge into main.
+# Plain English: this is the "paste every file, then Deploy > Manage deployments > New version" chore, done by GitHub.
+# One-time owner setup and what the stored Google key can do: docs/DEPLOY.md.
+# The web address (/exec) stays the same: it updates the EXISTING deployment named in js/config.js.
+name: Deploy Apps Script
+
+on:
+  push:
+    branches: [main]
+    paths: ["apps-script/**", ".github/workflows/deploy-apps-script.yml"]
+  workflow_dispatch: # a "Run workflow" button on the Actions tab, for a deploy by hand (main only)
+
+# Two merges close together: the second waits for the first instead of both pushing at once.
+concurrency:
+  group: apps-script-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # The Google key lives in this environment, which only the main branch may use (docs/DEPLOY.md, step 4).
+    environment: apps-script
+    timeout-minutes: 10
+    env:
+      CLASP_SKIP_CLIENT_ID_WARNING: "1" # the March 2027 Client ID change is tracked in docs/DEPLOY.md
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install clasp (Google's Apps Script command line tool, pinned version)
+        run: npm install -g @google/clasp@3.4.1
+
+      - name: Load the Google key and the script id (kept in GitHub secrets, never in the repo)
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          SCRIPT_ID: ${{ secrets.APPS_SCRIPT_ID }}
+        run: |
+          if [ -z "$CLASPRC_JSON" ] || [ -z "$SCRIPT_ID" ]; then
+            echo "::error::Missing secret CLASPRC_JSON or APPS_SCRIPT_ID. See docs/DEPLOY.md."; exit 1
+          fi
+          echo "::add-mask::$SCRIPT_ID"
+          umask 077
+          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+          # .clasp.json tells clasp which script to update and that the code is in apps-script/.
+          printf '{"scriptId":"%s","rootDir":"apps-script"}' "$SCRIPT_ID" > .clasp.json
+          mkdir -p "$RUNNER_TEMP/live"
+          printf '{"scriptId":"%s","rootDir":"."}' "$SCRIPT_ID" > "$RUNNER_TEMP/live/.clasp.json"
+
+      - name: Read the live project first (checks the key works; gets its settings file)
+        run: |
+          cd "$RUNNER_TEMP/live" && clasp pull
+          echo "Files in the live project before this deploy:"; ls -1 "$RUNNER_TEMP/live"
+          # appsscript.json = the project's settings (time zone, web app "execute as" and "who has access").
+          # Until one is kept in the repo, reuse the live one so those settings never change by accident.
+          if [ ! -f "$GITHUB_WORKSPACE/apps-script/appsscript.json" ]; then
+            cp "$RUNNER_TEMP/live/appsscript.json" "$GITHUB_WORKSPACE/apps-script/appsscript.json"
+            echo "Using the live appsscript.json:"; cat "$GITHUB_WORKSPACE/apps-script/appsscript.json"
+          fi
+
+      - name: Stop if the settings file has no web app part (a deploy could then change who can reach the server)
+        run: |
+          grep -q '"webapp"' apps-script/appsscript.json || { echo "::error::appsscript.json has no webapp settings. See docs/DEPLOY.md."; exit 1; }
+
+      - name: Send the code to Google (replaces every file in the live project with apps-script/)
+        run: clasp push --force
+
+      - name: Point the live web address at the new code
+        run: |
+          DEPLOYMENT_ID=$(grep -o 'macros/s/[A-Za-z0-9_-]*/exec' js/config.js | head -1 | cut -d/ -f3)
+          if [ -z "$DEPLOYMENT_ID" ]; then echo "::error::No /exec address in js/config.js"; exit 1; fi
+          clasp update-deployment "$DEPLOYMENT_ID" --description "main ${GITHUB_SHA::7}"
+
+      - name: Check the live server answers
+        run: |
+          URL=$(grep -o 'https://script.google.com/macros/s/[A-Za-z0-9_-]*/exec' js/config.js | head -1)
+          for i in 1 2 3; do
+            if curl -fsSL "$URL" | grep -q '"app":"peak-baggers"'; then echo "Live server answered."; exit 0; fi
+            sleep 10
+          done
+          echo "::error::The live server did not answer as expected."; exit 1
+
+      - name: Remove the key from the runner
+        if: always()
+        run: rm -f ~/.clasprc.json .clasp.json "$RUNNER_TEMP/live/.clasp.json"

@@ -23,7 +23,24 @@ function setupSheets() {
     props.setProperty("SECRET", Utilities.getUuid() + Utilities.getUuid());
   }
   photoFolder(); // makes the "Peak Baggers photos" Drive folder (and asks for the Drive permission)
+  props.setProperty("SETUP_TABS", JSON.stringify(TABS)); // remembers which tabs and columns this run made
   return "Done. Now fill in the Roster tab.";
+}
+
+// Runs setupSheets by itself, once, the first time a request arrives after new code added a tab or column
+// (the automatic deploy in .github/workflows/deploy-apps-script.yml can't press Run in the editor).
+// It compares the tab list in Store.gs with the one the last setupSheets run saved; same list = nothing to do.
+// If it fails, the request still goes on, and the error is in the editor's Executions log.
+function keepSheetsUpToDate() {
+  var props = PropertiesService.getScriptProperties(), want = JSON.stringify(TABS);
+  if (props.getProperty("SETUP_TABS") === want) return;
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    if (props.getProperty("SETUP_TABS") !== want) setupSheets(); // another request may have done it while we waited
+  } catch (err) {
+    console.error("Automatic setupSheets failed: " + (err && err.stack || err));
+  } finally { lock.releaseLock(); }
 }
 
 // Run this after deploying to check that typed text is stored exactly as typed and never becomes a formula.
