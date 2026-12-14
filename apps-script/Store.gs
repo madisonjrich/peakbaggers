@@ -5,12 +5,12 @@ var TABS = {
   Roster:   ["id", "email", "name", "trail", "color", "team", "hiker", "managed_by", "role", "finish", "club_number", "tips"],
   Sessions: ["id", "person", "token_hash", "created", "last_used", "device"],
   Codes:    ["email", "code_hash", "expires", "tries", "sent", "window_start"],
-  Trips:    ["id", "start", "end", "title", "stayed", "key", "keyLabel", "keyFor", "trails", "status", "plan", "going", "doc", "created_by", "updated_by", "updated_at", "deleted", "others"],
+  Trips:    ["id", "start", "end", "title", "stayed", "key", "keyLabel", "keyFor", "trails", "status", "plan", "going", "doc", "created_by", "updated_by", "updated_at", "deleted", "others", "order", "cover"], // order, cover: Dec 14 2026 (apps-script/TripEdits.gs)
   Climbs:   ["id", "trip", "person", "peak", "date", "deleted"],
   Notes:    ["id", "trip", "person", "text", "updated_at", "deleted", "snack", "gear", "lessons", "leave"],
   Ratings:  ["id", "flavor", "person", "score", "trip", "date", "note", "updated_by", "updated_at", "deleted"],
   Flavors:  ["id", "name", "added_by", "added_at"],
-  Photos:   ["id", "person", "peak", "trip", "file", "updated_at", "by", "deleted"],
+  Photos:   ["id", "person", "peak", "trip", "file", "updated_at", "by", "deleted", "caption"], // caption: Dec 14 2026
   SimHikes: ["id", "person", "route", "steps", "date", "updated_at"], // Hiking Simulator finishes (apps-script/SimHikes.gs)
   Bonus:    ["id", "person", "peak", "on", "updated_at", "date"], // bonus-list ticks (apps-script/Bonus.gs); date added Dec 12 2026
   Suggestions: ["id", "person", "kind", "text", "updated_at"], // simulator suggestions, for the owner only (apps-script/Suggestions.gs)

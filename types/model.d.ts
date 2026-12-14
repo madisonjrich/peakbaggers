@@ -19,6 +19,8 @@ interface TripBase {
   created_by?: Id; updated_by?: Id; updated_at?: string;
   stayed?: string; others?: string; trails?: string;
   key?: YesBlank | string; keyLabel?: string; keyFor?: string;
+  /** Hiking order (owner, Dec 14 2026): peak ids, comma separated. Missing peaks go after, in climbing-guide order. */ order?: string;
+  /** The trip card's photo: a Photos id (owner, Dec 14 2026). "" = the first trip photo. */ cover?: string;
 }
 /** A hike that happened: its peaks are its climbs. */
 interface LoggedTrip extends TripBase {
@@ -43,7 +45,7 @@ interface SimHike { id: Id; person: Id; route: string; steps: number | string; d
 /** A bonus-list peak ticked by hand (Bonus tab, owner Dec 11 2026). One row per person + peak; on "" = unticked again.
  * peak = BonusRules.key (Peakbagger name + rounded elevation). */
 interface BonusTick { id: Id; person: Id; peak: string; on: YesBlank | string; date?: DateText; updated_at?: string; }
-interface PhotoRec { id: Id; person: Id; peak: string; file?: string; trip?: Id; by?: Id; updated_at?: string; deleted?: YesBlank | string; }
+interface PhotoRec { id: Id; person: Id; peak: string; file?: string; trip?: Id; by?: Id; updated_at?: string; deleted?: YesBlank | string; /** a trip photo's note (owner, Dec 14 2026) */ caption?: string; }
 
 /** Hiking Simulator settings from developer mode (SimConfig tab, owner only; owner Dec 12 2026): the order of the
  * accessories and cheat codes, what unlocks each, who signs the million dollar check, whose bike is broken. */
@@ -56,6 +58,8 @@ interface AppState {
 }
 
 // ---- Changes the phone sends (the outbox). `action` says which kind, and fixes the payload's shape. ----
+/** A small change made on the trip card (owner, Dec 14 2026): only the fields sent change. stayed: one line per night. */
+interface TripEdit { id: Id; title?: string; stayed?: string; others?: string; order?: string; cover?: string; }
 interface ClimbIn { id: Id; person: Id; peak: string; date?: DateText; }
 interface NoteIn { id: Id; person: Id; text?: string; snack?: string; gear?: string; lessons?: string; leave?: string; }
 type Change =
@@ -63,6 +67,8 @@ type Change =
   | { action: "savePlan"; payload: { trip: Omit<PlannedTrip, "status" | "deleted"> } }
   | { action: "joinTrip"; payload: { trip: Id; climbs: ClimbIn[]; note?: NoteIn } }
   | { action: "deleteTrip"; payload: { id: Id } }
+  | { action: "editTrip"; payload: TripEdit }
+  | { action: "savePhotoCaption"; payload: { id: Id; caption: string } }
   | { action: "saveNote"; payload: { note: Note } }
   | { action: "saveRating"; payload: { rating: Rating } }
   | { action: "saveFlavor"; payload: { flavor: CrewFlavor } }

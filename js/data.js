@@ -58,6 +58,14 @@ var Data = (function () {
         s.trips.forEach(function (x) { if (x.id === gone) x.deleted = "Y"; });
         return s.climbs.forEach(function (x) { if (x.trip === gone) x.deleted = "Y"; });
       }
+      case "editTrip": { // a small change from the trip card (owner, Dec 14 2026; apps-script/TripEdits.gs)
+        var e = c.payload, et = s.trips.filter(function (x) { return x.id === e.id; })[0];
+        return et ? upsert(s.trips, /** @type {Trip} */ (Object.assign({}, et, e, { updated_by: me }))) : undefined;
+      }
+      case "savePhotoCaption": { // the note under a trip photo (owner, Dec 14 2026)
+        var pc = c.payload;
+        return (s.photos || []).forEach(function (x) { if (x.id === pc.id) x.caption = pc.caption; });
+      }
       case "saveNote": return upsert(s.notes, Object.assign({ updated_at: new Date().toISOString() }, c.payload.note));
       case "saveRating": return upsert(s.ratings, Object.assign({}, c.payload.rating, { updated_at: new Date().toISOString() }));
       case "saveFlavor": return upsert(s.flavors, c.payload.flavor);

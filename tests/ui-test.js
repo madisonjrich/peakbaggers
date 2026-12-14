@@ -75,7 +75,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
   await page.fill("#others", "Pat, Lee"); await page.fill("#snack", "Pretzels"); await page.fill("#gear", "Microspikes");
   await page.fill("#lessons", "Start earlier"); await page.fill("#leave", "Extra fleece");
   await page.fill("#date", "Sept 12th, 2026");
-  ok(/Sep 12, 2026/.test(await page.locator(".date-read").innerText()), "log: typed date read back");
+  ok(/Sep 12, 2026/.test(await page.locator("#date + .date-read").innerText()), "log: typed date read back");
   await page.getByRole("button", { name: "SAVE TRIP" }).click(); await page.waitForTimeout(300);
   ok(await page.getByText("Trip saved.").isVisible(), "trip saved message");
   await page.goto(base + "#person/d-fern"); await page.waitForTimeout(300);
@@ -89,7 +89,8 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const n = t && Data.state.notes.filter(x => x.trip === t.id)[0];
     return t && n ? [t.start, n.snack, n.gear, n.lessons, n.leave].join("|") : "none"; });
   ok(extra === "2026-09-12|Pretzels|Microspikes|Start earlier|Extra fleece", "log: others, snack, gear, lessons saved " + extra);
-  ok(await page.getByText("Pat, Lee").first().isVisible() && await page.getByText("Pretzels").first().isVisible(), "trip card shows others and the snack");
+  // Who went is faces only (owner, Dec 14 2026); people typed in get an initials face, named in the row's label.
+  ok(/Pat, Lee/.test(await page.locator(".edit-who .faces").getAttribute("aria-label")) && await page.getByText("Pretzels").first().isVisible(), "trip card shows others (as faces) and the snack");
   // Same date + peak again: duplicate offer
   await page.goto(base + "#log"); await page.waitForTimeout(300);
   await page.fill("#date", "2026-09-12");
@@ -210,7 +211,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await page.goto(base + "#person/d-ash/trips"); await page.waitForTimeout(150);
     // Past trips looks like the Trips tab (owner, Dec 9 2026): photo tiles with every peak's name, date chip, heads of who went
     const titles = await page.locator(".trip-tile .peak-name").allInnerTexts();
-    const named = await page.evaluate(() => Data.state.trips.map(t => U.tripPeaks(t.id).map(p => p.short).join(", ")));
+    const named = await page.evaluate(() => Data.state.trips.map(t => U.hikedPeaks(t.id).map(x => x.peak.short).join(", "))); // hiking order (Dec 14 2026)
     ok(titles.length > 0 && titles.every(x => named.indexOf(x.trim()) >= 0), "trip tiles list every peak " + titles.slice(0, 2));
     ok(await page.locator(".trip-tile .faces .face").count() > 0 && await page.locator(".trip-tile .peak-who").count() === 0, "trip tiles show heads, not names");
     // Round 19 (owner, Dec 9 2026): the star is each key-event line's bullet; the snowflake sits right after the date
@@ -282,6 +283,27 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     ok(await page.locator(".sheet.trip-sheet h2").innerText() === "\u201C" + await page.evaluate(() => Data.state.trips.filter(t => t.id === "demo-trip-19")[0].title) + "\u201D", "trip card: nickname at the top");
     ok(await page.locator(".sheet.trip-sheet .note").count() >= 1 && await page.getByRole("button", { name: "Add photos" }).count() === 1, "trip card: everyone's notes and an Add photos button");
     ok(await page.locator(".list-tools .chip", { hasText: "Sort / filter" }).count() === 1, "trips tab has the same sort / filter");
+    // Round of Dec 14 2026: "Trip notes", peaks in hiking order open the peak card, no "Highest", press and hold to edit
+    ok(await page.locator(".trip-sheet .notes-head").innerText() === "Trip notes", "trip card: notes headed Trip notes");
+    ok(await page.locator(".trip-sheet .stat-row", { hasText: "Highest" }).count() === 0, "trip card: no Highest row");
+    const want19 = await page.evaluate(() => U.hikedPeaks("demo-trip-19").map(x => x.peak.short).join(","));
+    ok((await page.locator(".trip-sheet .peak-link").allInnerTexts()).join(",") === want19 && want19 === "Marcy,Skylight,Gray", "trip card: peaks in hiking order " + want19);
+    ok(await page.locator(".trip-sheet .night").count() === 2, "trip card: stayed at, one line per night");
+    {
+      const bb = await page.locator(".trip-sheet .edit-peaks").boundingBox();
+      await page.mouse.move(bb.x + 10, bb.y + bb.height / 2); await page.mouse.down(); await page.waitForTimeout(650); await page.mouse.up(); await page.waitForTimeout(150);
+      ok(await page.locator(".sheet h2", { hasText: "Hiking order" }).count() === 1, "trip card: press and hold Peaks opens the hiking order");
+      await page.locator(".sheet .close").last().evaluate(b => b.click());
+    }
+    await page.goto(base + "#log/demo-trip-19"); await page.waitForTimeout(300);
+    ok(await page.locator(".log .hiked-days .who-did").count() === 3 && await page.locator('.log .nights input[list="siteList"]').count() === 2, "edit trip: day per peak and a stayed-at box per night");
+    ok((await page.locator("#note").boundingBox()).height >= 250, "edit trip: the note box is big");
+    await page.goto(base + "#trips"); await page.waitForTimeout(300);
+    await page.evaluate(() => Trips.open("demo-trip-19")); await page.waitForTimeout(200);
+    await page.locator(".trip-sheet .peak-link").first().click(); await page.waitForTimeout(150);
+    ok(await page.locator(".sheet.peak-sheet:not(.trip-sheet) h2").last().innerText() === "Marcy", "trip card: a peak opens its peak card");
+    await page.locator(".sheet .close").last().evaluate(b => b.click());
+
     await page.locator(".sheet .close").last().evaluate(b => b.click());
     // A hiker's Peaks page: their photo cards, last climb + count, map colours; the peak card opens with its numbers
     await page.goto(base + "#person/" + await page.evaluate(() => Data.state.me) + "/peaks"); await page.waitForTimeout(300);
