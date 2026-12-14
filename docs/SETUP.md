@@ -173,3 +173,8 @@ delete that email's row on the **Codes** tab and they can ask again right away. 
   "Save for everyone" writes one row on the `SimConfig` tab. Only a Roster row with role `owner` can save it (set that
   on your own Roster row). After adding `SimConfig.gs` and the updated `Store.gs` and `Code.gs`: run `setupSheets`
   once (it adds the tab), then redeploy.
+
+## Trip card edits (Dec 14 2026)
+- Adds `TripEdits.gs` and changes `Store.gs`, `Code.gs` and `Writes.gs`. New columns: Trips `order` (hiking order) and
+  `cover` (the trip card's photo), Photos `caption` (the note under a trip photo). The upload robot (docs/DEPLOY.md) sends
+  the code; press Deploy > New version; the first request after that adds the 3 columns by itself (keepSheetsUpToDate).

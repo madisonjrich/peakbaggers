@@ -66,7 +66,7 @@ var U = (function () {
   /** @template {Node} E @param {E} el @returns {E} */
   function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); return el; }
 
-  // A trip's name is always its peaks (tallest first) and date, e.g. "Marcy, Skylight, Gray · Jul 11, 2026".
+  // A trip's name is always its peaks (in hiking order) and date, e.g. "Marcy, Skylight, Gray · Jul 11, 2026".
   // A planned trip (status "plan", owner Dec 9 2026) has no climbs yet: its peaks are the plan's.
   /** @param {Trip | null | undefined} t @returns {t is PlannedTrip} */
   function isPlan(t) { return !!t && t.status === "plan"; }
@@ -80,7 +80,7 @@ var U = (function () {
   }
   /** @param {Trip} trip */
   function tripTitle(trip) {
-    var names = tripPeaks(trip.id).map(function (p) { return p.short; }).join(", ") || "Trip";
+    var names = hikedPeaks(trip.id).map(function (x) { return x.peak.short; }).join(", ") || "Trip"; // hiking order (owner, Dec 14 2026)
     return trip.start ? names + " · " + niceDate(trip.start) : names;
   }
   // A five-point star drawn as a picture (fonts don't all have one). on = filled.
@@ -93,10 +93,54 @@ var U = (function () {
     s.appendChild(p); return s;
   }
 
+  // A logged trip's peaks in the order they were hiked (owner, Dec 14 2026): by day (each peak's climb date), then
+  // the trip's own saved order (Trips `order` column), then the climbing-guide order (Rules.byWhen). day: the date of
+  // its first climb on the trip ("" when the trip has no full dates).
+  /** @param {Id} tripId @returns {{ peak: Peak, day: DateText }[]} */
+  function hikedPeaks(tripId) {
+    var t = Data.state.trips.filter(function (x) { return x.id === tripId; })[0];
+    if (!t || isPlan(t)) return tripPeaks(tripId).map(function (p) { return { peak: p, day: "" }; });
+    /** @type {Record<string, DateText>} */ var day = {};
+    Rules.live(Data.state.climbs).forEach(function (/** @type {Climb} */ c) {
+      if (c.trip !== tripId) return;
+      var d = Rules.precisionOf(c.date) === "day" ? c.date : "";
+      if (!(c.peak in day) || (d && (!day[c.peak] || d < day[c.peak]))) day[c.peak] = d;
+    });
+    var saved = String(t.order || "").split(",").filter(Boolean);
+    /** @param {string} k */
+    var rank = function (k) { var i = saved.indexOf(k); return i < 0 ? 1e6 : i; };
+    return Object.keys(day).sort(function (a, b) {
+      if (day[a] !== day[b]) return day[a] < day[b] ? -1 : 1;
+      if (rank(a) !== rank(b)) return rank(a) - rank(b);
+      return Rules.byWhen({ date: "", peak: a }, { date: "", peak: b });
+    }).map(function (k) { return { peak: peak(k), day: day[k] }; });
+  }
+
+  // Press and hold (owner, Dec 14 2026: "long hold on any of the trip card fields should allow you to edit").
+  // After HOLD_MS without moving, run fn; the tap that ends the hold does nothing else. The element gets the class
+  // "holding" while the finger is down, so it can show that something is about to happen.
+  var HOLD_MS = 450;
+  /** @param {HTMLElement} el @param {() => void} fn */
+  function longPress(el, fn) {
+    /** @type {number} */ var timer = 0, x = 0, y = 0, fired = false;
+    function stop() { clearTimeout(timer); timer = 0; el.classList.remove("holding"); }
+    el.classList.add("holdable");
+    el.addEventListener("pointerdown", function (e) {
+      if (e.button) return;
+      fired = false; x = e.clientX; y = e.clientY; el.classList.add("holding");
+      timer = window.setTimeout(function () { stop(); fired = true; if (navigator.vibrate) navigator.vibrate(12); fn(); }, HOLD_MS);
+    });
+    el.addEventListener("pointermove", function (e) { if (timer && Math.abs(e.clientX - x) + Math.abs(e.clientY - y) > 10) stop(); });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (k) { el.addEventListener(k, stop); });
+    el.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    // The finger lifting after a hold would also count as a tap: swallow that one click.
+    el.addEventListener("click", function (e) { if (fired) { fired = false; e.preventDefault(); e.stopPropagation(); } }, true);
+  }
+
   // "Birch" -> "Birch's", "Nine Lives" -> "Nine Lives'" (owner, Dec 9 2026).
   /** @param {string} name */
   function possessive(name) { return /s$/i.test(name) ? name + "'" : name + "'s"; }
 
   return { isPlan: isPlan, possessive: possessive, h: h, esc: esc, niceDate: niceDate, today: today, newId: newId, peak: peak, flavorName: flavorName, clear: clear,
-    tripPeaks: tripPeaks, tripTitle: tripTitle, star: star };
+    tripPeaks: tripPeaks, hikedPeaks: hikedPeaks, tripTitle: tripTitle, star: star, longPress: longPress };
 })();

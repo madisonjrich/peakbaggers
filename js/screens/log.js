@@ -8,7 +8,7 @@ var Log = (function () {
   /** What's picked: peaks, people, and who skipped which peak (skip["personId|peakId"]). @typedef {{ peaks: string[], people: Id[], skip: Record<string, boolean> }} Sel */
   /** A new trip not saved yet, kept on the phone. Older drafts may have date/fuzzy/fuzzyText instead of dateText.
    * @typedef {{ me: Id, at: number, tripId: Id, newIds: Record<string, Id>, sel: Sel, dateText?: string, date?: DateText,
-   *   fuzzy?: boolean, fuzzyText?: string, others?: string, snack?: string, gear?: string, lessons?: string, leave?: string,
+   *   fuzzy?: boolean, fuzzyText?: string, endText?: string, days?: Record<string, DateText>, others?: string, snack?: string, gear?: string, lessons?: string, leave?: string,
    *   stayed?: string, nick?: string, note?: string, starOn?: boolean, starLabel?: string, keyFor?: Id[] | null,
    *   trails?: string[] | null }} Draft */
 
@@ -58,7 +58,70 @@ var Log = (function () {
       dateRead.textContent = v === null ? "Can't read that date. Try 9/12/2026, Aug 2012 or 2012." : v === "" ? "Saves with no date"
         : "Saves as " + U.niceDate(v) + (p === "month" ? " (month only)" : p === "year" ? " (year only)" : "");
     }
-    dateIn.addEventListener("input", readDate);
+    dateIn.addEventListener("input", function () { readDate(); drawDays(); });
+    // The last day (owner, Dec 14 2026): a trip runs from the hike in to the hike out, and every day of it counts as
+    // the trip's dates. Blank = a one-day trip.
+    var endIn = h("input", { type: "text", id: "end", autocomplete: "off", maxlength: "40", placeholder: "Same day",
+      value: draft ? d.endText || "" : old && old.end && old.end !== old.start ? shown(old.end) : "" });
+    var endRead = h("p", { class: "small date-read", "aria-live": "polite" });
+    /** The trip's days when both dates are whole days and the last is after the first (else just the first). @returns {DateText[]} */
+    function tripDays() {
+      var a = Rules.parseDate(dateIn.value), b = Rules.parseDate(endIn.value);
+      if (!a || Rules.precisionOf(a) !== "day") return a ? [a] : [];
+      if (!b || Rules.precisionOf(b) !== "day" || b <= a) return [a];
+      /** @type {DateText[]} */ var out = [];
+      for (var x = a; x <= b && out.length < 30; x = nextDay(x)) out.push(x);
+      return out;
+    }
+    /** @param {DateText} x */
+    function nextDay(x) { var t = new Date(x + "T12:00:00"); t.setDate(t.getDate() + 1); return t.toISOString().slice(0, 10); }
+    function readEnd() {
+      var v = endIn.value.trim() ? Rules.parseDate(endIn.value) : "", a = Rules.parseDate(dateIn.value);
+      endRead.classList.toggle("bad", v === null || (!!v && !!a && v < a));
+      endRead.textContent = v === null ? "Can't read that date." : !v ? "" : a && v < a ? "The last day is before the first day."
+        : Rules.precisionOf(v) !== "day" || !a || Rules.precisionOf(a) !== "day" ? "Both days need a day, month and year." : "Last day " + U.niceDate(v);
+    }
+    endIn.addEventListener("input", function () { readEnd(); drawDays(); });
+    // Which day each peak was hiked (multi-day trips). dayOf[peakId] = date.
+    /** @type {Record<string, DateText>} */ var dayOf = draft ? d.days || {} : {};
+    if (!draft) oldClimbs.forEach(function (c) { if (!dayOf[c.peak] || c.date < dayOf[c.peak]) dayOf[c.peak] = c.date; });
+    var daysBox = h("div", { class: "hiked-days" });
+    // Where they stayed, one box per night (owner, Dec 14 2026). Saved one line per night in the Trips stayed column.
+    /** @type {string[]} */ var stayedVals = String(draft ? d.stayed || "" : old ? old.stayed || "" : "").split("\n");
+    var nightsBox = h("div", { class: "nights" });
+    function drawNights() {
+      U.clear(nightsBox);
+      var days = tripDays(), n = Math.max(1, days.length - 1, days.length > 1 ? 0 : stayedVals.filter(Boolean).length);
+      for (var i = 0; i < n; i++) night(i, days, n);
+    }
+    /** @param {number} i @param {DateText[]} days @param {number} n */
+    function night(i, days, n) {
+      var box = h("input", { type: "text", id: "stayed" + i, maxlength: "120", list: "siteList", autocomplete: "off", value: stayedVals[i] || "" });
+      box.addEventListener("input", function () { stayedVals[i] = box.value; });
+      nightsBox.appendChild(h("label", { for: "stayed" + i }, days.length > 1 ? "Stayed at, night of " + U.niceDate(days[i]) : n > 1 ? "Stayed at, night " + (i + 1) : "Stayed at"));
+      nightsBox.appendChild(box);
+    }
+    function stayedText() {
+      var days = tripDays(), n = days.length > 1 ? days.length - 1 : stayedVals.length;
+      return stayedVals.slice(0, Math.max(1, n)).map(function (x) { return (x || "").trim(); }).join("\n").replace(/\n+$/, "");
+    }
+    function drawDays() {
+      U.clear(daysBox);
+      drawNights();
+      var days = tripDays();
+      if (days.length < 2 || !sel.peaks.length) return;
+      daysBox.appendChild(h("h3", { class: "sub" }, "Day each peak was hiked"));
+      // In hiking order where the trip has one, then A to Z.
+      var hiked = old ? U.hikedPeaks(old.id).map(function (x) { return x.peak.id; }) : [];
+      /** @param {Peak} k */ var at = function (k) { var i = hiked.indexOf(k.id); return i < 0 ? 1e3 + ABC.indexOf(k) : i; };
+      ABC.filter(function (k) { return sel.peaks.indexOf(k.id) >= 0; }).sort(function (a, b) { return at(a) - at(b); }).forEach(function (k) {
+        if (days.indexOf(dayOf[k.id]) < 0) dayOf[k.id] = days[Math.min(1, days.length - 1)]; // day 1 is usually the hike in
+        daysBox.appendChild(h("div", { class: "who-did" }, h("b", null, label(k)), h("div", { class: "chips" }, days.map(function (dd) {
+          return h("button", { type: "button", class: "chip", "aria-pressed": String(dayOf[k.id] === dd), "aria-label": label(k) + ": " + U.niceDate(dd),
+            onclick: function () { dayOf[k.id] = dd; drawDays(); } }, U.niceDate(dd).replace(/,? \d{4}$/, ""));
+        }))));
+      });
+    }
     // Whoever else went who isn't on the crew list (owner, Dec 11 2026), typed in, e.g. on older hikes. Trips `others` column.
     var others = h("input", { type: "text", id: "others", maxlength: "500", autocomplete: "off", placeholder: "Names, with commas",
       value: draft ? d.others || "" : old ? old.others || "" : "" });
@@ -78,10 +141,7 @@ var Log = (function () {
     // Anything else can still be typed (an Airbnb, a town).
     // Trip nickname (owner, Dec 9 2026): shown at the top of the trip card. Stored in the Trips tab's title column.
     var nick = h("input", { type: "text", id: "nick", maxlength: "80", autocomplete: "off", value: draft ? d.nick || "" : old ? old.title || "" : "" });
-    var stayed = h("input", { type: "text", id: "stayed", maxlength: "120", list: "siteList", autocomplete: "off", value: draft ? d.stayed : old ? old.stayed || "" : "" });
-    var siteList = h("datalist", { id: "siteList" }, (typeof LEANTOS === "undefined" ? [] : LEANTOS.concat(CAMPSITES))
-      .map(function (p) { return p[0]; }).filter(function (n, i, all) { return !/^campsite$/i.test(n) && all.indexOf(n) === i; }).sort()
-      .map(function (n) { return h("option", { value: n }); }));
+    var siteList = makeSiteList();
     var note = h("textarea", { id: "note", maxlength: "5000" }, draft ? d.note : myOldNote ? myOldNote.text : "");
     // Key event: a star button. When it's on, a box for what made the day special appears.
     var starOn = draft ? d.starOn : !!(old && old.key === "Y");
@@ -120,7 +180,7 @@ var Log = (function () {
     // in brackets of the peak's full name in data/peaks.js.
     /** @param {Peak} p */
     function label(p) { var was = /\(([^)]+)\)/.exec(p.name); return p.short + (was ? " (" + was[1] + ")" : ""); }
-    function redraw() { drawPicked(); drawPeaks(); drawGrid(); }
+    function redraw() { drawPicked(); drawPeaks(); drawGrid(); drawDays(); }
     // Picked peaks, A to Z, in one row at the top, so a tired hiker can check the list at a glance. Tap one to take it off.
     function drawPicked() {
       U.clear(pickedBox);
@@ -137,10 +197,13 @@ var Log = (function () {
     // single peaks A to Z on their own below. A group is pressed when all its peaks are picked, half-pressed ("mixed")
     // when some are; a tap picks the rest of the group, or, when all are picked, takes the whole group off.
     // Owner, Dec 11 2026: groups of one peak (Colden, Big Slide, Marshall, Allen) aren't group buttons, just their
-    // peak button; each group and its peaks below share one light colour (TINTS, Claude's picks; no yellow, which means
-    // picked); "Find a peak" removed.
-    var TINTS = ["#f6c9c4", "#c9e4f6", "#cdeccf", "#e2d3f3", "#f7d5b5", "#c2ece6", "#f3cde3", "#d9e6c0", "#cfd5f5", "#efd9cb",
-      "#bfe3d0", "#e8c9d0", "#d2e2ec", "#e0e0b8", "#d7cde9", "#f0c8b8", "#c8e0e0", "#e6d0c0", "#d0d8c8"];
+    // peak button; each group and its peaks below share one colour; "Find a peak" removed.
+    // Colours (owner, Dec 14 2026: darker, not faded, and more different from each other): 15 dark colours, one per
+    // group, all with white text at 5:1 contrast or better. They step around the colour wheel 4 places at a time, so
+    // groups next to each other in the list never get neighbouring hues, and alternate two shades of darkness.
+    // Claude's picks; no yellow, which means picked. Peaks in no group: dark grey.
+    var TINTS = ["#9f3e4b", "#575700", "#007688", "#623c8c", "#9f4323", "#2f6100", "#006e9f", "#763377", "#954e00", "#006736",
+      "#2863ab", "#842d5b", "#835c00", "#006859", "#5558ab"];
     var BIG = GROUPS.filter(function (g) { return g.peaks.length > 1; });
     /** @type {Record<string, string>} */ var tintOf = {};
     BIG.forEach(function (g, i) { g.peaks.forEach(function (k) { tintOf[k] = TINTS[i % TINTS.length]; }); });
@@ -160,7 +223,7 @@ var Log = (function () {
       ABC.forEach(function (p) {
         var b = h("button", { type: "button", class: "chip tinted", "aria-pressed": String(sel.peaks.indexOf(p.id) >= 0),
           onclick: function () { toggle(sel.peaks, p.id); redraw(); } }, label(p));
-        b.style.setProperty("--tint", tintOf[p.id] || "#dcdde0");
+        b.style.setProperty("--tint", tintOf[p.id] || "#3a3d45");
         peakBox.appendChild(b);
       });
     }
@@ -195,6 +258,10 @@ var Log = (function () {
       var parsed = Rules.parseDate(dateIn.value);
       if (parsed === null) { msg.textContent = "Can't read the date. Try 9/12/2026, Aug 2012 or 2012."; return; }
       var date = parsed; // a real date, a month, a year, or "" (no date)
+      var endParsed = endIn.value.trim() ? Rules.parseDate(endIn.value) : "";
+      if (endParsed === null || (endParsed && (Rules.precisionOf(endParsed) !== "day" || Rules.precisionOf(date) !== "day" || endParsed < date))) {
+        msg.textContent = "Check the last day: it needs a full date on or after the first day."; return; }
+      var days = tripDays();
       if (!sel.peaks.length) { msg.textContent = "Pick at least one peak."; return; }
       if (!sel.people.length) { msg.textContent = "Pick who went."; return; }
       if (!sel.people.some(App.canActFor) && (!old || plan)) { msg.textContent = "Include yourself (or someone you log for)."; return; }
@@ -202,7 +269,7 @@ var Log = (function () {
       sel.people.forEach(function (p) { sel.peaks.forEach(function (k) {
         if (sel.skip[p + "|" + k]) return;
         var prev = oldClimbs.filter(function (c) { return c.person === p && c.peak === k; })[0];
-        var keepDate = prev && old && old.start === date ? prev.date : date; // keeps day-2 dates on multi-day trips
+        var keepDate = days.length > 1 ? dayOf[k] || date : date; // multi-day: the day picked for that peak
         var id = prev ? prev.id : (newIds[p + "|" + k] = newIds[p + "|" + k] || U.newId());
         climbs.push({ id: id, person: p, peak: k, date: keepDate });
       }); });
@@ -210,7 +277,7 @@ var Log = (function () {
       if (starOn && !forList().length) { msg.textContent = "Pick whose key event it is."; return; }
       // title: the trip's nickname (the trip is still listed by its peaks and date)
       /** @type {PayloadOf<"saveTrip">} */
-      var payload = { trip: { id: tripId, start: date, end: old && old.end && (!date || old.end >= date) ? old.end : "", title: nick.value.trim(), stayed: stayed.value.trim(), others: others.value.trim(),
+      var payload = { trip: { id: tripId, start: date, end: endParsed && endParsed > date ? endParsed : "", title: nick.value.trim(), stayed: stayedText(), others: others.value.trim(),
         key: starOn ? "Y" : "", keyLabel: starOn ? starLabel.value.trim() : "", keyFor: starOn ? forList().join(",") : "",
         trails: trailPick ? TrailUse.join(trailPick) : "", status: "" }, climbs: climbs,
         known: oldClimbs.map(function (c) { return c.id; }) };
@@ -248,9 +315,9 @@ var Log = (function () {
       if (old || saving) return;
       var blank = !sel.peaks.length && sel.people.length === 1 && sel.people[0] === s.me && !Object.keys(sel.skip).length &&
         dateIn.value === TODAY_TEXT && !others.value.trim() && !nick.value.trim() &&
-        !stayed.value.trim() && !anyNote() && !starOn && !starLabel.value.trim() && keyFor === null && trailPick === null;
+        !stayedText() && !endIn.value.trim() && !anyNote() && !starOn && !starLabel.value.trim() && keyFor === null && trailPick === null;
       if (blank) dropDraft(); else put({ me: s.me, at: Date.now(), tripId: tripId, newIds: newIds, sel: sel, dateText: dateIn.value,
-        others: others.value, snack: snack.value, gear: gear.value, lessons: lessons.value, leave: leave.value, stayed: stayed.value, nick: nick.value, note: note.value, starOn: starOn, starLabel: starLabel.value, keyFor: keyFor, trails: trailPick });
+        others: others.value, snack: snack.value, gear: gear.value, lessons: lessons.value, leave: leave.value, stayed: stayedText(), endText: endIn.value, days: dayOf, nick: nick.value, note: note.value, starOn: starOn, starLabel: starLabel.value, keyFor: keyFor, trails: trailPick });
       startOver.classList.toggle("hidden", blank);
     }
     var startOver = h("button", { type: "button", class: "btn light wide mt" + (draft ? "" : " hidden"), onclick: /** @param {MouseEvent} e */ function (e) {
@@ -259,7 +326,7 @@ var Log = (function () {
       dropDraft(); App.route();
     } }, "Start over");
 
-    redraw(); drawPeople(); drawFor(); readDate();
+    redraw(); drawPeople(); drawFor(); readDate(); readEnd();
     peakBox.id = "peakList";
     /** @param {number} n @param {string} title */
     function step(n, title) { return h("h2", { class: "plan-step" }, h("span", { class: "step-no" }, String(n)), title); }
@@ -269,15 +336,16 @@ var Log = (function () {
       // Owner, Dec 11 2026: nickname is step 1; snack, gear, lessons, note and key event all sit under Trip details.
       step(1, "Trip nickname"), h("label", { for: "nick", class: "sr-only" }, "Trip nickname"), nick,
       step(2, "When"),
-      h("label", { for: "date", class: "sr-only" }, "Date"), dateIn, dateRead,
+      h("label", { for: "date" }, "First day"), dateIn, dateRead,
+      h("label", { for: "end" }, "Last day"), endIn, endRead,
       step(3, "Peaks"),
       pickedBox,
       h("div", { class: "mt" }, peakBox),
       step(4, "Who went"), peopleBox,
       h("label", { for: "others" }, "Others who went"), others,
-      grid,
+      grid, daysBox,
       step(5, "Trip details"),
-      h("label", { for: "stayed" }, "Stayed at"), stayed, siteList,
+      nightsBox, siteList,
       h("label", { for: "snack" }, "Favorite snack"), snack,
       h("label", { for: "gear" }, "Favorite gear"), gear,
       h("label", { for: "lessons" }, "Lessons learned"), lessons,
@@ -311,10 +379,17 @@ var Log = (function () {
     return d;
   }
 
+  // Typing where you stayed offers the DEC lean-to and campsite names (also used on the trip card's Stayed at editor).
+  function makeSiteList() {
+    return h("datalist", { id: "siteList" }, (typeof LEANTOS === "undefined" ? [] : LEANTOS.concat(CAMPSITES))
+      .map(function (p) { return p[0]; }).filter(function (n, i, all) { return !/^campsite$/i.test(n) && all.indexOf(n) === i; }).sort()
+      .map(function (n) { return h("option", { value: n }); }));
+  }
+
   function gone() {
     return { top: App.top("Trip not found", "", true), body: h("main", { class: "screen" },
       h("p", null, "That trip isn't here. It may have been deleted, or this phone hasn't caught up yet."),
       h("a", { class: "btn wide mt", href: "#log" }, "Log a new hike")) };
   }
-  return { view: view };
+  return { view: view, siteList: makeSiteList };
 })();

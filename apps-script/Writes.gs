@@ -2,7 +2,7 @@
 // The acting person always comes from the session, never from what the phone says.
 
 // Save a whole trip (new, or a fix by anyone on the crew): shared details + one row per (person, peak).
-// payload: { trip: {id,start,end,title,stayed,others,key,keyLabel,keyFor,trails,status}, climbs: [{id,person,peak,date}],
+// payload: { trip: {id,start,end,title,stayed (one line per night),others,key,keyLabel,keyFor,trails,status,order,cover}, climbs: [{id,person,peak,date}],
 //            known: [climb ids the phone showed when editing], note: {id,person,text,snack,gear,lessons,leave}, force }
 // others: names of people who went but aren't on the crew list, typed in (owner, Dec 11 2026).
 // Only climbs listed in `known` can be removed, so a phone with an old copy can't erase new climbs.
@@ -42,7 +42,11 @@ function saveTrip(me, p) {
       if (dup) return { ok: false, code: "duplicate", trip: dup.id, by: dup.created_by, error: "Someone already logged this trip." };
     }
     var now = nowIso();
-    upsert("Trips", { id: t.id, start: t.start || "", end: t.end || "", title: text(t.title, 120), stayed: text(t.stayed, 120), others: text(t.others, 500),
+    // order (hiking order) and cover (trip card photo) are kept unless sent (owner, Dec 14 2026): older phones don't send them.
+    var keptOrder = t.order !== undefined ? cleanOrder(t.order, climbs.map(function (c) { return c.peak; })) : old ? old.order || "" : "";
+    var keptCover = t.cover !== undefined ? String(t.cover || "").slice(0, 64) : old ? old.cover || "" : "";
+    upsert("Trips", { id: t.id, start: t.start || "", end: t.end || "", title: text(t.title, 120), stayed: cleanStayed(t.stayed), others: text(t.others, 500),
+      order: keptOrder, cover: keptCover,
       key: t.key === "Y" ? "Y" : "", keyLabel: text(t.keyLabel, 200), keyFor: t.key === "Y" ? keyFor(t.keyFor, climbs) : "", trails: text(t.trails, 1000), status: "", created_by: old ? old.created_by : me.id,
       updated_by: me.id, updated_at: now, deleted: "" });
     var rows = climbs.map(function (c) { return { id: c.id, trip: t.id, person: c.person, peak: c.peak, date: c.date || "", deleted: "" }; });

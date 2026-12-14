@@ -120,5 +120,15 @@ const tie = { ratings: [{ id: "r-a", flavor: "f", person: "a", score: "10", upda
 const tie2 = { ratings: tie.ratings.slice().reverse() };
 eq(R.flavorScores(tie, "f").avg === R.flavorScores(tie2, "f").avg, true, "same-time ratings: same answer in any row order");
 
+
+// --- A trip's own hiking order (owner, Dec 14 2026) decides the first peak on a multi-peak day ---
+{
+  const st = { people: [{ id: "z", name: "Zed" }], trips: [{ id: "tz", start: "2026-07-11" }], climbs: [
+    { id: "z1", trip: "tz", person: "z", peak: "skylight", date: "2026-07-11" }, { id: "z2", trip: "tz", person: "z", peak: "marcy", date: "2026-07-11" }] };
+  const guideFirst = R.personStats(st, "z").order[0].peak;
+  st.trips[0].order = guideFirst === "marcy" ? "skylight,marcy" : "marcy,skylight";
+  eq(R.personStats(st, "z").order[0].peak, guideFirst === "marcy" ? "skylight" : "marcy", "trip order beats the guide order for the first peak");
+  eq(R.keyEvents(st, p => p).filter(e => e.kind === "first")[0].peak, R.personStats(st, "z").order[0].peak, "first-peak milestone follows the trip order");
+}
 console.log(fails ? fails + " FAILED" : "ALL GOOD");
 process.exit(fails ? 1 : 0);

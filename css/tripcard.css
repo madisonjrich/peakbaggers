@@ -1,0 +1,105 @@
+/* TRIP CARD (owner's round, Dec 14 2026): photo carousel, full-screen photo viewer, one-day weather, peaks in
+   hiking order, faces, press-and-hold editing. Uses the Juice colours from css/juice.css. */
+
+/* ---- Top photo: swipe through the trip's photos; dots show how many ---- */
+:root .trip-sheet.has-hero { background: var(--j-ground); }
+.trip-hero { position: absolute; top: 0; left: 0; right: 0; height: min(100vw, 560px); overflow: hidden; border-radius: 18px 18px 0 0; z-index: 0; }
+.trip-hero::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(17,19,24,.35) 0, rgba(17,19,24,0) 18%, rgba(17,19,24,0) 45%, rgba(17,19,24,.85) 75%, var(--j-ground) 100%); }
+.hero-row { display: flex; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.hero-row::-webkit-scrollbar { display: none; }
+.hero-slide { flex: 0 0 100%; height: 100%; padding: 0; border: 0; background: var(--j-surface); scroll-snap-align: start; scroll-snap-stop: always; cursor: zoom-in; }
+.hero-slide img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; user-select: none; }
+/* Everything else on the card sits above the photo. The empty gap lets a swipe or tap reach the photo under it. */
+.has-hero > h2, .has-hero > div:not(.trip-hero) { position: relative; z-index: 1; }
+.has-hero > .close { z-index: 2; }
+.has-hero > div:not(.trip-hero) { pointer-events: none; }
+.has-hero > div:not(.trip-hero) > :not(.photo-gap) { pointer-events: auto; }
+.has-hero > h2 { color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.7); }
+:root .has-hero::before { position: relative; z-index: 1; background: rgba(255, 255, 255, .7); }
+:root .has-hero .stat-row { background: rgba(33, 35, 43, .62); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, .12); }
+.trip-sheet .photo-gap { position: relative; }
+.photo-dots { position: absolute; left: 0; right: 0; bottom: 10px; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
+.photo-dots span { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, .45); transition: background .2s, transform .2s; }
+.photo-dots span.on { background: #fff; transform: scale(1.25); }
+
+/* ---- Weather: one day at a time; tap for the next ---- */
+:root .trip-sheet button.wx-corner { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: center; cursor: pointer; }
+:root .trip-sheet button.wx-corner:disabled { cursor: default; opacity: 1; }
+:root .wx-corner .wx-date { font-size: 11px; color: rgba(247,247,247,.85); }
+.wx-dots { display: flex; justify-content: center; gap: 4px; margin-top: 4px; }
+.wx-dots span { width: 5px; height: 5px; border-radius: 50%; background: rgba(255, 255, 255, .35); }
+.wx-dots span.on { background: var(--j-yellow); }
+
+/* ---- Peaks, in hiking order: each one opens its peak card ---- */
+.peak-links { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+:root .trip-sheet .peak-link { min-height: 32px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--j-border2); background: var(--j-control);
+  color: var(--j-ink); font: 400 14px var(--body-font); cursor: pointer; }
+:root .trip-sheet .peak-link:active { background: var(--j-pill); }
+.peak-days { display: grid; gap: 8px; justify-items: end; }
+.peak-day { display: grid; gap: 4px; justify-items: end; }
+.peak-day-date, .night-date { font-size: 12px; color: var(--j-muted); }
+.night-list, .scoop-list { display: grid; gap: 4px; justify-items: end; }
+.count-list { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 12px; }
+.night { text-align: right; }
+.scoop-line, .count-line { display: inline-flex; align-items: center; gap: 6px; }
+.scoop-score { color: var(--j-yellow); }
+.trip-sheet .stat-row .faces { flex-wrap: wrap; justify-content: flex-end; row-gap: 4px; }
+.trip-sheet .stat-row .faces .face { width: 30px; height: 30px; }
+.trip-sheet .quiet { color: var(--j-muted); font-weight: 300; }
+
+/* ---- Trip notes: face and trail name, then the note as written (its own paragraphs kept) ---- */
+:root .trip-notes .note-who { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
+:root .trip-notes .note-who .face { width: 28px; height: 28px; }
+:root .trip-notes .note-text { margin: 0; white-space: pre-line; }
+:root .trip-notes .note-extra { margin: 6px 0 0; color: var(--j-ink); }
+:root .trip-notes .note-extra span { color: var(--j-muted); }
+
+/* ---- Small photos: tap for full screen ---- */
+.trip-photos .thumb { padding: 0; border: 0; background: none; border-radius: 8px; overflow: hidden; cursor: zoom-in; }
+.trip-photos .thumb img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: rgba(255, 255, 255, .08); }
+
+/* ---- Press and hold to change ---- */
+.holdable { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; transition: transform .45s cubic-bezier(.2, .8, .2, 1), background-color .45s; }
+.holdable.holding { transform: scale(.98); }
+.stat-row.holdable.holding, .note.holdable.holding { background-color: rgba(248, 186, 15, .16) !important; }
+.edit-sheet textarea.big-note { min-height: 45dvh; font-size: 16px; line-height: 1.45; }
+.order-row { display: grid; grid-template-columns: 28px 1fr 44px 44px; gap: 8px; align-items: center; margin: 6px 0; }
+.order-no { color: var(--j-yellow); text-align: center; }
+.order-row .btn { width: 44px; min-height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; }
+.order-row .btn svg { width: 20px; height: 20px; }
+.order-row .btn:disabled { opacity: .3; }
+
+/* ---- Full-screen photos ---- */
+.photo-viewer { position: fixed; inset: 0; z-index: 1050; display: flex; flex-direction: column; background: #000; color: #f7f7f7; }
+.pv-top { display: flex; align-items: center; justify-content: space-between; padding: calc(env(safe-area-inset-top) + 16px) 16px 8px; }
+.pv-count { font: 400 14px var(--body-font); color: rgba(247, 247, 247, .8); font-variant-numeric: tabular-nums; }
+.pv-close { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--j-border2); background: var(--j-control); color: #fff;
+  display: flex; align-items: center; justify-content: center; }
+.pv-close svg { width: 22px; height: 22px; stroke-width: 2; }
+.pv-row { flex: 1; min-height: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior: contain; }
+.pv-row::-webkit-scrollbar { display: none; }
+.pv-slide { flex: 0 0 100%; display: flex; align-items: center; justify-content: center; scroll-snap-align: center; scroll-snap-stop: always; }
+.pv-slide img { max-width: 100%; max-height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+.pv-slide img.missing { color: var(--j-muted); font-size: 14px; }
+.pv-foot { padding: 12px 16px env(safe-area-inset-bottom); min-height: 120px; display: grid; gap: 6px; align-content: start; }
+.pv-caption { margin: 0; font: 300 16px/1.4 var(--body-font); min-height: 44px; display: flex; align-items: center; cursor: text; }
+.pv-caption.empty { color: var(--j-muted); }
+.pv-by { margin: 0; font-size: 12px; color: var(--j-muted); }
+.pv-cover, .pv-cover-on { justify-self: start; margin: 4px 0 8px; }
+.pv-cover-on { font-size: 13px; color: var(--j-yellow); }
+.pv-editing { display: grid; gap: 8px; }
+.pv-editing textarea { min-height: 88px; font-size: 16px; }
+.pv-editing .row { justify-content: flex-end; gap: 8px; }
+
+/* ---- Edit trip (Log): darker peak colours, white text; bigger note; day picks ---- */
+:root .log .peak-pick .chip.tinted { color: #fff; }
+:root .log .peak-pick .chip.tinted[aria-pressed=mixed] { color: #fff; }
+:root .log #note { min-height: 40dvh; font-size: 16px; line-height: 1.45; }
+.log .hiked-days { margin-top: 16px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .holdable, .photo-dots span { transition: none; }
+  .hero-row, .pv-row { scroll-behavior: auto; }
+}
+.trip-sheet .stat-row > span:first-child { flex: none; white-space: nowrap; }

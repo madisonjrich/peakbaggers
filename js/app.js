@@ -13,6 +13,8 @@ var App = (function () {
     trips: "M5 20c3-1 4-4 6-6s5-2 6-5 1-4 2-5 M4 20h3 M17 4h3", // a winding trail
     crew: "M6 8a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M3 19a6 6 0 0 1 12 0 M14.5 9a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0 M16 19h5a4.5 4.5 0 0 0-4.5-4.5",
     plus: "M12 5v14 M5 12h14",
+    up: "M6 15l6-6 6 6",
+    down: "M6 9l6 6 6-6",
     close: "M6 6l12 12 M18 6 6 18",
     log: "M3 4h12v17H3z M6 9h6 M6 13h6 M6 17h3 M19.5 3v8 M15.5 7h8", // notepad with a plus: log a NEW trip
     map: "M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z M9 4v14 M15 6v14",

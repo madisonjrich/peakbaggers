@@ -135,7 +135,25 @@ var Rules = (function () {
 
   /** @param {AppState} state @param {Id} personId */
   function climbsOf(state, personId) {
-    return liveClimbs(state).filter(function (c) { return c.person === personId; }).sort(byWhen);
+    var orders = tripOrders(state);
+    return liveClimbs(state).filter(function (c) { return c.person === personId; }).sort(function (a, b) { return byWhenIn(orders, a, b); });
+  }
+  // A trip's own hiking order (Trips `order` column, owner Dec 14 2026) decides which peak came first on the same day of
+  // the same trip; it beats the climbing-guide order, so "first high peak" is the one they really stood on first.
+  /** @param {Pick<AppState, "trips">} state @returns {Record<Id, string[]>} */
+  function tripOrders(state) {
+    /** @type {Record<Id, string[]>} */ var o = {};
+    (state.trips || []).forEach(function (t) { if (t.order) o[t.id] = String(t.order).split(","); });
+    return o;
+  }
+  /** @param {Record<Id, string[]>} orders @param {Climb} a @param {Climb} b */
+  function byWhenIn(orders, a, b) {
+    var l = a.trip === b.trip ? orders[a.trip] : null;
+    if (l && sortKey(a.date) === sortKey(b.date)) {
+      var ia = l.indexOf(a.peak), ib = l.indexOf(b.peak);
+      if (ia >= 0 && ib >= 0 && ia !== ib) return ia - ib;
+    }
+    return byWhen(a, b);
   }
 
   // Everything about one person's progress.
@@ -257,13 +275,13 @@ var Rules = (function () {
   /** @param {AppState} state @param {(id: string) => string} peakName @returns {KeyEvent[]} */
   function keyEvents(state, peakName) {
     /** @type {KeyEvent[]} */ var ev = [];
-    var people = state.people || [];
+    var people = state.people || [], orders = tripOrders(state);
     people.forEach(function (p) {
       if (p.hiker === "N") return;
       var s = personStats(state, p.id);
       if (s.order[0]) ev.push({ kind: "first", person: p.id, peak: s.order[0].peak, trip: s.order[0].trip, date: s.order[0].date, label: p.name + "'s first high peak: " + peakName(s.order[0].peak) });
       if (s.order.length === 46) ev.push({ kind: "finish", person: p.id, peak: s.order[45].peak, trip: s.order[45].trip, date: s.order[45].date, label: p.name + "'s 46th: " + peakName(s.order[45].peak) });
-      var w = Object.keys(s.winter).map(function (k) { return s.winter[k]; }).sort(byWhen);
+      var w = Object.keys(s.winter).map(function (k) { return s.winter[k]; }).sort(function (a, b) { return byWhenIn(orders, a, b); });
       if (w[0]) ev.push({ kind: "winter", person: p.id, peak: w[0].peak, trip: w[0].trip, date: w[0].date, label: p.name + "'s first winter peak: " + peakName(w[0].peak) });
       if (w.length === 46) ev.push({ kind: "winter46", person: p.id, peak: w[45].peak, trip: w[45].trip, date: w[45].date, label: p.name + " finished the winter 46" });
     });
@@ -346,7 +364,7 @@ var Rules = (function () {
     return { latest: latest, avg: avg, n: scored.length, tried: Object.keys(latest).length > 0 };
   }
 
-  return { usePeakOrder: usePeakOrder, precisionOf: precisionOf, parseDate: parseDate, isWinter: isWinter, sortKey: sortKey, live: live, liveClimbs: liveClimbs, climbsOf: climbsOf,
+  return { usePeakOrder: usePeakOrder, byWhen: byWhen, precisionOf: precisionOf, parseDate: parseDate, isWinter: isWinter, sortKey: sortKey, live: live, liveClimbs: liveClimbs, climbsOf: climbsOf,
     personStats: personStats, grid: grid, teamStats: teamStats, teamMembers: teamMembers, badgeList: badgeList,
     keyEvents: keyEvents, personKeyEvents: personKeyEvents, plan: plan, flavorScores: flavorScores };
 })();

@@ -2,9 +2,7 @@
 // TRIPS (owner's layout, Dec 9 2026). One list of trip photo cards, used twice: the crew's TRIPS tab (every trip)
 // and a hiker's PAST TRIPS page (only their trips). Both have the same SORT / FILTER panel.
 // A trip tile: photo, date, star and winter mark top right, every peak's name, and the heads of who went.
-// The TRIP CARD (open) is a full panel like the peak card: nickname, peaks, dates, who, where they stayed, notes,
-// a few numbers, trip photos and an Add photos button. Opened from a hiker's page it shows only that hiker's
-// notes and numbers. card() is the short version shown inside a peak card.
+// The TRIP CARD (open) is js/screens/tripcard.js. card() is the short version shown inside a peak card.
 var Trips = (function () {
   "use strict";
   var h = U.h;
@@ -24,7 +22,7 @@ var Trips = (function () {
       .filter(function (v, i, a) { return a.indexOf(v) === i; });
   }
   /** @param {Trip} t */
-  function peakNames(t) { return U.tripPeaks(t.id).map(function (p) { return p.short; }).join(", ") || "Trip"; }
+  function peakNames(t) { return U.hikedPeaks(t.id).map(function (x) { return x.peak.short; }).join(", ") || "Trip"; } // in hiking order (owner, Dec 14 2026)
   /** @param {Trip} t */
   function winter(t) { return Rules.isWinter(t.start) === true; }
 
@@ -67,7 +65,7 @@ var Trips = (function () {
   function stockOf(t) { var top = U.tripPeaks(t.id)[0]; return top && typeof PHOTOS !== "undefined" && PHOTOS[top.id] ? top : null; }
   /** @param {Trip} t @param {(url: string) => void} use */
   function withTripPhoto(t, use) {
-    var first = Photos.ofTrip(t.id)[0];
+    var first = TripPhotos.ordered(t)[0]; // the photo picked for the trip card, else the first one added
     if (first) Photos.url(first).then(use).catch(function () { /* no signal: keep the peak photo */ });
   }
 
@@ -207,40 +205,11 @@ var Trips = (function () {
   /** @returns {View} */
   function view() { return { top: App.top("Trips"), body: h("main", { class: "screen peaks" }, list()) }; }
 
-  // ---------- The trip card ----------
-  /** @param {string} label @param {Child} value */
-  function row(label, value) { return h("div", { class: "stat-row" }, h("span", null, label), h("b", null, value)); }
+  // ---------- The trip card: js/screens/tripcard.js ----------
+  /** @param {Id} tripId @param {Id} [personId] */
+  function open(tripId, personId) { TripCard.open(tripId, personId); }
 
-  // A few numbers. For one hiker: the peaks that were new for them. For the crew: first-time bags added up.
-  /** @param {Trip} t @param {Id | undefined} personId @param {Id[]} who */
-  function numbers(t, personId, who) {
-    var pk = U.tripPeaks(t.id), s = Data.state;
-    /** @type {HTMLElement[]} */ var out = [];
-    out.push(row("Peak count", String(pk.length)));
-    if (pk[0]) out.push(row("Highest", pk[0].short + ", " + pk[0].elev.toLocaleString() + " ft"));
-    /** @param {Id} id */
-    var firsts = function (id) { var f = Rules.personStats(s, id).first; return pk.filter(function (p) { return f[p.id] && f[p.id].trip === t.id; }).length; };
-    if (personId) {
-      var n = firsts(personId);
-      out.push(row("New for " + (App.person(personId).trail || App.person(personId).name), n ? n + (n === 1 ? " peak" : " peaks") : "none (repeats)"));
-    } else {
-      var total = who.reduce(function (a, id) { return a + firsts(id); }, 0);
-      out.push(row("First-time bags", String(total)));
-    }
-    return out;
-  }
-
-  /** @param {Trip} t */
-  function photoStrip(t) {
-    var strip = h("div", { class: "trip-photos" });
-    Photos.ofTrip(t.id).forEach(function (rec) {
-      var im = h("img", { alt: "Trip photo from " + App.person(rec.person).name, loading: "lazy" });
-      Photos.url(rec).then(function (u) { im.src = u; }).catch(function () { im.alt = "Photo not loaded (no signal)"; });
-      strip.appendChild(im);
-    });
-    return strip.children.length ? strip : null;
-  }
-
+  // Add photos button (on the trip card).
   /** @param {Trip} t @param {() => void} reopen */
   function addPhotos(t, reopen) {
     var me = Data.state.me;
@@ -258,83 +227,6 @@ var Trips = (function () {
     return h("span", null, pick, btn);
   }
 
-  // The summit weather on the trip's days (js/weather.js), filled in when the answer comes back. Nothing shows if
-  // there's no full date, no signal, or the trip is still to come.
-  // Round 17 layout (owner, Dec 9 2026): compact, in the card's top right corner where the x used to be. Per day a
-  // weather symbol and the summit high / low, with the trailhead and wind in small print under it. The source line
-  // goes in the small print at the bottom of the card (credit).
-  /** @param {Trip} t @param {HTMLElement} credit */
-  function weatherBox(t, credit) {
-    var q = Weather.question(t);
-    if (!q) return null;
-    var peakName = q.peak.name;
-    var box = h("div", { class: "wx-corner", hidden: "", "aria-label": "Weather on " + q.peak.name });
-    Weather.forTrip(t).then(function (w) {
-      var many = w.days.length > 1;
-      w.days.forEach(function (d, i) {
-        var b = w.base && w.base.days[i] && w.base.days[i].date === d.date ? w.base.days[i] : null;
-        box.appendChild(h("div", { class: "wx-day" }, Weather.icon(d.code),
-          h("div", { class: "wx-text" },
-            h("div", { class: "wx-temps" }, many ? h("span", { class: "wx-date" }, U.niceDate(d.date).replace(/,? \d{4}$/, "") + " ") : null,
-              h("b", null, Weather.temps(d)), h("span", null, " summit")),
-            h("div", { class: "wx-line" }, (b ? Weather.temps(b) + " trailhead · " : "") + Weather.line(d)))));
-      });
-      credit.appendChild(h("span", null, " Weather on " + peakName + ": model estimates (°F), not station readings; trailhead = " +
-        (w.base ? w.base.name : "not available") + ", the nearest DEC parking. ",
-        h("a", { href: "https://open-meteo.com/", target: "_blank", rel: "noopener" }, "Weather data by Open-Meteo.com")));
-      box.hidden = false;
-      var sheet = box.closest(".sheet");
-      if (sheet) sheet.classList.add("has-wx");
-    }).catch(function () { /* no signal or no data: leave it out */ });
-    return box;
-  }
-
-  // One hiker's note with their favorite snack, favorite gear, lessons and leave-behind under it (owner, Dec 11 2026).
-  /** @type {["snack" | "gear" | "lessons" | "leave", string][]} */
-  var EXTRAS = [["snack", "Favorite snack"], ["gear", "Favorite gear"], ["lessons", "Lessons learned"], ["leave", "Gear you would leave behind next time"]];
-  /** @param {Note} n */
-  function noteBlock(n) {
-    return h("p", { class: "note" }, h("b", null, (App.person(n.person).trail || App.person(n.person).name) + ": "), n.text || "",
-      EXTRAS.filter(function (x) { return n[x[0]]; }).map(function (x) { return h("span", { class: "note-extra" }, x[1] + ": " + n[x[0]]); }));
-  }
-  // personId: opened from that hiker's page, so only their notes and numbers.
-  /** @param {Id} tripId @param {Id} [personId] */
-  function open(tripId, personId) {
-    var s = Data.state, t = tripOf(tripId);
-    if (!t) return;
-    if (U.isPlan(t)) { location.hash = "#planned/" + t.id; return; } // a plan has its own page (js/screens/planned.js)
-    var who = whoOn(tripId), key = keyTrips(personId)[tripId], top = stockOf(t), ph = top && PHOTOS[top.id];
-    var notes = Rules.live(s.notes).filter(function (n) { return n.trip === tripId && (!personId || n.person === personId); });
-    var days = t.start ? U.niceDate(t.start) + (t.end && t.end !== t.start ? " to " + U.niceDate(t.end) : "") : "Date unknown";
-    // Small print at the bottom: the photo credit and the weather source (round 17: smaller text).
-    var credit = h("p", { class: "fine trip-fine" }, ph && !Photos.ofTrip(t.id).length ? ["Photo: " + ph.what + ", " + (ph.by || "unknown") + ", " + ph.license + ", ",
-      h("a", { href: ph.page, target: "_blank", rel: "noopener" }, "Wikimedia Commons"), "."] : null);
-    var close = App.sheet(t.title ? nick(t) : peakNames(t), h("div", null,
-      // Round 17 (owner, Dec 9 2026): the date right under the title; weather in the top right corner.
-      h("p", { class: "trip-date" }, days, winter(t) ? h("span", { class: "inline-mark" }, " ", snow(14), " winter") : null),
-      weatherBox(t, credit),
-      h("div", { class: "photo-gap", role: "img", "aria-label": "Trip photo" }),
-      h("div", { class: "sheet-stats" },
-        key ? h("div", { class: "stat-row key-event" }, h("span", null, U.star(true, 16), " Key event"), h("b", null, t.keyLabel || "Milestone")) : null,
-        row("Peaks", U.tripPeaks(t.id).map(function (p) { return p.name; }).join(", ")),
-        h("div", { class: "stat-row" }, h("span", null, "Who went"), h("b", { class: "who-went" }, Faces.row(who.map(App.person)),
-          " ", who.map(function (id) { return App.person(id).trail || App.person(id).name; }).concat(t.others ? [t.others] : []).join(", "))),
-        t.stayed ? row("Stayed at", t.stayed) : null,
-        numbers(t, personId, who)),
-      // Notes in the app's own style (owner, Dec 11 2026: the trail-journal paper of round 17 is gone).
-      notes.length ? h("div", { class: "trip-notes" }, h("h3", { class: "notes-head" }, personId ? "Notes" : "Everyone's notes"),
-        notes.map(noteBlock)) : null,
-      photoStrip(t),
-      // Set apart from the notes and centred (round 17).
-      h("div", { class: "row photo-btns trip-btns" }, addPhotos(t, function () { close(); open(tripId, personId); }),
-        // Anyone on the crew can fix a trip (owner, Dec 14 2026).
-        h("button", { class: "btn light", onclick: function () { close(); location.hash = "#log/" + tripId; } }, "Edit trip")),
-      credit), "peak-sheet trip-sheet" + (top || Photos.ofTrip(t.id).length ? " photo-bg" : ""));
-    var panel = close.panel;
-    if (top) panel.style.setProperty("--photo", "url('" + new URL("img/peaks/" + top.id + ".jpg", location.href).href + "')");
-    withTripPhoto(t, function (u) { panel.style.setProperty("--photo", "url('" + u + "')"); });
-  }
-
   // The short version, inside a peak card: nickname or peaks and date, star, who went, notes.
   /** @param {Id} tripId @param {Id} [personId] */
   function card(tripId, personId) {
@@ -347,5 +239,6 @@ var Trips = (function () {
       notes.map(function (n) { return h("p", { class: "note small" }, h("b", null, (App.person(n.person).trail || App.person(n.person).name) + ": "), n.text); }));
   }
 
-  return { card: card, list: list, view: view, open: open, snow: snow };
+  return { card: card, list: list, view: view, open: open, snow: snow, whoOn: whoOn, keyTrips: keyTrips, events: events, stockOf: stockOf,
+    winter: winter, nick: nick, peakNames: peakNames, addPhotos: addPhotos };
 })();

@@ -44,6 +44,9 @@ var DEMO_DATA = (function () {
     trips.push({ id: id, start: r[0], end: "", title: r[3], stayed: r[4], key: r[5] ? "Y" : "", keyLabel: r[5], keyFor: r[5] ? r[6] || "" : "", created_by: r[2][0], deleted: "" });
     r[2].forEach(function (who) { r[1].forEach(function (pk) { climbs.push({ id: id + "-" + who + "-" + pk, trip: id, person: who, peak: pk, date: r[0], deleted: "" }); }); });
   });
+  // A three-day trip (owner, Dec 14 2026): hike in, the peaks on day 2, hike out. Two nights, hiking order saved.
+  var t19 = trips[19];
+  t19.start = "2026-07-10"; t19.end = "2026-07-12"; t19.stayed = "Feldspar campsite\nFeldspar lean-to"; t19.order = "marcy,skylight,gray";
   // Ash finishes the rest without dates (an old list).
   /** @type {Record<string, number>} */ var ashDone = {}; climbs.forEach(function (c) { if (c.person === "d-ash") ashDone[c.peak] = 1; });
   var rest = all.filter(function (p) { return !ashDone[p]; });
