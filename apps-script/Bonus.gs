@@ -15,7 +15,9 @@ function saveBonus(me, p) {
     if (!roster.some(function (r) { return r.id === t.person; }) || !canActFor(me, t.person, roster)) {
       throw userError("You can only tick your own lists.", "forbidden");
     }
-    var old = readTable("Bonus").filter(function (r) { return r.person === t.person && r.peak === t.peak; })[0];
+    var rows = readTable("Bonus"), old = rows.filter(function (r) { return r.person === t.person && r.peak === t.peak; })[0];
+    // A tick's id can't be reused to overwrite someone else's row (Dec 14 2026 review).
+    if (!old && rows.some(function (r) { return r.id === t.id; })) throw userError("That tick belongs to someone else.", "forbidden");
     var now = nowIso();
     upsert("Bonus", { id: old ? old.id : t.id, person: t.person, peak: t.peak, on: t.on, date: t.on === "Y" ? t.date || "" : "", updated_at: now });
     return { ok: true, updated_at: now };

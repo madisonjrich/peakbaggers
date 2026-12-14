@@ -327,7 +327,8 @@ var Trips = (function () {
       photoStrip(t),
       // Set apart from the notes and centred (round 17).
       h("div", { class: "row photo-btns trip-btns" }, addPhotos(t, function () { close(); open(tripId, personId); }),
-        who.some(App.canActFor) ? h("button", { class: "btn light", onclick: function () { close(); location.hash = "#log/" + tripId; } }, "Edit trip") : null),
+        // Anyone on the crew can fix a trip (owner, Dec 14 2026).
+        h("button", { class: "btn light", onclick: function () { close(); location.hash = "#log/" + tripId; } }, "Edit trip")),
       credit), "peak-sheet trip-sheet" + (top || Photos.ofTrip(t.id).length ? " photo-bg" : ""));
     var panel = close.panel;
     if (top) panel.style.setProperty("--photo", "url('" + new URL("img/peaks/" + top.id + ".jpg", location.href).href + "')");
