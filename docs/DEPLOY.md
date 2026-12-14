@@ -23,7 +23,7 @@ workflow sends it to Google and stamps it as the current version on the existing
 6. New tabs or columns: the server runs `setupSheets` by itself on the first request after new code
    changes the tab list (`keepSheetsUpToDate` in `apps-script/Setup.gs`). No more pressing Run.
 
-The first deploy turns the one combined `Code.gs` you pasted on Dec 13 into the 13 separate files. That is expected.
+The live project already holds the 13 files, pasted one by one on Dec 13, so the first deploy should change nothing you can see. Any extra file in the editor (an old starter file, say) will be removed.
 
 ## One-time setup (owner)
 **1. Turn on the Apps Script API for your Google account** (phone is fine).
