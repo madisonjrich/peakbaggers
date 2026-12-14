@@ -1,0 +1,87 @@
+# Sends the server code (apps-script/) to Google after a merge into main: the "paste every file" chore, done by GitHub.
+# It signs in as a separate helper Google account that is an editor of this one script only (owner's choice, Dec 14 2026).
+# It does not make the code live: the owner presses Deploy > Manage deployments > New version, as the final check.
+# Its key holds only the "Apps Script projects" permission (no deployments), so it cannot make code live by itself.
+# Setup and what the key can do: docs/DEPLOY.md.
+name: Send server code to Apps Script
+
+on:
+  push:
+    branches: [main]
+    paths: ["apps-script/**", ".github/workflows/deploy-apps-script.yml"]
+  workflow_dispatch: # a "Run workflow" button on the Actions tab, for a deploy by hand (main only)
+
+# Two merges close together: the second waits for the first instead of both pushing at once.
+concurrency:
+  group: apps-script-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # The helper account's key lives in this environment, which only the main branch may use (docs/DEPLOY.md).
+    environment: apps-script
+    timeout-minutes: 10
+    env:
+      CLASP_SKIP_CLIENT_ID_WARNING: "1" # the March 2027 Client ID change is tracked in docs/DEPLOY.md
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1, pinned to an exact commit
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0, pinned to an exact commit
+        with:
+          node-version: 22
+
+      - name: Install clasp (Google's Apps Script command line tool, pinned version)
+        run: npm install -g @google/clasp@3.4.1
+
+      - name: Load the helper account's key and the script id (kept in GitHub secrets, never in the repo)
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          SCRIPT_ID: ${{ secrets.APPS_SCRIPT_ID }}
+        run: |
+          if [ -z "$CLASPRC_JSON" ] || [ -z "$SCRIPT_ID" ]; then
+            echo "::error::Missing secret CLASPRC_JSON or APPS_SCRIPT_ID. See docs/DEPLOY.md."; exit 1
+          fi
+          echo "::add-mask::$SCRIPT_ID"
+          umask 077
+          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+          # .clasp.json tells clasp which script to update and that the code is in apps-script/.
+          printf '{"scriptId":"%s","rootDir":"apps-script"}' "$SCRIPT_ID" > .clasp.json
+          mkdir -p "$RUNNER_TEMP/live"
+          printf '{"scriptId":"%s","rootDir":"."}' "$SCRIPT_ID" > "$RUNNER_TEMP/live/.clasp.json"
+
+      - name: Read the live project first (checks the key works; gets its settings file)
+        run: |
+          cd "$RUNNER_TEMP/live" && clasp pull
+          echo "Files in the live project before this deploy:"; ls -1 "$RUNNER_TEMP/live"
+          # appsscript.json = the project's settings (time zone, web app "execute as" and "who has access").
+          # Until one is kept in the repo, reuse the live one so those settings never change by accident.
+          if [ ! -f "$GITHUB_WORKSPACE/apps-script/appsscript.json" ]; then
+            cp "$RUNNER_TEMP/live/appsscript.json" "$GITHUB_WORKSPACE/apps-script/appsscript.json"
+            echo "Using the live appsscript.json:"; cat "$GITHUB_WORKSPACE/apps-script/appsscript.json"
+          fi
+
+      - name: Stop if the settings file has no web app part (a deploy could then change who can reach the server)
+        run: |
+          grep -q '"webapp"' apps-script/appsscript.json || { echo "::error::appsscript.json has no webapp settings. See docs/DEPLOY.md."; exit 1; }
+
+      - name: Send the code to Google (replaces every file in the live project with apps-script/)
+        run: clasp push --force
+
+      - name: Tell the owner what to press next
+        run: |
+          {
+            echo "### Code sent to Google. Not live yet."
+            echo "The helper account can only send code, so you make it live:"
+            echo "1. Open the private sheet > Extensions > Apps Script."
+            echo "2. Deploy > Manage deployments > pencil icon > Version: New version > Deploy."
+            echo "Commit: ${GITHUB_SHA::7}. Details: docs/DEPLOY.md"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove the key from the runner
+        if: always()
+        run: rm -f ~/.clasprc.json .clasp.json "$RUNNER_TEMP/live/.clasp.json"

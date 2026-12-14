@@ -73,8 +73,8 @@ Don't add `SECRET`, `PHOTO_FOLDER` or `TRIP_DOC_FOLDER`: the server makes those 
 3. Press Deploy and copy the **Web app URL** (ends in `/exec`).
 4. Send that URL to Claude (or put it in `js/config.js` as `API_URL`). It is not a secret, but don't post it around.
 
-**After any change to the .gs files later:** Deploy > Manage deployments > pencil icon > Version: **New version** > Deploy.
-Without this the old code keeps running.
+**After any change to the .gs files later:** once docs/DEPLOY.md is set up, merging into `main` sends the files to Google.
+Then, either way: Deploy > Manage deployments > pencil icon > Version: **New version** > Deploy. Without this the old code keeps running.
 
 ## 7. Safety check
 Pick `checkTextSafety` in the function menu and press Run. The Execution log should say
@@ -176,5 +176,5 @@ delete that email's row on the **Codes** tab and they can ask again right away. 
 
 ## Trip card edits (Dec 14 2026)
 - Adds `TripEdits.gs` and changes `Store.gs`, `Code.gs` and `Writes.gs`. New columns: Trips `order` (hiking order) and
-  `cover` (the trip card's photo), Photos `caption` (the note under a trip photo). After pasting the new server code:
-  run `setupSheets` once (it adds the 3 columns at the end), then redeploy (Manage deployments > Edit > New version).
+  `cover` (the trip card's photo), Photos `caption` (the note under a trip photo). The upload robot (docs/DEPLOY.md) sends
+  the code; press Deploy > New version; the first request after that adds the 3 columns by itself (keepSheetsUpToDate).
