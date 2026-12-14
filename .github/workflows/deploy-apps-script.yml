@@ -1,7 +1,7 @@
 # Sends the server code (apps-script/) to Google after a merge into main: the "paste every file" chore, done by GitHub.
 # It signs in as a separate helper Google account that is an editor of this one script only (owner's choice, Dec 14 2026).
 # It does not make the code live: the owner presses Deploy > Manage deployments > New version, as the final check.
-# (An editor probably COULD deploy, so the helper account narrows what a stolen key reaches; it does not remove the risk.)
+# Its key holds only the "Apps Script projects" permission (no deployments), so it cannot make code live by itself.
 # Setup and what the key can do: docs/DEPLOY.md.
 name: Send server code to Apps Script
 

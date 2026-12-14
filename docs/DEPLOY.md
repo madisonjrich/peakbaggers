@@ -32,7 +32,8 @@ repo has none), stops if that file has no web app part, then **replaces every fi
 4. **Share the private sheet with it as Editor** (the sheet's Share button). Editors of the sheet are editors of its script.
 5. **Signed in as the helper**, turn on "Google Apps Script API": [script.google.com/home/usersettings](https://script.google.com/home/usersettings).
 6. **Make the key on the laptop** (needs [Node.js](https://nodejs.org) LTS). In PowerShell:
-   `npm install -g @google/clasp@3.4.1`, then `clasp login`. The browser opens: pick the **helper** account, Allow.
+   `npm install -g @google/clasp@3.4.1`, then `clasp login`. The browser opens: pick the **helper** account. On "Select what clasp can access" tick ONLY "Create and update Google Apps
+   Script projects"; leave deployments, web app, Drive, logs, service configuration and Google Cloud unticked. Continue.
    Then `notepad $HOME\.clasprc.json`, select all, copy.
 7. **Fill the box**: environment `apps-script` > Add environment secret: `CLASPRC_JSON` = the copied key;
    `APPS_SCRIPT_ID` = the Script ID (script editor > gear "Project Settings" > IDs > Copy).
@@ -43,10 +44,10 @@ repo has none), stops if that file has no web app part, then **replaces every fi
 ## What a stolen helper key could do (read this)
 - Edit this one script (and anything else you ever share with the helper). It cannot touch your other scripts,
   your Google Cloud, or your account settings.
-- Probably also **make that code live**: an editor can likely deploy, and the web app runs "as you" (Google's
-  [web app guide](https://developers.google.com/apps-script/guides/web)). The code then has what you approved for the app:
-  your whole Drive, the sheet, Docs, and sending email from your Gmail (not reading it). Not confirmed by Google;
-  treat it as likely.
+- NOT make code live, as long as the key was made with only the "Apps Script projects" permission (step 6): deploying
+  needs the separate "deployments" permission. Only your Deploy press makes code live. Live code runs "as you" (Google's
+  [web app guide](https://developers.google.com/apps-script/guides/web)) with what you approved for the app (your Drive,
+  the sheet, Docs, sending Gmail), so check what a merge changed before pressing Deploy.
 - Read and change the sheet directly (the helper is its editor).
 
 What keeps the key safe: only the robot on `main` can open the box, `main` changes only through pull requests you merge,
