@@ -1,7 +1,7 @@
 // WRITES: every change the app can make. Each one checks permission on the server.
 // The acting person always comes from the session, never from what the phone says.
 
-// Save a whole trip (new, or an edit by someone on it): shared details + one row per (person, peak).
+// Save a whole trip (new, or a fix by anyone on the crew): shared details + one row per (person, peak).
 // payload: { trip: {id,start,end,title,stayed (one line per night),others,key,keyLabel,keyFor,trails,status,order,cover}, climbs: [{id,person,peak,date}],
 //            known: [climb ids the phone showed when editing], note: {id,person,text,snack,gear,lessons,leave}, force }
 // others: names of people who went but aren't on the crew list, typed in (owner, Dec 11 2026).
@@ -25,7 +25,10 @@ function saveTrip(me, p) {
     var wasPlan = !!old && old.status === "plan";
     var oldClimbs = all.filter(function (c) { return c.trip === t.id && c.deleted !== "Y"; });
     var people = uniq((old && !wasPlan ? oldClimbs : climbs).map(function (c) { return c.person; }));
-    var member = me.role === "owner" || people.some(function (id) { return canActFor(me, id, roster); });
+    // Anyone on the crew can fix a saved trip, even one they weren't on (owner, Dec 14 2026: deliberate corrections are fine).
+    // What protects against accidents: only climbs the phone was shown (`known`) can come off, and a saved climb keeps
+    // its person and peak (sameTripOnly). A new trip or a plan still has to include you.
+    var member = me.role === "owner" || (!!old && !wasPlan) || people.some(function (id) { return canActFor(me, id, roster); });
     // A plan can only be turned into a trip by its maker or someone going (not by anyone who lists themselves).
     if (wasPlan && me.role !== "owner" && old.created_by !== me.id &&
       !String(old.going || "").split(",").some(function (id) { return canActFor(me, id, roster); })) member = false;
@@ -49,8 +52,6 @@ function saveTrip(me, p) {
     var rows = climbs.map(function (c) { return { id: c.id, trip: t.id, person: c.person, peak: c.peak, date: c.date || "", deleted: "" }; });
     oldClimbs.forEach(function (oc) {
       var gone = known.indexOf(oc.id) >= 0 && !climbs.some(function (c) { return c.id === oc.id; });
-      // Only the trip's maker, the owner, or the hiker themselves (or who logs for them) can take a climb off.
-      if (gone && !(me.role === "owner" || (old && old.created_by === me.id) || canActFor(me, oc.person, roster))) gone = false;
       if (gone) rows.push({ id: oc.id, deleted: "Y" });
     });
     upsertMany("Climbs", rows);
@@ -147,10 +148,14 @@ function checkClimbs(list) {
   return climbs;
 }
 
-// A climb id belongs to one trip forever: nobody can move or rewrite another trip's climb by reusing its id.
+// A climb id belongs to one trip and one person + peak forever: nobody can move another trip's climb by reusing its id,
+// or hand a friend's climb to someone else or another peak (Dec 14 2026 review). Its date can still change (Edit trip).
 function sameTripOnly(all, climbs, tripId) {
   climbs.forEach(function (c) {
     if (all.some(function (x) { return x.id === c.id && x.trip !== tripId; })) throw userError("That climb belongs to another trip.", "forbidden");
+    if (all.some(function (x) { return x.id === c.id && (x.person !== c.person || x.peak !== c.peak); })) {
+      throw userError("A saved climb can't move to another person or peak.", "forbidden");
+    }
   });
 }
 
