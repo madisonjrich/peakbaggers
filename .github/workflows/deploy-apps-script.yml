@@ -1,8 +1,9 @@
-# Sends the server code (apps-script/) to Google and updates the live web app, after a merge into main.
-# Plain English: this is the "paste every file, then Deploy > Manage deployments > New version" chore, done by GitHub.
-# One-time owner setup and what the stored Google key can do: docs/DEPLOY.md.
-# The web address (/exec) stays the same: it updates the EXISTING deployment named in js/config.js.
-name: Deploy Apps Script
+# Sends the server code (apps-script/) to Google after a merge into main: the "paste every file" chore, done by GitHub.
+# It signs in as a separate helper Google account that is an editor of this one script only (owner's choice, Dec 14 2026).
+# It does not make the code live: the owner presses Deploy > Manage deployments > New version, as the final check.
+# (An editor probably COULD deploy, so the helper account narrows what a stolen key reaches; it does not remove the risk.)
+# Setup and what the key can do: docs/DEPLOY.md.
+name: Send server code to Apps Script
 
 on:
   push:
@@ -22,7 +23,7 @@ jobs:
   deploy:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    # The Google key lives in this environment, which only the main branch may use (docs/DEPLOY.md, step 4).
+    # The helper account's key lives in this environment, which only the main branch may use (docs/DEPLOY.md).
     environment: apps-script
     timeout-minutes: 10
     env:
@@ -37,7 +38,7 @@ jobs:
       - name: Install clasp (Google's Apps Script command line tool, pinned version)
         run: npm install -g @google/clasp@3.4.1
 
-      - name: Load the Google key and the script id (kept in GitHub secrets, never in the repo)
+      - name: Load the helper account's key and the script id (kept in GitHub secrets, never in the repo)
         env:
           CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
           SCRIPT_ID: ${{ secrets.APPS_SCRIPT_ID }}
@@ -71,20 +72,15 @@ jobs:
       - name: Send the code to Google (replaces every file in the live project with apps-script/)
         run: clasp push --force
 
-      - name: Point the live web address at the new code
+      - name: Tell the owner what to press next
         run: |
-          DEPLOYMENT_ID=$(grep -o 'macros/s/[A-Za-z0-9_-]*/exec' js/config.js | head -1 | cut -d/ -f3)
-          if [ -z "$DEPLOYMENT_ID" ]; then echo "::error::No /exec address in js/config.js"; exit 1; fi
-          clasp update-deployment "$DEPLOYMENT_ID" --description "main ${GITHUB_SHA::7}"
-
-      - name: Check the live server answers
-        run: |
-          URL=$(grep -o 'https://script.google.com/macros/s/[A-Za-z0-9_-]*/exec' js/config.js | head -1)
-          for i in 1 2 3; do
-            if curl -fsSL "$URL" | grep -q '"app":"peak-baggers"'; then echo "Live server answered."; exit 0; fi
-            sleep 10
-          done
-          echo "::error::The live server did not answer as expected."; exit 1
+          {
+            echo "### Code sent to Google. Not live yet."
+            echo "The helper account can only send code, so you make it live:"
+            echo "1. Open the private sheet > Extensions > Apps Script."
+            echo "2. Deploy > Manage deployments > pencil icon > Version: New version > Deploy."
+            echo "Commit: ${GITHUB_SHA::7}. Details: docs/DEPLOY.md"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Remove the key from the runner
         if: always()

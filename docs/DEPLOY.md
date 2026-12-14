@@ -1,74 +1,65 @@
-# Automatic server deploys (clasp + GitHub Actions)
+# Sending server code to Apps Script automatically (clasp + GitHub Actions)
 
-**What this replaces:** pasting the server files into the Apps Script editor and pressing
-Deploy > Manage deployments > New version. After the one-time setup below, merging a pull request that
-changes `apps-script/` makes GitHub do both by itself, a minute or two later. The web address (`/exec`)
-stays the same, so the app needs no change.
+**What this replaces:** copying each file from `apps-script/` into the Apps Script editor by hand. After the one-time
+setup below, merging a pull request that changes `apps-script/` makes GitHub send the files to Google by itself,
+a minute or two later. **You still make it live** with one press of Deploy (below). The web address (`/exec`) never changes.
 
-- The workflow: `.github/workflows/deploy-apps-script.yml`.
-- **clasp** is Google's own command line tool for Apps Script (github.com/google/clasp, version 3.4.1 pinned).
-- **GitHub Actions** is GitHub's built-in robot that runs steps on its own computers after a merge.
-- **A secret** is a value GitHub stores locked: workflows can use it, nobody can read it back, not even you.
+Words used here:
+- **clasp**: Google's own command line tool for Apps Script ([github.com/google/clasp](https://github.com/google/clasp); version 3.4.1 pinned).
+- **GitHub Actions**: GitHub's robot that runs steps on GitHub's computers after a merge. The steps are in
+  `.github/workflows/deploy-apps-script.yml`. Runs are listed on the repo's **Actions** tab.
+- **Helper account**: a separate free Google account that is an editor of the private sheet (and so of its script) and
+  nothing else. The robot signs in as this account, never as you (owner's choice, Dec 14 2026).
+- **Environment / secret**: a locked box on GitHub (`apps-script`) holding the helper account's key and the script id.
+  Only the robot on `main` can open it; nobody can read a secret back, not even you.
 
-## What it does each time
-1. Reads the live project first (this proves the key works, and copies its settings file `appsscript.json`).
-2. Stops if that settings file has no web app part, so "Execute as: Me / Anyone" can't change by accident.
-3. Replaces **every** file in the live project with the files in `apps-script/`. Anything typed straight into the
-   editor and not in the repo is lost on the next deploy. From now on, server changes go through the repo only.
-4. Points the existing web app deployment at a new version (description "main" + the commit).
-5. Checks that the `/exec` address answers.
-6. New tabs or columns: the server runs `setupSheets` by itself on the first request after new code
-   changes the tab list (`keepSheetsUpToDate` in `apps-script/Setup.gs`). No more pressing Run.
+## Each time server code merges
+1. GitHub > [Actions](https://github.com/madisonjrich/peakbaggers/actions) shows a run "Send server code to Apps Script". Wait for the green tick.
+2. Open the private sheet > Extensions > Apps Script (on the phone: Chrome ⋯ > Request Desktop Site first).
+3. **Deploy > Manage deployments** > pencil icon > Version: **New version** > **Deploy**. That makes it live.
+4. New tabs or columns need nothing from you: the server runs `setupSheets` itself on the first request after the
+   tab list changes (`keepSheetsUpToDate` in `apps-script/Setup.gs`).
 
-The live project already holds the 13 files, pasted one by one on Dec 13, so the first deploy should change nothing you can see. Any extra file in the editor (an old starter file, say) will be removed.
+What the robot does: reads the live project (proves the key works; copies the settings file `appsscript.json` if the
+repo has none), stops if that file has no web app part, then **replaces every file** in the live project with
+`apps-script/`. Anything typed straight into the editor is lost on the next run: server changes go through the repo only.
 
-## One-time setup (owner)
-**1. Turn on the Apps Script API for your Google account** (phone is fine).
-Open https://script.google.com/home/usersettings and switch "Google Apps Script API" on.
+## One-time setup
+1. **Lock `main`** (done Dec 14): Settings > Rules > Rulesets, pull request required, force pushes blocked.
+2. **Create the environment**: [settings/environments](https://github.com/madisonjrich/peakbaggers/settings/environments) >
+   New environment `apps-script` > Deployment branches and tags: Selected > add `main` > Save protection rules.
+3. **Make the helper account**: [accounts.google.com/signup](https://accounts.google.com/signup). Use a strong password and turn on 2-step sign-in.
+4. **Share the private sheet with it as Editor** (the sheet's Share button). Editors of the sheet are editors of its script.
+5. **Signed in as the helper**, turn on "Google Apps Script API": [script.google.com/home/usersettings](https://script.google.com/home/usersettings).
+6. **Make the key on the laptop** (needs [Node.js](https://nodejs.org) LTS). In PowerShell:
+   `npm install -g @google/clasp@3.4.1`, then `clasp login`. The browser opens: pick the **helper** account, Allow.
+   Then `notepad $HOME\.clasprc.json`, select all, copy.
+7. **Fill the box**: environment `apps-script` > Add environment secret: `CLASPRC_JSON` = the copied key;
+   `APPS_SCRIPT_ID` = the Script ID (script editor > gear "Project Settings" > IDs > Copy).
+   Then delete `.clasprc.json` from the laptop.
+8. **First run**: [Actions](https://github.com/madisonjrich/peakbaggers/actions) > Send server code to Apps Script >
+   Run workflow (branch `main`). Green tick = the key works. Send Claude the "Using the live appsscript.json" part of the log.
 
-**2. Make the key** (needs a computer once: clasp signs in through a browser on the same machine).
-On the laptop, in PowerShell:
-1. Install Node.js (LTS) from https://nodejs.org if `node --version` says it is missing.
-2. `npm install -g @google/clasp@3.4.1`
-3. `clasp login` opens the browser. Sign in with the Google account that owns the app's sheet, and Allow.
-   Google may say the app "clasp" wants access to Apps Script, Drive file names, and Google Cloud: see "What the key can do".
-4. `notepad $HOME\.clasprc.json` opens the key file. Select all and copy it.
+## What a stolen helper key could do (read this)
+- Edit this one script (and anything else you ever share with the helper). It cannot touch your other scripts,
+  your Google Cloud, or your account settings.
+- Probably also **make that code live**: an editor can likely deploy, and the web app runs "as you" (Google's
+  [web app guide](https://developers.google.com/apps-script/guides/web)). The code then has what you approved for the app:
+  your whole Drive, the sheet, Docs, and sending email from your Gmail (not reading it). Not confirmed by Google;
+  treat it as likely.
+- Read and change the sheet directly (the helper is its editor).
 
-**3. Find the script id.** Apps Script editor (from the sheet: Extensions > Apps Script) > Project Settings (gear) >
-IDs > **Script ID** > Copy.
+What keeps the key safe: only the robot on `main` can open the box, `main` changes only through pull requests you merge,
+and secrets are hidden in logs. Read any pull request touching `.github/` before merging.
 
-**4. Store both in GitHub, locked to `main`.** github.com/madisonjrich/peakbaggers > Settings > Environments >
-New environment, name it exactly `apps-script`.
-- Deployment branches and tags: **Selected branches and tags** > Add rule > `main`. (Only the issued set can use the key;
-  a work branch, a fork or a pull request can't.)
-- Environment secrets > Add secret: `CLASPRC_JSON` = the whole key file from step 2.
-- Add secret: `APPS_SCRIPT_ID` = the Script ID from step 3. (Not a password, but the repo is public, so it stays out of it.)
-Then delete `.clasprc.json` from the laptop (or keep it if you want to use clasp there).
-
-**5. First run.** GitHub > Actions > Deploy Apps Script > Run workflow (branch main). Green tick = done.
-Send Claude the "Using the live appsscript.json" part of the log so the settings file can be kept in the repo.
-
-## What the key can do (read this)
-The key is a long-lived sign-in for **your** Google account, limited to what clasp asks for:
-- **Change and deploy any Apps Script project you own**, not only this one. Because the app's server runs as you,
-  whoever has the key could put code there that reads your Drive, the sheet, or sends Gmail as you. In practice the key
-  is as powerful as your Google account for anything a script can do.
-- See the names (not contents) of your Drive files; edit files that clasp itself made.
-- Google Cloud access ("cloud-platform") for cloud projects you own.
-
-Who can use it: only workflows that run on `main` (the environment rule), and you are the one who merges to `main`.
-GitHub hides secrets in logs and never gives them back. The weak point is a merged change to the workflow file itself,
-so read any pull request that touches `.github/` before merging.
-
-**To switch it off at once:** https://myaccount.google.com/connections (Third-party apps & services) > clasp >
-Delete all connections. Deploys then fail until you make a new key (steps 2 and 4).
+**Switch it off at once:** remove the helper from the sheet's Share list. To also kill the key: signed in as the helper,
+[myaccount.google.com/connections](https://myaccount.google.com/connections) > clasp > delete.
 
 ## Known limits and dates
-- **March 1, 2027:** clasp's built-in Google sign-in client is switched off (clasp README). Before then: make your own
-  "Desktop app" OAuth client in a Google Cloud project, run `clasp login --creds client_secret.json`, and replace
-  `CLASPRC_JSON`. Set that Cloud project's consent screen to "In production"; in "Testing" Google expires the key after 7 days.
-- Google expires a key that is not used for about 6 months (Google's OAuth rule, as quoted on Google's developer forums; Google's own page couldn't be opened from the cloud to check the wording). If no server change merges for that long, redo steps 2 and 4.
-- Not tested end to end yet: the workflow can only run with your key. The first run (step 5) is the test.
-- If a deploy fails, the old server keeps running unchanged unless the failure is after "Send the code to Google". In that case
-  the editor has the new files but the web address still runs the old version: press Run workflow again.
-- Doing it by hand still works (docs/SETUP.md step 6), but the next automatic deploy overwrites hand edits.
+- **March 1, 2027:** Google switches off clasp's built-in sign-in (clasp README). Before then the helper needs its own
+  "Desktop app" OAuth client in a Google Cloud project, `clasp login --creds client_secret.json`, and a new `CLASPRC_JSON`.
+  Set that project's consent screen to "In production": in "Testing" the key expires after 7 days.
+- A key unused for about 6 months may expire (Google's OAuth rule as quoted on Google's forums; not checked on Google's own page).
+  Then redo steps 6 and 7.
+- Not tested end to end yet: it needs the key. Step 8 is the test.
+- If a run fails, the live server is untouched (you haven't pressed Deploy). Press Run workflow to retry.
