@@ -52,8 +52,8 @@ W.sent.length = 0; const t3 = (() => { W.ctx.upsert("Codes", { email: "cedar@x.c
 ok(!!t3, "second member signs in");
 const dupe = call("saveTrip", { trip: { id: "trip0002", start: "2026-09-12" }, climbs: [{ id: "c0000003", person: "p3", peak: "marcy", date: "2026-09-12" }] }, t3);
 ok(dupe.code === "duplicate" && dupe.trip === "trip0001", "same date + peak is caught as a duplicate");
-ok(call("saveTrip", { trip, climbs: [climbs[0]] }, t3).code === "forbidden", "non-member can't remove others' climbs");
-ok(call("saveTrip", { trip: { id: "trip0001", title: "hijack" }, climbs: climbs.concat([{ id: "c0000003", person: "p3", peak: "marcy", date: "2026-09-12" }]) }, t3).code === "forbidden", "non-member can't save someone's trip");
+ok(call("saveTrip", { trip, climbs: [climbs[0]] }, t3).ok && W.sheets.Climbs.rows.some(r => r[0] === "c0000002" && r[5] !== "Y"),
+  "anyone on the crew can fix a trip, but climbs their phone wasn't shown ('known') stay");
 const before = JSON.stringify(W.sheets.Trips.rows[1]);
 const join = call("joinTrip", { trip: "trip0001", climbs: [{ id: "c0000003", person: "p3", peak: "marcy", date: "2026-09-12" }] }, t3);
 ok(join.ok && join.added === 1 && JSON.stringify(W.sheets.Trips.rows[1]) === before, "join adds my climb and leaves the trip's details alone");
@@ -70,8 +70,10 @@ ok(W.sheets.Climbs.rows.some(r => r[0] === "c0000001" && r[1] === "trip0001" && 
 ok(call("saveTrip", { trip: { id: "trip0003", start: "2026-09-01" }, climbs: [{ id: "c0000004", person: "p1", peak: "nye", date: "2026-09-01" }] }, t3).code === "forbidden", "can't log a new trip only for someone else");
 ok(call("saveTrip", { trip: { id: "trip0004", start: "2026-13-01" }, climbs: [{ id: "c0000005", person: "p3", peak: "nye", date: "2026-13-01" }] }, t3).ok === false, "bad month refused");
 ok(call("saveTrip", { trip: { id: "trip0005", start: "2026-09-02" }, climbs: [{ id: "c0000006", person: "p3", peak: "pyramid", date: "2026-09-02" }] }, t3).ok === false, "non-46 peak refused");
-ok(call("saveTrip", { trip: { id: "trip0001", start: "2026-09-12", title: "edited" }, climbs: [{ id: "c0000003", person: "p3", peak: "marcy", date: "2026-09-12" }], known: ["c0000001", "c0000002", "c0000003"] }, t3).ok &&
-  W.sheets.Climbs.rows.some(r => r[0] === "c0000001" && r[5] !== "Y"), "someone who joined can't take others' climbs off the trip");
+ok(call("saveTrip", { trip: { id: "trip0001", start: "2026-09-12", title: "edited" }, climbs: [climbs[0], { id: "c0000003", person: "p3", peak: "marcy", date: "2026-09-12" }], known: ["c0000001", "c0000002", "c0000003"] }, t3).ok &&
+  W.sheets.Climbs.rows.some(r => r[0] === "c0000002" && r[5] === "Y"), "anyone on the crew can take a friend's climb off a trip (a deliberate fix)");
+ok(call("saveTrip", { trip: { id: "trip0001", start: "2026-09-12", title: "edited" }, climbs: climbs.concat([{ id: "c0000003", person: "p3", peak: "marcy", date: "2026-09-12" }]) }, t1).ok &&
+  W.sheets.Climbs.rows.some(r => r[0] === "c0000002" && r[5] !== "Y"), "a climb taken off by mistake can be put back");
 ok(call("saveTrip", { trip: { id: "trip0001", start: "2026-09-12" }, climbs: [{ id: "c0000001", person: "p3", peak: "marcy", date: "2026-09-12" }], known: [] }, t3).code === "forbidden" &&
   W.sheets.Climbs.rows.some(r => r[0] === "c0000001" && r[2] === "p1" && r[3] === "marcy"), "a trip member can't hand a friend's climb to someone else");
 ok(call("saveTrip", { trip: { id: "trip0001", start: "2026-09-12" }, climbs: [{ id: "c0000001", person: "p1", peak: "nye", date: "2026-09-12" }], known: [] }, t3).code === "forbidden", "a trip member can't move a friend's climb to another peak");
