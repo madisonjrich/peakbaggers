@@ -15,7 +15,9 @@ Words used here:
 
 ## Each time server code merges
 1. GitHub > [Actions](https://github.com/madisonjrich/peakbaggers/actions) shows a run "Send server code to Apps Script". Wait for the green tick.
-2. Open the private sheet > Extensions > Apps Script (on the phone: Chrome ⋯ > Request Desktop Site first).
+2. **Signed in as yourself, never the helper**, open the private sheet > Extensions > Apps Script (on the phone: Chrome ⋯ >
+   Request Desktop Site first). The web app runs as whoever deploys (`executeAs: USER_DEPLOYING`), so a helper deploy
+   would send sign-in codes from the helper's Gmail and lose your Drive folders.
 3. **Deploy > Manage deployments** > pencil icon > Version: **New version** > **Deploy**. That makes it live.
 4. New tabs or columns need nothing from you: the server runs `setupSheets` itself on the first request after the
    tab list changes (`keepSheetsUpToDate` in `apps-script/Setup.gs`).
