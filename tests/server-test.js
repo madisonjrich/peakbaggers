@@ -294,13 +294,15 @@ ok(JSON.stringify(pk.PEAKS.map(p => p.id).sort()) === JSON.stringify(W.ctx.PEAK_
   ok(T().title === "Big day" && T().stayed === "Lean-to A\nLean-to B" && T().order === "nye,street", "editTrip: fields saved; order keeps only the trip's own peaks, once each");
   call("editTrip", { id, title: "Again" }, t1);
   ok(T().stayed === "Lean-to A\nLean-to B" && T().order === "nye,street" && T().start === "2026-10-01", "editTrip: fields not sent stay as they were");
-  ok(call("editTrip", { id, title: "hijack" }, t3).code === "forbidden", "editTrip: someone not on the trip can't");
+  ok(call("editTrip", { id, title: "Fixed by a friend" }, t3).ok && T().title === "Fixed by a friend", "editTrip: anyone on the crew can fix a saved trip (owner, Dec 14 2026)");
+  call("editTrip", { id, title: "Again" }, t1);
+  ok(call("editTrip", { id, title: "x" }, "bad-token").ok === false, "editTrip: refused without a session");
   ok(call("editTrip", { id, cover: "trip--nope--1234" }, t1).ok === false, "editTrip: cover must be one of the trip's photos");
   const ph = call("savePhoto", { person: "p1", trip: id, jpeg: jpeg(5000) }, t1);
   ok(ph.ok && call("editTrip", { id, cover: ph.photo.id }, t1).ok && T().cover === ph.photo.id, "editTrip: cover set to a trip photo");
   ok(call("savePhotoCaption", { id: ph.photo.id, caption: "Summit lunch" }, t1).ok &&
     W.ctx.readTable("Photos").filter(r => r.id === ph.photo.id)[0].caption === "Summit lunch", "savePhotoCaption: saved");
-  ok(call("savePhotoCaption", { id: ph.photo.id, caption: "mine now" }, t3).code === "forbidden", "savePhotoCaption: not for someone off the trip");
+  ok(call("savePhotoCaption", { id: ph.photo.id, caption: "x" }, "bad-token").ok === false, "savePhotoCaption: refused without a session");
   ok(call("saveTrip", { trip: { id, start: "2026-10-01", title: "Again" }, climbs: cl }, t1).ok && T().order === "nye,street" && T().cover === ph.photo.id,
     "saveTrip from an older phone (no order or cover sent) keeps them");
 }

@@ -2,7 +2,7 @@
 // - editTrip: a trip's nickname, where they stayed (one line per night), others who went, the hiking order of its
 //   peaks, and which trip photo is on the card.
 // - savePhotoCaption: the little note under a trip photo in the full-screen viewer.
-// Who may: the owner, or anyone on the trip (or who logs for someone on it), same as editing the whole trip.
+// Who may: anyone on the crew, i.e. any signed-in session (owner, Dec 14 2026: "anyone on the crew can fix any saved trip").
 
 // The hiking order: peak ids, comma separated, each once. Only the trip's own peaks are kept.
 function cleanOrder(v, tripPeaks) {
@@ -17,18 +17,12 @@ function cleanStayed(v) {
   return text(v, 4000).split("\n").slice(0, 30).map(function (s) { return s.trim().slice(0, 120); }).join("\n").replace(/\n+$/, "");
 }
 
-function onTrip(me, tripId, roster) {
-  if (me.role === "owner") return true;
-  return readTable("Climbs").some(function (c) { return c.trip === tripId && c.deleted !== "Y" && canActFor(me, c.person, roster); });
-}
-
 // payload: { id, title?, stayed?, others?, order?, cover? }. Only the fields sent are changed.
 function editTrip(me, p) {
   if (!p || !isId(p.id)) throw userError("Bad trip id.");
   return withLock(function () {
-    var roster = readTable("Roster"), t = readTable("Trips").filter(function (x) { return x.id === p.id; })[0];
+    var t = readTable("Trips").filter(function (x) { return x.id === p.id; })[0];
     if (!t || t.deleted === "Y" || t.status === "plan") throw userError("That trip isn't in the log.");
-    if (!onTrip(me, p.id, roster)) throw userError("You can only change trips you were on.", "forbidden");
     var rec = { id: p.id, updated_by: me.id, updated_at: nowIso() };
     if (p.title !== undefined) rec.title = text(p.title, 120).trim();
     if (p.stayed !== undefined) rec.stayed = cleanStayed(p.stayed);
@@ -51,9 +45,8 @@ function editTrip(me, p) {
 function savePhotoCaption(me, p) {
   if (!p || !isId(p.id)) throw userError("Bad photo id.");
   return withLock(function () {
-    var roster = readTable("Roster"), ph = readTable("Photos").filter(function (x) { return x.id === p.id; })[0];
+    var ph = readTable("Photos").filter(function (x) { return x.id === p.id; })[0];
     if (!ph || ph.deleted === "Y" || !ph.trip) throw userError("That photo isn't here any more.");
-    if (!canActFor(me, ph.person, roster) && !onTrip(me, ph.trip, roster)) throw userError("You can only describe photos of trips you were on.", "forbidden");
     var now = nowIso();
     upsert("Photos", { id: ph.id, caption: text(p.caption, 500).trim(), updated_at: now });
     return { ok: true, updated_at: now };

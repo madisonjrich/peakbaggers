@@ -227,7 +227,7 @@ var TripCard = (function () {
     if (U.isPlan(t)) { location.hash = "#planned/" + t.id; return; } // a plan has its own page (js/screens/planned.js)
     var trip = t;
     var who = Trips.whoOn(tripId), key = Trips.keyTrips(personId)[tripId], top = Trips.stockOf(t), ph = top && PHOTOS[top.id];
-    var canEdit = who.some(App.canActFor) || !!s.canDev;
+    var canEdit = !!s.me; // anyone on the crew can fix any saved trip (owner, Dec 14 2026)
     var notes = Rules.live(s.notes).filter(function (n) { return n.trip === tripId && (!personId || n.person === personId); });
     var days = t.start ? U.niceDate(t.start) + (t.end && t.end !== t.start ? " to " + U.niceDate(t.end) : "") : "Date unknown";
     var tripPhotos = Photos.ofTrip(t.id);
