@@ -102,3 +102,4 @@
   .holdable, .photo-dots span { transition: none; }
   .hero-row, .pv-row { scroll-behavior: auto; }
 }
+.trip-sheet .stat-row > span:first-child { flex: none; white-space: nowrap; }
