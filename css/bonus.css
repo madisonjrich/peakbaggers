@@ -27,3 +27,6 @@ div.bonus-peak { cursor: default; }
 .bonus-when .date-read { margin: 6px 2px 0; color: var(--quiet); }
 .bonus-when .date-read.bad { color: #ffb4b4; }
 .bonus-when-btns { gap: 10px; margin-top: 18px; }
+/* Official site / Rules buttons under a list (data/bonuslinks.js). */
+#app .bonus-links { display: flex; gap: 8px; margin: 16px 0 0; }
+#app .bonus-links a { flex: 1; display: flex; align-items: center; justify-content: center; text-decoration: none; }
