@@ -293,5 +293,16 @@ ok(JSON.stringify(pk.PEAKS.map(p => p.id).sort()) === JSON.stringify(W.ctx.PEAK_
   ok(call("getRoutes", {}, "bad-token").ok === false, "routes: refused without a session");
 }
 
+// --- Automatic setupSheets after an automatic deploy (Setup.gs keepSheetsUpToDate) ---
+{
+  const before = props.SETUP_TABS;
+  ok(before === JSON.stringify(W.ctx.TABS), "setup: remembers which tabs and columns it made");
+  W.ctx.TABS.Notes.push("test_col"); // as if new code added a column
+  ok(call("readAll", {}, t3).ok, "setup: requests still work while new columns are added");
+  ok(W.sheets.Notes.rows[0].includes("test_col"), "setup: the first request after new code adds the new column");
+  ok(props.SETUP_TABS === JSON.stringify(W.ctx.TABS), "setup: then remembers the new list (runs once, not every request)");
+  W.ctx.TABS.Notes.pop();
+}
+
 console.log(fails ? fails + " FAILED" : "ALL GOOD");
 process.exit(fails ? 1 : 0);

@@ -73,8 +73,8 @@ Don't add `SECRET`, `PHOTO_FOLDER` or `TRIP_DOC_FOLDER`: the server makes those 
 3. Press Deploy and copy the **Web app URL** (ends in `/exec`).
 4. Send that URL to Claude (or put it in `js/config.js` as `API_URL`). It is not a secret, but don't post it around.
 
-**After any change to the .gs files later:** Deploy > Manage deployments > pencil icon > Version: **New version** > Deploy.
-Without this the old code keeps running.
+**After any change to the .gs files later:** once docs/DEPLOY.md is set up, merging into `main` sends the files to Google.
+Then, either way: Deploy > Manage deployments > pencil icon > Version: **New version** > Deploy. Without this the old code keeps running.
 
 ## 7. Safety check
 Pick `checkTextSafety` in the function menu and press Run. The Execution log should say
