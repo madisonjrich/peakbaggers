@@ -143,10 +143,14 @@ function checkClimbs(list) {
   return climbs;
 }
 
-// A climb id belongs to one trip forever: nobody can move or rewrite another trip's climb by reusing its id.
+// A climb id belongs to one trip and one person + peak forever: nobody can move another trip's climb by reusing its id,
+// or hand a friend's climb to someone else or another peak (Dec 14 2026 review). Its date can still change (Edit trip).
 function sameTripOnly(all, climbs, tripId) {
   climbs.forEach(function (c) {
     if (all.some(function (x) { return x.id === c.id && x.trip !== tripId; })) throw userError("That climb belongs to another trip.", "forbidden");
+    if (all.some(function (x) { return x.id === c.id && (x.person !== c.person || x.peak !== c.peak); })) {
+      throw userError("A saved climb can't move to another person or peak.", "forbidden");
+    }
   });
 }
 
