@@ -5,9 +5,6 @@ Deploy > Manage deployments > New version. After the one-time setup below, mergi
 changes `apps-script/` makes GitHub do both by itself, a minute or two later. The web address (`/exec`)
 stays the same, so the app needs no change.
 
-Think of it like a drawing revision: `main` is the issued set. When a revision is issued (merged), the
-workflow sends it to Google and stamps it as the current version on the existing deployment.
-
 - The workflow: `.github/workflows/deploy-apps-script.yml`.
 - **clasp** is Google's own command line tool for Apps Script (github.com/google/clasp, version 3.4.1 pinned).
 - **GitHub Actions** is GitHub's built-in robot that runs steps on its own computers after a merge.

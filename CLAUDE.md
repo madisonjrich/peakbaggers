@@ -16,7 +16,7 @@ Stewart's hard ice cream ratings. Replaces/extends the owner's Google Sheet "ADK
   the old no-glass / no-rounded rule. Change it only with the owner's OK. The Juice original: project files juice/.
 
 ## About the owner
-- Civil engineer, beginner at coding. Explain plainly, define new terms, use drawings/specs/revisions analogies.
+- Civil engineer, beginner at coding. Explain plainly and define new terms; say where things are, with a link. Engineering analogies only now and then, not by default (owner, Dec 14 2026).
 - Accuracy is critical. Don't guess; say when unsure; cite sources for facts shown in the app.
 - Ask the owner about things humans judge better: feel on the real iPhone, taste, what actually happened on a hike.
 
