@@ -54,7 +54,7 @@ function makeWorld() {
         return { hasNext: () => i < ids.length, next: () => file(ids[i++]) }; } });
       // getFoldersByName: folders named in the test's drive entries ({ folder: true, name }).
       const byName = name => { const ids = Object.keys(drive).filter(k => drive[k].folder && drive[k].name === name && !drive[k].trashed);
-        return { hasNext: () => ids.length > 0, next: () => Object.assign({}, folder, listing(ids[0]), { getId: () => ids.shift() }) }; };
+        return { hasNext: () => ids.length > 0, next: () => { const id = ids.shift(); return Object.assign({}, folder, listing(id), { getId: () => id }); } }; };
       return { createFolder: () => folder, getFoldersByName: byName, getFolderById: fid => Object.assign({}, folder, listing(fid)),
         getFileById: id => { if (!drive[id]) throw new Error("no file"); return file(id); } };
     })(),
