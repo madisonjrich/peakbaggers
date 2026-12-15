@@ -269,7 +269,7 @@ var HikeFun = (function () {
     var hgt = shark ? 34 : 44, w = im.naturalWidth / im.naturalHeight * hgt;
     g.save(); g.translate(p[0], p[1]); g.rotate(Math.atan2(q[1] - p[1], q[0] - p[0]));
     if (shark) { g.translate(0, -24 - (step % 2) * 2); g.rotate(step % 2 ? 0.05 : -0.05); g.drawImage(im, -w / 2, -hgt / 2, w, hgt); }
-    else { g.rotate(step % 2 ? 0.08 : -0.08); g.drawImage(im, -w * 0.4, -hgt, w, hgt); }
+    else { g.rotate(step % 2 ? 0.08 : -0.08); g.drawImage(im, -w * 0.6, -hgt, w, hgt); } // mirrored (owner, Dec 15 2026): tail out behind
     g.restore();
   }
 
