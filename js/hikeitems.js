@@ -54,6 +54,8 @@ var HikeItems = (function () {
     { id: "guitar", name: "Lean-to guitar", cat: "back", by: "steps", need: 5000, what: "Someone has to play at the lean-to." },
     { id: "bugnet", name: "Bug net", cat: "face", by: "steps", need: 5500, what: "For black fly season. You look like a beekeeper." },
     { id: "snorkel", name: "Snorkel and fins", cat: "feet", by: "steps", need: 6000, what: "For the wet sections. While you wear them, the animals are sea creatures." },
+    { id: "beaver", name: "Beaver", cat: "friends", by: "steps", need: 1000, what: "From the notebook on the Dix trip. Waddles along behind you." }, // owner, Dec 15 2026; unlock = Claude's call
+    { id: "partyshark", name: "Shark in a party hat", cat: "friends", by: "steps", need: 2000, what: "Also from the notebook. Swims along behind you, on dry land." }, // owner, Dec 15 2026; unlock = Claude's call
     { id: "loki", name: "Little Loki", cat: "friends", by: "steps", need: 6500, what: "A little cat that follows you up the trail." },
     { id: "rock", name: "Big rock", cat: "hands", by: "steps", need: 7000, what: "Carried out in front of you instead of a pole. No reason." },
     { id: "chair", name: "Camp chair", cat: "back", by: "steps", need: 7500, what: "Folded on your pack, for the summit." },

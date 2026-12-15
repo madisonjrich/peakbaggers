@@ -223,6 +223,7 @@ var HikeFun = (function () {
   // set distance back and walks with your steps.
   /** @param {CanvasRenderingContext2D} g @param {(ft: number) => [number, number]} xy @param {number} ftNow @param {string[]} wear @param {number} step */
   function follow(g, xy, ftNow, wear, step) {
+    if (has(wear, "beaver") || has(wear, "partyshark")) { doodlePet(g, xy, ftNow, has(wear, "beaver") ? "beaver" : "partyshark", step); return; }
     var who = has(wear, "loki") ? "loki" : has(wear, "llama") ? "llama" : has(wear, "babymoose") ? "babymoose" : "";
     if (!who) return;
     var back = who === "loki" ? 16 : who === "llama" ? 34 : 28, p = xy(ftNow - back), q = xy(ftNow - back + 3);
@@ -248,6 +249,27 @@ var HikeFun = (function () {
       g.beginPath(); g.moveTo(9, -19); g.lineTo(13, -26); g.lineTo(21, -24); g.lineTo(20, -21); g.lineTo(14, -21); g.closePath(); paint(g, "#6b4423", 1.4);
       g.beginPath(); g.moveTo(13, -26); g.lineTo(12, -30); g.lineTo(15, -27); g.lineWidth = 1.2; g.stroke(); // an ear
     }
+    g.restore();
+  }
+
+  // The notebook pets (owner, Dec 15 2026: "the Beaver, Shark in Party Hat should be pets for the game as accessories"):
+  // pen drawings from a crew notebook, cut out of the photo (img/sim/). The beaver waddles behind you, rocking side to
+  // side with your steps; the shark swims a little above the trail, its body swaying. Sizes are Claude's.
+  /** @type {Record<string, HTMLImageElement>} */ var pets = {};
+  /** @param {string} id */
+  function petImg(id) {
+    if (!pets[id]) { pets[id] = new Image(); pets[id].src = "img/sim/" + (id === "beaver" ? "beaver" : "party-shark") + ".png"; }
+    var im = pets[id]; return im.complete && im.naturalWidth ? im : null;
+  }
+  /** @param {CanvasRenderingContext2D} g @param {(ft: number) => [number, number]} xy @param {number} ftNow @param {string} id @param {number} step */
+  function doodlePet(g, xy, ftNow, id, step) {
+    var im = petImg(id);
+    if (!im) return;
+    var shark = id === "partyshark", back = shark ? 40 : 26, p = xy(ftNow - back), q = xy(ftNow - back + 3);
+    var hgt = shark ? 34 : 44, w = im.naturalWidth / im.naturalHeight * hgt;
+    g.save(); g.translate(p[0], p[1]); g.rotate(Math.atan2(q[1] - p[1], q[0] - p[0]));
+    if (shark) { g.translate(0, -24 - (step % 2) * 2); g.rotate(step % 2 ? 0.05 : -0.05); g.drawImage(im, -w / 2, -hgt / 2, w, hgt); }
+    else { g.rotate(step % 2 ? 0.08 : -0.08); g.drawImage(im, -w * 0.4, -hgt, w, hgt); }
     g.restore();
   }
 

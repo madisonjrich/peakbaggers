@@ -137,6 +137,8 @@ function getPatch(me, p) {
 // Drive (never in the public repo). Script Property HEADS_FOLDER = that folder's id. Each file is a see-through PNG
 // named "<first name> - <anything>.png", for example "Ash - IMG_0001.png". A hiker sees only the files named for them
 // and can pick one as their head cut-out; picking copies it into the photos folder, so the ready-made file stays put.
+// Files named "Everyone - <anything>.png" are offered to every hiker (owner, Dec 15 2026: the notebook doodle heads
+// Sparky, Mud and Nutner as avatar options).
 function headFilesFor(person) {
   var id = PropertiesService.getScriptProperties().getProperty("HEADS_FOLDER");
   if (!id) return [];
@@ -144,9 +146,11 @@ function headFilesFor(person) {
   var out = [], it = DriveApp.getFolderById(id).getFiles();
   while (it.hasNext()) {
     var f = it.next(), who = String(f.getName()).split(" - ")[0].trim().toLowerCase();
-    if (f.getMimeType() === "image/png" && who && (who === name || who === first)) out.push(f);
+    if (f.getMimeType() === "image/png" && who && (who === name || who === first || who === "everyone")) out.push(f);
   }
-  return out.sort(function (a, b) { return a.getName() < b.getName() ? -1 : 1; });
+  // Their own heads first, then everyone's, each by name.
+  var key = function (f) { return (/^everyone\s*-/i.test(f.getName()) ? "1" : "0") + f.getName(); };
+  return out.sort(function (a, b) { return key(a) < key(b) ? -1 : 1; });
 }
 
 // The person the request is about, if the caller may act for them; otherwise an error.
