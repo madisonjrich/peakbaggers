@@ -1,7 +1,7 @@
 // Trail tips, shown on the Crew page mixed in with the fun facts (owner, Dec 10 2026). The first 12 come from the
 // crew's own trip doc (names and trip details left out); the rest were pasted in by the owner on Dec 11 2026.
 // Each tip says who gave it with a letter, never a name (this repo is public): by "A" or "B" is shown as
-// "Tips from " + the trail name of the crew member whose Roster `tips` cell holds that letter on the private sheet
+// "Tip from " + the trail name of the crew member whose Roster `tips` cell holds that letter on the private sheet
 // (an old "Y" counts as "A"). by "" (the owner's bonus tips) shows TIPS_LABEL. With nobody marked for a letter,
 // those tips show TIPS_LABEL too.
 var TIPS_LABEL = "Trail tip";
@@ -15,7 +15,6 @@ var TIPS = [
   { by: "A", text: "Pack a ziploc of toilet paper, not a whole roll." },
   { by: "A", text: "If you bring wet wipes, you have to pack them out. They can't be buried or thrown in the outhouse." },
   { by: "A", text: "Skip spicy backpacker meals: spicy isn't always great on the trail." },
-  { by: "A", text: "Sticky drink mixes are hard to clean up if they spill." },
   { by: "A", text: "Nights can get cold, even in summer. Bring a warm hat and gloves." },
   { by: "A", text: "No pillow? Stuff your clothes into a stuff sack." },
   { by: "A", text: "Shop local: Gear for Adventure carries most of what REI does." },

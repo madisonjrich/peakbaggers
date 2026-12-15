@@ -144,7 +144,7 @@ var Crew = (function () {
   }
   /** @param {string | { by?: string, text: string }} x */
   function tip(x) { return typeof x === "string" ? { text: x, tip: true, by: "A" } : { text: x.text, tip: true, by: x.by || "" }; }
-  // "Tips from <trail name>" for the crew member whose Roster `tips` cell holds the tip's letter (an old "Y" = "A"),
+  // "Tip from <trail name>" for the crew member whose Roster `tips` cell holds the tip's letter (an old "Y" = "A"),
   // else the plain label. Names stay on the private sheet (owner, Dec 10 2026).
   /** @param {string | undefined} letter */
   function tipsLabel(letter) {
@@ -152,7 +152,7 @@ var Crew = (function () {
     var by = Data.state.people.filter(function (p) {
       var v = String(p.tips || "").trim().toUpperCase(); return v === letter || (letter === "A" && v === "Y");
     })[0];
-    return by ? "Tips from " + (by.trail || by.name) : TIPS_LABEL;
+    return by ? "Tip from " + (by.trail || by.name) : TIPS_LABEL;
   }
   // "Wikipedia: Esther Mountain" from a Wikipedia link; otherwise the site and the page, e.g. "adk46er.org: winter hiking".
   /** @param {string} url @returns {string} */
