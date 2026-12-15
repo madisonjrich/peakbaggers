@@ -37,7 +37,7 @@ function crewActions() {
   return { readAll: readAll, saveTrip: saveTrip, savePlan: savePlan, joinTrip: joinTrip, deleteTrip: deleteTrip, saveNote: saveNote,
     saveRating: saveRating, saveFlavor: saveFlavor, saveProfile: saveProfile, signOut: signOut,
     savePhoto: savePhoto, deletePhoto: deletePhoto, getPhoto: getPhoto, getPatch: getPatch, listHeads: listHeads, getHead: getHead, pickHead: pickHead, getRoutes: getRoutes, saveSimHike: saveSimHike, saveBonus: saveBonus, saveSuggestion: saveSuggestion, saveSimConfig: saveSimConfig,
-    editTrip: editTrip, savePhotoCaption: savePhotoCaption };
+    editTrip: editTrip, savePhotoCaption: savePhotoCaption, saveOther: saveOther };
 }
 
 function handle(req) {

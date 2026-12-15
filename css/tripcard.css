@@ -103,3 +103,21 @@
   .hero-row, .pv-row { scroll-behavior: auto; }
 }
 .trip-sheet .stat-row > span:first-child { flex: none; white-space: nowrap; }
+
+/* OTHER TRIPS (owner, Dec 15 2026): canoe, kayak, camping, backpacking. js/screens/othertrips.js, otherlog.js. */
+/* High peaks | Other trips, across the top of Trips and a hiker's Past trips: same buttons as the hiker page tabs. */
+.trip-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 2px 0 0; }
+.trip-switch .btn { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 4px; text-decoration: none; font-size: 14px; white-space: nowrap; }
+:root .trip-switch .btn[aria-current="page"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+/* The kind of trip, top right of its tile: a quiet frosted tag (yellow is kept for "Upcoming" and picked things). */
+.kind-badge { position: absolute; top: 10px; right: 10px; max-width: 55%; padding: 3px 10px; border-radius: 999px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  background: rgba(24, 26, 33, .62); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, .16);
+  color: #fff; font: 500 12px/1.4 var(--body-font); }
+/* No photo yet: the kind's line drawing on the dark tile, where a 46 trip shows its peak's outline. */
+.peak-photo.kind-photo { align-items: flex-start; justify-content: center; color: #6b6e76; }
+.kind-photo .kind-art { width: 62%; height: auto; margin-top: 24px; }
+.kind-hero { display: flex; justify-content: center; margin: 4px 0 10px; color: #6b6e76; }
+.kind-hero .kind-art { width: 160px; height: auto; }
+.other-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; color: var(--j-muted); }
+.other-empty .kind-art { width: 120px; color: #6b6e76; }
+.other-empty p { margin: 0; max-width: 30ch; }

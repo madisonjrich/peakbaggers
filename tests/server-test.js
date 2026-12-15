@@ -97,6 +97,27 @@ ok(call("saveTrip", { trip: { id: "plan0001", start: "2026-12-20", end: "2026-12
 ok(call("readAll", {}, t1).data.trips.some(t => t.id === "plan0001" && t.status === ""), "logged plan is no longer a plan");
 ok(call("savePlan", { trip: { id: "plan0006", start: "2026-12-27", plan: "dix", going: "p3" } }, t3).ok && call("deleteTrip", { id: "plan0006" }, t3).ok, "plan maker can delete their plan");
 
+// --- Other trips: canoe, kayak, camping, backpacking (owner, Dec 15 2026; apps-script/OtherTrips.gs) ---
+ok(call("saveOther", { trip: { id: "other001", start: "2025-08-10", end: "2025-08-13", title: "Paddle", kind: "canoe,camp,bogus", place: "=Lake", going: "p3,p1", others: "Sam", stayed: "Site 1\nSite 2" },
+  note: { id: "onote001", person: "p3", text: "Loons all night" } }, t3).ok, "member logs an other trip with a note");
+{
+  const o = call("readAll", {}, t1).data.trips.find(t => t.id === "other001");
+  ok(o && o.status === "other" && o.kind === "canoe,camp" && o.going === "p3,p1" && o.stayed === "Site 1\nSite 2", "other trip saved: status, known kinds only, who went, stayed");
+  ok(o && o.place === "=Lake", "other trip's place saved as typed (stored as text, not a formula)");
+  ok(W.sheets.Notes.rows.some(r => r[0] === "onote001" && r[1] === "other001"), "other trip's note saved with it");
+}
+ok(call("saveOther", { trip: { id: "other002", start: "2025-08-10", kind: "kayak", going: "p1" } }, t3).code === "forbidden", "a new other trip has to include you");
+ok(call("saveOther", { trip: { id: "other003", start: "2025-08-10", kind: "kayak", going: "" } }, t3).ok === false, "other trip with nobody refused");
+ok(call("saveOther", { trip: { id: "other004", start: "2025-08-10", kind: "kayak", going: "p3,nobody1" } }, t3).ok === false, "other trip with someone not on the Roster refused");
+ok(call("saveOther", { trip: { id: "other005", start: "2025-08-12", end: "2025-08-10", going: "p3" } }, t3).ok === false, "other trip ending before it starts refused");
+ok(call("saveOther", { trip: { id: "trip0010", start: "2025-08-10", going: "p3" } }, t3).ok === false, "a 46 trip can't be turned into an other trip");
+ok(call("saveTrip", { trip: { id: "other001", start: "2025-08-10" }, climbs: [{ id: "c0000401", person: "p3", peak: "marcy", date: "2025-08-10" }] }, t3).ok === false, "an other trip can't get climbs (saveTrip)");
+ok(call("joinTrip", { trip: "other001", climbs: [{ id: "c0000402", person: "p3", peak: "marcy" }] }, t3).ok === false, "an other trip can't get climbs (joinTrip)");
+ok(call("editTrip", { id: "other001", title: "Paddle 2", stayed: "Site 3" }, t1).ok &&
+  call("readAll", {}, t1).data.trips.some(t => t.id === "other001" && t.title === "Paddle 2" && t.kind === "canoe,camp"), "card edits work on an other trip and keep its kind");
+ok(call("saveOther", { trip: { id: "other001", start: "2025-08-10", title: "Paddle 3", kind: "canoe", going: "p1" } }, t1).ok, "anyone on the crew can fix a saved other trip");
+ok(call("deleteTrip", { id: "other001" }, t1).ok, "someone who went can delete an other trip");
+
 // --- Notes, ratings, profile ---
 ok(call("saveNote", { note: { id: "note0001", trip: "trip0001", person: "p1", text: "mine" } }, t1).ok, "write own note");
 ok(call("saveNote", { note: { id: "note0001", trip: "trip0001", person: "p3", text: "changed" } }, t3).code === "forbidden", "can't edit someone else's note");

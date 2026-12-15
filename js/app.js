@@ -1,6 +1,6 @@
 // @ts-check
 // APP: start-up, the tab bar, and switching screens. Each screen lives in js/screens/.
-// The address after "#" says which screen is showing: #crew (home), #trips, #log, #map, #scoops, #plan, #person/ID[/peaks|trips|badges].
+// The address after "#" says which screen is showing: #crew (home), #trips[/other], #log, #other (log another trip), #map, #scoops, #plan, #person/ID[/peaks|trips|badges].
 var App = (function () {
   "use strict";
   var h = U.h;
@@ -26,7 +26,7 @@ var App = (function () {
   // hiker's page). Crew is the starting page. The yellow + sits in the middle of the bottom row and opens
   // a menu: Plan a trip, Log a hike, Log some Stewart's Scoops (owner, Dec 8 2026).
   var TABS = [["map", "Map"], ["trips", "Trips"], ["crew", "Crew"], ["scoops", "Scoops"], ["hike", "Simulator", "hike/pick"]]; // Hiking Simulator last; always opens the list of hikes (owner, Dec 11 2026)
-  var NEW = [["plan", "Plan a trip"], ["log", "Log a hike"], ["scoops", "Log some Stewart's Scoops"]]; // Hiking Simulator moved to a button on Crew (owner, Dec 11 2026)
+  var NEW = [["plan", "Plan a trip"], ["log", "Log a hike"], ["other", "Log another trip"], ["scoops", "Log some Stewart's Scoops"]]; // another trip = canoe, camping... (owner, Dec 15 2026) // Hiking Simulator moved to a button on Crew (owner, Dec 11 2026)
 
   /** @param {string} name */
   function icon(name) {
@@ -75,10 +75,10 @@ var App = (function () {
     root.appendChild(unsent = h("button", { type: "button", class: "unsent hidden", onclick: sendNow }));
     drawUnsent();
     root.appendChild(view.body);
-    var tab = TABS.some(function (t) { return t[0] === name; }) ? name : (name === "person" ? "crew" : name === "planned" || name === "tripdoc" ? "trips" : "");
+    var tab = TABS.some(function (t) { return t[0] === name; }) ? name : (name === "person" ? "crew" : name === "planned" || name === "tripdoc" || name === "other" ? "trips" : "");
     /** @type {HTMLElement[]} */
     var links = TABS.map(function (t) { return h("a", { href: "#" + (t[2] || t[0]), "aria-current": t[0] === tab ? "page" : null }, icon(t[0]), t[1]); });
-    links.splice(2, 0, h("button", { type: "button", class: "log-btn", "aria-label": "Add: plan a trip, log a hike, or log Stewart's", onclick: newMenu }, icon("plus")));
+    links.splice(2, 0, h("button", { type: "button", class: "log-btn", "aria-label": "Add: plan a trip, log a hike, log another trip, or log Stewart's", onclick: newMenu }, icon("plus")));
     // dock: a screen's own buttons, frozen just above the menu where a thumb reaches them (owner, Dec 9 2026, round 17).
     if (view.dock) root.appendChild(h("div", { class: "dock" }, view.dock));
     root.appendChild(h("nav", { class: "tabs", "aria-label": "Main" }, links));
@@ -173,7 +173,7 @@ var App = (function () {
 
   function start() {
     root = /** @type {HTMLElement} */ (document.getElementById("app"));
-    screens = { trips: Trips.view, crew: Crew.view, person: Person.view, log: Log.view, plan: Plan.view, planned: Planned.view, tripdoc: TripDoc.view, map: MapScreen.view, scoops: Scoops.view, hike: Hike.view };
+    screens = { trips: Trips.view, crew: Crew.view, person: Person.view, log: Log.view, other: OtherLog.view, plan: Plan.view, planned: Planned.view, tripdoc: TripDoc.view, map: MapScreen.view, scoops: Scoops.view, hike: Hike.view };
     Data.load();
     Data.onChange(function () { showNotices(); drawUnsent(); });
     window.addEventListener("hashchange", route);

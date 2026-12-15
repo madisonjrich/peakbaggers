@@ -1,6 +1,6 @@
 // SERVICE WORKER: keeps a copy of the app's files on the phone so it opens with no signal.
 // When you change ANY file in FILES, bump CACHE (pb-v1 -> pb-v2) or phones keep the old copy.
-var CACHE = "pb-v161";
+var CACHE = "pb-v162";
 // Peak photos and demo crew photos live in their own copy, kept across app updates: before Dec 11 2026 every CACHE
 // bump threw away every peak photo the phone had opened (about 4 MB) and they downloaded again. If a photo file is ever
 // REPLACED under the same name, bump PICS too.
@@ -14,7 +14,7 @@ var FILES = [
   "icons/icon-180.png", "icons/icon-192.png", "img/sim/beaver.png", "img/sim/party-shark.png",
   "js/config.js", "data/peaks.js", "data/groups.js", "data/plangroups.js", "data/simpoints.js", "data/towns.js", "data/flavors.js", "data/flavor-photos.js", "data/facts.js", "data/tips.js", "data/trails.js", "data/profiles.js", "data/photos.js", "data/forecast.js", "data/bonuslists.js", "data/challenges.js", "data/bonuslinks.js",
   "js/rules.js", "js/bonusrules.js", "js/util.js", "js/peakart.js", "js/peakicon.js", "js/photos.js", "js/tripphotos.js", "js/faces.js", "js/weather.js", "js/trailuse.js", "js/routes.js", "js/demo-data.js", "js/data.js", "js/signin.js",
-  "js/screens/bonus.js", "js/screens/peaks.js", "js/screens/crew.js", "js/screens/trips.js", "js/screens/tripcard.js", "js/screens/stats.js", "js/screens/peakcard.js", "js/screens/person.js", "js/screens/log.js", "js/screens/plan.js", "js/screens/planned.js", "js/screens/tripdoc.js",
+  "js/screens/bonus.js", "js/screens/peaks.js", "js/screens/crew.js", "js/screens/trips.js", "js/screens/tripcard.js", "js/screens/othertrips.js", "js/screens/otherlog.js", "js/screens/stats.js", "js/screens/peakcard.js", "js/screens/person.js", "js/screens/log.js", "js/screens/plan.js", "js/screens/planned.js", "js/screens/tripdoc.js",
   "js/screens/map.js", "js/hikesim.js", "js/hikeart.js", "js/hikeitems.js", "js/hikedemo.js", "js/hikesea.js", "js/hikekit.js", "js/hikewear.js", "js/hikefun.js", "js/hikerides.js", "js/hikehiker.js", "js/hikecar.js", "js/hikeballoon.js", "js/hikeextras.js", "js/hikeparty.js", "js/hikegear.js", "js/hikepowers.js", "js/hikemeet.js", "js/hikechat.js", "js/hikeheli.js", "js/hikedisaster.js", "js/hikeweather.js", "js/hikedraw.js", "js/hikedev.js", "js/hikesheet.js", "js/screens/hike.js", "js/screens/badges.js", "js/screens/scoops.js", "js/app.js", "js/swipeback.js", "js/start.js"
 ];
 self.addEventListener("install", function (e) {
