@@ -147,6 +147,8 @@ delete that email's row on the **Codes** tab and they can ask again right away. 
   folder's id (the long part of its Drive link). Redeploy after updating Photos.gs and Code.gs.
 - Each hiker (or whoever logs for them) sees only the heads named for them. To add more later, drop PNGs with the
   right name into that folder; to hide one, move it out. Without the property the button doesn't show.
+- A file named "Everyone - anything.png" in that folder is offered to every hiker (the notebook doodle heads Sparky,
+  Mud and Nutner, added Dec 15 2026). Redeploy after updating Photos.gs.
 
 ## Map routes (kept out of the public repo)
 - The map draws the crew's 19 picked routes (one per hike group) instead of the DEC trail lines. They come from
