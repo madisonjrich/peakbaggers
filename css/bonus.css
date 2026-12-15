@@ -30,3 +30,7 @@ div.bonus-peak { cursor: default; }
 /* Official site / Rules buttons under a list (data/bonuslinks.js). */
 #app .bonus-links { display: flex; gap: 8px; margin: 16px 0 0; }
 #app .bonus-links a { flex: 1; display: flex; align-items: center; justify-content: center; text-decoration: none; }
+/* A list's patch at the left of its title (owner, Dec 15 2026; pictures from the owner's Drive). */
+#app .bonus-title .bonus-patch { flex: none; width: 64px; height: 64px; object-fit: contain; align-self: center; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .55)); }
+#app .bonus-title .bonus-patch[hidden] { display: none; }
+#app .bonus-title:has(.bonus-patch:not([hidden])) { align-items: center; }

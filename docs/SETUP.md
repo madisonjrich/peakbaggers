@@ -27,6 +27,7 @@ part of the file's or folder's link (between `/d/` or `/folders/` and the next `
 | `PATCH_46R`, `PATCH_WINTER` | the 46-R patch and the winter rocker | no patch on Crew tiles |
 | `PATCH_PEAKS_FOLDER` | folder of the 46 peak patches | no patch on peak cards |
 | `SCOOPS_FOLDER` | folder of the scoop cut-outs | Scoops buttons keep the faded photo |
+| `BONUS_PATCHES_FOLDER` | folder of the bonus list patches (optional: found by name) | found by its name "Bonus patches" |
 | `HEADS_FOLDER` | folder of ready-made heads | no head choices on Update profile |
 | `ROUTES_FILE` | the routes file | map shows the DEC trails |
 
@@ -128,6 +129,10 @@ delete that email's row on the **Codes** tab and they can ask again right away. 
   are in your Drive folder **ADK / Peak patches**, one file per peak named by its peak id (`marcy.webp`,
   `rocky-peak.webp`, ... as in data/peaks.js). Add the Script Property `PATCH_PEAKS_FOLDER` = that folder's id
   (the long part of its Drive link). Copies are in the project files folder `patches/peak-cutouts/`.
+- Bonus list patches (owner, Dec 15 2026): each bonus list shows its patch next to its name. The pictures are in your
+  Drive folder **ADK / Bonus patches**, one file per list named by its list id (`saranac-6.webp`, `adk-29er.webp`, ...
+  as in data/bonuslists.js and data/challenges.js; `.png` also works). Add the Script Property `BONUS_PATCHES_FOLDER` =
+  that folder's id (optional: without it, the server finds your one folder named "Bonus patches" by itself). To add a patch later, drop a file with the right name into that folder: no redeploy needed.
 - Scoop cut-outs (owner, Dec 12 2026): each flavor button shows the scoop cut out of Stewart's picture, in front of
   the fade. Upload the folder **Scoop cut-outs** (62 see-through files named by flavor id, `f-vanilla.webp`, ...; zip in
   the project files `scoops-photos/scoop-cutouts.zip`) into your Drive, then add the Script Property `SCOOPS_FOLDER` =
