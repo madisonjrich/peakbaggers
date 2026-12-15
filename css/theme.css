@@ -143,6 +143,8 @@ a.btn { text-align: center; text-decoration: none; } /* a link that looks like a
 :root .peak-tile.trip-tile .peak-foot, .peak-tile.trip-tile .peak-foot { position: relative; margin: 120px 10px 10px; left: auto; right: auto; bottom: auto; }
 .trip-tile .peak-name.wrap { white-space: normal; overflow: visible; text-overflow: clip; }
 .trip-tile .faces { margin-top: 6px; }
+/* Heads of who went on trip tiles: 10% bigger than the 26px default (owner, Dec 15 2026). */
+.trip-tile .faces .face { width: 29px; height: 29px; }
 .inline-mark { display: inline-flex; align-items: center; gap: 4px; font-weight: 400; }
 .who-went { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; text-align: right; }
 .trip-photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; }
