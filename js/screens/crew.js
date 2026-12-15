@@ -155,8 +155,11 @@ var Crew = (function () {
     return by ? "Tips from " + (by.trail || by.name) : TIPS_LABEL;
   }
   // "Wikipedia: Esther Mountain" from a Wikipedia link; otherwise the site and the page, e.g. "adk46er.org: winter hiking".
-  /** @param {string} url */
+  /** @param {string} url @returns {string} */
   function sourceName(url) {
+    // An Internet Archive copy names the page it saved, plus the year: "members.aol.com: tid (archived 1999)".
+    var arch = /^https:\/\/web\.archive\.org\/web\/(\d{4})\d*\/(.+)$/.exec(url);
+    if (arch) return sourceName(/^https?:/.test(arch[2]) ? arch[2] : "http://" + arch[2]) + " (archived " + arch[1] + ")";
     var u = new URL(url), site = u.hostname.replace(/^www\./, "");
     var last = decodeURIComponent(u.pathname.split("/").filter(Boolean).pop() || "").replace(/\.[a-z]+$/i, "").replace(/[_-]+/g, " ");
     if (/wikipedia\.org$/.test(site)) return "Wikipedia: " + last;
