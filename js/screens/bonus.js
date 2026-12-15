@@ -257,7 +257,7 @@ var Bonus = (function () {
     var src = list.lid ? h("a", { href: "https://www.peakbagger.com/list.aspx?lid=" + list.lid, target: "_blank", rel: "noopener" }, "Peakbagger.com")
       : list.src ? h("a", { href: list.src, target: "_blank", rel: "noopener" }, list.srcName || "source") : list.srcName || null;
     return h("section", { class: "bonus-page", "aria-label": list.name },
-      h("div", { class: "row bonus-title" }, h("h2", { class: "grow" }, list.name), counter),
+      h("div", { class: "row bonus-title" }, patchImg(list), h("h2", { class: "grow" }, list.name), counter),
       groups(list).map(function (g) {
         return h("div", { class: "bonus-group", role: App.canActFor(person.id) ? null : "list" },
           g[0] ? h("h3", { class: "sub" }, g[0]) : null,
@@ -266,6 +266,17 @@ var Bonus = (function () {
       h("p", { class: "fine mt" }, list.rule || RULE[list.count] ? (list.rule || RULE[list.count]) + " " : "",
         any46 ? "Peaks of the 46 tick themselves from the log. " : "", src ? ["List: ", src, "."] : null),
       officialLinks(list.id));
+  }
+
+  /** The list's patch (owner, Dec 15 2026), from the owner's Drive through Photos.patch("bonus-<list id>"), never
+   * from the repo. Shown only once it loads: a list with no patch set up shows none.
+   * @param {BonusList} list */
+  function patchImg(list) {
+    var img = h("img", { class: "bonus-patch", alt: list.name + " patch", hidden: true });
+    img.onload = function () { img.hidden = false; };
+    img.onerror = function () { img.remove(); };
+    Photos.patch("bonus-" + list.id).then(function (u) { img.src = u; }).catch(function () { img.remove(); });
+    return img;
   }
 
   /** Official site and rules page of a list (data/bonuslinks.js), as light buttons side by side.

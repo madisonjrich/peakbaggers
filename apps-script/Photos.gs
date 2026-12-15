@@ -93,12 +93,21 @@ function getPhoto(me, p) {
 // patch, PATCH_WINTER for the winter rocker. Each peak's own patch (name "peak-<peak id>", owner Dec 11 2026) is a
 // file named "<peak id>.webp" in the Drive folder whose id is PATCH_PEAKS_FOLDER. Each Stewart's scoop cut-out (name
 // "scoop-<flavor id>", owner Dec 12 2026: the scoop sits in front of the flavor button's fade) is a see-through
-// "<flavor id>.webp" in the folder whose id is SCOOPS_FOLDER. Only those files can be read this way.
+// "<flavor id>.webp" in the folder whose id is SCOOPS_FOLDER. Each bonus list's patch (name "bonus-<list id>", owner
+// Dec 15 2026) is "<list id>.webp" (or .png) in the folder whose id is BONUS_PATCHES_FOLDER. Only those files can be read this way.
 function getPatch(me, p) {
   var keys = { "46r": "PATCH_46R", "winter": "PATCH_WINTER" };
   var props = PropertiesService.getScriptProperties(), name = String(p.name || ""), blob;
   var peak = /^peak-([a-z]+(-[a-z]+)*)$/.exec(name), scoop = /^scoop-(f-[a-z0-9]+(-[a-z0-9]+)*)$/.exec(name);
-  if (scoop) {
+  var bonus = /^bonus-([a-z0-9]+(-[a-z0-9]+)*)$/.exec(name);
+  if (bonus) {
+    var bf = props.getProperty("BONUS_PATCHES_FOLDER");
+    if (!bf) throw userError("Bonus list patches aren't set up yet.", "gone");
+    var dir = DriveApp.getFolderById(bf), bfiles = dir.getFilesByName(bonus[1] + ".webp");
+    if (!bfiles.hasNext()) bfiles = dir.getFilesByName(bonus[1] + ".png");
+    if (!bfiles.hasNext()) throw userError("No patch for that list.", "gone");
+    blob = bfiles.next().getBlob();
+  } else if (scoop) {
     var sf = props.getProperty("SCOOPS_FOLDER");
     if (!sf) throw userError("Scoop cut-outs aren't set up yet.", "gone");
     var sfiles = DriveApp.getFolderById(sf).getFilesByName(scoop[1] + ".webp");

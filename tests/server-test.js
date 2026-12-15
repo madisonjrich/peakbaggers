@@ -221,6 +221,12 @@ ok(JSON.stringify(pk.PEAKS.map(p => p.id).sort()) === JSON.stringify(W.ctx.PEAK_
   const g = call("getPatch", { name: "peak-marcy" }, t1);
   ok(g.ok && g.type === "image/webp" && g.data === Buffer.from([1, 2, 3]).toString("base64"), "a peak's patch loads from the patch folder");
   ok(call("getPatch", { name: "peak-dix" }, t1).code === "gone", "a missing peak patch says so");
+  ok(call("getPatch", { name: "bonus-saranac-6" }, t1).code === "gone", "bonus patches: not set up yet says so");
+  W.ctx.PropertiesService.getScriptProperties().setProperty("BONUS_PATCHES_FOLDER", "folder2");
+  W.ctx.DriveApp.getFolderById("folder2").createFile({ bytes: [4, 5], type: "image/png", name: "saranac-6.png" });
+  const bp = call("getPatch", { name: "bonus-saranac-6" }, t1);
+  ok(bp.ok && bp.type === "image/png" && bp.data === Buffer.from([4, 5]).toString("base64"), "a bonus list's patch loads (png too)");
+  ok(call("getPatch", { name: "bonus-adk-9" }, t1).code === "gone" && call("getPatch", { name: "bonus-../x" }, t1).ok === false, "missing or odd bonus patch refused");
   ok(call("getPatch", { name: "peak-../x" }, t1).ok === false && call("getPatch", { name: "other" }, t1).ok === false, "odd patch names refused");
 }
 
