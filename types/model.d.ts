@@ -44,7 +44,7 @@ interface CrewFlavor { id: string; name: string; added_by?: Id; added_at?: strin
 interface SimHike { id: Id; person: Id; route: string; steps: number | string; date: DateText; updated_at?: string; }
 /** A bonus-list peak ticked by hand (Bonus tab, owner Dec 11 2026). One row per person + peak; on "" = unticked again.
  * peak = BonusRules.key (Peakbagger name + rounded elevation). */
-interface BonusTick { id: Id; person: Id; peak: string; on: YesBlank | string; date?: DateText; updated_at?: string; }
+interface BonusTick { id: Id; person: Id; peak: string; on: YesBlank | string; date?: DateText; /** the hiker's own words about that peak (owner, Dec 15 2026) */ note?: string; updated_at?: string; }
 interface PhotoRec { id: Id; person: Id; peak: string; file?: string; trip?: Id; by?: Id; updated_at?: string; deleted?: YesBlank | string; /** a trip photo's note (owner, Dec 14 2026) */ caption?: string; }
 
 /** Hiking Simulator settings from developer mode (SimConfig tab, owner only; owner Dec 12 2026): the order of the

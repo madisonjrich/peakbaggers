@@ -355,7 +355,23 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await page.locator(".sheet button", { hasText: "Save" }).click(); await page.waitForTimeout(150);
     ok(await page.locator(".veil").count() === 0 && await page.evaluate(() => Data.state.bonus.some(t => t.peak === "scarface-mountain-3072" && t.date === "2025-08-14")) &&
       (await page.locator(".bonus-peak.on", { hasText: "Scarface" }).innerText()).indexOf("2025") >= 0, "the date is saved with the tick and shown on the row");
+    // Notes and photos (owner, Dec 15 2026): tapping a ticked peak opens its sheet again; Untick is in there.
     await page.locator(".bonus-peak", { hasText: "Scarface" }).click(); await page.waitForTimeout(150);
+    ok(await page.locator(".veil #bonus-note").count() === 1 && await sl6() === "6 / 6", "tapping a ticked peak opens its notes and photos (still ticked)");
+    await page.locator("#bonus-note").fill("Windy on top <b>x</b>");
+    await page.locator(".sheet input[type=file]").setInputFiles({ name: "a.jpg", mimeType: "image/jpeg", buffer: require("fs").readFileSync("img/crew-demo/hiker-dolomites.jpg") });
+    await page.waitForFunction(() => document.querySelectorAll(".sheet .bonus-photos .thumb").length === 1, null, { timeout: 5000 }).catch(() => {});
+    ok(await page.locator(".sheet .bonus-photos .thumb").count() === 1, "a photo added to a bonus peak shows in its sheet");
+    await page.screenshot({ path: path.join(OUT, "bonus-details.png") });
+    await page.locator(".sheet button", { hasText: "Save" }).click(); await page.waitForTimeout(150);
+    ok((await page.locator(".bonus-peak.on", { hasText: "Scarface" }).innerText()).replace(/\s+/g, " ").indexOf("Aug 14, 2025 · Note · 1 photo") >= 0 &&
+      await page.evaluate(() => Data.state.bonus.some(t => t.peak === "scarface-mountain-3072" && t.note === "Windy on top <b>x</b>" && t.date === "2025-08-14")), "note saved, date kept; row says date, Note, 1 photo");
+    await page.locator(".bonus-peak", { hasText: "Scarface" }).click(); await page.waitForTimeout(150);
+    ok(await page.locator("#bonus-note").inputValue() === "Windy on top <b>x</b>", "the note comes back as typed (shown as text)");
+    await page.locator(".sheet .bonus-photos .thumb").click(); await page.waitForTimeout(200);
+    ok(await page.locator(".photo-viewer .pv-cover", { hasText: "Remove photo" }).count() === 1 && await page.locator(".photo-viewer", { hasText: "Use on trip card" }).count() === 0, "bonus photo opens full screen with Remove, no trip-card button");
+    await page.locator(".photo-viewer .pv-close").click(); await page.waitForTimeout(100);
+    await page.locator(".sheet button", { hasText: "Untick" }).click(); await page.waitForTimeout(150);
     ok(await sl6() === "5 / 6" && await page.evaluate(() => Data.state.bonus.filter(t => t.person === "d-ash" && t.peak === "scarface-mountain-3072").length === 1), "unticking keeps one row per peak");
     await page.locator(".person-tabs a", { hasText: "Peaks" }).click(); await page.waitForTimeout(200);
     ok(/\/peaks$/.test(page.url()), "Peaks tab goes back from a bonus list");
@@ -368,8 +384,8 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await page.goto(base + "#person/d-ash/bonus/hamilton-falls"); await page.waitForTimeout(200);
     ok(await page.locator(".bonus-page .bonus-peak").count() === 19 && (await page.locator(".bonus-title .bonus-count").innerText()) === "0 / 12 points", "waterfall list: 19 falls, 12 points");
     await page.locator(".bonus-peak", { hasText: "OK Slip" }).click(); await page.waitForTimeout(150);
-    await page.locator(".sheet button", { hasText: "Skip" }).click(); await page.waitForTimeout(150);
-    ok((await page.locator(".bonus-title .bonus-count").innerText()) === "4 / 12 points" && await page.evaluate(() => Data.state.bonus.some(t => t.peak === "ok-slip-falls-0" && t.on === "Y" && !t.date)), "a 4-point fall adds 4; Skip keeps the tick with no date");
+    await page.locator(".sheet .close").dispatchEvent("click"); await page.waitForTimeout(150);
+    ok((await page.locator(".bonus-title .bonus-count").innerText()) === "4 / 12 points" && await page.evaluate(() => Data.state.bonus.some(t => t.peak === "ok-slip-falls-0" && t.on === "Y" && !t.date)), "a 4-point fall adds 4; closing the sheet keeps the tick with no date");
     await page.goto(base + "#person/d-ash/bonus/adk-4000-objective"); await page.waitForTimeout(200);
     ok((await page.locator(".bonus-page .fine").innerText()).indexOf("Couchsachraga") >= 0, "4,000-footers page says how it differs from the 46");
     await page.goto(base + "#person/" + await page.evaluate(() => Data.state.me) + "/peaks"); await page.waitForTimeout(300);

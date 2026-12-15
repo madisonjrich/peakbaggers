@@ -1,7 +1,7 @@
 // TRIP EDITS (owner, Dec 14 2026): small changes made right on the trip card, without resending the whole trip.
 // - editTrip: a trip's nickname, where they stayed (one line per night), others who went, the hiking order of its
 //   peaks, and which trip photo is on the card.
-// - savePhotoCaption: the little note under a trip photo in the full-screen viewer.
+// - savePhotoCaption: the little note under a trip photo (or a bonus-peak photo, Dec 15 2026) in the full-screen viewer.
 // Who may: anyone on the crew, i.e. any signed-in session (owner, Dec 14 2026: "anyone on the crew can fix any saved trip").
 
 // The hiking order: peak ids, comma separated, each once. Only the trip's own peaks are kept.
@@ -46,7 +46,10 @@ function savePhotoCaption(me, p) {
   if (!p || !isId(p.id)) throw userError("Bad photo id.");
   return withLock(function () {
     var ph = readTable("Photos").filter(function (x) { return x.id === p.id; })[0];
-    if (!ph || ph.deleted === "Y" || !ph.trip) throw userError("That photo isn't here any more.");
+    var bonus = ph && String(ph.peak || "").indexOf("b-") === 0;
+    if (!ph || ph.deleted === "Y" || (!ph.trip && !bonus)) throw userError("That photo isn't here any more.");
+    // A bonus-peak photo (owner, Dec 15 2026) belongs to its hiker: only they (or someone who logs for them) write its note.
+    if (bonus && !canActFor(me, ph.person, readTable("Roster"))) throw userError("You can only write notes on your own photos.", "forbidden");
     var now = nowIso();
     upsert("Photos", { id: ph.id, caption: text(p.caption, 500).trim(), updated_at: now });
     return { ok: true, updated_at: now };

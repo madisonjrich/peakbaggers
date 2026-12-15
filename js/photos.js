@@ -1,7 +1,8 @@
 // @ts-check
 // PHOTOS: a hiker's own picture of a peak (replaces the stock photo on that peak's card), their profile
 // picture (peak "profile", on their Crew tile), their head cut-out (peak "head", a see-through PNG used as their
-// little floating head on trips), and trip photos (any number per trip, on the trip card).
+// little floating head on trips), trip photos (any number per trip, on the trip card), and bonus-list peak photos
+// (any number per hiker per bonus peak, peak "b-<key>", owner Dec 15 2026).
 // You can add them for yourself or for anyone you log for.
 // - Before sending, the phone shrinks the photo to about 1000 px and re-saves it as a JPEG.
 //   That also strips the hidden details a phone camera stores in a photo (like the GPS location).
@@ -183,20 +184,31 @@ var Photos = (function () {
     return (Data.state.photos || []).filter(function (x) { return x.trip === tripId && x.deleted !== "Y"; });
   }
 
+  // A hiker's photos of one bonus-list peak (key from BonusRules.itemKey), oldest first.
+  /** @param {Id} personId @param {string} key @returns {PhotoRec[]} */
+  function ofBonus(personId, key) {
+    return (Data.state.photos || []).filter(function (x) { return x.person === personId && x.peak === "b-" + key && x.deleted !== "Y"; });
+  }
+  /** A bonus-peak photo (many per peak, removed by its id like a trip photo). @param {PhotoRec} rec */
+  function isMany(rec) { return !!rec.trip || String(rec.peak || "").indexOf("b-") === 0; }
+
   // Shrink, send, and remember. Resolves with the new photo record. tripId: a trip photo (peakId is ignored).
-  /** @param {Id} personId @param {string} peakId @param {Blob} file @param {Id} [tripId] @returns {Promise<PhotoRec>} */
-  function save(personId, peakId, file, tripId) {
-    return (peakId === "head" && !tripId ? shrinkHead(file) : shrink(file)).then(function (blob) {
+  // bonusKey: a bonus-list peak photo (peakId and tripId are ignored).
+  /** @param {Id} personId @param {string} peakId @param {Blob} file @param {Id} [tripId] @param {string} [bonusKey] @returns {Promise<PhotoRec>} */
+  function save(personId, peakId, file, tripId, bonusKey) {
+    return (peakId === "head" && !tripId && !bonusKey ? shrinkHead(file) : shrink(file)).then(function (blob) {
       if (Data.demo) {
         var stamp = Date.now() + "-" + Math.random().toString(36).slice(2, 7);
         var file = "demo-" + stamp, at = new Date().toISOString();
         /** @type {PhotoRec} */
-        var rec = tripId ? { id: "trip--" + tripId + "--" + stamp, person: personId, peak: "", trip: tripId, file: file, updated_at: at, by: Data.state.me }
+        var rec = bonusKey ? { id: "bonus--" + personId + "--" + stamp, person: personId, peak: "b-" + bonusKey, trip: "", file: file, updated_at: at, by: Data.state.me }
+          : tripId ? { id: "trip--" + tripId + "--" + stamp, person: personId, peak: "", trip: tripId, file: file, updated_at: at, by: Data.state.me }
           : { id: personId + "--" + peakId, person: personId, peak: peakId, file: file, updated_at: at, by: Data.state.me };
         return keep(file, blob).then(function () { urls[file] = URL.createObjectURL(blob); Data.setPhoto(rec); return rec; });
       }
       return toBase64(blob).then(function (b64) {
-        return Data.call("savePhoto", tripId ? { person: personId, trip: tripId, jpeg: b64 } : { person: personId, peak: peakId, jpeg: b64 });
+        return Data.call("savePhoto", bonusKey ? { person: personId, bonus: bonusKey, jpeg: b64 }
+          : tripId ? { person: personId, trip: tripId, jpeg: b64 } : { person: personId, peak: peakId, jpeg: b64 });
       }).then(function (r) {
         if (!r.ok) throw new Error(r.error || "Couldn't save the photo.");
         return keep(r.photo.file, blob).then(function () { urls[r.photo.file] = URL.createObjectURL(blob); Data.setPhoto(r.photo); return r.photo; });
@@ -212,17 +224,25 @@ var Photos = (function () {
     return p;
   }
 
-  // remove(personId, peakId), or remove(record) for a trip photo.
+  // Several bonus-peak photos at once, one after another.
+  /** @param {Id} personId @param {string} key @param {FileList | Blob[]} files @returns {Promise<unknown>} */
+  function saveBonus(personId, key, files) {
+    /** @type {Promise<unknown>} */ var p = Promise.resolve();
+    Array.prototype.forEach.call(files, /** @param {Blob} f */ function (f) { p = p.then(function () { return save(personId, "", f, undefined, key); }); });
+    return p;
+  }
+
+  // remove(personId, peakId), or remove(record) for a trip or bonus-peak photo.
   /** @param {Id | PhotoRec} personId @param {string} [peakId] @returns {Promise<void>} */
   function remove(personId, peakId) {
     var rec = typeof personId === "object" ? personId : find(personId, peakId);
     if (!rec) return Promise.resolve();
     var r0 = rec, done = function () { Data.setPhoto(r0, true); };
     if (Data.demo) { done(); return Promise.resolve(); }
-    return Data.call("deletePhoto", rec.trip ? { id: rec.id } : { person: rec.person, peak: rec.peak }).then(function (r) {
+    return Data.call("deletePhoto", isMany(rec) ? { id: rec.id } : { person: rec.person, peak: rec.peak }).then(function (r) {
       if (!r.ok) throw new Error(r.error || "Couldn't remove the photo."); done();
     });
   }
 
-  return { find: find, ofTrip: ofTrip, url: url, patch: patch, save: save, saveTrip: saveTrip, remove: remove, heads: heads, headUrl: headUrl, pickHead: pickHead };
+  return { find: find, ofTrip: ofTrip, url: url, patch: patch, save: save, saveTrip: saveTrip, ofBonus: ofBonus, saveBonus: saveBonus, remove: remove, heads: heads, headUrl: headUrl, pickHead: pickHead };
 })();

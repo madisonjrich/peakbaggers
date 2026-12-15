@@ -25,7 +25,7 @@ var TripPhotos = (function () {
     return im;
   }
   /** @param {PhotoRec} rec */
-  function altOf(rec) { return rec.caption || "Trip photo from " + App.person(rec.person).name; }
+  function altOf(rec) { return rec.caption || (rec.trip ? "Trip photo" : "Photo") + " from " + App.person(rec.person).name; }
 
   // Which photo a sideways-scrolling row is showing.
   /** @param {HTMLElement} row */
@@ -67,14 +67,24 @@ var TripPhotos = (function () {
   // Full screen. canEdit: may write notes and pick the card photo. changed(): called on closing if something was saved.
   /** @param {Trip} t @param {number} start @param {boolean} canEdit @param {() => void} changed */
   function viewer(t, start, canEdit, changed) {
-    var list = ordered(t);
+    show(ordered(t), start, { canEdit: canEdit, label: "Trip photos", changed: changed, cover: t.cover || "",
+      setCover: function (rec) { Data.send("editTrip", { id: t.id, cover: rec.id }); } });
+  }
+
+  // The same full-screen viewer for any list of photos (owner, Dec 15 2026: bonus-list peak photos use it too).
+  // opts.setCover: shows "Use on trip card" (trips only). opts.remove: shows "Remove photo"; the viewer closes after.
+  /** @typedef {{ canEdit: boolean, label: string, changed: () => void, cover?: string,
+   *   setCover?: (rec: PhotoRec) => void, remove?: (rec: PhotoRec) => Promise<void> }} ViewOpts */
+  /** @param {PhotoRec[]} list @param {number} start @param {ViewOpts} opts */
+  function show(list, start, opts) {
+    var canEdit = opts.canEdit, changed = opts.changed;
     if (!list.length) return;
     var count = h("span", { class: "pv-count", "aria-live": "polite" });
     var foot = h("div", { class: "pv-foot" });
     var row = h("div", { class: "pv-row no-swipe" }, list.map(function (rec) {
       return h("div", { class: "pv-slide" }, img(rec, "", altOf(rec)));
     }));
-    var dirty = false, shown = -1, coverId = t.cover && list.some(function (r) { return r.id === t.cover; }) ? t.cover : list[0].id;
+    var dirty = false, shown = -1, coverId = opts.cover && list.some(function (r) { return r.id === opts.cover; }) ? opts.cover : list[0].id;
     function close() { veil.remove(); document.removeEventListener("keydown", keys); if (dirty) changed(); }
     /** @param {KeyboardEvent} e */
     function keys(e) {
@@ -98,11 +108,22 @@ var TripPhotos = (function () {
       }
       foot.appendChild(cap);
       foot.appendChild(h("p", { class: "pv-by" }, "Added by " + (App.person(rec.by || rec.person).trail || App.person(rec.by || rec.person).name)));
-      if (canEdit) foot.appendChild(isCover ? h("p", { class: "pv-cover-on" }, "On the trip card")
+      var setCover = opts.setCover, remove = opts.remove;
+      if (canEdit && setCover) foot.appendChild(isCover ? h("p", { class: "pv-cover-on" }, "On the trip card")
         : h("button", { type: "button", class: "btn light pv-cover", onclick: function () {
-          Data.send("editTrip", { id: t.id, cover: rec.id });
+          if (setCover) setCover(rec);
           coverId = rec.id; shown = -1; drawFoot(); dirty = true;
         } }, "Use on trip card"));
+      if (canEdit && remove) {
+        var gone = remove, rm = h("button", { type: "button", class: "btn light pv-cover", onclick: function () {
+          rm.disabled = true; rm.textContent = "Removing...";
+          gone(rec).then(function () { dirty = true; close(); }, function (e) {
+            rm.disabled = false; rm.textContent = "Remove photo";
+            App.toast(e && e.name === "TypeError" ? "No signal. Try again when you have signal." : (e && e.message) || "That didn't work.");
+          });
+        } }, "Remove photo");
+        foot.appendChild(rm);
+      }
     }
     /** @param {PhotoRec} rec @param {HTMLElement} cap */
     function editCaption(rec, cap) {
@@ -116,7 +137,7 @@ var TripPhotos = (function () {
       cap.replaceWith(h("div", { class: "pv-editing" }, box, h("div", { class: "row" }, cancel, save)));
       box.focus();
     }
-    var veil = h("div", { class: "photo-viewer", role: "dialog", "aria-modal": "true", "aria-label": "Trip photos" },
+    var veil = h("div", { class: "photo-viewer", role: "dialog", "aria-modal": "true", "aria-label": opts.label },
       h("div", { class: "pv-top" }, count, h("button", { type: "button", class: "pv-close", "aria-label": "Close", onclick: close }, "×")),
       row, foot);
     document.body.appendChild(veil);
@@ -125,5 +146,5 @@ var TripPhotos = (function () {
     requestAnimationFrame(function () { row.scrollLeft = start * row.clientWidth; drawFoot(); });
   }
 
-  return { ordered: ordered, hero: hero, strip: strip, viewer: viewer, markDot: markDot };
+  return { ordered: ordered, hero: hero, strip: strip, viewer: viewer, show: show, markDot: markDot };
 })();

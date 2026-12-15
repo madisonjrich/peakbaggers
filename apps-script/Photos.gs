@@ -17,14 +17,19 @@ function photoFolder() {
 
 function photoId(person, peak) { return person + "--" + peak; }
 
-// payload: {person, peak, jpeg: base64 text}. Replaces that person's earlier photo of that peak.
+// payload: {person, peak | trip | bonus, jpeg: base64 text}. For a peak, replaces that person's earlier photo of that peak.
 function savePhoto(me, p) {
   var roster = readTable("Roster");
   if (!roster.some(function (r) { return r.id === p.person; }) || !canActFor(me, p.person, roster)) {
     throw userError("You can only add photos for yourself or someone you log for.", "forbidden");
   }
-  var trip = "";
-  if (p.trip) {
+  var trip = "", bonus = "";
+  if (p.bonus) {
+    // A bonus-list peak (owner, Dec 15 2026): any number of photos, like a trip. Its key is the same as on the
+    // Bonus tab (js/bonusrules.js itemKey); the row's peak is "b-<key>" so it can never clash with a 46er's photo.
+    bonus = String(p.bonus);
+    if (!/^[a-z0-9-]{3,80}$/.test(bonus)) throw userError("Bad bonus peak.");
+  } else if (p.trip) {
     trip = String(p.trip);
     if (!readTable("Trips").some(function (t) { return t.id === trip && t.deleted !== "Y"; })) throw userError("That trip isn't in the log.");
   } else if (p.peak !== "profile" && p.peak !== "head" && !isPeak(p.peak)) throw userError("Bad peak.");
@@ -33,12 +38,20 @@ function savePhoto(me, p) {
   if (bytes.length > PHOTO_MAX_BYTES) throw userError("That photo is too big.");
   // Every JPEG file starts with the bytes FF D8 FF; a head cut-out (peak "head") is a PNG instead, which starts
   // with 89 50 4E 47. Anything else is refused.
-  var png = !trip && p.peak === "head";
+  var png = !trip && !bonus && p.peak === "head";
   var okStart = png ? ((bytes[0] & 255) === 0x89 && (bytes[1] & 255) === 0x50 && (bytes[2] & 255) === 0x4E && (bytes[3] & 255) === 0x47)
     : ((bytes[0] & 255) === 0xFF && (bytes[1] & 255) === 0xD8 && (bytes[2] & 255) === 0xFF);
   if (bytes.length < 60 || !okStart) throw userError("That photo couldn't be read.");
   var file = photoFolder().createFile(Utilities.newBlob(bytes, png ? "image/png" : "image/jpeg",
-    p.person + "-" + (trip ? "trip-" + trip : p.peak) + (png ? ".png" : ".jpg")));
+    p.person + "-" + (bonus ? "bonus-" + bonus : trip ? "trip-" + trip : p.peak) + (png ? ".png" : ".jpg")));
+  if (bonus) {
+    return withLock(function () {
+      var rec = { id: "bonus--" + p.person + "--" + Utilities.getUuid().slice(0, 8), person: p.person, peak: "b-" + bonus,
+        trip: "", file: file.getId(), updated_at: nowIso(), by: me.id, deleted: "" };
+      upsert("Photos", rec);
+      return { ok: true, photo: rec };
+    });
+  }
   if (trip) {
     // Trip photos never replace each other: each one gets its own row.
     return withLock(function () {
@@ -63,7 +76,7 @@ function replacePhoto(me, person, peak, file) {
   });
 }
 
-// payload: {person, peak}, or {id} for a trip photo. The card goes back to the stock photo.
+// payload: {person, peak}, or {id} for a trip photo or a bonus peak photo. The card goes back to the stock photo.
 function deletePhoto(me, p) {
   var roster = readTable("Roster");
   var rowId = p.id ? String(p.id) : photoId(p.person, p.peak);

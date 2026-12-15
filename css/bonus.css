@@ -38,3 +38,10 @@ div.bonus-peak { cursor: default; }
 #app .bonus-row .bonus-row-patch { flex: none; width: 32px; height: 32px; object-fit: contain; margin-right: 10px; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .5)); }
 #app .bonus-row .bonus-row-patch[hidden] { display: none; }
 #app .bonus-title:has(.bonus-patch:not([hidden])) { align-items: center; }
+/* Bonus peak details sheet (js/bonusdetails.js, owner Dec 15 2026): note box and photos under the date. */
+.bonus-when label, .bonus-when .bonus-label { display: block; margin: 16px 2px 6px; font-size: 15px; color: var(--j-muted); }
+.bonus-when label:first-child { margin-top: 0; }
+.bonus-when textarea.bonus-note { display: block; width: 100%; min-height: 88px; resize: vertical; font-size: 16px; }
+.bonus-photos .trip-photos { margin: 0 0 10px; }
+.bonus-photos .bonus-add-photos { width: 100%; min-height: 44px; }
+.bonus-note-read { white-space: pre-wrap; }
