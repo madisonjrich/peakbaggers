@@ -45,15 +45,17 @@ var BONUS_LISTS = [
     ["Hadley Mountain", 2682.0], ["Black Mountain", 2659.0], ["Pharaoh Mountain", 2558.0], ["Owls Head Lookout", 2545.9, "alt"],
     ["Moxham Mountain", 2460.7], ["Flume Knob", 2434.0, "alt"], ["Snow Mountain", 2382.4, "alt"], ["Buck Mountain", 2333.8],
     ["Treadway Mountain", 2262.6], ["Fivemile Mountain", 2254.5], ["Poke-O-Moonshine Mountain", 2178.6], ["Cat Mountain", 1955.0]] },
+  // Alternates checked on adk29er.com Dec 15 2026: the official list has "Cathedral Rocks" (1,736 ft, its own figure)
+  // where Peakbagger had "Bear Run"; the official list wins.
   { id: "adk-29er-junior", name: "Adirondack 29er Junior", lid: 51281, count: "29er", peaks: [
     ["Balanced Boulders", 2986.0], ["Mount Van Hoevenberg", 2937.0, "alt"], ["Mount Jo", 2876.9], ["Big Crow Mountain", 2829.6],
     ["Sawyer Mountain", 2618.6], ["Arab Mountain", 2550.1], ["Azure Mountain", 2516.1], ["Castle Rock", 2475.1],
     ["Baker Mountain", 2459.0], ["Black Bear Mountain", 2449.8], ["Baxter Mountain", 2443.9], ["Panther Mountain - Echo Cliff", 2421.0],
     ["Silver Lake Mountain", 2380.2], ["Bald Mountain", 2351.7], ["Sleeping Beauty High Point", 2341.6], ["Cobble Hill", 2340.8],
     ["Good Luck Mountain", 2337.7], ["Coney Mountain", 2301.5], ["Stillwater Mountain", 2259.6], ["Panther Mountain", 2236.7],
-    ["Rocky Mountain", 2221.6], ["Bear Run", 2198.0, "alt"], ["Goodman Mountain", 2189.9], ["Bear Mountain", 2187.7, "alt"],
+    ["Rocky Mountain", 2221.6], ["Goodman Mountain", 2189.9], ["Bear Mountain", 2187.7, "alt"],
     ["Owls Head", 2169.6], ["Kane Mountain", 2167.3], ["Watch Hill", 2161.5], ["Blueberry Cobbles", 2075.7, "alt"],
-    ["Thomas Mountain", 2016.3], ["Belfry Mountain", 1866.5, "alt"], ["Cathedral Rock", 1727.4, "alt"], ["Severance Hill", 1647.6],
+    ["Thomas Mountain", 2016.3], ["Belfry Mountain", 1866.5, "alt"], ["Cathedral Rocks", 1736.0, "alt"], ["Cathedral Rock", 1727.4, "alt"], ["Severance Hill", 1647.6],
     ["Kipp Mountain", 1617.2, "alt"], ["Hackensack Mountain", 1361.3, "alt"], ["The Pinnacle", 1338.4, "alt"], ["Stewart Mountain", 1237.9, "alt"],
     ["Spring Overlook", 1158.0], ["Shelving Rock Mountain", 1134.9], ["Coot Hill", 1097.8, "alt"], ["Pilot Knob Ridge", 1000.0]] },
   { id: "fire-towers", name: "Fire Tower Challenge", lid: 5122, count: "tower", peaks: [
