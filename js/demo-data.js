@@ -71,6 +71,8 @@ var DEMO_DATA = (function () {
     going: "d-ash,d-birch,d-cedar", others: "", stayed: "Island campsite\nIsland campsite\nBluff campsite", created_by: "d-ash", deleted: "" });
   trips.push({ id: "demo-other-2", start: "2022-09-03", end: "2022-09-04", title: "", status: "other", kind: "kayak", place: "Lake Lila",
     going: "d-ash,d-fern", others: "", stayed: "", created_by: "d-fern", deleted: "" });
+  trips.push({ id: "demo-other-3", start: "2024-10-05", end: "", title: "", status: "other", kind: "hike", place: "",
+    going: "d-ash,d-birch", others: "", stayed: "", bonus: "owls-head-mountain-2781,pitchoff-mountain-3505", created_by: "d-ash", deleted: "" });
   notes.push({ id: "demo-note-o1", trip: "demo-other-1", person: "d-birch", text: "Loons calling all night. Portage was longer than the map said.", updated_at: "1" });
   // Bonus-list ticks (made up): the demo hiker has done most of the Saranac Lake 6 and a few fire towers.
   /** @type {BonusTick[]} */

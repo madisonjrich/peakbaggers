@@ -41,6 +41,7 @@ interface OtherTrip extends TripBase {
   /** OTHER_KINDS keys, comma separated, e.g. "canoe,camp" */ kind?: string;
   /** where: a lake, a trail, a campground */ place?: string;
   /** person ids, comma separated */ going?: string;
+  /** bonus-list stops done on it (owner, Dec 15 2026): BonusRules.itemKey keys, comma separated. They tick for everyone who went. */ bonus?: string;
   plan?: string; doc?: string;
 }
 type Trip = LoggedTrip | PlannedTrip | OtherTrip;

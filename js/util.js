@@ -74,7 +74,7 @@ var U = (function () {
   /** @param {Trip | null | undefined} t @returns {t is OtherTrip} */
   function isOther(t) { return !!t && t.status === "other"; }
   // The kinds of other trip, in the order the buttons show. [key saved in the Trips kind column, label].
-  var OTHER_KINDS = [["canoe", "Canoe"], ["kayak", "Kayak"], ["camp", "Camping"], ["backpack", "Backpacking"], ["other", "Other"]];
+  var OTHER_KINDS = [["canoe", "Canoe"], ["kayak", "Kayak"], ["camp", "Camping"], ["backpack", "Backpacking"], ["hike", "Hike"], ["other", "Other"]]; // hike = not a 46er (bonus lists, owner Dec 15 2026)
   /** "canoe,camp" -> "Canoe, Camping". Unknown keys are left out. @param {string | undefined} kind */
   function kindLabel(kind) {
     var keys = String(kind || "").split(",");
@@ -83,8 +83,11 @@ var U = (function () {
   // An other trip's name when it has no nickname: "Canoe trip", "Canoe and camping trip", or "Trip".
   /** @param {OtherTrip} t */
   function otherName(t) {
+    var stops = t.bonus && typeof OtherTrips !== "undefined" ? OtherTrips.stopNames(t) : ""; // bonus-list peaks, like a hike's peaks
+    if (stops) return stops;
     var k = kindLabel(t.kind).toLowerCase().split(", ").filter(function (x) { return x && x !== "other"; });
     if (!k.length) return t.place ? "Trip to " + t.place : "Trip";
+    if (k.length === 1 && k[0] === "hike") return "Hike";
     var words = k.length > 1 ? k.slice(0, -1).join(", ") + " and " + k[k.length - 1] : k[0];
     return words.charAt(0).toUpperCase() + words.slice(1) + " trip";
   }

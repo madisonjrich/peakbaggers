@@ -106,6 +106,8 @@ ok(call("saveOther", { trip: { id: "other001", start: "2025-08-10", end: "2025-0
   ok(o && o.place === "=Lake", "other trip's place saved as typed (stored as text, not a formula)");
   ok(W.sheets.Notes.rows.some(r => r[0] === "onote001" && r[1] === "other001"), "other trip's note saved with it");
 }
+ok(call("saveOther", { trip: { id: "other006", start: "2024-10-05", kind: "hike", going: "p3", bonus: "owls-head-mountain-2781,BAD KEY,owls-head-mountain-2781" } }, t3).ok &&
+  call("readAll", {}, t3).data.trips.some(t => t.id === "other006" && t.bonus === "owls-head-mountain-2781" && t.kind === "hike"), "other trip keeps its bonus-list peaks (good keys, once each)");
 ok(call("saveOther", { trip: { id: "other002", start: "2025-08-10", kind: "kayak", going: "p1" } }, t3).code === "forbidden", "a new other trip has to include you");
 ok(call("saveOther", { trip: { id: "other003", start: "2025-08-10", kind: "kayak", going: "" } }, t3).ok === false, "other trip with nobody refused");
 ok(call("saveOther", { trip: { id: "other004", start: "2025-08-10", kind: "kayak", going: "p3,nobody1" } }, t3).ok === false, "other trip with someone not on the Roster refused");

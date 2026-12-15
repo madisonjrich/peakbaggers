@@ -561,11 +561,14 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await page.goto(base + "#trips"); await page.waitForTimeout(200);
     ok(await page.locator(".trip-switch a").count() === 2 && await page.locator(".trip-tile.other-tile").count() === 0, "trips: High peaks | Other trips switch; other trips stay out of the 46 list");
     await page.locator(".trip-switch a", { hasText: "Other trips" }).click(); await page.waitForTimeout(250);
-    ok(/#trips\/other$/.test(page.url()) && await page.locator(".other-tile").count() === 2, "trips: Other trips lists the demo canoe and kayak trips");
-    await page.locator(".other-tile").first().click(); await page.waitForTimeout(250);
+    ok(/#trips\/other$/.test(page.url()) && await page.locator(".other-tile").count() === 3, "trips: Other trips lists the demo canoe, kayak and hike trips");
+    await page.locator(".other-tile", { hasText: "Loon Lagoon" }).click(); await page.waitForTimeout(250);
     ok(await page.locator(".other-sheet .stat-row", { hasText: "Canoe, Camping" }).count() === 1 && await page.locator(".other-sheet .note", { hasText: "Loons" }).count() === 1 &&
       await page.locator(".other-sheet button", { hasText: "Add photos" }).count() === 1, "other trip card: kind, notes, Add photos");
     ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "other trip card: no sideways scroll");
+    // Bonus-list peaks on an other trip tick the list for everyone who went, and open the trip
+    await page.goto(base + "#person/d-ash/bonus/fire-towers"); await page.waitForTimeout(250);
+    ok(await page.locator(".bonus-peak.on", { hasText: "Owls Head Mountain" }).first().textContent().then(t => /Oct 5, 2024/.test(t)), "bonus list: a peak done on an other trip is ticked with the trip's date");
     await page.goto(base + "#other"); await page.waitForTimeout(200);
     await page.fill("#nick", "Test float"); await page.locator(".other-log .chip", { hasText: "Kayak" }).click(); await page.fill("#date", "6/1/2021");
     await page.locator(".other-log .save-bar .btn").click(); await page.waitForTimeout(400);

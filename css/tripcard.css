@@ -121,3 +121,11 @@
 .other-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; color: var(--j-muted); }
 .other-empty .kind-art { width: 120px; color: #6b6e76; }
 .other-empty p { margin: 0; max-width: 30ch; }
+/* Bonus list peaks on Log another trip (Dec 15 2026): search results under the box, picked ones as chips above it. */
+.other-log .bonus-found { margin-top: 6px; }
+.other-log .bonus-found .pick-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; }
+.other-log .bonus-found .pick-text { flex: 1; min-width: 0; }
+.other-log .bonus-found .pick-sub { overflow-wrap: anywhere; }
+.other-log .bonus-found p { margin: 8px 2px; }
+.other-log .chips + input[type="search"] { margin-top: 8px; }
+a.peak-link { display: inline-flex; align-items: center; text-decoration: none; color: inherit; }
