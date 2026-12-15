@@ -276,6 +276,10 @@ ok(JSON.stringify(pk.PEAKS.map(p => p.id).sort()) === JSON.stringify(W.ctx.PEAK_
   W.drive.hx1 = { name: "Cedar - IMG_9.png", type: "image/png", parent: "elsewhere", bytes };
   const lh = call("listHeads", { person: "p3" }, t3);
   ok(lh.ok && JSON.stringify(lh.heads) === JSON.stringify(["hc1", "hc2"]), "lists only that hiker's PNGs from the heads folder " + JSON.stringify(lh));
+  // "Everyone - ..." heads (the notebook doodles, owner Dec 15 2026) are offered to every hiker, and can be picked.
+  W.drive.he1 = { name: "Everyone - Doodle.png", type: "image/png", parent: "heads1", bytes };
+  ok(JSON.stringify(call("listHeads", { person: "p3" }, t3).heads) === JSON.stringify(["hc1", "hc2", "he1"]), "everyone's heads are listed too");
+  ok(call("getHead", { person: "p3", file: "he1" }, t3).ok, "anyone can see an everyone head");
   ok(call("listHeads", { person: "p4" }, t3).code === "forbidden", "can't list heads for someone you don't log for");
   ok(call("getHead", { person: "p3", file: "hc1" }, t3).data === Buffer.from(bytes.map(b => b & 255)).toString("base64"), "gets one of their heads");
   ok(call("getHead", { person: "p3", file: "hb1" }, t3).code === "gone", "can't read someone else's head through your name");
@@ -287,6 +291,7 @@ ok(JSON.stringify(pk.PEAKS.map(p => p.id).sort()) === JSON.stringify(W.ctx.PEAK_
   ok(W.drive[before.file].trashed && !W.drive.hc2.trashed, "the old head goes to the trash; the ready-made one stays");
   ok(call("pickHead", { person: "p3", file: "hb1" }, t3).code === "gone", "can't pick someone else's head");
   ok(call("pickHead", { person: "p2", file: "hb1" }, t1).ok, "owner can pick for anyone");
+  ok(call("pickHead", { person: "p3", file: "he1" }, t3).ok, "a hiker can pick an everyone head");
   const pt = call("saveTrip", { trip: { id: "trip0077", start: "2026-10-04" }, climbs: [{ id: "c0000199", person: "p3", peak: "cascade", date: "2026-10-04" }] }, t3); ok(pt.ok, "a trip for the photo tests " + JSON.stringify(pt));
   const tp1 = call("savePhoto", { person: "p3", trip: "trip0077", jpeg: jpeg(5000) }, t3);
   const tp2 = call("savePhoto", { person: "p3", trip: "trip0077", jpeg: jpeg(5100) }, t3);
