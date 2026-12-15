@@ -58,7 +58,7 @@ var FACTS = [
   { text: "Melvil Dewey, of the Dewey Decimal System, designed the Lake Placid Club in 1895. Keeping it open in winter 1905 helped start winter sports there.", src: SRC.placid },
   // The rest of the Adirondacks
   { text: "The Adirondack chair was invented around 1900 to 1903 by Thomas Lee in Westport, NY. His friend Harry Bunnell is the one who patented it.", src: SRC.chair },
-  { text: "An 1869 book by \"Adirondack\" Murray went through eight printings in a year. The crowds it sent north on packed weekend trains were called \"Murray's Fools\".", src: SRC.murray },
+  { text: "An 1869 book by \"Adirondack\" Murray went through eight printings in a year. He sold the woods as good for your health and your spirit. The crowds it sent north on packed weekend trains were called \"Murray's Fools\".", src: SRC.murray },
   { text: "At 6.1 million acres, the Adirondack Park is the largest park in the lower 48. About half of it is private land, with 105 towns and villages inside.", src: SRC.park },
   { text: "Elk were brought into the Adirondacks in the early 1900s. Poachers wiped them out.", src: SRC.park },
   { text: "Champ is Lake Champlain's lake monster. The famous 1977 photo of a long neck was taken in a bay only about 14 ft deep, and the negative was thrown out.", src: SRC.champ },
