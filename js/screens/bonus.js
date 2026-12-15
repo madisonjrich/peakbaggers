@@ -264,7 +264,19 @@ var Bonus = (function () {
           g[1].map(function (pk) { return row(person, list, pk, has, recount); }));
       }),
       h("p", { class: "fine mt" }, list.rule || RULE[list.count] ? (list.rule || RULE[list.count]) + " " : "",
-        any46 ? "Peaks of the 46 tick themselves from the log. " : "", src ? ["List: ", src, "."] : null));
+        any46 ? "Peaks of the 46 tick themselves from the log. " : "", src ? ["List: ", src, "."] : null),
+      officialLinks(list.id));
+  }
+
+  /** Official site and rules page of a list (data/bonuslinks.js), as light buttons side by side.
+   * @param {string} id */
+  function officialLinks(id) {
+    var k = (typeof BONUS_LINKS !== "undefined" && BONUS_LINKS[id]) || {};
+    if (!k.site && !k.rules) return null;
+    function a(/** @type {string} */ href, /** @type {string} */ label) {
+      return h("a", { class: "btn light", href: href, target: "_blank", rel: "noopener" }, label);
+    }
+    return h("p", { class: "bonus-links" }, k.site ? a(k.site, "Official site") : null, k.rules ? a(k.rules, "Rules") : null);
   }
 
   return { section: section, page: page, restore: restore };

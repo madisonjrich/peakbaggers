@@ -342,6 +342,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     ok(/\/peaks$/.test(page.url()) && spot > 200 && Math.abs(back - spot) < 2, "X goes back to Peaks at the same spot (" + spot + " -> " + back + ")");
     await page.locator(".bonus .bonus-row", { hasText: "Saranac Lake 6" }).click(); await page.waitForTimeout(250);
     ok(/#person\/d-ash\/bonus\/saranac-6$/.test(page.url()) && await page.locator(".bonus-page .bonus-peak").count() === 6, "bonus list opens as a 6-row checklist");
+    ok((await page.locator(".bonus-links a").allInnerTexts()).join(",") === "Official site" && await page.locator(".bonus-links a").first().getAttribute("target") === "_blank", "a list shows its official site link (new tab)");
     const sl6 = async () => (await page.locator(".bonus-title .bonus-count").innerText()).trim();
     const was = await sl6();
     await page.locator(".bonus-peak", { hasText: "Scarface" }).click(); await page.waitForTimeout(150);

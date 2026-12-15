@@ -88,5 +88,11 @@ added.forEach(p => { if (obj.rule.indexOf(short(p[0])) < 0) eq(p[0], "named in t
 eq([out.length, added.length], [10, 4], "4000 objective: 10 of the 46 left out, 4 added");
 eq(out.filter(x => x[1] < 4000).map(x => x[0]), ["Cliff Mountain", "Nye Mountain", "Couchsachraga Peak"], "the three under 4,000 ft");
 
+// Official site / rules links (data/bonuslinks.js, Dec 14 2026) belong to real lists and are web links.
+vm.runInContext(fs.readFileSync(__dirname + "/../data/bonuslinks.js", "utf8") + ";this.K = BONUS_LINKS;", ctx);
+Object.keys(ctx.K).forEach(id => { if (!byId[id]) eq(id, "a list id", "links point at a real list"); });
+Object.values(ctx.K).forEach(k => [k.site, k.rules].forEach(u => { if (u !== undefined && !/^https?:\/\/[a-z0-9.-]+\//.test(u)) eq(u, "a web link", "link is http(s)"); }));
+eq(Object.keys(ctx.K).length, 32, "32 lists have an official link");
+
 console.log(fails ? fails + " FAILED" : "ALL GOOD");
 process.exit(fails ? 1 : 0);
