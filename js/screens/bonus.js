@@ -43,7 +43,8 @@ var Bonus = (function () {
   function listRow(person, id, name, done, goal) {
     return h("a", { class: "pick-row bonus-row", href: "#person/" + person.id + "/bonus/" + id, "aria-label": name + ", " + done + " of " + goal,
       onclick: function (/** @type {Event} */ e) { remember(person.id, /** @type {HTMLElement} */ (e.currentTarget)); } },
-      h("span", { class: "pick-name grow" }, name), count(done, goal));
+      h("span", { class: "pick-name grow" }, name),
+      done >= goal && id !== "grid" && id !== "sim" ? patchImg(id, name, "bonus-row-patch") : null, count(done, goal));
   }
 
   // ---- Back to the same spot (owner, Dec 12 2026) ----
@@ -248,16 +249,20 @@ var Bonus = (function () {
     var list = l, has = hasFor(person), pr = BonusRules.progress(list, has);
     var counter = count(pr.done, pr.goal), pts = list.count === "points" ? " points" : "";
     counter.textContent += pts;
+    // The patch stays grey until the list is finished (owner, Dec 15 2026).
+    var badge = patchImg(list.id, list.name, "bonus-patch");
+    badge.classList.toggle("earned", pr.done >= pr.goal);
     function recount() {
       var now = BonusRules.progress(list, hasFor(person));
       counter.textContent = now.done + " / " + now.goal + pts;
       counter.classList.toggle("full", now.done >= now.goal);
+      badge.classList.toggle("earned", now.done >= now.goal);
     }
     var any46 = list.peaks.some(function (pk) { return BonusRules.forty6(BonusRules.itemKey(list, pk)); });
     var src = list.lid ? h("a", { href: "https://www.peakbagger.com/list.aspx?lid=" + list.lid, target: "_blank", rel: "noopener" }, "Peakbagger.com")
       : list.src ? h("a", { href: list.src, target: "_blank", rel: "noopener" }, list.srcName || "source") : list.srcName || null;
     return h("section", { class: "bonus-page", "aria-label": list.name },
-      h("div", { class: "row bonus-title" }, patchImg(list), h("h2", { class: "grow" }, list.name), counter),
+      h("div", { class: "row bonus-title" }, badge, h("h2", { class: "grow" }, list.name), counter),
       groups(list).map(function (g) {
         return h("div", { class: "bonus-group", role: App.canActFor(person.id) ? null : "list" },
           g[0] ? h("h3", { class: "sub" }, g[0]) : null,
@@ -269,13 +274,14 @@ var Bonus = (function () {
   }
 
   /** The list's patch (owner, Dec 15 2026), from the owner's Drive through Photos.patch("bonus-<list id>"), never
-   * from the repo. Shown only once it loads: a list with no patch set up shows none.
-   * @param {BonusList} list */
-  function patchImg(list) {
-    var img = h("img", { class: "bonus-patch", alt: list.name + " patch", hidden: true });
+   * from the repo. Shown only once it loads: a list with no patch set up shows none. On the Peaks rows it shows only
+   * for finished lists (owner, Dec 15 2026).
+   * @param {string} id @param {string} name @param {string} cls */
+  function patchImg(id, name, cls) {
+    var img = h("img", { class: cls, alt: name + " patch", hidden: true });
     img.onload = function () { img.hidden = false; };
     img.onerror = function () { img.remove(); };
-    Photos.patch("bonus-" + list.id).then(function (u) { img.src = u; }).catch(function () { img.remove(); });
+    Photos.patch("bonus-" + id).then(function (u) { img.src = u; }).catch(function () { img.remove(); });
     return img;
   }
 
