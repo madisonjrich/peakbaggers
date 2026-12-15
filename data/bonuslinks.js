@@ -28,6 +28,7 @@ var BONUS_LINKS = {
   "great8-nature": { site: "https://www.stlctrails.com/great-8-challenge" },
   "great8-falls": { site: "https://www.stlctrails.com/great-8-challenge" },
   "indian-lake": { site: "https://www.indian-lake.com/", rules: "https://www.indian-lake.com/files/public/Indian_Lake/HikingPatch4-3-2-1.pdf" },
+  "adk-27r": { site: "https://adk27r.com/" },
   "hamilton-towers": { site: "https://adirondackexperience.com/recreation/hiking/fire-tower-hikes-challenge" },
   "hamilton-falls": { site: "https://www.adkdata.com/p/challenges/register/adirondack-experience-waterfall" },
   "fifty-falls": { site: "https://digthefalls.com/" },

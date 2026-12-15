@@ -95,6 +95,18 @@ BONUS_LISTS.push(
       ["Snowy Mountain", 3900.0], ["Wakely Mountain", 3765.0], ["Blue Mountain", 3762.4], ["Pillsbury Mountain", 3606.5],
       ["Owls Head Mountain", 2781.0], ["Buck Mountain", 0, "", "Long Lake"], ["Makomis Mountain", 0],
       ["Adirondack Experience museum tower", 0, "bonus", "Blue Mountain Lake (the old Whiteface tower)"]] },
+  { id: "adk-27r", name: "ADK 27r Adirondack Fire Towers", set: "Fire towers and waterfalls", count: "all",
+    src: "https://adk27r.com/", srcName: "adk27r.com",
+    // Read on adk27r.com Dec 15 2026 (owner sent the link): the same 27 Adirondack towers as the ADK Fire Tower Challenge,
+    // so Peakbagger names/elevations from that list are used and one tick counts on both.
+    rule: "All 27 Adirondack fire tower mountains.", peaks: [
+      ["Azure Mountain", 2516.1], ["Bald Mountain", 2351.7, "", "Rondaxe"], ["Belfry Mountain", 1866.5], ["Black Mountain", 2659.0],
+      ["Blue Mountain", 3762.4], ["Buck Mountain", 2424.3], ["Cathedral Rock", 1727.4], ["Goodnow Mountain", 2701.6],
+      ["Gore Mountain", 3589.7], ["Hadley Mountain", 2682.0], ["Hurricane Mountain", 3696.9], ["Kane Mountain", 2167.3],
+      ["Loon Lake Mountain", 3337.1], ["Lyon Mountain", 3832.7], ["Mount Adams", 3536.0], ["Arab Mountain", 2550.1],
+      ["Owls Head Mountain", 2781.0], ["Pillsbury Mountain", 3606.5], ["Poke-O-Moonshine Mountain", 2178.6], ["Snowy Mountain", 3900.0],
+      ["Spruce Mountain", 2010.3], ["Stillwater Mountain", 2259.6], ["Saint Regis Mountain", 2880.1], ["Swede Mountain", 1914.4],
+      ["Vanderwhacker Mountain", 3388.7], ["Wakely Mountain", 3765.0], ["Woodhull Mountain", 2353.4]] },
   { id: "hamilton-falls", name: "Hamilton County Waterfall Challenge", set: "Fire towers and waterfalls", count: "points", need: 12,
     src: "https://www.adirondack.net/hiking/challenges/waterfall/", srcName: "adirondack.net",
     rule: "12 points from any of the 19 falls: easy 1, easy to moderate 2, moderate 3, difficult 4.", peaks: [
