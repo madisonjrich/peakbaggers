@@ -152,6 +152,13 @@ ok(call("saveSimConfig", { config: simCfg }, t1).ok && call("readAll", {}, t3).d
   call("readAll", {}, t3).data.canDev === false && call("readAll", {}, t1).data.canDev === true, "owner saves simulator settings; everyone reads them; only the owner may edit");
 ok(call("saveSimConfig", { config: { rules: { hat: { by: "=1+1", need: 2 } } } }, t1).ok === false, "simulator rule must be steps / vpeaks / peaks");
 ok(call("saveSimConfig", { config: { order: { gear: ["<script>"] } } }, t1).ok === false, "simulator order holds plain ids only");
+// Dec 16 2026: new ideas put in the game, rewritten taglines, and people lists (sunglasses, bird and rock experts)
+ok(call("saveSimConfig", { config: { live: ["yogamat"], tags: { yogamat: "  Namaste  " }, noShades: ["p3"], birds: ["p1"], rocks: ["p2"] } }, t1).ok &&
+  (c => c.live[0] === "yogamat" && c.tags.yogamat === "Namaste" && c.noShades[0] === "p3" && c.birds[0] === "p1" && c.rocks[0] === "p2")(call("readAll", {}, t3).data.simconfig),
+  "owner saves new ideas in the game, taglines and people lists");
+ok(call("saveSimConfig", { config: { tags: { yogamat: "x".repeat(161) } } }, t1).ok === false, "a tagline is at most 160 characters");
+ok(call("saveSimConfig", { config: { tags: { "<b>": "x" } } }, t1).ok === false, "taglines are keyed by plain item ids");
+ok(call("saveSimConfig", { config: { birds: ["not an id!"] } }, t1).ok === false, "bird experts are Roster ids");
 // Bonus-list ticks (owner, Dec 11 2026): one row per person + peak, untick keeps the row, only for yourself
 ok(call("saveBonus", { tick: { id: "bon00001", person: "p3", peak: "ampersand-mountain-3352", on: "Y" } }, t3).ok &&
   call("readAll", {}, t1).data.bonus.some(x => x.person === "p3" && x.peak === "ampersand-mountain-3352" && x.on === "Y"), "bonus tick saved and everyone can read it");

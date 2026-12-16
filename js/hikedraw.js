@@ -82,7 +82,7 @@ var HikeDraw = (function () {
       bigfoot: md.big, wx: wx, flies: HikeGear.on("flies"), name: you ? you.trail || you.name : "You", from: HikeGear.checkFrom(),
       pedal: md.pedal !== undefined && md.pedal >= 0 ? md.pedal : undefined, sit: md.carry === "moose" || md.carry === "stranger" || md.carry === "bear" || md.carry === "car" || md.carry === "slide" };
     if (md.carry === "slide") me.slide = true;
-    if (near && !heli && fin < 0) HikeFun.follow(g, xy, ftNow, me.gear, md.pose); // Little Loki, the llama, the baby moose walking behind
+    if (near && !heli && fin < 0) { HikeFun.follow(g, xy, ftNow, me.gear, md.pose); HikeNew.follow(g, xy, ftNow, me.gear); } // Little Loki, the llama, the baby moose walking behind; Rex the ghost
     if (md.ski) me.ski = true;
     var lift = fl >= 0 ? HikeBalloon.rise(fl) : t >= 0 ? HikeParty.hop(t) : md.hop >= 0 && md.hop < 0.5 ? Math.sin(Math.PI * md.hop / 0.5) * 34 : 0; // a springy bunny hop (owner: "more spring")
     // Meeting someone (js/hikemeet.js, js/hikechat.js): what you do, t seconds in
@@ -100,18 +100,22 @@ var HikeDraw = (function () {
         g.translate(seat[0], seat[1]);
       }
       if (md.carry === "car") HikeCar.drive(g, md.ms, here.grade, function (gg) { HikeHiker.hiker(gg, 0, md.pose, false, me); });
+      else if (HikeNewRides.has(md.carry)) HikeNewRides.draw(g, md.carry, md.ms, here.grade, function (gg, o) { // scooter, dirt bike, ATV, boat, jet (js/hikenewrides.js)
+        HikeHiker.hiker(gg, 0, o.pose === undefined ? md.pose : o.pose, !!o.cheer, Object.assign({}, me, { wx: undefined }, o.me || {}));
+      });
       else if (HikeRides.has(md.carry)) HikeRides.draw(g, md.carry, md.frac, md.ms, here.grade, md.pose, function (gg, o) { // the new rides (js/hikerides.js)
         HikeHiker.hiker(gg, 0, o.pose === undefined ? md.pose : o.pose, !!o.cheer, Object.assign({}, me, { wx: undefined }, o.me || {}));
       });
       else {
         var look = md.look || "", size = HikeGear.on("tiny") ? 0.4 : HikeGear.on("giant") ? 2.4 : 1, moon = HikeGear.on("moonwalk");
         g.save(); g.rotate(-Math.atan(VERT * gr / 100)); g.scale(size, size); // Tiny mode, Giant mode: shrunk or grown from the boots
-        g.translate(0, -HikeRides.lift(look, md.ms)); HikeRides.under(g, look, md.ms, HikeRides.lift(look, md.ms)); // pogo stick, skates, rocket flames, tailwind
+        g.translate(0, -HikeRides.lift(look, md.ms) - HikeNewRides.lift(look, md.ms)); HikeRides.under(g, look, md.ms, HikeRides.lift(look, md.ms)); // pogo stick, skates, rocket flames, tailwind
         g.translate(0, -24); g.rotate(HikeRides.spin(look, md.ms)); g.translate(0, 24); // Ninja flips round the hips; Speed walker's hips
         if (moon) g.scale(-1, 1); // Moonwalk: facing back, still going forward
         if (me.pedal !== undefined) { if (md.uni) HikeRides.unicycle(g, me.pedal); else HikeKit.bike(g, me.pedal, me.colour); }
         g.translate(yo.dx || 0, 0); if (yo.bow) { g.translate(0, -24); g.rotate(yo.bow); g.translate(0, 24); } // backing away, bowing from the hips
         HikeHiker.hiker(g, 0, yo.pose !== undefined ? yo.pose : md.pose, t >= 0 || !!yo.cheer, me, act); // arms up to celebrate (or dance)
+        HikeNewRides.over(g, look, md.ms, yo.pose !== undefined ? yo.pose : md.pose); // Say something's speech bubble, the Calf workout
         g.restore();
       }
       if (fl >= 0) HikeBalloon.bird(g, fl);

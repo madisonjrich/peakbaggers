@@ -170,12 +170,12 @@ delete that email's row on the **Codes** tab and they can ask again right away. 
   run `setupSheets` again (it adds the `date` column at the end of the Bonus tab), then redeploy.
 
 ## Simulator suggestions (Dec 12 2026)
-- The Customize page has two boxes, "Suggest an accessory" and "Suggest a cheat code". Each suggestion lands as a row on
+- The Customize page has two boxes, "Suggest an accessory" and "Suggest a Peak Power". Each suggestion lands as a row on
   the `Suggestions` tab (who sent it, what kind, the text). The app never downloads that tab, so only you see it.
   After adding `Suggestions.gs` and the updated `Store.gs` and `Code.gs`: run `setupSheets` once (it adds the tab), then redeploy.
 
 ## Simulator developer mode (Dec 12 2026)
-- "Pick your hiker" has a Developer mode section for the sheet's owner: drag accessories and cheat codes into a new
+- "Pick your hiker" has a Developer mode section for the sheet's owner: drag accessories and Peak Powers into a new
   order, change what unlocks each one, pick who signs the million dollar check and whose bike pedal is broken.
   "Save for everyone" writes one row on the `SimConfig` tab. Only a Roster row with role `owner` can save it (set that
   on your own Roster row). After adding `SimConfig.gs` and the updated `Store.gs` and `Code.gs`: run `setupSheets`

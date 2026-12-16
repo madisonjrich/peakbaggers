@@ -5,12 +5,15 @@
 
 var SIM_ID = /^[a-z]{1,20}$/, SIM_PERSON = /^[A-Za-z0-9_-]{1,64}$/; // item ids; Roster person ids
 
-// payload: { config: { order: { gear: [id], codes: [id] }, rules: { id: { by, need } }, checkFrom: personId, bikeBroken: [personId] } }
+// payload: { config: { order: { gear: [id], codes: [id] }, rules: { id: { by, need } }, checkFrom: personId, bikeBroken: [personId],
+//   live: [id], tags: { id: text }, noShades: [personId], birds: [personId], rocks: [personId] } }
+// Dec 16 2026 (owner): live = new ideas put in the game; tags = taglines the owner rewrote; noShades = who can't use
+// sunglasses; birds / rocks = the crew's bird and rock experts. Peak Powers (the old "cheat codes") keep the key "codes".
 function saveSimConfig(me, p) {
   if (me.role !== "owner") throw userError("Only the sheet's owner can change the simulator settings.");
   var clean = cleanSimConfig(p.config);
   var text = JSON.stringify(clean);
-  if (text.length > 20000) throw userError("Simulator settings are too big.");
+  if (text.length > 45000) throw userError("Simulator settings are too big.");
   return withLock(function () {
     var now = nowIso();
     upsert("SimConfig", { key: "config", value: text, person: me.id, updated_at: now }, "key");
@@ -26,7 +29,8 @@ function cleanSimConfig(c) {
     if (!Array.isArray(a) || a.length > max || a.some(function (x) { return typeof x !== "string" || !SIM_ID.test(x); })) throw userError("Bad simulator settings.");
     return a.slice();
   }
-  var out = { order: { gear: ids(c.order && c.order.gear, 60), codes: ids(c.order && c.order.codes, 60) }, rules: {}, checkFrom: "", bikeBroken: [] };
+  var out = { order: { gear: ids(c.order && c.order.gear, 120), codes: ids(c.order && c.order.codes, 120) }, rules: {}, checkFrom: "", bikeBroken: [],
+    live: ids(c.live, 120), tags: {}, noShades: [], birds: [], rocks: [] };
   var rules = c.rules || {};
   if (typeof rules !== "object") throw userError("Bad simulator settings.");
   Object.keys(rules).forEach(function (k) {
@@ -35,10 +39,19 @@ function cleanSimConfig(c) {
     out.rules[k] = { by: r.by, need: need };
   });
   if (c.checkFrom) { if (typeof c.checkFrom !== "string" || !SIM_PERSON.test(c.checkFrom)) throw userError("Bad simulator settings."); out.checkFrom = c.checkFrom; }
-  if (c.bikeBroken !== undefined) {
-    if (!Array.isArray(c.bikeBroken) || c.bikeBroken.length > 30 || c.bikeBroken.some(function (x) { return typeof x !== "string" || !SIM_PERSON.test(x); })) throw userError("Bad simulator settings.");
-    out.bikeBroken = c.bikeBroken.slice();
-  }
+  ["bikeBroken", "noShades", "birds", "rocks"].forEach(function (key) { // lists of people (Roster ids)
+    var a = c[key];
+    if (a === undefined) return;
+    if (!Array.isArray(a) || a.length > 30 || a.some(function (x) { return typeof x !== "string" || !SIM_PERSON.test(x); })) throw userError("Bad simulator settings.");
+    out[key] = a.slice();
+  });
+  var tags = c.tags || {};
+  if (typeof tags !== "object" || Array.isArray(tags) || Object.keys(tags).length > 160) throw userError("Bad simulator settings.");
+  Object.keys(tags).forEach(function (k) { // taglines: plain text, shown with textContent in the app
+    var t = tags[k];
+    if (!SIM_ID.test(k) || typeof t !== "string" || t.length > 160) throw userError("Bad simulator settings.");
+    if (t.trim()) out.tags[k] = t.trim();
+  });
   return out;
 }
 

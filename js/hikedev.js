@@ -1,14 +1,18 @@
 // @ts-check
 // HIKING SIMULATOR: DEVELOPER MODE (owner, Dec 12 2026: "Turn on developer mode in the app so I can drag and rearrange
-// the order of accessories and cheat codes, and type in the steps, virtual peak, or real peak criteria").
+// the order of accessories and cheat codes, and type in the steps, virtual peak, or real peak criteria"). Cheat codes are
+// called Peak Powers since Dec 16 2026 (owner). Also since Dec 16 2026: the new ideas (drafts in js/hikeitems.js) are
+// tuned here first: rewrite any tagline, tick "In the game" to give a new idea to everyone, and try them on your own
+// hiker; filter the lists (all, new ideas, needs a drawing, in the game).
 // At the bottom of the "Pick your hiker" panel (js/hikesheet.js), for the sheet's owner (Roster role "owner") or in
 // demo mode. "Save for everyone" sends the settings to the sheet's SimConfig tab (apps-script/SimConfig.gs; the server
 // refuses anyone but the owner), and every phone uses them over the defaults in js/hikeitems.js.
-// Two settings are about people, so they live only on the private sheet, never in this public code: whose name signs
-// the million dollar check, and whose bike pedal is broken (owner's jokes, Dec 12 2026).
+// Settings about people live only on the private sheet, never in this public code: whose name signs the million dollar
+// check, whose bike pedal is broken (owner's jokes, Dec 12 2026), who can't use sunglasses, and the crew's bird and rock
+// experts (owner, Dec 16 2026; where the experts show in the app is still to be decided).
 var HikeDev = (function () {
   "use strict";
-  var h = U.h, openNow = false;
+  var h = U.h, openNow = false, show = "all"; // show = the list filter
   /** @type {SimConfig | null} */ var draft = null;
 
   /** the settings being edited: what's saved, or the defaults @returns {SimConfig} */
@@ -16,7 +20,8 @@ var HikeDev = (function () {
     var cfg = Data.state.simconfig || {};
     /** @type {Record<string, { by: string, need: number }>} */ var rules = {};
     HikeItems.gear().filter(function (k) { return !k.winter; }).concat(/** @type {any[]} */ (HikeItems.codes())).forEach(function (k) { rules[k.id] = { by: k.by, need: k.need }; });
-    return { order: { gear: HikeItems.gear().filter(function (k) { return !k.winter; }).map(id), codes: HikeItems.codes().map(id) }, rules: rules, checkFrom: cfg.checkFrom || "", bikeBroken: (cfg.bikeBroken || []).slice() };
+    return { order: { gear: HikeItems.gear().filter(function (k) { return !k.winter; }).map(id), codes: HikeItems.codes().map(id) }, rules: rules, checkFrom: cfg.checkFrom || "", bikeBroken: (cfg.bikeBroken || []).slice(),
+      live: (cfg.live || []).slice(), tags: Object.assign({}, cfg.tags || {}), birds: (cfg.birds || []).slice(), rocks: (cfg.rocks || []).slice(), noShades: (cfg.noShades || []).slice() };
   }
   /** @param {{ id: string }} k */
   function id(k) { return k.id; }
@@ -29,17 +34,28 @@ var HikeDev = (function () {
     wrap.appendChild(flip);
     if (!openNow) return wrap;
     var d = draft || (draft = start()), said = h("p", { class: "gear-said", "aria-live": "polite" });
-    var byName = /** @type {Record<string, string>} */ ({});
-    HikeItems.GEAR.forEach(function (k) { byName[k.id] = k.name + (k.winter ? " (winter)" : ""); });
-    HikeItems.POWERS.forEach(function (k) { byName[k.id] = k.name + (k.winter ? " (winter)" : ""); });
+    /** @type {Record<string, Gear | Power>} */ var items = {};
+    /** @param {Gear | Power} k */ function add(k) { items[k.id] = k; }
+    HikeItems.GEAR.forEach(add); HikeItems.POWERS.forEach(add);
     var order = d.order || (d.order = {}), rules = d.rules || (d.rules = {});
+    var tryBox = /** @type {HTMLInputElement} */ (h("input", { type: "checkbox" }));
+    tryBox.checked = HikeItems.trying();
+    tryBox.addEventListener("change", function () { HikeItems.setTrying(tryBox.checked); redo(); });
+    var drafts = HikeItems.GEAR.filter(isNew).length + HikeItems.POWERS.filter(isNew).length;
+    var inGame = (d.live || []).length;
     wrap.append(
       h("p", { class: "gear-demo-h" }, "Developer mode"),
-      h("p", null, "Drag the handles to reorder. Pick what unlocks each one and type the number."),
-      h("h4", null, "Accessories"), list(order.gear || [], byName, rules, function (ids) { order.gear = ids; }),
-      h("h4", null, "Cheat codes"), list(order.codes || [], byName, rules, function (ids) { order.codes = ids; }),
+      h("label", { class: "gear-flip" }, tryBox, " Try the new ideas on my hiker (this phone only)"),
+      h("div", { class: "gear-chips dev-show", role: "group", "aria-label": "Show" }, [["all", "All"], ["new", "New ideas (" + drafts + ")"], ["todo", "Needs a drawing"], ["live", "In the game (" + inGame + ")"]].map(function (f) {
+        return h("button", { type: "button", class: "gear-chip" + (show === f[0] ? " on" : ""), "aria-pressed": String(show === f[0]), onclick: function () { show = f[0]; redo(); } }, f[1]);
+      })),
+      h("h4", null, "Accessories"), list(order.gear || [], items, d, function (ids) { order.gear = ids; }),
+      h("h4", null, "Peak Powers"), list(order.codes || [], items, d, function (ids) { order.codes = ids; }),
       h("h4", null, "Million dollar check"), signer(d),
-      h("h4", null, "Bike pedal broken for"), broken(d),
+      h("h4", null, "Bike pedal broken for"), people(d, "bikeBroken"),
+      h("h4", null, "Can't use sunglasses"), people(d, "noShades"),
+      h("h4", null, "Bird experts"), people(d, "birds"),
+      h("h4", null, "Rock experts"), people(d, "rocks"),
       h("div", { class: "gear-enter" },
         h("button", { type: "button", class: "gear-go", onclick: function () {
           Data.send("saveSimConfig", { config: JSON.parse(JSON.stringify(d)) });
@@ -47,30 +63,50 @@ var HikeDev = (function () {
           setTimeout(redo, 900);
         } }, "Save for everyone"),
         h("button", { type: "button", class: "gear-off", onclick: function () {
-          Data.send("saveSimConfig", { config: { checkFrom: d.checkFrom, bikeBroken: d.bikeBroken } }); // the people settings stay
+          Data.send("saveSimConfig", { config: { checkFrom: d.checkFrom, bikeBroken: d.bikeBroken, noShades: d.noShades, birds: d.birds, rocks: d.rocks, live: d.live, tags: d.tags } }); // the people, the new ideas in the game and the taglines stay
           draft = start(); said.textContent = "Back to the app's order and unlocks."; setTimeout(redo, 900);
         } }, "Reset")),
       said);
     return wrap;
   }
 
-  // One reorderable list: handle, name, "steps / virtual peaks / real peaks", the number.
-  /** @param {string[]} ids @param {Record<string, string>} names @param {Record<string, { by: string, need: number }>} rules @param {(ids: string[]) => void} set */
-  function list(ids, names, rules, set) {
+  /** @param {{ draft?: boolean }} k */
+  function isNew(k) { return !!k.draft; }
+
+  // One reorderable list. Each row: handle, name, "steps / virtual peaks / real peaks", the number, and under it the
+  // tagline (edit in place; owner, Dec 16 2026: "Each item gets a one-line funny quirk or tagline"). A new idea also
+  // has "In the game", and says when it has no drawing yet. The filter hides rows; dragging is only for the full list.
+  /** @param {string[]} ids @param {Record<string, Gear | Power>} items @param {SimConfig} d @param {(ids: string[]) => void} set */
+  function list(ids, items, d, set) {
+    var rules = d.rules || (d.rules = {}), tags = d.tags || (d.tags = {}), live = d.live || (d.live = []);
     var ul = h("ul", { class: "gear-dev-list" });
     ids.forEach(function (k) {
-      var r = rules[k] || { by: "steps", need: 0 };
-      var by = /** @type {HTMLSelectElement} */ (h("select", { class: "gear-select", "aria-label": names[k] + ": unlocked by" },
+      var it = items[k];
+      if (!it) return;
+      var on = live.indexOf(k) >= 0;
+      if (show === "new" && !it.draft || show === "todo" && !it.todo || show === "live" && !(it.draft && on)) return;
+      var name = it.name + (it.winter ? " (winter)" : ""), r = rules[k] || { by: "steps", need: 0 };
+      var by = /** @type {HTMLSelectElement} */ (h("select", { class: "gear-select", "aria-label": name + ": unlocked by" },
         h("option", { value: "steps" }, "Steps"), h("option", { value: "vpeaks" }, "Virtual peaks"), h("option", { value: "peaks" }, "Real peaks")));
       by.value = r.by;
-      var need = /** @type {HTMLInputElement} */ (h("input", { type: "number", class: "gear-fake gear-need", min: "0", inputmode: "numeric", value: String(r.need), "aria-label": names[k] + ": how many" }));
+      var need = /** @type {HTMLInputElement} */ (h("input", { type: "number", class: "gear-fake gear-need", min: "0", inputmode: "numeric", value: String(r.need), "aria-label": name + ": how many" }));
       function keep() { rules[k] = { by: by.value, need: Math.max(0, Math.round(+need.value || 0)) }; }
       by.addEventListener("change", keep); need.addEventListener("change", keep);
-      var grip = h("span", { class: "gear-grip no-swipe", "aria-hidden": "true" }, "≡");
-      var li = h("li", { "data-id": k }, grip, h("b", null, names[k] || k), by, need);
-      drag(grip, li, ul, function () { set(/** @type {HTMLElement[]} */ (Array.prototype.slice.call(ul.children)).map(function (x) { return x.dataset.id || ""; })); });
+      var tag = /** @type {HTMLTextAreaElement} */ (h("textarea", { class: "gear-tag", rows: "2", maxlength: "160", "aria-label": name + ": tagline" }));
+      tag.value = tags[k] || it.what;
+      tag.addEventListener("change", function () { var v = tag.value.trim(); if (!v || v === it.what) delete tags[k]; else tags[k] = v; });
+      var extra = null;
+      if (it.draft) {
+        var cb = /** @type {HTMLInputElement} */ (h("input", { type: "checkbox" })); cb.checked = on;
+        cb.addEventListener("change", function () { var l = (d.live || []).filter(function (x) { return x !== k; }); d.live = cb.checked ? l.concat([k]) : l; });
+        extra = h("div", { class: "gear-dev-new" }, h("label", { class: "gear-flip" }, cb, " In the game"), it.todo ? h("em", null, "Drawing to come") : null);
+      }
+      var grip = show === "all" ? h("span", { class: "gear-grip no-swipe", "aria-hidden": "true" }, "≡") : h("span", { class: "gear-grip" });
+      var li = h("li", { "data-id": k }, grip, h("b", null, name, it.draft ? h("small", { class: "gear-new" }, "New") : null), by, need, h("div", { class: "gear-dev-more" }, tag, extra));
+      if (show === "all") drag(grip, li, ul, function () { set(/** @type {HTMLElement[]} */ (Array.prototype.slice.call(ul.children)).map(function (x) { return x.dataset.id || ""; })); });
       ul.appendChild(li);
     });
+    if (!ul.children.length) ul.appendChild(h("li", { class: "gear-dev-none" }, "Nothing here."));
     return ul;
   }
   // Drag by the handle (works with a finger): the row moves past the rows it's dragged over.
@@ -100,14 +136,15 @@ var HikeDev = (function () {
     s.addEventListener("change", function () { d.checkFrom = s.value || undefined; });
     return h("label", { class: "gear-flip" }, "Signed by ", s);
   }
-  /** whose bike pedal is broken @param {SimConfig} d */
-  function broken(d) {
+  /** tick boxes, one per hiker, for a list of people (bike pedal broken, no sunglasses, bird experts, rock experts)
+   * @param {SimConfig} d @param {"bikeBroken" | "noShades" | "birds" | "rocks"} key */
+  function people(d, key) {
     return h("div", null, App.hikers().map(function (p) {
       var cb = /** @type {HTMLInputElement} */ (h("input", { type: "checkbox" }));
-      cb.checked = (d.bikeBroken || []).indexOf(p.id) >= 0;
+      cb.checked = (d[key] || []).indexOf(p.id) >= 0;
       cb.addEventListener("change", function () {
-        var b = (d.bikeBroken || []).filter(function (x) { return x !== p.id; });
-        d.bikeBroken = cb.checked ? b.concat([p.id]) : b;
+        var b = (d[key] || []).filter(function (x) { return x !== p.id; });
+        d[key] = cb.checked ? b.concat([p.id]) : b;
       });
       return h("label", { class: "gear-flip" }, cb, " " + (p.trail || p.name));
     }));
