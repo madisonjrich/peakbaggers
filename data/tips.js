@@ -23,6 +23,7 @@ var TIPS = [
   { by: "A", text: "Beware of the \"slinky effect\": when faster hikers surge ahead and stop to wait, they get a break, but the moment the last hiker catches up, the group starts moving again. Make sure everyone gets to rest together." },
   { by: "A", text: "Let the slowest hiker set the group pace: keep a steady, unified rhythm based on the slowest person in the group so everyone gets proper breaks. In winter especially, overexerting the back of the pack leads to dangerous overheating and sweat." },
   { by: "A", text: "Dispose of dishwater properly: avoid dumping dishwater near the lean-to. Rinse your dish and drink the remaining water (\"camp soup\") if you're brave enough. Otherwise, dig a sump hole well away from sleeping areas and water sources." },
+  { by: "", text: "Be bold, start cold: when you leave the car in winter, don't overdress. You're going to heat up fast when you start moving." },
   { by: "B", text: "Manage winter layers early (\"be selfish and picky\"): speak up and stop to shed layers the moment you start feeling too warm. Sweating in winter chills you rapidly once you stop moving, so stay ahead of temperature changes." },
   { by: "B", text: "Consider trail runners over boots: they're a lightweight, breathable alternative to heavy hiking boots, reduce foot fatigue, and dry out much faster." },
   { by: "B", text: "Carry a warm drink in winter: keep a hot drink in an insulated bottle (like a Hydro Flask) to sip on breaks and help keep your core warm." },

@@ -150,11 +150,32 @@ var Trips = (function () {
       img, h("span", { class: "peak-shade" }),
       // Snowflake right after the date; the star moved to the key-event lines (owner, Dec 9 2026, round 19).
       h("span", { class: "peak-stamp" }, t.start ? U.niceDate(t.start) : "Date unknown", winter(t) ? h("span", { class: "stamp-snow" }, snow(16)) : null),
-      U.isPlan(t) ? h("span", { class: "plan-badge" }, planWord(t)) : null,
+      U.isPlan(t) ? h("span", { class: "plan-badge" }, planWord(t)) : finishPatch(t, personId, "on-tile"),
       h("span", { class: "peak-foot" },
         // Nickname first, the peaks climbed underneath (owner, Dec 9 2026, round 17); no nickname = just the peaks.
         h("span", { class: "peak-info" }, t.title ? h("b", { class: "trip-nick wrap" }, nick(t)) : null,
           h("span", { class: "peak-name wrap" + (t.title ? " under" : "") }, peakNames(t)), keyLines(t, personId), who.length ? Faces.row(who) : null)));
+  }
+
+  // The 46er patch on a trip that holds someone's 46th peak (owner, Dec 16 2026), on its button and on its card. The
+  // winter rocker goes under it when the trip finished someone's winter 46. The pictures come from the owner's Drive
+  // (Photos.patch; never in the public repo): with none there (no signal, or the public demo) nothing shows.
+  // personId: only count that hiker's own finish (their Past trips page).
+  /** @param {Trip} t @param {Id | undefined} personId @param {string} cls */
+  function finishPatch(t, personId, cls) {
+    if (U.isPlan(t)) return null;
+    var evs = events(personId).filter(function (ev) { return ev.trip === t.id && (ev.kind === "finish" || ev.kind === "winter46"); });
+    if (!evs.length) return null;
+    var winter46 = evs.some(function (ev) { return ev.kind === "winter46"; });
+    /** @param {string} name @param {string} c @param {string} alt */
+    function img(name, c, alt) {
+      var el = h("img", { class: c, alt: alt, hidden: true });
+      el.onload = function () { el.hidden = false; };
+      el.onerror = function () { el.remove(); };
+      Photos.patch(name).then(function (u) { el.src = u; }).catch(function () { el.remove(); });
+      return el;
+    }
+    return h("span", { class: "finish-patch " + cls }, img("46r", "finish-46r", "46-R patch"), winter46 ? img("winter", "finish-rocker", "Winter 46-R rocker") : null);
   }
 
   // A plan (owner, Dec 9 2026, round 19) is marked "Upcoming" until its first day, then "Planned" (not logged yet).
@@ -177,6 +198,7 @@ var Trips = (function () {
       // keyEvents words them "Name's first winter peak: Cascade". The app shows the trail name, as a proper
       // possessive ("Nine Lives' first winter peak"), and drops the peak: it's already on the button (owner, Dec 9 2026).
       if (who && ev.kind !== "star" && label.indexOf(who.name + "'s ") === 0) label = U.possessive(who.trail || who.name) + label.slice(who.name.length + 2);
+      else if (who && ev.kind !== "star" && label.indexOf(who.name + " ") === 0) label = (who.trail || who.name) + label.slice(who.name.length); // "Ash finished the winter 46"
       if (ev.kind !== "star") label = label.replace(/: [^:]*$/, "");
       return h("span", null, U.star(true, 14), label); // the star is the line's bullet (round 19)
     }));
@@ -258,5 +280,5 @@ var Trips = (function () {
   }
 
   return { card: card, list: list, view: view, open: open, snow: snow, whoOn: whoOn, keyTrips: keyTrips, events: events, stockOf: stockOf,
-    winter: winter, nick: nick, peakNames: peakNames, addPhotos: addPhotos };
+    winter: winter, nick: nick, peakNames: peakNames, addPhotos: addPhotos, finishPatch: finishPatch };
 })();

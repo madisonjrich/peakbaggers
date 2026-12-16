@@ -2,7 +2,8 @@
 // TRIP CARD: the open card for one logged trip (owner's round, Dec 14 2026). Top to bottom:
 // - The trip's photos: swipe through them, dots show how many, tap for full screen (js/tripphotos.js). No trip
 //   photos yet: its tallest peak's photo, as before.
-// - Nickname, dates, and the summit weather in the corner: one day at a time; tap it for the next day.
+// - Nickname, dates, and the summit weather in the corner: picture, date, summit high / low, one day at a time; tap
+//   it for the next day, press and hold it for the rest.
 // - Peaks in the order they were hiked (grouped by day on a multi-day trip). Tap one for its peak card, as seen
 //   by whoever is signed in.
 // - Who went (faces only), where they stayed (one line per night), the Stewart's scoops rated on the trip, and the
@@ -31,6 +32,8 @@ var TripCard = (function () {
   // ---------- Weather: one day at a time ----------
   // Round 17 put the summit weather in the card's top right corner. A multi-day trip used to stack every day there
   // and cover the text below (owner, Dec 14 2026): now one day shows, and a tap moves to the next (dots say how many).
+  // Owner, Dec 16 2026: the corner shows only the weather picture, the date and the summit temperature (high / low);
+  // press and hold it for the rest (trailhead temperature, rain or snow, wind) for every day of the trip.
   /** @param {Trip} t @param {HTMLElement} credit */
   function weatherBox(t, credit) {
     var q = Weather.question(t);
@@ -40,26 +43,46 @@ var TripCard = (function () {
     Weather.forTrip(t).then(function (w) {
       var i = 0, n = w.days.length;
       function draw() {
-        var d = w.days[i], b = w.base && w.base.days[i] && w.base.days[i].date === d.date ? w.base.days[i] : null;
+        var d = w.days[i];
         U.clear(box).appendChild(h("div", { class: "wx-day" }, Weather.icon(d.code),
           h("div", { class: "wx-text" },
-            n > 1 ? h("div", { class: "wx-date" }, short(d.date)) : null,
-            h("div", { class: "wx-temps" }, h("b", null, Weather.temps(d)), h("span", null, " summit")),
-            h("div", { class: "wx-line" }, (b ? Weather.temps(b) + " trailhead · " : "") + Weather.line(d))),
+            h("div", { class: "wx-date" }, short(d.date)),
+            h("div", { class: "wx-temps" }, h("b", null, Weather.temps(d)))),
           n > 1 ? h("div", { class: "wx-dots", "aria-hidden": "true" }, w.days.map(function (_, k) { return h("span", { class: k === i ? "on" : "" }); })) : null));
-        box.setAttribute("aria-label", "Weather on " + peakName + ", " + U.niceDate(d.date) + (n > 1 ? ". Tap for the next day." : ""));
+        box.setAttribute("aria-label", "Summit weather on " + peakName + ", " + U.niceDate(d.date) + ": " + Weather.temps(d) + ", " + d.what + "." +
+          (n > 1 ? " Tap for the next day." : "") + " Press and hold for more.");
       }
       if (n > 1) box.addEventListener("click", function () { i = (i + 1) % n; draw(); });
-      else box.disabled = true;
+      U.longPress(box, function () { weatherSheet(w, peakName); });
       draw();
-      credit.appendChild(h("span", null, " Weather on " + peakName + ": model estimates (°F), not station readings; trailhead = " +
-        (w.base ? w.base.name : "not available") + ", the nearest DEC parking. ",
+      credit.appendChild(h("span", null, " " + wxSource(w, peakName) + " ",
         h("a", { href: "https://open-meteo.com/", target: "_blank", rel: "noopener" }, "Weather data by Open-Meteo.com")));
       box.hidden = false;
       var sheet = box.closest(".sheet");
       if (sheet) sheet.classList.add("has-wx");
     }).catch(function () { /* no signal or no data: leave it out */ });
     return box;
+  }
+  /** @param {WxResult} w @param {string} peakName */
+  function wxSource(w, peakName) {
+    return "Weather on " + peakName + ": model estimates (°F), not station readings; trailhead = " +
+      (w.base ? w.base.name : "not available") + ", the nearest DEC parking.";
+  }
+  // The whole weather, every day of the trip, in its own sheet (press and hold the corner).
+  /** @param {WxResult} w @param {string} peakName */
+  function weatherSheet(w, peakName) {
+    App.sheet("Weather", h("div", { class: "wx-full" },
+      w.days.map(function (d, k) {
+        var b = w.base && w.base.days[k] && w.base.days[k].date === d.date ? w.base.days[k] : null;
+        return h("div", { class: "wx-full-day" }, Weather.icon(d.code),
+          h("div", null,
+            h("p", { class: "wx-full-date" }, U.niceDate(d.date)),
+            h("p", null, h("b", null, Weather.temps(d)), " on " + peakName),
+            b ? h("p", null, h("b", null, Weather.temps(b)), " at the trailhead") : null,
+            h("p", { class: "wx-full-line" }, Weather.line(d))));
+      }),
+      h("p", { class: "fine" }, wxSource(w, peakName) + " ",
+        h("a", { href: "https://open-meteo.com/", target: "_blank", rel: "noopener" }, "Weather data by Open-Meteo.com"))), "edit-sheet");
   }
 
   // ---------- Peaks, in hiking order ----------
@@ -193,6 +216,7 @@ var TripCard = (function () {
       if (ev.trip !== t.id || ev.kind === "star") return;
       var who2 = ev.person ? App.person(ev.person) : null, label = ev.label;
       if (who2 && label.indexOf(who2.name + "'s ") === 0) label = U.possessive(who2.trail || who2.name) + label.slice(who2.name.length + 2);
+      else if (who2 && label.indexOf(who2.name + " ") === 0) label = (who2.trail || who2.name) + label.slice(who2.name.length);
       out.push(h("div", { class: "stat-row key-event" }, h("span", null, U.star(true, 16), " Milestone"), h("b", null, label)));
     });
     return out;
@@ -248,7 +272,7 @@ var TripCard = (function () {
     var close = App.sheet(t.title ? Trips.nick(t) : Trips.peakNames(t), h("div", null,
       date,
       weatherBox(t, credit),
-      h("div", { class: "photo-gap" }, hero && hero.dots),
+      h("div", { class: "photo-gap" }, hero && hero.dots, Trips.finishPatch(t, personId, "on-card")),
       h("div", { class: "sheet-stats" },
         key ? h("div", { class: "stat-row key-event" }, h("span", null, U.star(true, 16), " Key event"), h("b", null, t.keyLabel || "Milestone")) : null,
         peaks, whoRow, stayed, scoops,
