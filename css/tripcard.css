@@ -54,6 +54,13 @@
 :root .trip-notes .note-text { margin: 0; white-space: pre-line; }
 :root .trip-notes .note-extra { margin: 6px 0 0; color: var(--j-ink); }
 :root .trip-notes .note-extra span { color: var(--j-muted); }
+/* A blank note waiting to be written (owner, Dec 16 2026): dashed edge, the button fills the box. */
+:root .trip-notes .note.note-blank { border-style: dashed; background: transparent; }
+:root .trip-notes .note-add { display: block; width: 100%; min-height: 44px; margin: 0; padding: 0; border: 0; background: none;
+  color: var(--j-muted); font: inherit; text-align: left; cursor: pointer; }
+.edit-sheet .note-more label { display: block; margin: 14px 0 4px; }
+.edit-sheet .note-more input, .edit-sheet .note-more textarea { width: 100%; }
+.edit-sheet .note-more textarea { min-height: 72px; }
 
 /* ---- Small photos: tap for full screen ---- */
 .trip-photos .thumb { padding: 0; border: 0; background: none; border-radius: 8px; overflow: hidden; cursor: zoom-in; }
@@ -63,7 +70,7 @@
 .holdable { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; transition: transform .45s cubic-bezier(.2, .8, .2, 1), background-color .45s; }
 .holdable.holding { transform: scale(.98); }
 .stat-row.holdable.holding, .note.holdable.holding { background-color: rgba(248, 186, 15, .16) !important; }
-.edit-sheet textarea.big-note { min-height: 45dvh; font-size: 16px; line-height: 1.45; }
+.edit-sheet textarea.big-note { min-height: 30dvh; font-size: 16px; line-height: 1.45; }
 .order-row { display: grid; grid-template-columns: 28px 1fr 44px 44px; gap: 8px; align-items: center; margin: 6px 0; }
 .order-no { color: var(--j-yellow); text-align: center; }
 .order-row .btn { width: 44px; min-height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; }
