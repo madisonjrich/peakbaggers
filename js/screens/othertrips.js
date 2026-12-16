@@ -213,7 +213,7 @@ var OtherTrips = (function () {
     } }, "Add your note") : null;
     var close = App.sheet(name(t), h("div", null,
       date,
-      hero ? h("div", { class: "photo-gap" }, hero.dots) : h("div", { class: "kind-hero" }, art(t.kind)),
+      hero ? null : h("div", { class: "kind-hero" }, art(t.kind)),
       h("div", { class: "sheet-stats" }, kindRow, bonusRow, placeRow, whoRow, stayed, scoops,
         n ? row("Days", n + " days, " + (n - 1) + (n === 2 ? " night" : " nights")) : null),
       notes.length ? h("div", { class: "trip-notes" }, h("h3", { class: "notes-head" }, personId ? "Notes" : "Trip notes"),
