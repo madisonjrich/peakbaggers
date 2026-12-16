@@ -8,7 +8,7 @@
 //   by whoever is signed in.
 // - Who went (faces only), where they stayed (one line per night), the Stewart's scoops rated on the trip, and the
 //   numbers that are special to this trip (days and nights, first-time bags, milestones, everyone's count after it).
-// - Trip notes, each with the hiker's face and trail name.
+// - Trip notes, each with the hiker's face and trail name; a blank one for each hiker on the trip with none yet.
 // - The trip's photos small, Add photos and Edit trip.
 // Press and hold any line to change it (nickname, dates, peaks' order, who went, stayed at, scoops, your note).
 // Opened from a hiker's page it shows only that hiker's notes and numbers.
@@ -225,8 +225,11 @@ var TripCard = (function () {
   // ---------- Trip notes ----------
   /** @type {["snack" | "gear" | "lessons" | "leave", string][]} */
   var EXTRAS = [["snack", "Favorite snack"], ["gear", "Favorite gear"], ["lessons", "Lessons learned"], ["leave", "Gear you would leave behind next time"]];
+  /** @param {Note} n */
+  function hasWords(n) { return !!(n.text || EXTRAS.some(function (x) { return n[x[0]]; })); }
   /** @param {Note} n @param {() => void} done */
   function noteBlock(n, done) {
+    if (!hasWords(n)) return blankNote(n.person, n.trip, done, n);
     var el = h("div", { class: "note" },
       h("p", { class: "note-who" }, Faces.head(App.person(n.person)), h("b", null, trail(n.person))),
       n.text ? h("p", { class: "note-text" }, n.text) : null,
@@ -234,12 +237,45 @@ var TripCard = (function () {
     if (App.canActFor(n.person)) U.longPress(el, function () { editNote(n, done); });
     return el;
   }
+  // A blank note for a hiker on the trip who hasn't written one yet (owner, Dec 16 2026: "leave a blank note in
+  // the app for people to fill in"). Only shown to someone who can write it: the hiker, or whoever logs for them.
+  /** @param {Id} person @param {Id} tripId @param {() => void} done @param {Note} [had] the empty note row, if there is one */
+  function blankNote(person, tripId, done, had) {
+    if (!App.canActFor(person)) return null;
+    var n = had || { id: U.newId(), trip: tripId, person: person, text: "" };
+    return h("div", { class: "note note-blank" },
+      h("p", { class: "note-who" }, Faces.head(App.person(person)), h("b", null, trail(person))),
+      h("button", { class: "note-add", onclick: function () { editNote(n, done); } }, person === Data.state.me ? "Add your note" : "Add a note"));
+  }
+  // The notes part of a trip card: everyone's notes, then a blank one for each hiker on the trip who has none.
+  /** @param {Id} tripId @param {Id | undefined} personId @param {Id[]} who @param {() => void} done */
+  function notesPart(tripId, personId, who, done) {
+    var notes = Rules.live(Data.state.notes).filter(function (n) { return n.trip === tripId && (!personId || n.person === personId); });
+    var blocks = notes.map(function (n) { return noteBlock(n, done); });
+    who.filter(function (p) { return (!personId || p === personId) && !notes.some(function (n) { return n.person === p; }); })
+      .forEach(function (p) { blocks.push(blankNote(p, tripId, done)); });
+    blocks = blocks.filter(Boolean);
+    return blocks.length ? h("div", { class: "trip-notes" }, h("h3", { class: "notes-head" }, personId ? "Notes" : "Trip notes"), blocks) : null;
+  }
+  // The note editor: the note, then favorite snack, favorite gear, lessons learned and what to leave behind
+  // (the same boxes as Edit trip, so a blank note can be filled in from the card).
   /** @param {Note} n @param {() => void} done */
   function editNote(n, done) {
     var box = h("textarea", { class: "big-note", maxlength: "5000", "aria-label": "Note" }, n.text || "");
-    var close = App.sheet(U.possessive(trail(n.person)) + " note", h("div", null, box,
+    /** @type {Record<string, HTMLInputElement | HTMLTextAreaElement>} */
+    var more = {};
+    var fields = EXTRAS.map(function (x) {
+      var id = "note-" + x[0], long = x[0] === "lessons" || x[0] === "leave";
+      more[x[0]] = /** @type {HTMLInputElement | HTMLTextAreaElement} */ (long
+        ? h("textarea", { id: id, maxlength: "2000" }, n[x[0]] || "")
+        : h("input", { type: "text", id: id, maxlength: "200", autocomplete: "off", value: n[x[0]] || "" }));
+      return [h("label", { for: id }, x[1]), more[x[0]]];
+    });
+    var close = App.sheet(U.possessive(trail(n.person)) + " note", h("div", null, box, h("div", { class: "note-more" }, fields),
       h("button", { class: "btn wide mt", onclick: function () {
-        Data.send("saveNote", { note: Object.assign({}, n, { text: box.value.trim() }) }); close(); done();
+        /** @type {Note} */ var out = Object.assign({}, n, { text: box.value.trim() });
+        EXTRAS.forEach(function (x) { out[x[0]] = more[x[0]].value.trim(); });
+        Data.send("saveNote", { note: out }); close(); done();
       } }, "Save note")), "edit-sheet");
   }
 
@@ -253,7 +289,6 @@ var TripCard = (function () {
     var trip = t;
     var who = Trips.whoOn(tripId), key = Trips.keyTrips(personId)[tripId], top = Trips.stockOf(t), ph = top && PHOTOS[top.id];
     var canEdit = !!s.me; // anyone on the crew can fix any saved trip (owner, Dec 14 2026)
-    var notes = Rules.live(s.notes).filter(function (n) { return n.trip === tripId && (!personId || n.person === personId); });
     var days = t.start ? U.niceDate(t.start) + (t.end && t.end !== t.start ? " to " + U.niceDate(t.end) : "") : "Date unknown";
     var tripPhotos = Photos.ofTrip(t.id);
     function again() { close(); open(tripId, personId); }
@@ -277,8 +312,7 @@ var TripCard = (function () {
         key ? h("div", { class: "stat-row key-event" }, h("span", null, U.star(true, 16), " Key event"), h("b", null, t.keyLabel || "Milestone")) : null,
         peaks, whoRow, stayed, scoops,
         numbers(t, personId, who)),
-      notes.length ? h("div", { class: "trip-notes" }, h("h3", { class: "notes-head" }, personId ? "Notes" : "Trip notes"),
-        notes.map(function (n) { return noteBlock(n, again); })) : null,
+      notesPart(tripId, personId, who, again),
       TripPhotos.strip(t, viewPhotos),
       h("div", { class: "row photo-btns trip-btns" }, Trips.addPhotos(t, again),
         canEdit ? h("button", { class: "btn light", onclick: editTrip }, "Edit trip") : null),
@@ -298,5 +332,5 @@ var TripCard = (function () {
   }
 
   // Pieces the other-trip card (js/screens/othertrips.js) uses too.
-  return { open: open, stayedRow: stayedRow, editStayed: editStayed, editNick: editNick, faces: faces, scoopsRow: scoopsRow, noteBlock: noteBlock, editNote: editNote, row: row };
+  return { open: open, stayedRow: stayedRow, editStayed: editStayed, editNick: editNick, faces: faces, scoopsRow: scoopsRow, noteBlock: noteBlock, editNote: editNote, notesPart: notesPart, row: row };
 })();

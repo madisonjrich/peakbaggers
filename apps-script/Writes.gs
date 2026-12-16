@@ -193,7 +193,7 @@ function deleteTrip(me, p) {
   });
 }
 
-// Notes belong to their author. payload: { note: {id, trip, person, text, deleted} }
+// Notes belong to their author. payload: { note: {id, trip, person, text, snack, gear, lessons, leave, deleted} }
 function saveNote(me, p) {
   var n = p.note || {};
   if (!isId(n.id) || !isId(n.trip)) throw userError("Bad note.");
@@ -204,8 +204,13 @@ function saveNote(me, p) {
     if (!canActFor(me, author, roster)) throw userError("You can only edit your own notes.", "forbidden");
     if (!readTable("Trips").some(function (t) { return t.id === n.trip; })) throw userError("No such trip.");
     var now = nowIso();
-    upsert("Notes", { id: n.id, trip: old ? old.trip : n.trip, person: author, text: text(n.text, 5000),
-      updated_at: now, deleted: n.deleted === "Y" ? "Y" : "" });
+    var rec = { id: n.id, trip: old ? old.trip : n.trip, person: author, text: text(n.text, 5000),
+      updated_at: now, deleted: n.deleted === "Y" ? "Y" : "" };
+    // The card's note editor also sends snack, gear, lessons and leave (owner, Dec 16 2026); a box not sent keeps what the row has.
+    [["snack", 200], ["gear", 200], ["lessons", 2000], ["leave", 2000]].forEach(function (f) {
+      if (Object.prototype.hasOwnProperty.call(n, f[0])) rec[f[0]] = text(n[f[0]], f[1]).trim();
+    });
+    upsert("Notes", rec);
     return { ok: true, updated_at: now };
   });
 }
