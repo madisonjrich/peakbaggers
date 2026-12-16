@@ -152,9 +152,21 @@ a.peak-link { display: inline-flex; align-items: center; text-decoration: none; 
 
 /* The 46er patch on a trip that finished someone's 46 (owner, Dec 16 2026): top right of its button, and bottom left
    of the photo on its card. The winter rocker tucks under the patch when it was a winter 46 finish. */
-.finish-patch { display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+/* One patch per hiker who finished on the trip (owner, Dec 16 2026), overlapping a little. */
+.finish-patches { display: flex; align-items: flex-start; pointer-events: none; }
+.finish-patch { display: flex; flex-direction: column; align-items: center; flex: none; }
 .finish-patch img[hidden] { display: none; }
 .finish-patch .finish-46r { width: 100%; height: auto; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .55)); }
 .finish-patch .finish-rocker { width: 150%; max-width: none; height: auto; margin-top: -14%; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .5)); }
-.finish-patch.on-tile { position: absolute; top: 10px; right: 12px; width: 56px; z-index: 1; }
-.trip-sheet .finish-patch.on-card { position: absolute; left: 12px; bottom: 12px; width: 76px; }
+/* Trip button: top right, extra patches stack to the left */
+.finish-patches.on-tile { position: absolute; top: 10px; right: 12px; z-index: 1; flex-direction: row-reverse; }
+.finish-patches.on-tile .finish-patch { width: 56px; }
+.finish-patches.on-tile .finish-patch + .finish-patch { margin-right: -16px; }
+.finish-patches.on-tile.many .finish-patch { width: 44px; }
+.finish-patches.on-tile.many .finish-patch + .finish-patch { margin-right: -12px; }
+/* Trip card: bottom left of the photo, extra patches stack to the right */
+.trip-sheet .finish-patches.on-card { position: absolute; left: 12px; bottom: 12px; z-index: 1; }
+.finish-patches.on-card .finish-patch { width: 76px; }
+.finish-patches.on-card .finish-patch + .finish-patch { margin-left: -20px; }
+.finish-patches.on-card.many .finish-patch { width: 60px; }
+.finish-patches.on-card.many .finish-patch + .finish-patch { margin-left: -16px; }

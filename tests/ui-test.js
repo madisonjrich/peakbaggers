@@ -163,6 +163,18 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       "weather: press and hold the corner for trailhead temps, feels like, snow, wind direction, sun and daylight"); }
   await page.locator(".sheet .close").last().evaluate(b => b.click());
   await page.locator(".sheet .close").last().evaluate(b => b.click());
+  // One 46er patch per hiker who finished on the trip (owner, Dec 16 2026); winter rocker only under the winter finisher's.
+  { const r = await page.evaluate(() => {
+      const t = Data.state.trips.filter(t => !U.isPlan(t) && !U.isOther(t))[0], ppl = Data.state.people.slice(0, 3), orig = Rules.keyEvents;
+      Rules.keyEvents = (s, f) => orig(s, f).filter(e => e.kind !== "finish" && e.kind !== "winter46").concat(
+        ppl.map(p => ({ kind: "finish", person: p.id, peak: "marcy", trip: t.id, date: t.start, label: "x" })),
+        [{ kind: "winter46", person: ppl[1].id, peak: "marcy", trip: t.id, date: t.start, label: "x" }]);
+      try { const all = Trips.finishPatch(t, undefined, "on-tile"), one = Trips.finishPatch(t, ppl[1].id, "on-tile");
+        return { all: all ? all.querySelectorAll(".finish-patch").length : 0, many: !!all && all.classList.contains("many"),
+          rockers: all ? all.querySelectorAll(".finish-patch")[1].querySelectorAll(".finish-rocker").length + all.querySelectorAll(".finish-rocker").length : 0,
+          one: one ? one.querySelectorAll(".finish-patch").length : 0 };
+      } finally { Rules.keyEvents = orig; } });
+    ok(r.all === 3 && r.many && r.one === 1 && r.rockers === 2, "trips: one 46er patch per finisher on the trip, only the hiker's own on their page " + JSON.stringify(r)); }
   // Round 16: trails reaching a bagged summit are guessed as used; a saved list on the trip wins
   const tg = await page.evaluate(() => ({ g: TrailUse.guess(["marcy"]), s: TrailUse.forTrip({ id: "x", trails: "Phelps Trail | Klondike Notch Trail" }) }));
   ok(tg.g.indexOf("Van Hoevenberg Trail To Marcy") >= 0 && tg.s.join() === "Phelps Trail,Klondike Notch Trail", "trails: guess from summits, saved list wins");
