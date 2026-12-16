@@ -1,26 +1,30 @@
 // @ts-check
 // HIKING SIMULATOR: WHAT YOU CAN PICK (the lists only; js/hikegear.js keeps your choices, js/hikesheet.js draws the
 // "Pick your hiker" panel). Owner's requests, Dec 11-12 2026. Step counts, peak counts, colours and the winter items
-// are Claude's calls unless marked as the owner's. The owner can reorder accessories and cheat codes and change what
+// are Claude's calls unless marked as the owner's. The owner can reorder accessories and Peak Powers and change what
 // unlocks them in developer mode (js/hikedev.js); those changes live on the sheet (SimConfig tab) and win over the
 // defaults here.
 /** What unlocks something: "steps" = lifetime simulator steps, "vpeaks" = different peaks summited in the simulator
  * ("virtual peaks"), "peaks" = real 46 peaks logged (owner, Dec 12 2026: "type in the steps, virtual peak, or real
  * peak criteria"). @typedef {"steps" | "vpeaks" | "peaks"} UnlockBy */
 /** An accessory. cat = its category (one worn per category); winter = only offered Dec 21 to Mar 21, in place of
- * the summer one named by swap. @typedef {{ id: string, name: string, cat: string, by: UnlockBy, need: number, what: string, winter?: boolean, swap?: string }} Gear */
-/** A cheat code. kind: "switch" stays on until tapped off; "boost" = mult steps a tap for secs; "ride" = carried
+ * the summer one named by swap. draft = a new idea the owner is still tuning in developer mode: nobody else sees it
+ * until the owner ticks "In the game" there (owner, Dec 16 2026: "so I can tune them there before anything goes into
+ * the real app"). todo = no drawing yet (waiting on the owner to say what it looks like).
+ * @typedef {{ id: string, name: string, cat: string, by: UnlockBy, need: number, what: string, winter?: boolean, swap?: string, draft?: boolean, todo?: boolean }} Gear */
+/** A Peak Power (called "cheat codes" until Dec 16 2026; owner: "Rename cheat codes to Peak Powers everywhere in the
+ * simulator". The ids and the saved settings keep the old word "codes" so nothing saved is lost). kind: "switch" stays on until tapped off; "boost" = mult steps a tap for secs; "ride" = carried
  * ride.steps in ride.secs; "hold" = carried rate steps a second while you hold the button (up to secs); "pedal" = a
  * Pedal button replaces the step buttons for secs, mult steps a pedal. Then secs of recharge (owner, Dec 12 2026:
  * "make them last 5 seconds, and recharge for 5 seconds"). look = what's drawn. cheat = the hike won't count for the
  * badge (only the Helicopter, owner). winter = winter months only.
- * @typedef {{ id: string, name: string, by: UnlockBy, need: number, kind: "switch" | "boost" | "ride" | "hold" | "pedal", what: string, secs: number, mult: number, cheat: boolean, ride?: { kind: string, steps: number, secs: number }, rate?: number, look?: string, winter?: boolean, swap?: string }} Power */
+ * @typedef {{ id: string, name: string, by: UnlockBy, need: number, kind: "switch" | "boost" | "ride" | "hold" | "pedal", what: string, secs: number, mult: number, cheat: boolean, ride?: { kind: string, steps: number, secs: number }, rate?: number, look?: string, winter?: boolean, swap?: string, draft?: boolean, todo?: boolean }} Power */
 var HikeItems = (function () {
   "use strict";
   var S = 5; // seconds on, and seconds to recharge (owner, Dec 12 2026)
   // The unlock list as the owner approved it (Dec 13 2026, on the unlock list page): packs and colours early in the
   // first hike, half the accessories within the first hike (owner: "it's unlikely anyone will go past the first virtual
-  // peak"), the rest one every two virtual peaks, and one cheat code per real peak logged.
+  // peak"), the rest one every two virtual peaks, and one Peak Power per real peak logged.
   /** Backpacks. The fanny pack is free. @type {{ id: string, name: string, by: UnlockBy, need: number, what: string }[]} */
   var PACKS = [
     { id: "fanny", name: "Fanny pack", by: "steps", need: 0, what: "Travelling light. Maybe too light." },
@@ -39,7 +43,7 @@ var HikeItems = (function () {
     { name: "Green", hex: "#047A3B", need: 650 }, { name: "Blue", hex: "#3A9FD8", need: 900 }, { name: "Indigo", hex: "#3F4AA8", need: 1150 }, { name: "Violet", hex: "#8B4FB0", need: 1400 }
   ];
   /** Accessory categories: one item worn from each (owner, Dec 12 2026: "group them in categories to turn them on or off"). */
-  var CATS = [["head", "Head"], ["face", "Face"], ["hands", "Hands"], ["body", "Body"], ["feet", "Feet"], ["back", "On your back"], ["friends", "Friends"]];
+  var CATS = [["head", "Head"], ["face", "Face"], ["hands", "Hands"], ["body", "Body"], ["feet", "Feet"], ["back", "On your back"], ["friends", "Friends"], ["looks", "Looks"]];
   /** Accessories. Winter ones (swap = the summer one they stand in for, Dec 21 to Mar 21; owner: "just swapped in place
    * of some of the summer accessories") take the summer one's place and unlock. Drawings: js/hikewear.js, js/hikefun.js.
    * @type {Gear[]} */
@@ -98,7 +102,44 @@ var HikeItems = (function () {
     { id: "suit", name: "Expedition suit", cat: "body", by: "steps", need: 8000, winter: true, swap: "cape", what: "A one-piece down suit with a fur hood. For Everest, or Marcy in February." },
     { id: "skis", name: "Skis", cat: "feet", by: "steps", need: 9000, winter: true, swap: "flops", what: "Hold the Ski button to glide. Downhill is fast. Uphill you slide backwards." }
   ];
-  /** Cheat codes, one per real peak logged. kind and numbers per the approved list; look = what's drawn (js/hikerides.js).
+  // NEW IDEAS, Dec 16 2026 (owner's list): drafts, seen only in developer mode until the owner puts each one in the
+  // game. Names are the owner's; taglines, categories and unlocks are Claude's first drafts (the owner edits them in
+  // developer mode). Head and face things are drawn facing you, because most avatars are front-facing photos (owner).
+  // todo: the owner hasn't said yet what it looks like, so nothing is drawn.
+  /** @param {string} id @param {string} name @param {string} cat @param {number} need @param {string} what @param {boolean} [todo] @returns {Gear} */
+  function idea(id, name, cat, need, what, todo) { return { id: id, name: name, cat: cat, by: "steps", need: need, what: what, draft: true, todo: !!todo }; }
+  GEAR.push(
+    idea("yogamat", "Yoga mat", "back", 11500, "Rolled up on your pack. Downward dog at every summit, whether the crew likes it or not."),
+    idea("sabres", "Sabres hat", "head", 12000, "Blue and gold. This is the year. It's always the year."),
+    idea("sizzle", "Mr. Sizzle's hat", "head", 12500, "Only Mr. Sizzle knows where it's been.", true),
+    idea("rockband", "Rock Band guitar", "hands", 13000, "Five coloured buttons, no strings. Expert mode on the switchbacks."),
+    idea("fitsource", "Fit Source shirt", "body", 13500, "The gym shirt, on a mountain. The mountain is the gym now."),
+    idea("sandals", "Minimalist sandals", "feet", 14000, "Other hikers are jealous. They fall off."),
+    idea("pillows", "Pack big enough for pillows", "back", 14500, "Three pillows on top. Sleep is part of the plan."),
+    idea("got", "Game of Thrones item", "hands", 15000, "Winter is coming. Not before Dec 21, though.", true),
+    idea("slick", "Slicked-back hair", "head", 15500, "A whole tub of gel. Not one hair moves on the summit of Marcy."),
+    idea("mafiawig", "Mafia wig", "head", 16000, "Comes with a family. Don't ask which family."),
+    idea("fedora", "Cool fedora and dice", "head", 16500, "Fuzzy dice hang off the brim. Lucky on every scramble."),
+    idea("complex", "Really complicated shirt", "body", 17000, "Nine buttons, four zips, two hoods. You're dressed by the trailhead. Maybe."),
+    idea("sleeve", "Safe hand sleeve", "hands", 17500, "For modesty.", true),
+    idea("chaos", "Blades of Chaos", "hands", 18000, "Two flaming blades on chains. Very good at clearing blowdown."),
+    idea("pikachu", "1998 Pikachu Illustrator card", "hands", 18500, "Held up high in its case. Worth more than every car at the trailhead."),
+    idea("tommy", "Tommy gun", "hands", 19000, "Rat-a-tat-tat. Shoots confetti. Nobody is impressed."),
+    idea("bucatini", "Bucatini", "hands", 19500, "One very long noodle on a fork. It's hollow. Nobody knows why."),
+    idea("meatballs", "Fake meatballs", "hands", 20000, "A bowl of meatballs with no meat in them. Nobody can tell. Everybody can tell."),
+    idea("sevens", "Sevens food", "hands", 20500, "Lunch is served.", true),
+    idea("bugtent", "Princess bug-net tent", "head", 21000, "Pink netting and a little crown. The black flies bow."),
+    idea("crooner", "The hiking crooner", "hands", 21500, "A microphone, and a song for every switchback. Whether anyone asked or not."),
+    idea("barracuda", "Triple barracuda", "hands", 22000, "Three times the barracuda.", true),
+    idea("hotdogvac", "Hot dog vacuum", "hands", 22500, "It does exactly what it says.", true),
+    idea("tugger", "TC Tugger's", "body", 23000, "A shirt with a knob on the belly, for pulling it off your belly."),
+    idea("rainbow", "Rainbow", "looks", 23500, "Arms, legs and body in every colour. Can be seen from Vermont."),
+    idea("egg", "Naked egg hiker", "looks", 24000, "Just an egg, with legs. No pack, no clothes, no plan for the descent."),
+    idea("tent", "Tent", "looks", 24500, "You are a tent. You sit in the middle of the trail. Tents don't hike: your taps do nothing."),
+    idea("rex", "Rex (ghost)", "friends", 25000, "A see-through ghost who follows you. Floats right through the trees."),
+    idea("hectoredna", "Hector and Edna", "friends", 25500, "They go everywhere together.", true)
+  );
+  /** Peak Powers, one per real peak logged. kind and numbers per the approved list; look = what's drawn (js/hikerides.js).
    * Winter ones (swap) take their summer one's place Dec 21 to Mar 21. @type {Power[]} */
   var POWERS = [
     { id: "flies", name: "Black flies", by: "peaks", need: 1, kind: "switch", what: "A cloud of black flies follows your head. Very realistic.", secs: 0, mult: 1, cheat: false },
@@ -154,6 +195,21 @@ var HikeItems = (function () {
     { id: "sled2", name: "Snowmobile", by: "peaks", need: 39, kind: "hold", winter: true, swap: "golf", what: "Hold the button to drive.", secs: S, mult: 1, cheat: false, rate: 180, look: "snowmobile" },
     { id: "heli", name: "Helicopter", by: "peaks", need: 46, kind: "ride", what: "A helicopter flies you high over the mountain to the next summit. A hike that uses it doesn't count for the badge.", secs: S, mult: 1, cheat: true } // always last (owner)
   ];
+  // NEW PEAK POWERS, Dec 16 2026 (owner's list): drafts like the new accessories above. The rides go faster as you
+  // log more real peaks (owner: "Rides that ramp up in speed, each with a funny quirk"); the Bike, Skateboard,
+  // Teleport and Zipline she listed are already in the game, so they're left as they are. Rates and unlocks are
+  // Claude's first drafts. Calf workout: the step buttons do calf raises, so a tap moves you nowhere (mult 0).
+  /** @param {any} k @returns {Power} */
+  function newPower(k) { return Object.assign({ by: "peaks", secs: S, mult: 1, cheat: false, draft: true }, k); }
+  POWERS.splice(POWERS.length - 1, 0,
+    newPower({ id: "scooter", name: "Scooter", need: 12, kind: "hold", rate: 80, look: "scooter", what: "Hold the button. Kick, kick, glide, and a little bell for every hiker you pass." }),
+    newPower({ id: "dirtbike", name: "Dirt bike", need: 18, kind: "hold", rate: 110, look: "dirtbike", what: "Hold the button. Very loud. Every chipmunk in the High Peaks hates you now." }),
+    newPower({ id: "atv", name: "ATV", need: 24, kind: "hold", rate: 140, look: "atv", what: "Hold the button. Not allowed on any of these trails. A ranger is on the way." }),
+    newPower({ id: "boat", name: "Boat", need: 30, kind: "hold", rate: 170, look: "boat", what: "Hold the button and row. On dry land. Somehow it works." }),
+    newPower({ id: "jet", name: "Jet plane", need: 40, kind: "hold", rate: 300, look: "jet", what: "Hold the button. It needs a runway, so it uses the trail." }),
+    newPower({ id: "say", name: "Say something", need: 3, kind: "boost", look: "say", what: "Shout something to the other hikers. They don't answer." }),
+    newPower({ id: "calves", name: "Calf workout", need: 6, kind: "boost", mult: 0, look: "calves", what: "Calf raises on the trail: your taps go nowhere. \"Now my calves will look like bowling balls.\"" })
+  );
 
   // The developer-mode changes saved on the sheet (Data.state.simconfig): a new order, and new unlock rules.
   /** @template {{ id: string, by: UnlockBy, need: number }} T @param {T[]} list @param {"gear" | "codes"} which @returns {T[]} */
@@ -161,6 +217,8 @@ var HikeItems = (function () {
     var cfg = Data.state.simconfig || null, order = cfg && cfg.order && cfg.order[which] || [], rules = cfg && cfg.rules || {};
     var out = list.map(function (k) {
       var r = rules[k.id];
+      var tag = cfg && cfg.tags && cfg.tags[k.id];
+      if (tag) k = Object.assign({}, k, { what: tag }); // the tagline as the owner rewrote it (developer mode)
       return r && (r.by === "steps" || r.by === "vpeaks" || r.by === "peaks") && r.need >= 0 ? Object.assign({}, k, { by: r.by, need: Math.round(r.need) }) : k;
     });
     var ids = list.map(function (k) { return k.id; });
@@ -170,8 +228,23 @@ var HikeItems = (function () {
   }
   /** the accessories, in order @returns {Gear[]} */
   function gear() { return tuned(GEAR, "gear"); }
-  /** the cheat codes, in order (the Helicopter last unless developer mode moved it) @returns {Power[]} */
+  /** the Peak Powers, in order (the Helicopter last unless developer mode moved it) @returns {Power[]} */
   function codes() { return tuned(POWERS, "codes"); }
 
-  return { PACKS: PACKS, COLOURS: COLOURS, CATS: CATS, GEAR: GEAR, POWERS: POWERS, gear: gear, codes: codes, S: S };
+  // New ideas (draft) stay out of the game until the owner ticks "In the game" in developer mode (saved on the sheet,
+  // so it reaches every phone). Whoever can open developer mode (the owner, or anyone in the demo) can also try them
+  // on their own hiker first, on that phone only.
+  var TRY = "pb-sim-try";
+  /** trying the new ideas on this phone */
+  function trying() { return (Data.demo || !!Data.state.canDev) && localStorage.getItem(TRY) === "1"; }
+  /** @param {boolean} on */
+  function setTrying(on) { localStorage.setItem(TRY, on ? "1" : "0"); }
+  /** is it in the game (or being tried)? @param {{ id: string, draft?: boolean }} k */
+  function offered(k) {
+    if (!k.draft) return true;
+    var cfg = Data.state.simconfig;
+    return trying() || !!(cfg && cfg.live && cfg.live.indexOf(k.id) >= 0);
+  }
+
+  return { PACKS: PACKS, COLOURS: COLOURS, CATS: CATS, GEAR: GEAR, POWERS: POWERS, gear: gear, codes: codes, S: S, offered: offered, trying: trying, setTrying: setTrying };
 })();

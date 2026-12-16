@@ -9,7 +9,7 @@
 // An X top right closes the simulator back to the Crew page; the hike in progress is kept (owner, Dec 11 2026).
 // Numbers: js/hikesim.js; drawing: js/hikedraw.js.
 /** The hike in progress. tapMs = time spent tapping (gaps over IDLE_MS don't count); last = time of the last tap.
- * boost = steps per tap until boostEnd (ms), from cheat code boostId; wait = when each cheat code can be used again
+ * boost = steps per tap until boostEnd (ms), from Peak Power boostId; wait = when each Peak Power can be used again
  * (ms); cheat = the Helicopter moved you (no badge); taps = taps so far (the legs swap every tap); popped = the
  * balloon pack's balloons are popped on this hike.
  * @typedef {{ route: string, steps: number, tapMs: number, last: number, id?: string, boost?: number, boostEnd?: number, boostId?: string, wait?: Record<string, number>, cheat?: boolean, foot?: "L" | "R", popped?: boolean, taps?: number, avalAt?: number, best?: number }} Game */
@@ -239,11 +239,13 @@ var Hike = (function () {
     p.game.steps = Math.max(0, at - 2); p.met = {}; save(p.game); move(p, 2);
   }
 
-  // One step (or a hop, base 2), times any speed boost, times Tiny mode (a quarter) or Sloth mode (a half).
+  // One step (or a hop, base 2), times any speed boost, times Tiny mode (a quarter) or Sloth mode (a half), or the Tent (none).
   /** @param {Parts} p @param {number} [base] */
   function step(p, base) {
     var game = p.game, now = Date.now(), slow = HikeGear.on("tiny") ? 0.25 : HikeGear.on("sloth") ? 0.5 : 1;
-    tap(p, (base || 1) * (game.boostEnd && game.boostEnd > now ? game.boost || 1 : 1) * slow);
+    if (HikeGear.wearing("tent")) slow = 0; // the Tent look (new idea, Dec 16 2026): tents don't hike
+    // a boost of 0 (the Calf workout: calf raises in place) really is 0, not "no boost"
+    tap(p, (base || 1) * (game.boostEnd && game.boostEnd > now ? (typeof game.boost === "number" ? game.boost : 1) : 1) * slow);
   }
   // One real tap (a step or a pedal) that moves you k steps.
   /** @param {Parts} p @param {number} k */

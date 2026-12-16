@@ -59,7 +59,10 @@ interface PhotoRec { id: Id; person: Id; peak: string; file?: string; trip?: Id;
 
 /** Hiking Simulator settings from developer mode (SimConfig tab, owner only; owner Dec 12 2026): the order of the
  * accessories and cheat codes, what unlocks each, who signs the million dollar check, whose bike is broken. */
-interface SimConfig { order?: { gear?: string[]; codes?: string[] }; rules?: Record<string, { by: string; need: number }>; checkFrom?: Id; bikeBroken?: Id[]; }
+interface SimConfig { order?: { gear?: string[]; codes?: string[] }; rules?: Record<string, { by: string; need: number }>; checkFrom?: Id; bikeBroken?: Id[];
+  /** new ideas (drafts) the owner has put in the game (Dec 16 2026) */ live?: string[];
+  /** taglines the owner rewrote, by item id */ tags?: Record<string, string>;
+  /** the crew's bird experts and rock experts, and who can't use sunglasses (people: private sheet only) */ birds?: Id[]; rocks?: Id[]; noShades?: Id[]; }
 
 /** Everything the phone knows: the sheet's tabs plus who's signed in. */
 interface AppState {

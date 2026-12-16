@@ -482,8 +482,8 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     ok(await page.locator(".gear-chip.on").count() === 2 && await page.locator(".gear-chip.on", { hasText: "Sun hat" }).count() === 1,
       "customize: one accessory per category, a new one replaces the old (owner, Dec 12 2026, round 7)");
     for (let i = 0; i < 4; i++) await page.locator(".gear-list .gear-row").nth(i).click();
-    ok(await page.locator(".gear-list .gear-row.on").count() === 3 && /3 cheat codes at a time/.test(await page.locator(".hike-sheet-body > .gear-said").innerText()),
-      "customize: only 3 cheat codes at a time (owner, Dec 12 2026)");
+    ok(await page.locator(".gear-list .gear-row.on").count() === 3 && /3 Peak Powers at a time/.test(await page.locator(".hike-sheet-body > .gear-said").innerText()),
+      "customize: only 3 Peak Powers at a time (owner, Dec 12 2026)");
     await page.locator(".hike-sheet-x").click(); await page.waitForTimeout(300);
     ok(await page.locator(".hike-veil").count() === 0, "customize: the X closes the panel");
     await page.evaluate(() => { localStorage.setItem("pb-hiker-winter", "1"); });
@@ -499,7 +499,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await page.fill(".gear-fake", "0"); await page.locator(".gear-fake").dispatchEvent("change"); await page.waitForTimeout(100);
     var lockedAll = await codes().locator(".gear-row.locked").count();
     await page.fill(".gear-fake", "46"); await page.locator(".gear-fake").dispatchEvent("change"); await page.waitForTimeout(100);
-    ok(lockedAll === 46 && await codes().locator(".gear-row.locked").count() === 0, "cheat codes: all 46 locked at 0 peaks, all open at 46 with the demo override");
+    ok(lockedAll === 46 && await codes().locator(".gear-row.locked").count() === 0, "Peak Powers: all 46 locked at 0 peaks, all open at 46 with the demo override");
     await page.locator(".hike-sheet-x").click(); await page.waitForTimeout(300);
     await page.evaluate(() => { [HikeGear.mine("pb-hiker"), "pb-hiker-peaks", "pb-hiker-all", "pb-hiker-winter"].forEach(k => localStorage.removeItem(k)); });
     await page.goto(base + "#hike/pick"); await page.waitForTimeout(200);

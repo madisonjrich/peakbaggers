@@ -38,7 +38,7 @@ var HikeCar = (function () {
     g.restore();
   }
 
-  // Driving (the Car cheat code): you sit in the car, which tips with the slope. hiker draws you sitting.
+  // Driving (the Car Peak Power): you sit in the car, which tips with the slope. hiker draws you sitting.
   /** @param {CanvasRenderingContext2D} g @param {number} ms @param {number} grade @param {(g: CanvasRenderingContext2D) => void} hiker */
   function drive(g, ms, grade, hiker) {
     g.save(); g.rotate(-Math.atan(VERT * grade / 100));

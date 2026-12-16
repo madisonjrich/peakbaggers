@@ -2,9 +2,9 @@
 // HIKING SIMULATOR: "CUSTOMIZE" (renamed from "Pick your hiker", owner Dec 12 2026 round 7; owner, Dec 12 2026: "Make customize a 3/4 screen option with pull down at the
 // top", "Change customize to pick your hiker", "the customize button moves to the bottom right of the game screen").
 // A panel three quarters of the screen tall that slides up over the game or the hike list; pull it down by the bar at
-// the top (or tap above it) to close. Backpack, pack colour, up to 3 accessories, up to 3 cheat codes (owner), the
+// the top (or tap above it) to close. Backpack, pack colour, up to 3 accessories, up to 3 Peak Powers (owner), the
 // suggestion boxes, the demo switches (demo only) and developer mode (the owner, or demo; js/hikedev.js).
-// Your choices are kept by js/hikegear.js; the explanation of each cheat code lives here, not in the game (owner).
+// Your choices are kept by js/hikegear.js; the explanation of each Peak Power lives here, not in the game (owner).
 var HikeSheet = (function () {
   "use strict";
   var h = U.h;
@@ -73,7 +73,11 @@ var HikeSheet = (function () {
       return h("div", { class: "gear-cat" }, h("p", null, c[1]), h("div", { class: "gear-chips" }, mine.map(function (k) {
         var worn = l.gear.indexOf(k.id) >= 0;
         return h("button", { type: "button", class: "gear-chip" + (worn ? " on" : ""), "aria-pressed": String(worn), title: k.what,
-          onclick: function () { HikeGear.toggle("gear", k.id); redo(); } }, k.name);
+          onclick: function () {
+            // owner, Dec 16 2026: sunglasses one crew member can't use; who is set in developer mode (private sheet only). Wording is Claude's.
+            if (k.id === "shades" && !worn && HikeGear.noShades()) { full.textContent = "Sunglasses don't work for you. Nobody knows why."; return; }
+            HikeGear.toggle("gear", k.id); redo();
+          } }, k.name, k.draft ? h("small", { class: "gear-new" }, "New") : null);
       })));
     });
     // Every unlock and what it takes (owner: "list the unlocks under accessories"): packs, colours, accessories.
@@ -91,15 +95,15 @@ var HikeSheet = (function () {
       var ok = HikeGear.all() || HikeGear.have(u) >= u.need;
       return h("li", { class: ok ? "got" : "" }, h("b", null, u.name, h("small", null, u.kind)), h("span", null, HikeGear.rule(u)));
     }));
-    /** A cheat code row: its name, what unlocks it, what it does. @param {Power} k */
+    /** A Peak Power row: its name, what unlocks it, what it does. @param {Power} k */
     function row(k) {
       var ok = HikeGear.unlocked(k), picked = ok && l.pick.indexOf(k.id) >= 0;
       return h("button", { type: "button", class: "gear-row" + (ok ? "" : " locked") + (picked ? " on" : ""), disabled: !ok, "aria-pressed": String(picked),
         onclick: function () {
-          if (!HikeGear.toggle("pick", k.id)) { full.textContent = "You can pick 3 cheat codes at a time. Drop one first."; return; }
+          if (!HikeGear.toggle("pick", k.id)) { full.textContent = "You can pick 3 Peak Powers at a time. Drop one first."; return; }
           redo();
         } },
-        h("b", null, k.name, h("small", { class: "gear-at" }, (k.winter ? "Winter · " : "") + HikeGear.rule(k))), h("span", null, k.what),
+        h("b", null, k.name, k.draft ? h("small", { class: "gear-new" }, "New") : null, h("small", { class: "gear-at" }, (k.winter ? "Winter · " : "") + HikeGear.rule(k))), h("span", null, k.what),
         ok ? null : h("em", null, n(HikeGear.have(k)) + " so far"));
     }
     var codes = h("div", { class: "gear-list" }, HikeGear.powers().map(row));
@@ -109,7 +113,7 @@ var HikeSheet = (function () {
       h("h3", { class: "gear-title" }, "Pack colour"), colours,
       h("h3", { class: "gear-title" }, "Accessories"), h("div", { class: "gear-cats" }, cats.some(Boolean) ? cats : h("p", { class: "gear-none" }, "Nothing unlocked yet.")),
       h("h3", { class: "gear-title" }, "Unlocks", h("small", null, you)), unlocks, suggest("accessory", "Suggest an accessory"),
-      h("h3", { class: "gear-title" }, "Cheat codes", h("small", null, HikeGear.picks().length + " of 3")), codes, suggest("cheat", "Suggest a cheat code"));
+      h("h3", { class: "gear-title" }, "Peak Powers", h("small", null, HikeGear.picks().length + " of 3")), codes, suggest("cheat", "Suggest a Peak Power"));
     body.insertBefore(full, body.firstChild);
     var d = demoBox(redo, o);
     if (d) body.append(d);

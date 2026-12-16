@@ -23,6 +23,7 @@ var HikeHiker = (function () {
   /** @param {CanvasRenderingContext2D} g @param {number} grade @param {number} step @param {boolean} [cheer] arms up (summit party) @param {Me} [me] @param {Act} [act] a wave or a slap */
   function hiker(g, grade, step, cheer, me, act) {
     if (cheer) grade = 0; // stands up straight to celebrate
+    if (me && me.gear.indexOf("tent") >= 0) { g.save(); g.rotate(-Math.atan(VERT * grade / 100)); HikeNew.tent(g); g.restore(); return; } // you are a tent (new idea, Dec 16 2026)
     var lean = 0, stride = step % 2 ? 1 : -1;
     var wx = me && me.wx && !cheer ? me.wx : null;
     g.save(); g.rotate(-Math.atan(VERT * grade / 100) + (wx ? HikeWeather.lean(wx) : 0)); // square to the trail as drawn, leaning into any wind
@@ -38,8 +39,8 @@ var HikeHiker = (function () {
       stride > 0 ? [[[X(12), -20], [X(15), -8]], [[X(-4), -11], [X(-13), -1]]] : [[[X(7), -12], [X(14), 0]], [[X(3), -16], [X(-5), -9]]];
     // sleeves (owner, Dec 12 2026, round 7: "Puffy jacket on the sleeves also"): the expedition suit covers arms, legs
     // and body in orange; the puffy jacket puts fat blue sleeves on the arms
-    var suit = gear.indexOf("suit") >= 0, sleeve = suit ? SUIT : HikeFun.sleeve(gear) || (gear.indexOf("puffy") >= 0 ? "#3A9FD8" : "");
-    var trousers = suit ? SUIT : HikeFun.legs(gear); // the suit, the superhero suit or the tuxedo cover the legs and body too
+    var suit = gear.indexOf("suit") >= 0, sleeve = suit ? SUIT : HikeNew.sleeve(gear, step) || HikeFun.sleeve(gear) || (gear.indexOf("puffy") >= 0 ? "#3A9FD8" : "");
+    var trousers = suit ? SUIT : HikeNew.legs(gear, step) || HikeFun.legs(gear); // the suit, the superhero suit or the tuxedo cover the legs and body too
     g.beginPath();
     legs.forEach(function (lg) { g.moveTo(hip[0], hip[1]); g.lineTo(lg[0][0], lg[0][1]); g.lineTo(lg[1][0], lg[1][1]); });
     HikeWear.limb(g, trousers);
@@ -47,18 +48,21 @@ var HikeHiker = (function () {
     if (me) HikeExtras.feet(g, legs.map(function (lg) { return lg[1]; }), !!me.bigfoot); // Bigfoot feet
     if (me) HikeWear.feet(g, legs.map(function (lg) { return lg[1]; }), gear, step); // snowshoes, microspikes, flip-flops
     if (me) HikeFun.feet(g, legs.map(function (lg) { return lg[1]; }), gear); // clown shoes, golden boots
+    if (me) HikeNew.feet(g, legs.map(function (lg) { return lg[1]; }), gear, step); // minimalist sandals (they fall off)
     if (me && !me.sit && !bike) HikeKit.feet(g, legs.map(function (lg) { return lg[1]; }), gear); // fins, skis
     if (gear.indexOf("blade") >= 0) HikeKit.blade(g, neck); // the Shardblade, on the back behind the pack
     if (gear.indexOf("cape") >= 0) HikeWear.cape(g, hip, neck, step); // behind the pack
-    packStep = step; pack(g, neck, me ? me.pack : "day", me ? me.gear : [], me ? me.colour : PAPER); g.lineWidth = 3.2;
+    packStep = step; if (!HikeNew.noPack(gear)) pack(g, neck, me ? me.pack : "day", me ? me.gear : [], me ? me.colour : PAPER); g.lineWidth = 3.2;
     g.beginPath(); g.moveTo(hip[0], hip[1]); g.lineTo(neck[0], neck[1]); HikeWear.limb(g, trousers); // body
     HikeFun.back(g, gear, neck, step); // camp chair, hammock, jetpack, bubble machine (on the pack)
+    HikeNew.back(g, gear, neck, step); // yoga mat, pillows
     HikeFun.body(g, gear, hip, neck, step); // kilt, tutu, tuxedo, superhero suit
+    HikeNew.body(g, gear, hip, neck, step); // naked egg, Fit Source shirt, really complicated shirt, TC Tugger's
     HikeFun.shoulder(g, gear, neck, step); // the chipmunk or the parrot
     if (me && me.gear.indexOf("puffy") >= 0) HikeExtras.puffy(g, hip, neck);
     if (gear.indexOf("poncho") >= 0) HikeWear.poncho(g, hip, neck);
     var rock = !!me && me.gear.indexOf("rock") >= 0 && !cheer && !check && !bike; // Big rock: held out in front instead of the pole
-    var hand = me && !cheer && !check && !bike && !act ? HikeFun.held(gear) : ""; // poles, cone, boombox, map, disco ball, trophy (js/hikefun.js)
+    var hand = me && !cheer && !check && !bike && !act ? HikeFun.held(gear) || HikeNew.held(gear) : ""; // poles, cone, boombox, map, disco ball, trophy (js/hikefun.js)
     if (check) { HikeKit.checkArms(g, neck, sleeve); cheer = true; } // both hands holding up the million dollar check
     if (bike) { g.beginPath(); g.moveTo(neck[0] + 1, neck[1] + 5); g.lineTo(neck[0] + 8, neck[1] + 11); g.lineTo(neck[0] + 13, neck[1] + 17); HikeWear.limb(g, sleeve); } // hands on the handlebars
     else if (act) arm(g, neck, act, sleeve); // waving or slapping, with the free arm
@@ -69,7 +73,7 @@ var HikeHiker = (function () {
     else if (cheer) { // both arms up, pole held high
       g.lineWidth = 3.2; g.beginPath(); g.moveTo(neck[0] - 12, neck[1] - 16); g.lineTo(neck[0], neck[1] + 3); g.lineTo(neck[0] + 14, neck[1] - 16); HikeWear.limb(g, sleeve);
       g.lineWidth = 1.4; g.beginPath(); g.moveTo(neck[0] + 14, neck[1] - 16); g.lineTo(neck[0] + 22, neck[1] - 34); g.stroke();
-    } else if (hand) { HikeFun.hands(g, hand, neck, stride, function (gg) { HikeWear.limb(gg, sleeve); }); // instead of the arm and the pole
+    } else if (hand) { (HikeNew.mine(hand) ? HikeNew.hands : HikeFun.hands)(g, hand, neck, stride, function (gg) { HikeWear.limb(gg, sleeve); }); // instead of the arm and the pole
     } else if (rock) { // owner, Dec 12 2026: "big rock accessory that you hold out in front, instead of the walking stick"
       g.lineWidth = 3.2; g.beginPath(); g.moveTo(neck[0] + 1, neck[1] + 5); g.lineTo(neck[0] + 14, neck[1] + 10); HikeWear.limb(g, sleeve); // both arms straight out
       var rx = neck[0] + 22, ry = neck[1] + 10 + (stride > 0 ? 1 : -1); // bobs a little with each step
@@ -116,6 +120,7 @@ var HikeHiker = (function () {
     if (suit) HikeWear.hood(g, hx, hy, rad);
     HikeFun.face(g, wear, hx, hy, rad); // bug net, balaclava, fake mustache
     HikeFun.head(g, wear, hx, hy, rad, top); // cowboy hat, viking helmet, pirate hat, wizard hat, unicorn horn, crown, canoe
+    HikeNew.head(g, wear, hx, hy, rad, top); // facing you: slicked-back hair, mafia wig, Sabres hat, fedora and dice, princess bug-net tent
     if (wear.indexOf("woolhat") >= 0) HikeWear.woolhat(g, hx, top, rad);
     if (wear.indexOf("shades") >= 0 && !(wx && HikeWeather.wet(wx))) HikeWear.shades(g, hx, hy, rad);
     if (wear.indexOf("goggles") >= 0) HikeExtras.goggles(g, hx, hy, rad);
