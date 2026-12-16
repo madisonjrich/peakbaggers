@@ -119,7 +119,7 @@ var Crew = (function () {
   // next one. Facts that talk about the app itself are skipped. The source sits under it as a small link.
   // Trail tips (data/tips.js, owner Dec 10-11 2026) are mixed in: one tip after every two facts, under their own label.
   var factAt = -1;
-  /** A fact or a tip as the Crew page shows it. @typedef {{ text: string, src?: string, tip?: boolean, by?: string }} Item */
+  /** A fact or a tip as the Crew page shows it. @typedef {{ text: string, src?: string, srcName?: string, tip?: boolean, by?: string, kind?: string, section?: string }} Item */
   /** @returns {Item[]} */
   function mixed() {
     var fs = (typeof FACTS !== "undefined" ? FACTS : []).filter(function (f) { return !/this app/i.test(f.text); });
@@ -128,8 +128,9 @@ var Crew = (function () {
     /** @type {string[]} */ var order = [];
     /** @type {Item[]} */ var ts = [];
     (typeof TIPS !== "undefined" ? TIPS : []).map(tip).forEach(function (x) {
-      if (!groups[x.by]) { groups[x.by] = []; order.push(x.by); }
-      groups[x.by].push(x);
+      var k = x.by || "";
+      if (!groups[k]) { groups[k] = []; order.push(k); }
+      groups[k].push(x);
     });
     for (var more = true; more;) {
       more = false;
@@ -142,17 +143,21 @@ var Crew = (function () {
     }
     return out;
   }
-  /** @param {string | { by?: string, text: string }} x */
-  function tip(x) { return typeof x === "string" ? { text: x, tip: true, by: "A" } : { text: x.text, tip: true, by: x.by || "" }; }
-  // "Tips from <trail name>" for the crew member whose Roster `tips` cell holds the tip's letter (an old "Y" = "A"),
+  // A sourced tip (its own `section`, e.g. "ADK Winter School") keeps its source link and takes turns like a person.
+  /** @param {string | { by?: string, kind?: string, section?: string, src?: string, srcName?: string, text: string }} x @returns {Item} */
+  function tip(x) {
+    if (typeof x === "string") return { text: x, tip: true, by: "A" };
+    return { text: x.text, tip: true, by: x.section ? "section:" + x.section : x.by || "", kind: x.kind, section: x.section, src: x.src, srcName: x.srcName };
+  }
+  // "Tip from <trail name>" ("Reminder from" for kind "reminder") for the crew member whose Roster `tips` cell holds the tip's letter (an old "Y" = "A"),
   // else the plain label. Names stay on the private sheet (owner, Dec 10 2026).
-  /** @param {string | undefined} letter */
-  function tipsLabel(letter) {
+  /** @param {string | undefined} letter @param {string} [kind] */
+  function tipsLabel(letter, kind) {
     if (!letter) return TIPS_LABEL;
     var by = Data.state.people.filter(function (p) {
       var v = String(p.tips || "").trim().toUpperCase(); return v === letter || (letter === "A" && v === "Y");
     })[0];
-    return by ? "Tips from " + (by.trail || by.name) : TIPS_LABEL;
+    return by ? (kind === "reminder" ? "Reminder from " : "Tip from ") + (by.trail || by.name) : TIPS_LABEL;
   }
   // "Wikipedia: Esther Mountain" from a Wikipedia link; otherwise the site and the page, e.g. "adk46er.org: winter hiking".
   /** @param {string} url @returns {string} */
@@ -173,12 +178,12 @@ var Crew = (function () {
     var text = h("p", { class: "fact-text", "aria-live": "polite" }), src = h("a", { class: "fact-src", target: "_blank", rel: "noopener" });
     function show() {
       var f = list[factAt % list.length];
-      kicker.textContent = f.tip ? tipsLabel(f.by) : "Did you know?";
+      kicker.textContent = f.section || (f.tip ? tipsLabel(f.by, f.kind) : "Did you know?");
       text.textContent = f.text;
-      // Tips have no source: hide the link (the CSS display rule had beaten the hidden attribute, so tips showed the
+      // Crew tips have no source: hide the link (the CSS display rule had beaten the hidden attribute, so tips showed the
       // last fact's source; owner, Dec 11 2026). Facts name their own page, not just the website.
       src.style.display = f.src ? "" : "none";
-      if (f.src) { src.href = f.src; src.textContent = "Source: " + sourceName(f.src); } else src.removeAttribute("href");
+      if (f.src) { src.href = f.src; src.textContent = "Source: " + (f.srcName || sourceName(f.src)); } else src.removeAttribute("href");
     }
     show();
     var btn = h("button", { type: "button", class: "fact", "aria-label": "Fun fact or crew tip. Tap for another.", onclick: function () {

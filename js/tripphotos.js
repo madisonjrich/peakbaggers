@@ -51,7 +51,26 @@ var TripPhotos = (function () {
     }));
     var d = list.length > 1 ? dots(list.length) : null;
     if (d) { var box = d; row.addEventListener("scroll", function () { markDot(box, shownIndex(row)); }, { passive: true }); }
-    return { el: h("div", { class: "trip-hero" }, row), dots: d };
+    var el = h("div", { class: "trip-hero" }, row, d);
+    fitTo(el, /** @type {HTMLImageElement | null} */ (row.querySelector("img")));
+    return { el: el, dots: d };
+  }
+  // Whole photo, never cropped (owner, Dec 16 2026): the box takes the shape of the first photo once it arrives;
+  // a later photo of another shape shows whole with dark bars at its sides.
+  /** @param {HTMLElement} el @param {HTMLImageElement | null} im */
+  function fitTo(el, im) {
+    if (!im) return;
+    var pic = im;
+    function fit() { if (pic.naturalWidth && pic.naturalHeight) el.style.setProperty("--ratio", pic.naturalWidth + " / " + pic.naturalHeight); }
+    if (pic.complete) fit(); else pic.addEventListener("load", fit, { once: true });
+  }
+  // One still photo at the top of the card (a peak's stand-in photo when the trip has none of its own).
+  /** @param {string} src @param {string} alt */
+  function still(src, alt) {
+    var im = h("img", { src: src, alt: alt, draggable: "false", decoding: "async" });
+    var el = h("div", { class: "trip-hero" }, h("div", { class: "hero-row" }, h("div", { class: "hero-slide" }, im)));
+    fitTo(el, /** @type {HTMLImageElement} */ (im));
+    return el;
   }
 
   /** @param {Trip} t @param {(i: number) => void} open */
@@ -146,5 +165,5 @@ var TripPhotos = (function () {
     requestAnimationFrame(function () { row.scrollLeft = start * row.clientWidth; drawFoot(); });
   }
 
-  return { ordered: ordered, hero: hero, strip: strip, viewer: viewer, show: show, markDot: markDot };
+  return { still: still, ordered: ordered, hero: hero, strip: strip, viewer: viewer, show: show, markDot: markDot };
 })();

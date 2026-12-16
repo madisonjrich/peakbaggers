@@ -150,7 +150,8 @@ type MapPoint = [name: string, lat: number, lon: number];
 interface ArtInfo { bagged?: boolean; winter?: boolean; times?: number; winterTimes?: number; }
 
 // Weather (js/weather.js, Open-Meteo): one day at one spot (°F, inches, mph), and a trip's answer.
-interface WxDay { date: DateText; code: number; what: string; hi: number; lo: number; rain: number; snow: number; wind: number; gust: number; }
+interface WxDay { date: DateText; code: number; what: string; hi: number; lo: number; rain: number; snow: number; wind: number; gust: number;
+  feelsHi?: number; feelsLo?: number; wetHours?: number; windFrom?: number; sunrise?: string; sunset?: string; daylight?: number; }
 interface WxResult { peak: string; days: WxDay[]; base: { name: string; days: WxDay[] } | null; }
 // Which summit and days to ask about; a forecast asked too early says when it opens instead.
 interface WxQuestion { peak: Peak; start: DateText; end: DateText; }

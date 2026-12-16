@@ -158,15 +158,18 @@ var Trips = (function () {
   }
 
   // The 46er patch on a trip that holds someone's 46th peak (owner, Dec 16 2026), on its button and on its card. The
-  // winter rocker goes under it when the trip finished someone's winter 46. The pictures come from the owner's Drive
-  // (Photos.patch; never in the public repo): with none there (no signal, or the public demo) nothing shows.
+  // winter rocker goes under it when the trip finished someone's winter 46. One patch for each person who finished on
+  // the trip (owner, Dec 16 2026), in the order they reached it, overlapping a little like a stack of patches.
+  // The pictures come from the owner's Drive (Photos.patch; never in the public repo): with none there (no signal, or
+  // the public demo) nothing shows.
   // personId: only count that hiker's own finish (their Past trips page).
   /** @param {Trip} t @param {Id | undefined} personId @param {string} cls */
   function finishPatch(t, personId, cls) {
     if (U.isPlan(t)) return null;
     var evs = events(personId).filter(function (ev) { return ev.trip === t.id && (ev.kind === "finish" || ev.kind === "winter46"); });
     if (!evs.length) return null;
-    var winter46 = evs.some(function (ev) { return ev.kind === "winter46"; });
+    /** @type {Id[]} */ var people = [];
+    evs.forEach(function (ev) { if (ev.kind !== "star" && people.indexOf(ev.person) < 0) people.push(ev.person); });
     /** @param {string} name @param {string} c @param {string} alt */
     function img(name, c, alt) {
       var el = h("img", { class: c, alt: alt, hidden: true });
@@ -175,7 +178,12 @@ var Trips = (function () {
       Photos.patch(name).then(function (u) { el.src = u; }).catch(function () { el.remove(); });
       return el;
     }
-    return h("span", { class: "finish-patch " + cls }, img("46r", "finish-46r", "46-R patch"), winter46 ? img("winter", "finish-rocker", "Winter 46-R rocker") : null);
+    return h("span", { class: "finish-patches " + cls + (people.length > 2 ? " many" : "") }, people.map(function (id) {
+      var who = App.person(id), name = who.trail || who.name;
+      var winter46 = evs.some(function (ev) { return ev.kind === "winter46" && ev.person === id; });
+      return h("span", { class: "finish-patch" }, img("46r", "finish-46r", "46-R patch: " + name),
+        winter46 ? img("winter", "finish-rocker", "Winter 46-R rocker: " + name) : null);
+    }));
   }
 
   // A plan (owner, Dec 9 2026, round 19) is marked "Upcoming" until its first day, then "Planned" (not logged yet).
