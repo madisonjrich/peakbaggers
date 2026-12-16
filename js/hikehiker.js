@@ -52,12 +52,12 @@ var HikeHiker = (function () {
     if (me && !me.sit && !bike) HikeKit.feet(g, legs.map(function (lg) { return lg[1]; }), gear); // fins, skis
     if (gear.indexOf("blade") >= 0) HikeKit.blade(g, neck); // the Shardblade, on the back behind the pack
     if (gear.indexOf("cape") >= 0) HikeWear.cape(g, hip, neck, step); // behind the pack
-    packStep = step; if (!HikeNew.noPack(gear)) pack(g, neck, me ? me.pack : "day", me ? me.gear : [], me ? me.colour : PAPER); g.lineWidth = 3.2;
+    packStep = step; pack(g, neck, me ? me.pack : "day", me ? me.gear : [], me ? me.colour : PAPER); g.lineWidth = 3.2;
     g.beginPath(); g.moveTo(hip[0], hip[1]); g.lineTo(neck[0], neck[1]); HikeWear.limb(g, trousers); // body
     HikeFun.back(g, gear, neck, step); // camp chair, hammock, jetpack, bubble machine (on the pack)
     HikeNew.back(g, gear, neck, step); // yoga mat, pillows
     HikeFun.body(g, gear, hip, neck, step); // kilt, tutu, tuxedo, superhero suit
-    HikeNew.body(g, gear, hip, neck, step); // naked egg, Fit Source shirt, really complicated shirt, TC Tugger's
+    HikeNew.body(g, gear, hip, neck, step); // Fit Source shirt, really complicated shirt, TC Tugger's, dice in the fedora pocket
     HikeFun.shoulder(g, gear, neck, step); // the chipmunk or the parrot
     if (me && me.gear.indexOf("puffy") >= 0) HikeExtras.puffy(g, hip, neck);
     if (gear.indexOf("poncho") >= 0) HikeWear.poncho(g, hip, neck);
@@ -120,7 +120,7 @@ var HikeHiker = (function () {
     if (suit) HikeWear.hood(g, hx, hy, rad);
     HikeFun.face(g, wear, hx, hy, rad); // bug net, balaclava, fake mustache
     HikeFun.head(g, wear, hx, hy, rad, top); // cowboy hat, viking helmet, pirate hat, wizard hat, unicorn horn, crown, canoe
-    HikeNew.head(g, wear, hx, hy, rad, top); // facing you: slicked-back hair, mafia wig, Sabres hat, fedora and dice, princess bug-net tent
+    HikeNew.head(g, wear, hx, hy, rad, top); // facing you: slicked-back hair, black slicked-back wig, Sabres hat, fedora, princess bug-net tent
     if (wear.indexOf("woolhat") >= 0) HikeWear.woolhat(g, hx, top, rad);
     if (wear.indexOf("shades") >= 0 && !(wx && HikeWeather.wet(wx))) HikeWear.shades(g, hx, hy, rad);
     if (wear.indexOf("goggles") >= 0) HikeExtras.goggles(g, hx, hy, rad);

@@ -117,31 +117,27 @@ var HikeItems = (function () {
     idea("sabres", "Sabres hat", "head", 7500, "Blue and gold. This is the year. It's always the year."),
     idea("sizzle", "Mr. Sizzle's hat", "head", 7750, "Only Mr. Sizzle knows where it's been.", true),
     idea("rockband", "Rock Band guitar", "hands", 8000, "Five coloured buttons, no strings. Expert mode on the switchbacks."),
-    idea("fitsource", "Fit Source shirt", "body", 8500, "The gym shirt, on a mountain. The mountain is the gym now."),
-    idea("sandals", "Minimalist sandals", "feet", 8750, "Other hikers are jealous. They fall off."),
+    idea("fitsource", "Fit Source shirt", "body", 8500, "The gym shirt, on a mountain. The mountain is the gym now. It says Fit Source on it."),
+    idea("sandals", "Minimalist sandals", "feet", 8750, "Other hikers tell you how jealous they are when you pass them. But they also fall off."),
     idea("pillows", "Pack big enough for pillows", "back", 9000, "Three pillows on top. Sleep is part of the plan."),
     idea("got", "Game of Thrones item", "hands", 9250, "Winter is coming. Not before Dec 21, though.", true),
     idea("slick", "Slicked-back hair", "head", 9750, "A whole tub of gel. Not one hair moves on the summit of Marcy."),
-    idea("mafiawig", "Mafia wig", "head", 10000, "Comes with a family. Don't ask which family."),
-    idea("fedora", "Cool fedora and dice", "head", 10250, "Fuzzy dice hang off the brim. Lucky on every scramble."),
-    idea("complex", "Really complicated shirt", "body", 10500, "Nine buttons, four zips, two hoods. You're dressed by the trailhead. Maybe."),
-    idea("sleeve", "Safe hand sleeve", "hands", 11000, "For modesty.", true),
+    idea("mafiawig", "Black slicked-back-hair wigs", "head", 10000, "Black slicked-back-hair wig. Not one hair moves."),
+    idea("fedora", "Cool fedora and dice", "head", 10250, "Fedora with a flap hanging down the back, and two dice in your pocket."),
+    idea("complex", "Really complicated shirt", "body", 10500, "Normal shape, complicated pattern: lots of different coloured lines in a maze."),
+    idea("sleeve", "Safe hand sleeve", "hands", 11000, "For modesty. A long sleeve that covers the left hand."),
     idea("chaos", "Blades of Chaos", "hands", 11250, "Two flaming blades on chains. Very good at clearing blowdown."),
     idea("pikachu", "1998 Pikachu Illustrator card", "hands", 11500, "Held up high in its case. Worth more than every car at the trailhead."),
-    idea("tommy", "Tommy gun", "hands", 11750, "Rat-a-tat-tat. Shoots confetti. Nobody is impressed."),
+    idea("tommy", "Tommy gun", "hands", 11750, "Called out directly as leftover mob-movie gear."),
     idea("bucatini", "Bucatini", "hands", 12250, "One very long noodle on a fork. It's hollow. Nobody knows why."),
-    idea("meatballs", "Fake meatballs", "hands", 12500, "A bowl of meatballs with no meat in them. Nobody can tell. Everybody can tell."),
-    idea("sevens", "Sevens food", "hands", 12750, "Lunch is served.", true),
+    idea("meatballs", "Fake meatballs", "hands", 12500, "Pitched in bulk (1,000 for $200). Made of plastic."),
+    idea("sevens", "Sevens food", "hands", 12750, "A latte, with 7s on the side."),
     idea("bugtent", "Princess bug-net tent", "head", 13000, "Pink netting and a little crown. The black flies bow."),
-    idea("crooner", "The hiking crooner", "hands", 13500, "A microphone, and a song for every switchback. Whether anyone asked or not."),
-    idea("barracuda", "Triple barracuda", "hands", 13750, "Three times the barracuda.", true),
-    idea("hotdogvac", "Hot dog vacuum", "hands", 14000, "It does exactly what it says.", true),
     idea("tugger", "TC Tugger's", "body", 14250, "A shirt with a knob on the belly, for pulling it off your belly."),
     idea("rainbow", "Rainbow", "looks", 14750, "Arms, legs and body in every colour. Can be seen from Vermont."),
-    idea("egg", "Naked egg hiker", "looks", 15000, "Just an egg, with legs. No pack, no clothes, no plan for the descent."),
     idea("tent", "Tent", "looks", 15250, "You are a tent. You sit in the middle of the trail. Tents don't hike: your taps do nothing."),
-    idea("rex", "Rex (ghost)", "friends", 15500, "A see-through ghost who follows you. Floats right through the trees."),
-    idea("hectoredna", "Hector and Edna", "friends", 16000, "They go everywhere together.", true)
+    idea("rex", "Rex (ghost)", "friends", 15500, "The ghost of a bearded dragon."),
+    idea("hectoredna", "Hector and Edna", "friends", 16000, "One black cat, one black cat with white on the chest. The black cat is bigger.")
   );
   /** Peak Power-ups, one per real peak logged. kind and numbers per the approved list; look = what's drawn (js/hikerides.js).
    * Winter ones (swap) take their summer one's place Dec 21 to Mar 21. @type {Power[]} */
@@ -214,6 +210,12 @@ var HikeItems = (function () {
     newPower({ id: "say", name: "Say something", need: 3, kind: "boost", look: "say", what: "Shout something to the other hikers. They don't answer." }),
     newPower({ id: "calves", name: "Calf workout", need: 6, kind: "boost", mult: 0, look: "calves", what: "Calf raises on the trail: your taps go nowhere. \"Now my calves will look like bowling balls.\"" })
   );
+  // Approved by the owner on the unlock list page (Dec 16 2026, ticked OK): out of drafts and into the game for everyone.
+  // Mr. Sizzle's hat is approved too but waits for its drawing (owner sent a picture to copy), so it stays a draft.
+  var APPROVED = ["fitsource", "sandals", "pillows", "mafiawig", "fedora", "sleeve", "pikachu", "bucatini", "sevens", "scooter", "dirtbike", "atv", "boat", "jet"];
+  /** @param {{ id: string, draft?: boolean }} k */
+  function approve(k) { if (APPROVED.indexOf(k.id) >= 0) k.draft = false; }
+  GEAR.forEach(approve); POWERS.forEach(approve);
 
   // The developer-mode changes saved on the sheet (Data.state.simconfig): a new order, and new unlock rules.
   /** @template {{ id: string, by: UnlockBy, need: number }} T @param {T[]} list @param {"gear" | "codes"} which @returns {T[]} */

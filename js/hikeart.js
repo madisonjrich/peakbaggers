@@ -151,7 +151,7 @@ var HikeArt = (function () {
   }
   /** gone = bears that gave you a ride (they don't stay by the trail); sea = sea creatures instead; meet = the animal
    * you're doing something with (js/hikechat.js moves it), t seconds in.
-   * @param {CanvasRenderingContext2D} g @param {XY} xy @param {number} px @param {number} a @param {number} b @param {number} end @param {{ gone: number[], sea: boolean, meet?: { kind: string, i: number, choice: string, t: number } | null }} opts */
+   * @param {CanvasRenderingContext2D} g @param {XY} xy @param {number} px @param {number} a @param {number} b @param {number} end @param {{ gone: number[], sea: boolean, meet?: { kind: string, i: number, choice: string, t: number } | null, here?: number }} opts */
   function animals(g, xy, px, a, b, end, opts) {
     for (var i = Math.floor(a / zooFt()); i <= b / zooFt(); i++) {
       var s = spot(i);
@@ -166,7 +166,12 @@ var HikeArt = (function () {
       g.save(); g.translate(p[0], p[1]); if (kind !== 2) g.rotate(Math.atan2(q[1] - p[1], q[0] - p[0])); g.translate(d[0], d[1]);
       if (c && (c.them === "leave" || c.them === "dash" || (c.them === "grab" && m && m.t > 0.8))) g.scale(-1, 1); // turns and goes
       pen(g, 1.6);
-      if (opts.sea) HikeSea.draw(g, k, kind, i); else [deer, chipmunk, birds, moose, bear][kind](g, k);
+      // virtual peak accessories (js/hikepseudo.js): birds scatter from the Viking helmet, moose bow to the baby moose's
+      // friend, and the Wizard hat turns everything but the birds into frogs
+      var near = opts.here === undefined ? 1e9 : s.at - opts.here;
+      if (kind === 2 && HikePseudo.on("viking") && near < 120) { var up = Math.max(0, 120 - near); g.translate(up * 0.6, -up * 0.9); }
+      if (kind === 3 && HikePseudo.on("babymoose") && Math.abs(near) < 60) { g.translate(10 * k, 0); g.rotate(0.3 * (1 - Math.abs(near) / 60)); g.translate(-10 * k, 0); }
+      if (opts.sea) HikeSea.draw(g, k, kind, i); else if (kind !== 2 && HikePseudo.on("wizard")) HikePseudo.frog(g, k); else [deer, chipmunk, birds, moose, bear][kind](g, k);
       if (c && c.them === "grab" && m && m.t > 0.8) { g.lineWidth = 1.2; g.strokeRect(2 * k, -7 * k, 4 * k, 5 * k); } // the trail mix bag
       g.restore();
     }

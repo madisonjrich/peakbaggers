@@ -479,8 +479,8 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       await page.locator(".gear-chip").count() === 0 && await page.locator(".hike-sheet-body > .gear-unlocks, .hike-sheet-body > *:last-child").count() > 0,
       "customize: 3/4 panel, no head picker, 8 packs, 7 colours, Accessories and Peak Power-ups as submenus (owner, Dec 16 2026)");
     await sub("Accessories");
-    ok(await page.locator(".gear-chip").count() === 45 && await page.locator(".gear-suggest-in").count() === 1 && await page.locator(".gear-unlocks li").count() >= 45,
-      "accessories submenu: 45 accessories (two notebook pets added Dec 15 2026), everything open in demo mode, its own unlock list at the bottom");
+    ok(await page.locator(".gear-chip").count() === 54 && await page.locator(".gear-suggest-in").count() === 1 && await page.locator(".gear-unlocks li").count() >= 45,
+      "accessories submenu: 54 accessories (two notebook pets Dec 15, nine new ones the owner put in the game Dec 16 2026), everything open in demo mode, its own unlock list at the bottom");
     await page.locator(".gear-chip", { hasText: "Bandana" }).click(); await page.waitForTimeout(100);
     await page.locator(".gear-chip", { hasText: "Sun hat" }).click(); await page.waitForTimeout(100);
     await page.locator(".gear-chip", { hasText: "Cape" }).click(); await page.waitForTimeout(100);
@@ -495,7 +495,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     ok(await page.locator(".hike-veil").count() === 0, "customize: the X closes the panel");
     await page.evaluate(() => { localStorage.setItem("pb-hiker-winter", "1"); });
     await page.locator(".hike-pick-btn").click(); await page.waitForTimeout(400); await sub("Accessories");
-    ok(await page.locator(".gear-chip", { hasText: "Expedition suit" }).count() === 1 && await page.locator(".gear-chip", { hasText: "Cape" }).count() === 0 && await page.locator(".gear-chip").count() === 45,
+    ok(await page.locator(".gear-chip", { hasText: "Expedition suit" }).count() === 1 && await page.locator(".gear-chip", { hasText: "Cape" }).count() === 0 && await page.locator(".gear-chip").count() === 54,
       "customize: in winter the winter accessories take the place of summer ones (owner, Dec 12 2026, round 7)");
     await page.locator(".hike-sheet-x").click(); await page.waitForTimeout(300);
     await page.evaluate(() => { localStorage.setItem("pb-hiker-all", "0"); localStorage.setItem("pb-hiker-winter", "0"); });
@@ -512,7 +512,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await gearBack();
     await page.fill(".gear-fake", "46"); await page.locator(".gear-fake").dispatchEvent("change"); await page.waitForTimeout(100);
     await sub("Peak Power-ups");
-    ok(lockedAll === 46 && await codes().locator(".gear-row.locked").count() === 0, "Peak Power-ups: all 46 locked at 0 peaks, all open at 46 with the demo override");
+    ok(lockedAll === 51 && await codes().locator(".gear-row.locked").count() === 0, "Peak Power-ups: all 51 locked (5 new rides Dec 16 2026) at 0 peaks, all open at 46 with the demo override");
     ok(await page.locator(".hike-sheet .gear-dev").count() === 0, "customize: developer mode isn't in it any more (owner, Dec 16 2026)");
     await page.locator(".hike-sheet-x").click(); await page.waitForTimeout(300);
     await page.locator(".hike-dev-btn").click(); await page.waitForTimeout(400);

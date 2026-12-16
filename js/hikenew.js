@@ -22,8 +22,6 @@ var HikeNew = (function () {
   function sleeve(wear, step) { return has(wear, "rainbow") ? RAINBOW[step % 7] : ""; }
   /** @param {string[]} wear @param {number} step */
   function legs(wear, step) { return has(wear, "rainbow") ? RAINBOW[(step + 3) % 7] : ""; }
-  /** no pack on the naked egg @param {string[]} wear */
-  function noPack(wear) { return has(wear, "egg"); }
   /** You are a tent (owner: "hiker becomes a tent that sits in the middle of the trail and doesn't move"): a yellow
    * A-frame with the door zipped and someone asleep inside. @param {CanvasRenderingContext2D} g */
   function tent(g) {
@@ -45,10 +43,10 @@ var HikeNew = (function () {
       g.beginPath(); g.arc(hx, hy, rad + 1, Math.PI * 1.08, Math.PI * 1.92); g.quadraticCurveTo(hx, top + rad * 0.55, hx - (rad + 1) * Math.cos(Math.PI * 0.08), hy - (rad + 1) * Math.sin(Math.PI * 0.08)); paint(g, "#2a1a0e");
       g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 0.8; g.beginPath(); [-0.45, 0, 0.45].forEach(function (s) { g.moveTo(hx + s * rad, top + rad * 0.45); g.quadraticCurveTo(hx + s * rad * 0.8, top + 1, hx + s * rad * 0.5, top - 0.4); }); g.stroke();
     }
-    if (has(wear, "mafiawig")) { // big black curls round the top and sides
-      g.fillStyle = "#151515"; g.strokeStyle = INK; g.lineWidth = 0.8;
-      for (var a = 0; a <= 8; a++) { var t = Math.PI * (0.95 + a * 0.1375), r = rad + 2.2; g.beginPath(); g.arc(hx + Math.cos(t) * r, hy + Math.sin(t) * r, 3.4, 0, Math.PI * 2); g.fill(); }
-      [-1, 1].forEach(function (s) { g.beginPath(); g.ellipse(hx + s * (rad + 1.5), hy + 3, 2.8, 6, 0, 0, Math.PI * 2); g.fill(); }); // sideburn curls
+    if (has(wear, "mafiawig")) { // black slicked-back-hair wig (owner, Dec 16 2026): a big glossy black helmet of hair, combed straight back
+      g.beginPath(); g.arc(hx, hy, rad + 2.4, Math.PI * 1.02, Math.PI * 1.98); g.quadraticCurveTo(hx, top + rad * 0.7, hx - (rad + 2.4), hy - 1); paint(g, "#0d0d0d");
+      [-1, 1].forEach(function (s2) { g.beginPath(); g.ellipse(hx + s2 * (rad + 1.2), hy + 2, 2, 5, 0, 0, Math.PI * 2); g.fillStyle = "#0d0d0d"; g.fill(); }); // sides
+      g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 0.8; g.beginPath(); [-0.5, -0.15, 0.2, 0.55].forEach(function (s2) { g.moveTo(hx + s2 * rad, top + rad * 0.6); g.quadraticCurveTo(hx + s2 * rad * 0.8, top, hx + s2 * rad * 0.45, top - 1.6); }); g.stroke();
     }
     if (has(wear, "sabres")) { // a ball cap facing you: blue crown, gold band and button, the brim seen from the front
       g.beginPath(); g.arc(hx, top + rad * 0.75, rad + 0.8, Math.PI, 0); g.closePath(); paint(g, NAVY);
@@ -56,13 +54,11 @@ var HikeNew = (function () {
       g.beginPath(); g.ellipse(hx, top + rad * 0.75 + 2.6, rad * 0.95, 2.6, 0, 0, Math.PI); paint(g, NAVY); // brim, curving down at you
       g.fillStyle = GOLD; g.beginPath(); g.arc(hx, top - 0.4, 1.4, 0, Math.PI * 2); g.fill();
     }
-    if (has(wear, "fedora")) { // grey fedora, black band, fuzzy dice hanging off the brim
+    if (has(wear, "fedora")) { // grey fedora, black band, a flap hanging down the back of the neck (dice are in the pocket: body())
+      g.beginPath(); g.moveTo(hx - rad - 2, top + 3); g.lineTo(hx - rad - 3, hy + rad * 0.9); g.lineTo(hx + rad + 3, hy + rad * 0.9); g.lineTo(hx + rad + 2, top + 3); g.closePath(); paint(g, "#5a5d63", 1); // the flap, behind the head
       g.beginPath(); g.ellipse(hx, top + 3, rad + 7, 2.6, 0, 0, Math.PI * 2); paint(g, "#6b6e75");
       g.beginPath(); g.moveTo(hx - rad + 1, top + 3); g.lineTo(hx - rad + 2.5, top - 7); g.quadraticCurveTo(hx, top - 3, hx + rad - 2.5, top - 7); g.lineTo(hx + rad - 1, top + 3); g.closePath(); paint(g, "#6b6e75");
       g.fillStyle = INK; g.fillRect(hx - rad + 1.3, top - 0.5, 2 * rad - 2.6, 2.5);
-      var sw = Math.sin(now() * 3) * 2, dx = hx + rad + 4;
-      g.strokeStyle = INK; g.lineWidth = 0.7; g.beginPath(); g.moveTo(dx, top + 4); g.lineTo(dx + sw, top + 11); g.stroke();
-      [[0, 11], [2.6, 14]].forEach(function (d) { g.beginPath(); g.rect(dx + sw + d[0] - 2, top + d[1], 4, 4); paint(g, PAPER, 0.8); g.fillStyle = INK; g.beginPath(); g.arc(dx + sw + d[0], top + d[1] + 2, 0.6, 0, Math.PI * 2); g.fill(); });
     }
     if (has(wear, "bugtent")) { // pink bug net over the whole head, down to the shoulders, a little crown on top
       g.beginPath(); g.moveTo(hx - rad - 5, hy + rad + 4); g.quadraticCurveTo(hx - rad - 5, top - 6, hx, top - 6); g.quadraticCurveTo(hx + rad + 5, top - 6, hx + rad + 5, hy + rad + 4); g.closePath();
@@ -81,25 +77,28 @@ var HikeNew = (function () {
   function body(g, wear, hip, neck, step) {
     g.save(); g.lineJoin = "round"; g.lineCap = "round";
     var x = neck[0], y = neck[1];
-    if (has(wear, "egg")) { // the naked egg hiker: just an egg, with legs (and the head on top)
-      g.beginPath(); g.ellipse(x, y + 12, 11, 15, 0, 0, Math.PI * 2); paint(g, "#fbf6e9", 1.6);
-      g.fillStyle = "rgba(0,0,0,.06)"; g.beginPath(); g.ellipse(x + 3, y + 16, 6, 9, 0, 0, Math.PI * 2); g.fill();
-    } else if (has(wear, "fitsource")) { // the gym shirt
+    if (has(wear, "fitsource")) { // the gym shirt
       shirt(g, hip, neck, "#1d1d1d");
       g.fillStyle = PAPER; g.font = "700 5px Roboto, sans-serif"; g.textAlign = "center"; g.fillText("FIT", x, y + 9); g.fillText("SOURCE", x, y + 14.5);
-    } else if (has(wear, "complex")) { // stripes, plaid pocket, three zips, buttons, a second hood
-      shirt(g, hip, neck, "#3A9FD8");
-      g.save(); g.beginPath(); g.roundRect(x - 5, y + 1, 10, hip[1] - y + 2, 3); g.clip();
-      ["#D21219", GOLD, "#047A3B"].forEach(function (c, i) { g.fillStyle = c; g.fillRect(x - 5, y + 4 + i * 6, 10, 2); });
-      g.strokeStyle = INK; g.lineWidth = 0.6; g.beginPath(); [-3, 0, 3].forEach(function (d) { g.moveTo(x + d, y + 2); g.lineTo(x + d + 1, hip[1]); }); g.stroke();
-      g.fillStyle = PAPER; for (var b = 0; b < 4; b++) { g.beginPath(); g.arc(x + 1.6, y + 5 + b * 4.5, 0.8, 0, Math.PI * 2); g.fill(); }
+    } else if (has(wear, "complex")) { // normal shirt, complicated pattern: coloured lines in a maze (owner, Dec 16 2026)
+      shirt(g, hip, neck, PAPER);
+      g.save(); g.beginPath(); g.roundRect(x - 5, y + 1, 10, hip[1] - y + 2, 3); g.clip(); g.lineWidth = 0.9; g.lineCap = "square";
+      var cols = ["#D21219", GOLD, "#047A3B", "#3A9FD8", "#8B4FB0", "#F07F1A"], h2 = hip[1] - y + 2;
+      for (var i = 0; i < 24; i++) { // short turning runs on a 2.5 px grid, like a maze (fixed pattern, from noise)
+        var mx = x - 5 + Math.floor(HikeArt.noise(i * 3.1) * 5) * 2.5, my = y + 1 + Math.floor(HikeArt.noise(i * 5.7) * (h2 / 2.5)) * 2.5;
+        g.strokeStyle = cols[i % 6]; g.beginPath(); g.moveTo(mx, my);
+        for (var j = 0; j < 4; j++) { if ((i + j) % 2) mx += HikeArt.noise(i + j * 1.3) > 0.5 ? 2.5 : -2.5; else my += HikeArt.noise(i * 2 + j) > 0.5 ? 2.5 : -2.5; g.lineTo(mx, my); }
+        g.stroke();
+      }
       g.restore();
-      g.beginPath(); g.ellipse(x - 6, y + 2, 4, 3, 0.4, 0, Math.PI * 2); paint(g, "#8B4FB0", 0.8); // hood number two
     } else if (has(wear, "tugger")) { // a shirt with a knob on the belly, pulled out a little each step
       shirt(g, hip, neck, "#047A3B");
       var pull = step % 2 ? 2.5 : 1;
       g.strokeStyle = INK; g.lineWidth = 0.6; g.beginPath(); g.moveTo(x + 2, y + 13); g.lineTo(x + 5 + pull, y + 14); g.moveTo(x + 2, y + 17); g.lineTo(x + 5 + pull, y + 14); g.stroke(); // the stretch
       g.beginPath(); g.arc(x + 6 + pull, y + 14, 1.8, 0, Math.PI * 2); paint(g, GOLD, 0.8);
+    }
+    if (has(wear, "fedora")) { // two dice in your pocket, peeking out at the hip
+      [[-1, 0], [2.4, -1.4]].forEach(function (d) { g.beginPath(); g.rect(x + 1 + d[0], hip[1] - 5 + d[1], 3.2, 3.2); paint(g, PAPER, 0.7); g.fillStyle = INK; g.beginPath(); g.arc(x + 2.6 + d[0], hip[1] - 3.4 + d[1], 0.5, 0, Math.PI * 2); g.fill(); });
     }
     g.restore();
   }
@@ -125,7 +124,7 @@ var HikeNew = (function () {
   }
 
   // ---- in your hands (instead of the pole) ----
-  var HELD = ["rockband", "chaos", "pikachu", "tommy", "bucatini", "meatballs", "crooner"];
+  var HELD = ["rockband", "chaos", "pikachu", "tommy", "bucatini", "meatballs", "sevens", "sleeve"];
   /** which new hand-held thing, if any @param {string[]} wear */
   function held(wear) { return HELD.filter(function (id) { return has(wear, id); })[0] || ""; }
   /** @param {string} id */
@@ -176,12 +175,16 @@ var HikeNew = (function () {
       var mx = sx + 18, my = sy + 4;
       [[-4, -2], [0, -4], [4, -2]].forEach(function (d) { g.beginPath(); g.arc(mx + d[0], my + d[1], 2.6, 0, Math.PI * 2); paint(g, "#7b4a2a", 0.8); });
       g.beginPath(); g.moveTo(mx - 8, my - 1); g.quadraticCurveTo(mx, my + 9, mx + 8, my - 1); g.closePath(); paint(g, PAPER, 1);
-    } else if (id === "crooner") { // microphone held out by the chin (in front of the face), notes floating out behind
-      g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 10, sy + 4); g.lineTo(sx + 15, sy - 4); arm(g);
-      g.lineWidth = 2.4; g.strokeStyle = "#2a2a2a"; g.beginPath(); g.moveTo(sx + 15, sy - 3); g.lineTo(sx + 16, sy - 10); g.stroke();
-      g.beginPath(); g.arc(sx + 16.5, sy - 13, 3.2, 0, Math.PI * 2); paint(g, "#9aa0a8", 1);
-      g.fillStyle = INK; for (var m = 0; m < 3; m++) { var q = (t * 0.6 + m / 3) % 1; g.globalAlpha = 1 - q; g.beginPath(); g.ellipse(sx - 4 - q * 30, sy - 18 - q * 22 + Math.sin(q * 8) * 3, 2, 1.5, -0.4, 0, Math.PI * 2); g.fill(); g.fillRect(sx - 2.6 - q * 30, sy - 26 - q * 22 + Math.sin(q * 8) * 3, 1, 8); }
-      g.globalAlpha = 1;
+    } else if (id === "sevens") { // a latte held out in front, with 7s on the side of the cup (owner, Dec 16 2026)
+      g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 8, sy + 7); g.lineTo(sx + 13, sy + 2); arm(g);
+      var lx = sx + 15, ly = sy - 4;
+      g.beginPath(); g.moveTo(lx - 4.5, ly - 7); g.lineTo(lx + 4.5, ly - 7); g.lineTo(lx + 3.4, ly + 5); g.lineTo(lx - 3.4, ly + 5); g.closePath(); paint(g, PAPER, 1); // the cup
+      g.beginPath(); g.ellipse(lx, ly - 7, 4.5, 1.3, 0, 0, Math.PI * 2); paint(g, "#c49a6c", 0.8); // the latte
+      g.fillStyle = "#D21219"; g.font = "700 5px Roboto, sans-serif"; g.textAlign = "center"; g.fillText("77", lx, ly + 2);
+      g.strokeStyle = "rgba(140,140,140,.7)"; g.lineWidth = 0.8; var st = Math.sin(t * 3) * 1.5; g.beginPath(); g.moveTo(lx - 1, ly - 9); g.quadraticCurveTo(lx - 3 + st, ly - 13, lx - 1, ly - 17); g.stroke(); // steam
+    } else if (id === "sleeve") { // a long sleeve over the near (left) arm, right down past the hand (owner, Dec 16 2026)
+      g.strokeStyle = "#5b6b8a"; g.lineWidth = 6; g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 6, sy + 9); g.lineTo(sx + 13, sy + 11); g.stroke();
+      g.strokeStyle = INK; g.lineWidth = 0.8; g.beginPath(); g.moveTo(sx + 14, sy + 8); g.quadraticCurveTo(sx + 17, sy + 11, sx + 14, sy + 14); g.stroke(); // the closed cuff: no hand showing
     }
     g.restore();
   }
@@ -204,18 +207,36 @@ var HikeNew = (function () {
   }
 
   // ---- friends behind you ----
-  /** Rex, the ghost: a see-through sheet floating behind you, bobbing.
+  /** Rex (owner, Dec 16 2026: "The ghost of a bearded dragon"): a see-through lizard with a spiky beard, floating
+   * and bobbing behind you. Hector and Edna (owner: "One black cat, one black cat with white on the chest. The black
+   * cat is bigger."): two black cats trotting behind, the bigger one first.
    * @param {CanvasRenderingContext2D} g @param {(ft: number) => [number, number]} xy @param {number} ftNow @param {string[]} wear */
   function follow(g, xy, ftNow, wear) {
-    if (!has(wear, "rex")) return;
-    var p = xy(ftNow - 30), bob = Math.sin(now() * 2.5) * 3, t = now();
-    g.save(); g.translate(p[0], p[1] - 30 + bob); g.globalAlpha = 0.6;
-    g.beginPath(); g.moveTo(-9, 10); g.lineTo(-9, -4); g.arc(0, -4, 9, Math.PI, 0);
-    g.lineTo(9, 10); for (var i = 0; i < 4; i++) g.quadraticCurveTo(9 - i * 4.5 - 2.25, 10 + (i % 2 ? -3 : 3) * Math.sin(t * 4), 9 - (i + 1) * 4.5, 10);
-    g.closePath(); g.fillStyle = PAPER; g.fill(); g.strokeStyle = "#8a8d94"; g.lineWidth = 1.2; g.stroke();
-    g.globalAlpha = 0.85; g.fillStyle = INK; g.beginPath(); g.ellipse(-3, -5, 1.4, 2, 0, 0, Math.PI * 2); g.ellipse(3.5, -5, 1.4, 2, 0, 0, Math.PI * 2); g.fill();
-    g.restore();
+    var t = now();
+    if (has(wear, "rex")) {
+      var p = xy(ftNow - 30), bob = Math.sin(t * 2.5) * 3, wag = Math.sin(t * 4) * 3;
+      g.save(); g.translate(p[0], p[1] - 30 + bob); g.globalAlpha = 0.55; g.lineJoin = "round"; g.lineCap = "round";
+      g.beginPath(); g.moveTo(-10, 0); g.quadraticCurveTo(-24, 2 + wag, -30, -2 + wag); g.quadraticCurveTo(-22, -2, -10, -4); // tail
+      g.quadraticCurveTo(-2, -8, 6, -5); g.lineTo(13, -7); g.quadraticCurveTo(17, -5, 14, -1); g.lineTo(6, 0); g.quadraticCurveTo(-2, 3, -10, 0); g.closePath(); // body and head
+      g.fillStyle = "#eef0f2"; g.fill(); g.strokeStyle = "#8a8d94"; g.lineWidth = 1.2; g.stroke();
+      g.beginPath(); for (var k = 0; k < 4; k++) { g.moveTo(8 + k * 1.8, -0.5); g.lineTo(7 + k * 1.8, 3); } g.stroke(); // the spiky beard
+      g.beginPath(); g.moveTo(-6, 0); g.lineTo(-8, 5); g.moveTo(2, 0); g.lineTo(4, 5); g.stroke(); // little legs, dangling
+      g.globalAlpha = 0.85; g.fillStyle = INK; g.beginPath(); g.arc(11.5, -4.6, 0.9, 0, Math.PI * 2); g.fill();
+      g.restore();
+    }
+    if (has(wear, "hectoredna")) [[24, 1, false], [40, 0.8, true]].forEach(function (c) {
+      var back = /** @type {number} */ (c[0]), k = /** @type {number} */ (c[1]), p2 = xy(ftNow - back), q = xy(ftNow - back + 3), s2 = Math.sin(t * 9 + back) * 2.5;
+      g.save(); g.translate(p2[0], p2[1]); g.rotate(Math.atan2(q[1] - p2[1], q[0] - p2[0])); g.scale(k, k); g.lineCap = "round"; g.lineJoin = "round";
+      g.strokeStyle = INK; g.lineWidth = 1.8; g.beginPath(); g.moveTo(-6, -6); g.lineTo(-6 + s2, 0); g.moveTo(5, -6); g.lineTo(5 - s2, 0); g.stroke(); // legs
+      g.fillStyle = "#111"; g.beginPath(); g.ellipse(0, -8, 9, 4.4, 0, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(10, -12, 3.8, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.moveTo(8, -15); g.lineTo(8.5, -19.5); g.lineTo(10.5, -15.5); g.moveTo(11, -15.5); g.lineTo(13, -19); g.lineTo(13, -14); g.fill(); // ears
+      g.strokeStyle = "#111"; g.lineWidth = 2; g.beginPath(); g.moveTo(-8, -9); g.quadraticCurveTo(-15, -12, -13, -20); g.stroke(); // tail up
+      if (c[2]) { g.fillStyle = PAPER; g.beginPath(); g.ellipse(7.5, -8, 2, 2.6, 0, 0, Math.PI * 2); g.fill(); } // white on the chest
+      g.fillStyle = GOLD; g.beginPath(); g.arc(11.4, -12.6, 0.8, 0, Math.PI * 2); g.fill(); // an eye
+      g.restore();
+    });
   }
 
-  return { has: has, sleeve: sleeve, legs: legs, noPack: noPack, tent: tent, head: head, body: body, back: back, held: held, mine: mine, hands: hands, feet: feet, follow: follow };
+  return { has: has, sleeve: sleeve, legs: legs, tent: tent, head: head, body: body, back: back, held: held, mine: mine, hands: hands, feet: feet, follow: follow };
 })();

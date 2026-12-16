@@ -31,6 +31,10 @@ var HikeMeet = (function () {
       var p = v.xy(at), gr = (HikeSim.groundAt(v.r, (at + 10) / 5280) - HikeSim.groundAt(v.r, (at - 10) / 5280)) / 20 * 100;
       var mine = meet && meet.kind === "passer" && meet.i === i ? meet : null, g = v.g;
       var c = mine ? HikeChat.find("passer", mine.choice) : undefined, o = c && c.them && mine ? HikeChat.them(c.them, mine.t) : {};
+      if (!mine && at - v.ftNow < 70) { // Tuxedo: they bow as they pass; Crown: they wave first (js/hikepseudo.js)
+        var gt = HikePseudo.greet();
+        if (gt.bow || gt.wave) { o = gt.bow ? { bow: gt.bow } : { wave: true }; mine = { kind: "passer", i: i, choice: "", t: 0.25 + (performance.now() / 1000) % 1.6 }; }
+      }
       g.save(); g.translate(p[0], p[1]); g.scale(-0.9, 0.9); g.translate(o.dx || 0, -(o.lift || 0));
       if (mine && c && c.them === "knocked") { // knocked back after the hand lands (0.55 s), then straightens up
         var k = mine.t < 0.55 ? 0 : mine.t < 0.75 ? (mine.t - 0.55) / 0.2 : Math.max(0, 1 - (mine.t - 0.75) / 0.85);
@@ -90,6 +94,8 @@ var HikeMeet = (function () {
       if (p.meet || met["a" + x.i] || x.at - b > 45 || (p.gone || []).indexOf(x.i) >= 0) return;
       met["a" + x.i] = true;
       // every animal asks (owner, Dec 16 2026: "Animals about every 300 steps"; js/hikeart.js spaces them)
+      // Pack llama: it spits, so no animal stops you; Baby moose: moose are family and just bow (js/hikepseudo.js)
+      if (HikePseudo.on("llama") || (x.kind === "moose" && HikePseudo.on("babymoose"))) return;
       if (x.at > b + 22) ask(p, { kind: x.kind, i: x.i });
     });
   }
@@ -111,7 +117,7 @@ var HikeMeet = (function () {
       if (!p.meet) return;
       if (c.id === "ride" && m.kind === "bear") { p.meet = undefined; p.gone = (p.gone || []).concat(m.i); HikePowers.ride(p, "bear", "bear", BEAR_STEPS, BEAR_S); return; }
       if (c.id === "feed") { p.meet = undefined; HikePowers.redraw(p); feed(); return; }
-      p.meet.choice = c.id; p.meet.t0 = performance.now();
+      p.meet.choice = c.id; p.meet.t0 = performance.now(); HikePseudo.heard(c.label); // the parrot repeats it
       (function frame() {
         if (!p.scene.isConnected || !p.meet) return;
         if (performance.now() - p.meet.t0 >= c.secs * 1000) { p.meet = undefined; HikePowers.redraw(p); if (c.id === "slap") scold(); return; }

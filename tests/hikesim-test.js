@@ -44,6 +44,7 @@ ok(S.dur(0.01) === "36 s" && S.dur(0.5) === "30 min" && S.dur(3.0833) === "3 h 0
 // Who you meet (js/hikechat.js): a passing hiker offers two choices: Slap for the first hiker of a hike, else the next
 // one from the pool in turn, then always Wave (owner, Dec 16 2026); a bear always offers the ride.
 globalThis.HikeArt = { noise: n => { const x = Math.sin(n * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); } };
+globalThis.HikePseudo = { on: () => false };
 const store = {}; globalThis.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } };
 const C = new Function(load("js/hikechat.js") + "; return HikeChat;")();
 const f0 = C.options("passer", 0, true).map(c => c.id);

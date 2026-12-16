@@ -76,7 +76,7 @@ var HikeChat = (function () {
    * three (the bear always offers the ride). @param {string} kind "passer" or an animal @param {number} i
    * @param {boolean} [first] the first hiker you meet on this hike @returns {Chat[]} */
   function options(kind, i, first) {
-    if (kind === "passer") return [first ? SLAP : nextUp(), HIKER[0]];
+    if (kind === "passer") return [first ? SLAP : HikePseudo.on("boombox") ? HIKER[1] : nextUp(), HIKER[0]]; // Boombox: always Dance party (js/hikepseudo.js)
     var all = ANIMALS[kind] || [];
     if (kind === "bear") return [all[0]].concat(shuffled(all.slice(1), i).slice(0, 2));
     return shuffled(all, i).slice(0, 3);
@@ -88,6 +88,7 @@ var HikeChat = (function () {
   /** the line over the choices @param {string} kind */
   function question(kind) {
     if (kind === "passer") return "A hiker coming down!";
+    if (kind !== "birds" && HikePseudo.on("wizard")) return "A frog! (It was a " + kind + ".)"; // Wizard hat (js/hikepseudo.js)
     return "A " + (kind === "birds" ? "flock of birds" : kind) + "!";
   }
 
@@ -188,5 +189,5 @@ var HikeChat = (function () {
     g.fillStyle = "#D21219"; g.beginPath(); g.moveTo(x, y + 4); g.bezierCurveTo(x - 6, y - 1, x - 3, y - 6, x, y - 2); g.bezierCurveTo(x + 3, y - 6, x + 6, y - 1, x, y + 4); g.fill();
   }
 
-  return { options: options, find: find, question: question, you: you, them: them, critter: critter, fx: fx, bounce: bounce, KINDS: KINDS };
+  return { bubble: bubble, options: options, find: find, question: question, you: you, them: them, critter: critter, fx: fx, bounce: bounce, KINDS: KINDS };
 })();

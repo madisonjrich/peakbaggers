@@ -272,6 +272,7 @@ var Hike = (function () {
     // owner, Dec 16 2026: "Only unlock for real steps, though, not for skiing, skateboarding, or other power-ups":
     // only a plain Left/Right step counts toward unlocks (once per tap, even with a boost on); hops, pedals, digs,
     // rides and holds don't
+    if (HikePseudo.mapStop(p.game.steps)) { draw(p); setTimeout(function () { draw(p); }, 2100); return; } // the Giant paper map: stopped to check it (js/hikepseudo.js)
     if (!base && p.game.steps < p.r.steps) unlockNote(p, HikeGear.news(HikeGear.addStep));
     var game = p.game, now = Date.now(), slow = HikeGear.on("tiny") ? 0.25 : HikeGear.on("sloth") ? 0.5 : 1;
     if (HikeGear.wearing("tent")) slow = 0; // the Tent look (new idea, Dec 16 2026): tents don't hike

@@ -88,7 +88,7 @@ var HikeDisaster = (function () {
   }
   /** after a step: does an avalanche start here? @param {Parts} p */
   function maybe(p) {
-    if (av || p.meet || HikePowers.busy(p)) return;
+    if (av || p.meet || HikePowers.busy(p) || HikePseudo.on("hero")) return; // the Superhero suit: never buried (js/hikepseudo.js)
     var ft = HikeSim.at(p.r, p.game.steps).mi * 5280, wx = HikeWeather.at(ft, HikeGear.winter());
     if (wx.kind !== "avalanche" || wx.k < 0.6 || (p.game.avalAt !== undefined && Math.abs(ft - p.game.avalAt) < 2000)) return;
     p.game.avalAt = ft;
