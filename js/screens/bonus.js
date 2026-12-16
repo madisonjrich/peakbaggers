@@ -14,7 +14,9 @@ var Bonus = (function () {
 
   /** @param {Person} person */
   function hasFor(person) {
-    return BonusRules.ticked(Data.state.bonus || [], person.id, Rules.personStats(Data.state, person.id).done);
+    var has = BonusRules.ticked(Data.state.bonus || [], person.id, Rules.personStats(Data.state, person.id).done);
+    Object.keys(OtherTrips.bonusFor(person.id)).forEach(function (k) { has[k] = true; }); // done on an other trip (Dec 15 2026)
+    return has;
   }
   /** @param {number} done @param {number} goal */
   function count(done, goal) {
@@ -167,6 +169,14 @@ var Bonus = (function () {
       var p46 = peak46;
       return h("button", { type: "button", class: cls, "aria-label": pk[0] + (on ? ", climbed" : ", not yet") + ", one of the 46: open its card",
         onclick: function () { PeakCard.open(person, p46); } }, rowKids(l, pk, firstClimb(person.id, p46.id) ? U.niceDate(firstClimb(person.id, p46.id)) : ""));
+    }
+    // Done on an other trip (owner, Dec 15 2026: "connect the bonus lists peaks to other trips"): ticked by the trip,
+    // dated by it, and tapping opens its card. Taking the peak off the trip unticks it.
+    var trip = OtherTrips.bonusFor(person.id)[k];
+    if (trip) {
+      var tr = trip;
+      return h("button", { type: "button", class: "pick-row bonus-peak on", "aria-label": pk[0] + ", done on a trip: open its card",
+        onclick: function () { OtherTrips.open(tr.id); } }, rowKids(l, pk, tr.start ? U.niceDate(tr.start) : ""));
     }
     if (App.canActFor(person.id)) return tickButton(person, l, pk, k, on, recount);
     // Someone else's list: read-only. A peak with a date, note or photos opens them, read-only.

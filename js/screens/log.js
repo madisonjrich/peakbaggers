@@ -16,6 +16,7 @@ var Log = (function () {
   function view(args) {
     var s = Data.state, editId = args[0], old = editId ? s.trips.filter(function (t) { return t.id === editId; })[0] : undefined;
     if (editId && (!old || old.deleted === "Y")) return gone();
+    if (old && U.isOther(old)) return OtherLog.view(args); // a canoe or camping trip has its own form (js/screens/otherlog.js)
     var oldClimbs = old ? Rules.live(s.climbs).filter(function (c) { return c.trip === editId; }) : [];
     // A planned trip (owner, Dec 9 2026): "Start the trip log" opens it here, filled in from the plan.
     var plan = !!old && U.isPlan(old);

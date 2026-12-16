@@ -2,7 +2,7 @@
 // PERSON: one hiker's page (owner's layout, Dec 8 2026). The main page shows their trail name, count and STATS,
 // with Stats / Peaks / Past trips / Badges frozen above the menu (owner, Dec 9 2026, round 17) for sub-pages: PEAKS (board of all 46 outlines),
 // PAST TRIPS, and BADGES (achievement badges only; the board of 46 moved to Peaks, Dec 9 2026). Also the trail-name editor and sign-out.
-// Addresses: #person/ID (main), #person/ID/peaks, #person/ID/bonus/LIST (a bonus list's checklist), #person/ID/trips, #person/ID/badges.
+// Addresses: #person/ID (main), #person/ID/peaks, #person/ID/bonus/LIST (a bonus list's checklist), #person/ID/trips (/other: their other trips), #person/ID/badges.
 var Person = (function () {
   "use strict";
   var h = U.h;
@@ -64,7 +64,7 @@ var Person = (function () {
     }
     var sub = SUBS.filter(function (t) { return t[0] === args[1]; })[0];
     if (sub) {
-      var content = sub[0] === "peaks" ? Peaks.list(p) : sub[0] === "trips" ? Trips.list(p.id) :
+      var content = sub[0] === "peaks" ? Peaks.list(p) : sub[0] === "trips" ? Trips.list(p.id, args[2]) :
         Badges.grid(p.id);
       // The tabs sit in the dock above the menu, in thumb reach (owner, Dec 9 2026, round 17).
       return { top: top(p), body: h("main", { class: "screen person-sub" }, content), dock: tabs(p, sub[0]),

@@ -45,6 +45,12 @@ var Data = (function () {
         /** @type {PlannedTrip} */ var rec = Object.assign({ created_by: old ? old.created_by : me, deleted: "" }, plan, { status: /** @type {"plan"} */ ("plan"), updated_by: me });
         return upsert(s.trips, rec);
       }
+      case "saveOther": { // a trip that isn't a 46 hike (owner, Dec 15 2026; apps-script/OtherTrips.gs)
+        var ot = c.payload.trip, oprev = s.trips.filter(function (x) { return x.id === ot.id; })[0];
+        /** @type {OtherTrip} */ var orec = Object.assign({ created_by: oprev ? oprev.created_by : me, deleted: "" }, ot, { status: /** @type {"other"} */ ("other"), updated_by: me });
+        upsert(s.trips, orec);
+        return applyNote(s, c.payload.note, ot.id);
+      }
       case "joinTrip": { // Join: only adds climbs that aren't there yet. Never changes the trip.
         var j = c.payload, jt = s.trips.filter(function (x) { return x.id === j.trip; })[0];
         j.climbs.forEach(function (cl) {

@@ -412,7 +412,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     ok(await page.locator(".top .log-btn").count() === 0 && await page.locator(".top h1:not(.sr-only)").count() === 0, "main screens: no title, no + up top");
     ok(await page.locator(".top.bare").evaluate(el => el.getBoundingClientRect().height < 24 && el.querySelectorAll(":scope > :not(.sr-only)").length === 0), "main screens: no visible header, just a small top gap");
     await page.locator(".tabs .log-btn").click(); await page.waitForTimeout(200);
-    ok(await page.locator(".new-menu a").count() === 3, "+ menu: three choices (Plan, Log, Scoops; the Hiking Simulator moved to Crew)");
+    ok(await page.locator(".new-menu a").count() === 4, "+ menu: four choices (Plan, Log a hike, Log another trip, Scoops; the Hiking Simulator moved to Crew)");
     await page.locator(".new-menu a", { hasText: "Log a hike" }).click(); await page.waitForTimeout(200);
     ok(/#log$/.test(page.url()) && await page.locator("#date").count() === 1 && await page.locator(".veil").count() === 0, "+ menu opens Log and closes");
     // Hiking Simulator (owner, Dec 11 2026): one tap = one step, kept on the phone, finishing earns the badge
@@ -573,11 +573,27 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     // Demo trip doc: a made-up white page inside the app, with the crew-doc tabs and a food grid (owner, Dec 10 2026)
     await page.locator(".planned a.doc-btn", { hasText: "trip plan" }).click(); await page.waitForTimeout(250);
     ok(/#tripdoc\/demo-plan-1$/.test(page.url()) && await page.locator(".fake-doc .doc-tab").count() === 6 && await page.locator(".fake-doc .doc-table").count() === 1, "demo trip doc page opens in the app");
+    // Other trips (owner, Dec 15 2026): canoe, camping... under High peaks | Other trips; never in the 46 list
+    await page.goto(base + "#trips"); await page.waitForTimeout(200);
+    ok(await page.locator(".trip-switch a").count() === 2 && await page.locator(".trip-tile.other-tile").count() === 0, "trips: High peaks | Other trips switch; other trips stay out of the 46 list");
+    await page.locator(".trip-switch a", { hasText: "Other trips" }).click(); await page.waitForTimeout(250);
+    ok(/#trips\/other$/.test(page.url()) && await page.locator(".other-tile").count() === 3, "trips: Other trips lists the demo canoe, kayak and hike trips");
+    await page.locator(".other-tile", { hasText: "Loon Lagoon" }).click(); await page.waitForTimeout(250);
+    ok(await page.locator(".other-sheet .stat-row", { hasText: "Canoe, Camping" }).count() === 1 && await page.locator(".other-sheet .note", { hasText: "Loons" }).count() === 1 &&
+      await page.locator(".other-sheet button", { hasText: "Add photos" }).count() === 1, "other trip card: kind, notes, Add photos");
+    ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "other trip card: no sideways scroll");
+    // Bonus-list peaks on an other trip tick the list for everyone who went, and open the trip
+    await page.goto(base + "#person/d-ash/bonus/fire-towers"); await page.waitForTimeout(250);
+    ok(await page.locator(".bonus-peak.on", { hasText: "Owls Head Mountain" }).first().textContent().then(t => /Oct 5, 2024/.test(t)), "bonus list: a peak done on an other trip is ticked with the trip's date");
+    await page.goto(base + "#other"); await page.waitForTimeout(200);
+    await page.fill("#nick", "Test float"); await page.locator(".other-log .chip", { hasText: "Kayak" }).click(); await page.fill("#date", "6/1/2021");
+    await page.locator(".other-log .save-bar .btn").click(); await page.waitForTimeout(400);
+    ok(/#trips\/other$/.test(page.url()) && await page.locator(".other-sheet h2", { hasText: "Test float" }).count() === 1, "log another trip: saves and opens its card");
     await page.goto(base + "#crew"); await page.waitForTimeout(200);
     ok(await page.locator(".crew .crew-hint", { hasText: "Select your profile" }).count() === 1, "Crew: 'Select your profile' at the top");
     // Blur area (owner's standing rule, Dec 10 2026): no text or buttons in the top 16 px (the test phone has no notch,
     // so 16 px stands for env(safe-area-inset-top) + 16 px).
-    for (const r of ["crew", "map", "trips", "scoops", "person/d-ash", "person/d-ash/peaks", "person/d-ash/bonus/adk-29er", "plan", "planned/demo-plan-1", "tripdoc/demo-plan-1", "log"]) {
+    for (const r of ["crew", "map", "trips", "scoops", "person/d-ash", "person/d-ash/peaks", "person/d-ash/bonus/adk-29er", "plan", "planned/demo-plan-1", "tripdoc/demo-plan-1", "log", "trips/other", "person/d-ash/trips/other", "other", "other/demo-other-1"]) {
       await page.goto(base + "#" + r); await page.waitForTimeout(300);
       const bad = await page.evaluate(() => [...document.querySelectorAll("button, a, input, select, textarea, h1, h2, h3, p, span, b, label, li")].filter(el => {
         const cs = getComputedStyle(el); if (cs.visibility === "hidden" || cs.display === "none" || el.closest(".sr-only")) return false;

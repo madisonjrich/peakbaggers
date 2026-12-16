@@ -185,3 +185,9 @@ delete that email's row on the **Codes** tab and they can ask again right away. 
 - Adds `TripEdits.gs` and changes `Store.gs`, `Code.gs` and `Writes.gs`. New columns: Trips `order` (hiking order) and
   `cover` (the trip card's photo), Photos `caption` (the note under a trip photo). The upload robot (docs/DEPLOY.md) sends
   the code; press Deploy > New version; the first request after that adds the 3 columns by itself (keepSheetsUpToDate).
+
+## Other trips (Dec 15 2026)
+- Adds `OtherTrips.gs` and changes `Store.gs`, `Code.gs` and `Writes.gs`. New Trips columns: `kind` (canoe, kayak, camp,
+  backpack, hike, other; commas), `place` and `bonus` (bonus-list peaks done on the trip). An other trip is a Trips row with `status` "other" and who went in `going`. The upload
+  robot (docs/DEPLOY.md) sends the code; press Deploy > New version; the first request after that adds the 3 columns by itself.
+

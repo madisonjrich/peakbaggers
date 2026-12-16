@@ -300,6 +300,8 @@ var MapScreen = (function () {
         /** @type {Record<string, Trip[]>} */ var stayed = {};
         /** @type {Record<Id, boolean>} */ var myTrips = {};
         mine.forEach(function (c) { myTrips[c.trip] = true; });
+        // Other trips (canoe, camping...; owner Dec 15 2026) they went on count too: a campsite stayed at turns brown.
+        Rules.live(s.trips).forEach(function (t) { if (U.isOther(t) && Trips.whoOn(t.id).indexOf(me) >= 0) myTrips[t.id] = true; });
         Rules.live(s.trips).forEach(function (t) { var k = siteKey(t.stayed); if (myTrips[t.id] && k) (stayed[k] = stayed[k] || []).push(t); });
         Object.keys(stayed).forEach(function (k) { stayed[k].sort(function (a, b) { return Rules.sortKey(a.start || "") < Rules.sortKey(b.start || "") ? -1 : 1; }); });
         sites.forEach(function (g) { g.mark(stayed); });

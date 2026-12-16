@@ -70,6 +70,27 @@ var U = (function () {
   // A planned trip (status "plan", owner Dec 9 2026) has no climbs yet: its peaks are the plan's.
   /** @param {Trip | null | undefined} t @returns {t is PlannedTrip} */
   function isPlan(t) { return !!t && t.status === "plan"; }
+  // A trip that isn't a 46 hike (status "other", owner Dec 15 2026): canoe, kayak, camping, backpacking. No peaks.
+  /** @param {Trip | null | undefined} t @returns {t is OtherTrip} */
+  function isOther(t) { return !!t && t.status === "other"; }
+  // The kinds of other trip, in the order the buttons show. [key saved in the Trips kind column, label].
+  var OTHER_KINDS = [["canoe", "Canoe"], ["kayak", "Kayak"], ["camp", "Camping"], ["backpack", "Backpacking"], ["hike", "Hike"], ["other", "Other"]]; // hike = not a 46er (bonus lists, owner Dec 15 2026)
+  /** "canoe,camp" -> "Canoe, Camping". Unknown keys are left out. @param {string | undefined} kind */
+  function kindLabel(kind) {
+    var keys = String(kind || "").split(",");
+    return OTHER_KINDS.filter(function (k) { return keys.indexOf(k[0]) >= 0; }).map(function (k) { return k[1]; }).join(", ");
+  }
+  // An other trip's name when it has no nickname: "Canoe trip", "Canoe and camping trip", or "Trip".
+  /** @param {OtherTrip} t */
+  function otherName(t) {
+    var stops = t.bonus && typeof OtherTrips !== "undefined" ? OtherTrips.stopNames(t) : ""; // bonus-list peaks, like a hike's peaks
+    if (stops) return stops;
+    var k = kindLabel(t.kind).toLowerCase().split(", ").filter(function (x) { return x && x !== "other"; });
+    if (!k.length) return t.place ? "Trip to " + t.place : "Trip";
+    if (k.length === 1 && k[0] === "hike") return "Hike";
+    var words = k.length > 1 ? k.slice(0, -1).join(", ") + " and " + k[k.length - 1] : k[0];
+    return words.charAt(0).toUpperCase() + words.slice(1) + " trip";
+  }
   /** @param {Id} tripId @returns {Peak[]} */
   function tripPeaks(tripId) {
     /** @type {Record<string, boolean>} */ var seen = {};
@@ -80,6 +101,7 @@ var U = (function () {
   }
   /** @param {Trip} trip */
   function tripTitle(trip) {
+    if (isOther(trip)) return (trip.title || otherName(trip)) + (trip.start ? " · " + niceDate(trip.start) : ""); // no peaks: its nickname or kind
     var names = hikedPeaks(trip.id).map(function (x) { return x.peak.short; }).join(", ") || "Trip"; // hiking order (owner, Dec 14 2026)
     return trip.start ? names + " · " + niceDate(trip.start) : names;
   }
@@ -141,6 +163,6 @@ var U = (function () {
   /** @param {string} name */
   function possessive(name) { return /s$/i.test(name) ? name + "'" : name + "'s"; }
 
-  return { isPlan: isPlan, possessive: possessive, h: h, esc: esc, niceDate: niceDate, today: today, newId: newId, peak: peak, flavorName: flavorName, clear: clear,
+  return { isPlan: isPlan, isOther: isOther, OTHER_KINDS: OTHER_KINDS, kindLabel: kindLabel, otherName: otherName, possessive: possessive, h: h, esc: esc, niceDate: niceDate, today: today, newId: newId, peak: peak, flavorName: flavorName, clear: clear,
     tripPeaks: tripPeaks, hikedPeaks: hikedPeaks, tripTitle: tripTitle, star: star, longPress: longPress };
 })();
