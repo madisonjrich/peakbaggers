@@ -4,7 +4,7 @@
 //  - Shardblade: a comically large sword strapped on the back (replaces the summit flag).
 //  - The million dollar check: held up over the head with both arms, in front of everything else, the writing readable.
 //  - Snorkel and fins (the animals turn into sea creatures while you wear them: js/hikesea.js).
-//  - Skis (winter), and the bike for the Bike Peak Power, with the legs pedalling.
+//  - Skis (winter), and the bike for the Bike Peak Power-up, with the legs pedalling.
 var HikeKit = (function () {
   "use strict";
   var INK = "#000000";

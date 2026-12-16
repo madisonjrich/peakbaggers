@@ -1,7 +1,7 @@
 // @ts-check
 // HIKING SIMULATOR: WHAT YOU CAN DO WHEN YOU MEET SOMEONE (owner approved the lists Dec 13 2026, on the unlock list
-// page). A hiker coming down: Slap is always offered, and two more choices shuffle in from the pool, a different pair
-// for each hiker. Animals (now and then) and every bear ask too, each with its own choices. Everything here is for
+// page). A hiker coming down: two choices, Slap for the first hiker of a hike, then the next from the pool in turn,
+// and always Wave (owner, Dec 16 2026). Animals (now and then) and every bear ask too, each with its own choices. Everything here is for
 // fun and doesn't move you, except the bear ride (js/hikemeet.js). Slap and feeding a bear get a telling-off pop-up.
 // Animations, timings and the words in the speech bubbles are Claude's calls.
 /** what happens: label = the button, secs = how long it plays, you / them = the animations, say = a speech bubble
@@ -61,10 +61,22 @@ var HikeChat = (function () {
   /** @param {number} n */
   function noise(n) { return HikeArt.noise(n + 0.417); }
 
-  /** The choices to show. Passing hiker i: Slap, then two from the pool, a different pair for each hiker. An animal:
-   * three (the bear always offers the ride). @param {string} kind "passer" or an animal @param {number} i @returns {Chat[]} */
-  function options(kind, i) {
-    if (kind === "passer") return [SLAP].concat(shuffled(HIKER, i).slice(0, 2));
+  // Owner, Dec 16 2026: "Passing a hiker should present two options. The first option cycles through. The second
+  // option is always wave. The first time you see a hiker the first option is slap." So: the first hiker on each hike
+  // offers Slap and Wave; after that, the next one from the pool in turn (kept on this phone, so it carries on from
+  // hike to hike) and Wave. "First time" read as the first hiker of each hike (Claude's reading).
+  var TURN = "pb-sim-chat-turn";
+  /** the next pool choice in turn (never Wave, which is always there) @returns {Chat} */
+  function nextUp() {
+    var pool = HIKER.slice(1), n = 0;
+    try { n = (Number(localStorage.getItem(TURN)) || 0) % pool.length; localStorage.setItem(TURN, String(n + 1)); } catch (e) { /* private mode */ }
+    return pool[n];
+  }
+  /** The choices to show. Passing hiker: Slap (first of the hike) or the next one in turn, then Wave. An animal:
+   * three (the bear always offers the ride). @param {string} kind "passer" or an animal @param {number} i
+   * @param {boolean} [first] the first hiker you meet on this hike @returns {Chat[]} */
+  function options(kind, i, first) {
+    if (kind === "passer") return [first ? SLAP : HikePseudo.on("boombox") ? HIKER[1] : nextUp(), HIKER[0]]; // Boombox: always Dance party (js/hikepseudo.js)
     var all = ANIMALS[kind] || [];
     if (kind === "bear") return [all[0]].concat(shuffled(all.slice(1), i).slice(0, 2));
     return shuffled(all, i).slice(0, 3);
@@ -76,6 +88,7 @@ var HikeChat = (function () {
   /** the line over the choices @param {string} kind */
   function question(kind) {
     if (kind === "passer") return "A hiker coming down!";
+    if (kind !== "birds" && HikePseudo.on("wizard")) return "A frog! (It was a " + kind + ".)"; // Wizard hat (js/hikepseudo.js)
     return "A " + (kind === "birds" ? "flock of birds" : kind) + "!";
   }
 
@@ -176,5 +189,5 @@ var HikeChat = (function () {
     g.fillStyle = "#D21219"; g.beginPath(); g.moveTo(x, y + 4); g.bezierCurveTo(x - 6, y - 1, x - 3, y - 6, x, y - 2); g.bezierCurveTo(x + 3, y - 6, x + 6, y - 1, x, y + 4); g.fill();
   }
 
-  return { options: options, find: find, question: question, you: you, them: them, critter: critter, fx: fx, bounce: bounce, KINDS: KINDS };
+  return { bubble: bubble, options: options, find: find, question: question, you: you, them: them, critter: critter, fx: fx, bounce: bounce, KINDS: KINDS };
 })();

@@ -3,7 +3,7 @@
 // "Give me a way to see all features in demo, animals, summit celebration"). Only shown in demo mode, on the
 // "Pick your hiker" panel (js/hikesheet.js). Kept on this phone only (localStorage), like the other demo switches.
 //   wx():   "" = the weather comes and goes by itself; "none" = no weather; else one kind, on all the time.
-//   zoo():  true = an animal on every stretch of trail.
+//   zoo():  true = three times as many animals as usual (js/hikeart.js).
 //   play(): a show to play as soon as the game opens ("party", "car", "hiker", "bear"), then forgotten.
 var HikeDemo = (function () {
   "use strict";
@@ -18,7 +18,7 @@ var HikeDemo = (function () {
   /** @param {string} k @param {string} v */
   function put(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) { /* private mode */ } }
   /** only in demo mode: a real hike is never changed by these */
-  function on() { return typeof Data !== "undefined" && !!Data.demo; }
+  function on() { return typeof Data !== "undefined" && (!!Data.demo || HikeDev.tools()); } // or Developer mode's test buttons (owner, Dec 16 2026)
 
   function wx() { return on() ? get(WX) : ""; }
   /** @param {string} v */

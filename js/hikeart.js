@@ -135,30 +135,43 @@ var HikeArt = (function () {
     g.lineTo(18 * k, yr); g.closePath(); g.fillStyle = PAPER; g.fill(); g.stroke();
   }
 
-  // Animals: about one in three 700 ft stretches has one: a deer, a chipmunk, two birds overhead, a moose or a black
-  // bear (owner, Dec 11 2026: "Moose and bear"). Demo "Animals everywhere" (js/hikedemo.js): every stretch has one.
+  // Animals: a deer, a chipmunk, two birds overhead, a moose or a black bear (owner, Dec 11 2026: "Moose and bear").
   // Wearing the snorkel and fins (owner, Dec 12 2026): they're sea creatures instead (js/hikesea.js).
-  /** @param {number} i a 700 ft stretch */
-  function hasAnimal(i) { return HikeDemo.zoo() || noise(i + 0.61) <= 0.33; }
-  /** Where the animal of 700 ft stretch i stands (ft) and which it is, or null. @param {number} i @returns {{ i: number, at: number, kind: string } | null} */
+  // owner, Dec 16 2026: "Animals about every 300 steps ... but these can be slightly random", then "something every
+  // 150 steps is too much, spread it out a bit more": one animal in every 500-step stretch, somewhere along it, so two
+  // in a row are about 170 to 830 steps apart (500 = Claude's pick).
+  // Demo / developer "Animals everywhere" (js/hikedemo.js): three times as many.
+  function zooFt() { return 500 * 5280 / HikeSim.STEPS_PER_MILE / (HikeDemo.zoo() ? 3 : 1); }
+  /** @param {number} i */
+  function hasAnimal(i) { return i >= 0; }
+  /** Where the animal of stretch i stands (ft) and which it is, or null. @param {number} i @returns {{ i: number, at: number, kind: string } | null} */
   function spot(i) {
-    var at = i * 700 + 100 + noise(i + 0.23) * 500;
+    var z = zooFt(), at = i * z + z * (0.17 + noise(i + 0.23) * 0.66);
     return hasAnimal(i) ? { i: i, at: at, kind: ["deer", "chipmunk", "birds", "moose", "bear"][Math.floor(noise(i + 0.37) * 5)] } : null;
   }
   /** gone = bears that gave you a ride (they don't stay by the trail); sea = sea creatures instead; meet = the animal
    * you're doing something with (js/hikechat.js moves it), t seconds in.
-   * @param {CanvasRenderingContext2D} g @param {XY} xy @param {number} px @param {number} a @param {number} b @param {number} end @param {{ gone: number[], sea: boolean, meet?: { kind: string, i: number, choice: string, t: number } | null }} opts */
+   * @param {CanvasRenderingContext2D} g @param {XY} xy @param {number} px @param {number} a @param {number} b @param {number} end @param {{ gone: number[], sea: boolean, meet?: { kind: string, i: number, choice: string, t: number } | null, here?: number }} opts */
   function animals(g, xy, px, a, b, end, opts) {
-    for (var i = Math.floor(a / 700); i <= b / 700; i++) {
+    for (var i = Math.floor(a / zooFt()); i <= b / zooFt(); i++) {
       var s = spot(i);
       if (!s || s.at < 0 || s.at > end) continue;
       var p = xy(s.at), kind = HikeChat.KINDS.indexOf(s.kind), k = px * 1.5, m = opts.meet && opts.meet.i === i && opts.meet.kind === s.kind ? opts.meet : null;
       if (kind === 4 && opts.gone.indexOf(i) >= 0) continue;
       var c = m ? HikeChat.find(m.kind, m.choice) : undefined, d = c && c.them ? HikeChat.critter(c.them, m ? m.t : 0) : [0, 0];
       if (c && c.them === "climb" && m && m.t >= 1) continue; // it's on your head now (js/hikechat.js draws it there)
-      g.save(); g.translate(p[0] + d[0], p[1] + d[1]); if (c && (c.them === "leave" || c.them === "dash" || (c.them === "grab" && m && m.t > 0.8))) g.scale(-1, 1); // turns and goes
+      // square to the trail as drawn, like the hiker (owner, Dec 16 2026: "Make sure all the animals are perpendicular
+      // to the slope"); the birds fly overhead, so they stay level
+      var q = xy(s.at + 3);
+      g.save(); g.translate(p[0], p[1]); if (kind !== 2) g.rotate(Math.atan2(q[1] - p[1], q[0] - p[0])); g.translate(d[0], d[1]);
+      if (c && (c.them === "leave" || c.them === "dash" || (c.them === "grab" && m && m.t > 0.8))) g.scale(-1, 1); // turns and goes
       pen(g, 1.6);
-      if (opts.sea) HikeSea.draw(g, k, kind, i); else [deer, chipmunk, birds, moose, bear][kind](g, k);
+      // virtual peak accessories (js/hikepseudo.js): birds scatter from the Viking helmet, moose bow to the baby moose's
+      // friend, and the Wizard hat turns everything but the birds into frogs
+      var near = opts.here === undefined ? 1e9 : s.at - opts.here;
+      if (kind === 2 && HikePseudo.on("viking") && near < 120) { var up = Math.max(0, 120 - near); g.translate(up * 0.6, -up * 0.9); }
+      if (kind === 3 && HikePseudo.on("babymoose") && Math.abs(near) < 60) { g.translate(10 * k, 0); g.rotate(0.3 * (1 - Math.abs(near) / 60)); g.translate(-10 * k, 0); }
+      if (opts.sea) HikeSea.draw(g, k, kind, i); else if (kind !== 2 && HikePseudo.on("wizard")) HikePseudo.frog(g, k); else [deer, chipmunk, birds, moose, bear][kind](g, k);
       if (c && c.them === "grab" && m && m.t > 0.8) { g.lineWidth = 1.2; g.strokeRect(2 * k, -7 * k, 4 * k, 5 * k); } // the trail mix bag
       g.restore();
     }
@@ -167,7 +180,7 @@ var HikeArt = (function () {
   /** @param {number} a @param {number} b @returns {{ i: number, at: number, kind: string }[]} */
   function critters(a, b) {
     var out = [];
-    for (var i = Math.floor(a / 700); i <= b / 700; i++) { var s = spot(i); if (s && s.at >= a && s.at <= b) out.push(s); }
+    for (var i = Math.floor(a / zooFt()); i <= b / zooFt(); i++) { var s = spot(i); if (s && s.at >= a && s.at <= b) out.push(s); }
     return out;
   }
   /** just the bears @param {number} a @param {number} b */

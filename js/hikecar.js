@@ -38,7 +38,7 @@ var HikeCar = (function () {
     g.restore();
   }
 
-  // Driving (the Car Peak Power): you sit in the car, which tips with the slope. hiker draws you sitting.
+  // Driving (the Car Peak Power-up): you sit in the car, which tips with the slope. hiker draws you sitting.
   /** @param {CanvasRenderingContext2D} g @param {number} ms @param {number} grade @param {(g: CanvasRenderingContext2D) => void} hiker */
   function drive(g, ms, grade, hiker) {
     g.save(); g.rotate(-Math.atan(VERT * grade / 100));
@@ -68,10 +68,10 @@ var HikeCar = (function () {
   }
 
   // The Angry bear, galloping right behind you with an angry brow and puffs of steam (at = where it runs, on screen).
-  /** @param {CanvasRenderingContext2D} g @param {[number, number]} at @param {number} ms */
-  function chaser(g, at, ms) {
+  /** @param {CanvasRenderingContext2D} g @param {[number, number]} at @param {number} ms @param {[number, number]} [ahead] a point a little further on, for the slope */
+  function chaser(g, at, ms, ahead) {
     var k = 2.2, bob = Math.abs(Math.sin(ms / 70)) * 3;
-    g.save(); g.translate(at[0], at[1] - bob);
+    g.save(); g.translate(at[0], at[1]); if (ahead) g.rotate(Math.atan2(ahead[1] - at[1], ahead[0] - at[0])); g.translate(0, -bob); // square to the slope (owner, Dec 16 2026)
     HikeArt.bear(g, k, Math.sin(ms / 45) * 2.5);
     g.strokeStyle = PAPER; g.lineWidth = 1.6; g.lineCap = "round";
     g.beginPath(); g.moveTo(13 * k, -15.5 * k); g.lineTo(16 * k, -14 * k); g.stroke(); // angry brow

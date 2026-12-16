@@ -1,5 +1,5 @@
 // @ts-check
-// HIKING SIMULATOR: THE NEW PEAK POWERS (owner's list, Dec 16 2026), drawn. Drafts in js/hikeitems.js until the owner
+// HIKING SIMULATOR: THE NEW PEAK POWER-UPS (owner's list, Dec 16 2026), drawn. Drafts in js/hikeitems.js until the owner
 // puts them in the game. Rides you hold, each faster than the last (owner: "Rides that ramp up in speed, each with a
 // funny quirk"): scooter (rings its bell), dirt bike (a cloud of smoke), ATV (a ranger's light flashing behind you,
 // slowly), boat (rowing on dry land), jet plane (flames, and a wobble). Say something: a speech bubble. Calf workout:

@@ -1,5 +1,5 @@
 // @ts-check
-// HIKING SIMULATOR: PEAK POWERS IN THE GAME (owner, Dec 12 2026). The buttons under the step buttons, one per Peak Power
+// HIKING SIMULATOR: PEAK POWER-UPS IN THE GAME (owner, Dec 12 2026). The buttons under the step buttons, one per Peak Power-up
 // picked on the "Pick your hiker" panel (up to 3; js/hikegear.js, list in js/hikeitems.js), and what they do:
 //  - Only one on at a time (owner): turning one on turns the others off.
 //  - Switches (Black flies, Bunny hop) stay on until tapped off.
@@ -25,12 +25,12 @@ var HikePowers = (function () {
   /** You're doing something other than walking: a boost, a ride, holding, pedalling or skiing (owner, Dec 12 2026:
    * "Only interact with the other hiker or animals when you are walking"). @param {Parts} p */
   function busy(p) { return live(p.game) || !!p.carry || !!p.pedal || !!p.ski || !!p.float; }
-  /** Held in place: under an avalanche (you dig your way out) or a hiker or bear is asking you something. No Peak Power
+  /** Held in place: under an avalanche (you dig your way out) or a hiker or bear is asking you something. No Peak Power-up
    * or Ski starts then (review, Dec 13 2026: the car, moose, bike, hop and skis used to carry you off still buried,
    * and a ride could leave the question hanging). @param {Parts} p */
   function held(p) { return HikeDisaster.stuck() || !!p.meet; }
 
-  // The step buttons' state, and the Peak Power buttons. Cheap to call often: it only rebuilds when something changed.
+  // The step buttons' state, and the Peak Power-up buttons. Cheap to call often: it only rebuilds when something changed.
   /** @param {Parts} p */
   function buttons(p) {
     var game = p.game, bunny = HikeGear.on("bunny");
@@ -58,6 +58,8 @@ var HikePowers = (function () {
     var want = mine.map(function (k) { return k.id + (isOn(k) ? "+" : "") + phase(k); }).join(",") + (p.carry || p.float || p.pedal ? ",busy" : "") + (held(p) ? ",held" : "");
     if (box.dataset.want === want) return; // nothing changed: leave the buttons alone (the bars move by CSS)
     box.dataset.want = want;
+    var x = box.scrollLeft; // the test row (Developer mode) keeps its place as the buttons are rebuilt
+    box.classList.toggle("all", HikeDev.tools());
     U.clear(box);
     mine.forEach(function (k) {
       var on = isOn(k), ph = phase(k), hold = k.kind === "hold";
@@ -71,6 +73,7 @@ var HikePowers = (function () {
       if (ph === "rest") bar(fill, WAIT_MS, (wait[k.id] || 0) - now, false);
       box.appendChild(b);
     });
+    box.scrollLeft = x;
   }
   /** when k's run ends (ms) @param {Parts} p @param {Power} k */
   function endOf(p, k) { return p.carry && p.carry.id === k.id ? p.carry.end : p.pedal ? p.pedal.end : p.game.boostEnd || 0; }
@@ -82,7 +85,7 @@ var HikePowers = (function () {
     fill.style.animationDelay = -Math.max(0, Math.min(total, total - ms)) + "ms";
   }
 
-  // Tapping a Peak Power: everything else goes off first (one at a time).
+  // Tapping a Peak Power-up: everything else goes off first (one at a time).
   /** @param {Parts} p @param {Power} k */
   function use(p, k) {
     var game = p.game, c = C();
@@ -118,7 +121,7 @@ var HikePowers = (function () {
   /** @param {Game} game @param {string} id @param {number} from when it ended (ms) */
   function rest(game, id, from) { game.wait = Object.assign({}, game.wait || {}); game.wait[id] = from + WAIT_MS; }
 
-  // End whatever Peak Power is moving you, now (js/screens/hike.js: you reached a summit). Its recharge starts now.
+  // End whatever Peak Power-up is moving you, now (js/screens/hike.js: you reached a summit). Its recharge starts now.
   /** @param {Parts} p */
   function halt(p) {
     var now = Date.now();
@@ -152,7 +155,7 @@ var HikePowers = (function () {
       if (p.game.steps >= p.r.steps) c.finish(p);
     })();
   }
-  // Helicopter: straight to the next summit (or the car after the last one). The only Peak Power that stops the hike
+  // Helicopter: straight to the next summit (or the car after the last one). The only Peak Power-up that stops the hike
   // counting for the badge (owner).
   /** @param {Parts} p */
   function heli(p) {
@@ -184,7 +187,7 @@ var HikePowers = (function () {
     if (!p.carry || p.carry.id !== k.id) return;
     glide(p, function () { return rateOf(p, k); }, function () { return !!p.carry && p.carry.id === k.id; });
   }
-  // Steps a second for a hold Peak Power. Most go at a fixed rate; a few go by the slope here (Claude's numbers):
+  // Steps a second for a hold Peak Power-up. Most go at a fixed rate; a few go by the slope here (Claude's numbers):
   // Mountain goat 180 uphill (over 5%) and 40 elsewhere; Skateboard slower uphill; Snowboard faster downhill.
   /** @param {Parts} p @param {Power} k */
   function rateOf(p, k) {
@@ -275,7 +278,7 @@ var HikePowers = (function () {
     })();
   }
 
-  /** what the side view draws for the Peak Powers going on @param {Parts} p */
+  /** what the side view draws for the Peak Power-ups going on @param {Parts} p */
   function mode(p) {
     var game = p.game, run = live(game);
     return { big: run && game.boostId === "bigfoot", chase: run && game.boostId === "angry", pedal: p.pedal ? p.pedal.turn * Math.PI : -1, ski: !!p.ski, scoot: !!p.carry && p.carry.kind === "slide" && !sliding(p),

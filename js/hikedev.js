@@ -1,7 +1,7 @@
 // @ts-check
 // HIKING SIMULATOR: DEVELOPER MODE (owner, Dec 12 2026: "Turn on developer mode in the app so I can drag and rearrange
 // the order of accessories and cheat codes, and type in the steps, virtual peak, or real peak criteria"). Cheat codes are
-// called Peak Powers since Dec 16 2026 (owner). Also since Dec 16 2026: the new ideas (drafts in js/hikeitems.js) are
+// called Peak Power-ups since Dec 16 2026 (owner). Developer mode has its own button on the game screen (owner, Dec 16 2026). Also since Dec 16 2026: the new ideas (drafts in js/hikeitems.js) are
 // tuned here first: rewrite any tagline, tick "In the game" to give a new idea to everyone, and try them on your own
 // hiker; filter the lists (all, new ideas, needs a drawing, in the game).
 // At the bottom of the "Pick your hiker" panel (js/hikesheet.js), for the sheet's owner (Roster role "owner") or in
@@ -26,12 +26,27 @@ var HikeDev = (function () {
   /** @param {{ id: string }} k */
   function id(k) { return k.id; }
 
-  /** @param {() => void} redo redraws the whole panel */
-  function box(redo) {
+  /** who sees Developer mode: the sheet's owner (Roster role "owner"; the server sends canDev), or anyone in the demo */
+  function allowed() { return Data.demo || !!Data.state.canDev; }
+  // Testing switches, on this phone only (owner, Dec 16 2026: "Developer mode should let me unlock all of the
+  // accessories, and then it should add buttons on the game screen ... for the peak power-ups ... all of them on the
+  // screen at the same time, so I can go through quickly and test them each", plus a row for weather and a row for
+  // interactions). unlockAll: every accessory, pack, colour and Peak Power-up open. tools: on the game screen every
+  // unlocked Peak Power-up gets a button (one row, scroll sideways), and rows of weather and interaction buttons.
+  var UNLOCK = "pb-dev-unlock", TOOLS = "pb-dev-tools";
+  /** @param {string} k */
+  function flag(k) { try { return allowed() && localStorage.getItem(k) === "1"; } catch (e) { return false; } }
+  /** @param {string} k @param {boolean} v */
+  function setFlag(k, v) { try { localStorage.setItem(k, v ? "1" : "0"); } catch (e) { /* private mode */ } }
+  function unlockAll() { return flag(UNLOCK); }
+  function tools() { return flag(TOOLS); }
+  /** @param {() => void} redo redraws the whole panel @param {boolean} [always] its own panel (Dec 16 2026): open, no open/close button */
+  function box(redo, always) {
     var wrap = h("div", { class: "gear-dev" });
+    if (always && !openNow) { openNow = true; draft = start(); }
     var flip = h("button", { type: "button", class: "gear-off", "aria-expanded": String(openNow), onclick: function () { openNow = !openNow; draft = openNow ? start() : null; redo(); } },
       openNow ? "Close developer mode" : "Developer mode");
-    wrap.appendChild(flip);
+    if (!always) wrap.appendChild(flip);
     if (!openNow) return wrap;
     var d = draft || (draft = start()), said = h("p", { class: "gear-said", "aria-live": "polite" });
     /** @type {Record<string, Gear | Power>} */ var items = {};
@@ -41,16 +56,25 @@ var HikeDev = (function () {
     var tryBox = /** @type {HTMLInputElement} */ (h("input", { type: "checkbox" }));
     tryBox.checked = HikeItems.trying();
     tryBox.addEventListener("change", function () { HikeItems.setTrying(tryBox.checked); redo(); });
+    /** a switch kept on this phone @param {string} k @param {string} label */
+    function sw(k, label) {
+      var cb = /** @type {HTMLInputElement} */ (h("input", { type: "checkbox" })); cb.checked = flag(k);
+      cb.addEventListener("change", function () { setFlag(k, cb.checked); redo(); });
+      return h("label", { class: "gear-flip" }, cb, " " + label);
+    }
     var drafts = HikeItems.GEAR.filter(isNew).length + HikeItems.POWERS.filter(isNew).length;
     var inGame = (d.live || []).length;
     wrap.append(
-      h("p", { class: "gear-demo-h" }, "Developer mode"),
-      h("label", { class: "gear-flip" }, tryBox, " Try the new ideas on my hiker (this phone only)"),
+      always ? "" : h("p", { class: "gear-demo-h" }, "Developer mode"),
+      h("h4", null, "Testing (this phone only)"),
+      sw(UNLOCK, "Unlock everything"),
+      sw(TOOLS, "Test buttons on the game screen: every Peak Power-up, weather, interactions"),
+      h("label", { class: "gear-flip" }, tryBox, " Try the new ideas on my hiker"),
       h("div", { class: "gear-chips dev-show", role: "group", "aria-label": "Show" }, [["all", "All"], ["new", "New ideas (" + drafts + ")"], ["todo", "Needs a drawing"], ["live", "In the game (" + inGame + ")"]].map(function (f) {
         return h("button", { type: "button", class: "gear-chip" + (show === f[0] ? " on" : ""), "aria-pressed": String(show === f[0]), onclick: function () { show = f[0]; redo(); } }, f[1]);
       })),
       h("h4", null, "Accessories"), list(order.gear || [], items, d, function (ids) { order.gear = ids; }),
-      h("h4", null, "Peak Powers"), list(order.codes || [], items, d, function (ids) { order.codes = ids; }),
+      h("h4", null, "Peak Power-ups"), list(order.codes || [], items, d, function (ids) { order.codes = ids; }),
       h("h4", null, "Million dollar check"), signer(d),
       h("h4", null, "Bike pedal broken for"), people(d, "bikeBroken"),
       h("h4", null, "Can't use sunglasses"), people(d, "noShades"),
@@ -150,5 +174,5 @@ var HikeDev = (function () {
     }));
   }
 
-  return { box: box };
+  return { box: box, allowed: allowed, unlockAll: unlockAll, tools: tools };
 })();

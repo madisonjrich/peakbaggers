@@ -63,17 +63,19 @@ var HikeDraw = (function () {
     if (near) {
       dots(v, from, to); trees(v, from, to);
       HikeArt.rocks(g, xy, px, from, to, end);
-      HikeArt.animals(g, xy, px, from, to, end, { gone: md.gone || [], sea: sea, meet: md.meet });
+      HikeArt.animals(g, xy, px, from, to, end, { gone: md.gone || [], sea: sea, meet: md.meet, here: ftNow });
       HikeArt.signs(g, xy, px, from, to, end);
       HikeArt.places(g, xy, px, from, to, r.spots);
     }
+    HikePseudo.ships(g, xy, from, to, r.spots, md.ms); // Pirate hat: the ocean (js/hikepseudo.js)
     if (cold && near) HikeWear.snow(g, xy, from, to, ftNow, px); // winter: snow on the ground, packed down behind you
     line(v, from, to, INK, 2 / z, Math.max(4, 0.8 / (px * z))); // 2 px on screen however far out
     if (cold && near && HikeGear.wearing("shoes")) HikeWear.prints(g, xy, ftNow, px); // snowshoe prints
     if (md.big) HikeExtras.prints(g, xy, ftNow, px); // Bigfoot's footprints
     if (near) HikeMeet.passers(v, step, end, md.meet || null);
+    if (near && !heli && fin < 0) HikePseudo.trail(g, xy, ftNow, hx, hy, md.ms, step, HikeWeather.wet(wx)); // bubbles, gold prints, bills, honks (js/hikepseudo.js)
     HikeArt.flags(g, xy, r.peaks, here.mi, t < 0 ? 1 : Math.min(1, t * 2));
-    if (md.chase) HikeCar.chaser(g, xy(ftNow - 62), md.ms); // the Angry bear, right behind you
+    if (md.chase) HikeCar.chaser(g, xy(ftNow - 62), md.ms, xy(ftNow - 59)); // the Angry bear, right behind you
     // Your hiker as set up on the "Pick your hiker" panel (js/hikegear.js).
     HikeHiker.balloons(fl >= 0 ? (HikeBalloon.popped(fl) ? "air" : "up") : md.popped ? "drag" : "up");
     var you = HikeGear.me();
@@ -108,7 +110,7 @@ var HikeDraw = (function () {
       });
       else {
         var look = md.look || "", size = HikeGear.on("tiny") ? 0.4 : HikeGear.on("giant") ? 2.4 : 1, moon = HikeGear.on("moonwalk");
-        g.save(); g.rotate(-Math.atan(VERT * gr / 100)); g.scale(size, size); // Tiny mode, Giant mode: shrunk or grown from the boots
+        g.save(); g.rotate(-Math.atan(VERT * gr / 100)); g.scale(size * HikePseudo.spin(t), size); // Tiny mode, Giant mode: shrunk or grown from the boots
         g.translate(0, -HikeRides.lift(look, md.ms) - HikeNewRides.lift(look, md.ms)); HikeRides.under(g, look, md.ms, HikeRides.lift(look, md.ms)); // pogo stick, skates, rocket flames, tailwind
         g.translate(0, -24); g.rotate(HikeRides.spin(look, md.ms)); g.translate(0, 24); // Ninja flips round the hips; Speed walker's hips
         if (moon) g.scale(-1, 1); // Moonwalk: facing back, still going forward
@@ -120,6 +122,7 @@ var HikeDraw = (function () {
       }
       if (fl >= 0) HikeBalloon.bird(g, fl);
       g.restore();
+      if (!heli) HikePseudo.party(g, t, hx, hy); // trophy podium, SKÅL, bagpipes, the jetpack sputtering
       if (chat && mt) HikeChat.fx(g, chat, mt.t, [hx + (yo.dx || 0), hy], xy(mt.kind === "passer" ? HikeMeet.stand(mt.i, ftNow) : (HikeArt.spot(mt.i) || { at: ftNow + 30 }).at), mt.i); // notes, bubbles
     }
     g.restore(); // the zoom
@@ -157,6 +160,7 @@ var HikeDraw = (function () {
       var at = i * 60 + noise(i + 0.3) * 40;
       if (noise(i) > 0.35 || at < 0 || at > v.r.miles * 5280 || HikeSim.groundAt(v.r, at / 5280) > top - 300) continue;
       var p = v.xy(at), tall = (30 + noise(i + 0.7) * 30) * v.px, wide = tall * 0.28;
+      if (HikePseudo.felled(g, p, tall, wide, at < v.ftNow - 10)) continue; // the Shardblade cut it in half (js/hikepseudo.js)
       g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(p[0], p[1] - tall); // trunk
       for (var k = 0; k < 3; k++) { var y = p[1] - tall * (0.25 + k * 0.27), w = wide * (1 - k * 0.28); // three tiers of branches
         g.moveTo(p[0] - w, y + w * 0.6); g.lineTo(p[0], y - w * 0.35); g.lineTo(p[0] + w, y + w * 0.6); }
