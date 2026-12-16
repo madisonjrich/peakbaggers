@@ -120,6 +120,7 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 .hike-ask div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } /* up to 3 choices (js/hikechat.js): they wrap onto two rows if long */
 #app .hike-ask-btn { white-space: nowrap; min-height: 44px; min-width: 96px; padding: 0 14px; border: 1.5px solid #000; border-radius: 22px; background: #fff; color: #000; font: inherit; font-size: 16px; }
 #app .hike-ask-btn:active { opacity: .6; }
+#app .hike-ask-btn:disabled { opacity: .35; } /* the short wait before a choice takes a tap (js/hikemeet.js) */
 
 /* Round 6 (owner, Dec 12 2026). Peak Power-up buttons are their own loading bars: black running out while on, grey
    filling up while they recharge (5 s each). The label flips colour over the bar (difference blend). */

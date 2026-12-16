@@ -109,6 +109,13 @@ var HikeSheet = (function () {
         h("b", null, k.name, k.draft ? h("small", { class: "gear-new" }, "New") : null, h("small", { class: "gear-at" }, (k.winter ? "Winter · " : "") + HikeGear.rule(k))), h("span", null, k.what),
         ok ? null : h("em", null, n(HikeGear.have(k)) + " so far"));
     }
+    /** the packs and colours still to unlock (not the free ones) @returns {Unlock[]} */
+    function packUnlocks() {
+      /** @type {Unlock[]} */ var pc = [];
+      HikeItems.PACKS.forEach(function (k) { if (k.need) pc.push({ name: k.name, kind: "Pack", by: k.by, need: k.need }); });
+      HikeItems.COLOURS.forEach(function (k) { if (k.need) pc.push({ name: k.name, kind: "Pack colour", by: "steps", need: k.need }); });
+      return pc;
+    }
     /** a submenu's back button and title @param {string} title @param {string} [note] */
     function head(title, note) {
       return [h("button", { type: "button", class: "gear-back", onclick: function () { o.sub = ""; body.scrollTop = 0; redo(); } }, "‹ Customize"),
@@ -125,18 +132,17 @@ var HikeSheet = (function () {
       body.append.apply(body, head("Accessories", worn + " worn · " + openGear + " of " + offer.length + " unlocked"));
       body.append(h("div", { class: "gear-cats" }, cats.some(Boolean) ? cats : h("p", { class: "gear-none" }, "Nothing unlocked yet.")),
         suggest("accessory", "Suggest an accessory"));
+      // packs and colours are mixed in with the accessories (owner, Dec 16 2026), so they're on this list too
       body.append.apply(body, unlocks(offer.map(function (k) {
         var c = HikeItems.CATS.filter(function (x) { return x[0] === k.cat; })[0];
-        return { name: k.name, kind: (k.winter ? "Winter · " : "") + (c ? c[1] : ""), by: k.by, need: k.need };
-      })));
+        return /** @type {Unlock} */ ({ name: k.name, kind: (k.winter ? "Winter · " : "") + (c ? c[1] : ""), by: k.by, need: k.need });
+      }).concat(packUnlocks())));
     } else if (o.sub === "powers") {
       body.append.apply(body, head("Peak Power-ups", HikeGear.picks().length + " of 3 picked"));
       body.append(h("div", { class: "gear-list" }, powers.map(row)), suggest("cheat", "Suggest a Peak Power-up"));
       body.append.apply(body, unlocks(powers.map(function (k) { return { name: k.name, kind: k.winter ? "Winter" : "", by: k.by, need: k.need }; })));
     } else {
-      /** @type {Unlock[]} */ var pc = [];
-      HikeItems.PACKS.forEach(function (k) { if (k.need) pc.push({ name: k.name, kind: "Pack", by: k.by, need: k.need }); });
-      HikeItems.COLOURS.forEach(function (k) { if (k.need) pc.push({ name: k.name, kind: "Pack colour", by: "steps", need: k.need }); });
+      var pc = packUnlocks();
       body.append(
         h("h3", { class: "gear-title" }, "Backpack"), packs,
         h("h3", { class: "gear-title" }, "Pack colour"), colours,

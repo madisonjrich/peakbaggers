@@ -1,7 +1,6 @@
 // @ts-check
 // HIKING SIMULATOR: WHAT YOU CAN DO WHEN YOU MEET SOMEONE (owner approved the lists Dec 13 2026, on the unlock list
-// page). A hiker coming down: Slap is always offered, and two more choices shuffle in from the pool, a different pair
-// for each hiker. Animals (now and then) and every bear ask too, each with its own choices. Everything here is for
+// page). A hiker coming down: the next choice from the pool in turn, then Wave, then Slap (owner, Dec 16 2026). Animals (now and then) and every bear ask too, each with its own choices. Everything here is for
 // fun and doesn't move you, except the bear ride (js/hikemeet.js). Slap and feeding a bear get a telling-off pop-up.
 // Animations, timings and the words in the speech bubbles are Claude's calls.
 /** what happens: label = the button, secs = how long it plays, you / them = the animations, say = a speech bubble
@@ -61,10 +60,20 @@ var HikeChat = (function () {
   /** @param {number} n */
   function noise(n) { return HikeArt.noise(n + 0.417); }
 
-  /** The choices to show. Passing hiker i: Slap, then two from the pool, a different pair for each hiker. An animal:
+  // Owner, Dec 16 2026: "The hiker interactions: 1. The one that should cycle through. 2. Should always be wave."
+  // So a passing hiker offers the next one from the pool (in turn, one hiker after another, kept on this phone), then
+  // Wave. Slap stays as a third choice (Claude's reading: the owner didn't say to drop it).
+  var TURN = "pb-sim-chat-turn";
+  /** the next pool choice in turn (never Wave, which is always there) @returns {Chat} */
+  function nextUp() {
+    var pool = HIKER.slice(1), n = 0;
+    try { n = (Number(localStorage.getItem(TURN)) || 0) % pool.length; localStorage.setItem(TURN, String(n + 1)); } catch (e) { /* private mode */ }
+    return pool[n];
+  }
+  /** The choices to show. Passing hiker: the next one in turn, Wave, Slap. An animal:
    * three (the bear always offers the ride). @param {string} kind "passer" or an animal @param {number} i @returns {Chat[]} */
   function options(kind, i) {
-    if (kind === "passer") return [SLAP].concat(shuffled(HIKER, i).slice(0, 2));
+    if (kind === "passer") return [nextUp(), HIKER[0], SLAP];
     var all = ANIMALS[kind] || [];
     if (kind === "bear") return [all[0]].concat(shuffled(all.slice(1), i).slice(0, 2));
     return shuffled(all, i).slice(0, 3);

@@ -472,33 +472,46 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await page.locator(".hike-route.going").click(); await page.waitForTimeout(200);
     await page.locator(".hike-pick-btn").click(); await page.waitForTimeout(400);
     const sheetH = await page.locator(".hike-sheet").evaluate(el => el.getBoundingClientRect().height / innerHeight);
+    const sub = async (t) => { await page.locator(".gear-menu", { hasText: t }).click(); await page.waitForTimeout(150); };
+    const gearBack = async () => { await page.locator(".gear-back").click(); await page.waitForTimeout(150); };
     ok(Math.abs(sheetH - 0.75) < 0.02 && (await page.locator(".hike-sheet h2").innerText()) === "Customize" && await page.locator(".gear-head").count() === 0 &&
-      await page.locator(".gear-tile").count() === 8 && await page.locator(".gear-colour").count() === 7 && await page.locator(".gear-chip").count() === 45 &&
-      await page.locator(".gear-row:disabled").count() === 0 && await page.locator(".gear-suggest-in").count() === 2,
-      "customize: 3/4 panel, no head picker, 8 packs, 7 colours, 45 accessories (two notebook pets added Dec 15 2026), everything open in demo mode, two suggestion boxes");
+      await page.locator(".gear-tile").count() === 8 && await page.locator(".gear-colour").count() === 7 && await page.locator(".gear-menu").count() === 2 &&
+      await page.locator(".gear-chip").count() === 0 && await page.locator(".hike-sheet-body > .gear-unlocks, .hike-sheet-body > *:last-child").count() > 0,
+      "customize: 3/4 panel, no head picker, 8 packs, 7 colours, Accessories and Peak Power-ups as submenus (owner, Dec 16 2026)");
+    await sub("Accessories");
+    ok(await page.locator(".gear-chip").count() === 45 && await page.locator(".gear-suggest-in").count() === 1 && await page.locator(".gear-unlocks li").count() >= 45,
+      "accessories submenu: 45 accessories (two notebook pets added Dec 15 2026), everything open in demo mode, its own unlock list at the bottom");
     await page.locator(".gear-chip", { hasText: "Bandana" }).click(); await page.waitForTimeout(100);
     await page.locator(".gear-chip", { hasText: "Sun hat" }).click(); await page.waitForTimeout(100);
     await page.locator(".gear-chip", { hasText: "Cape" }).click(); await page.waitForTimeout(100);
     ok(await page.locator(".gear-chip.on").count() === 2 && await page.locator(".gear-chip.on", { hasText: "Sun hat" }).count() === 1,
       "customize: one accessory per category, a new one replaces the old (owner, Dec 12 2026, round 7)");
+    await gearBack(); await sub("Peak Power-ups");
+    ok(await page.locator(".gear-list .gear-row:disabled").count() === 0 && await page.locator(".gear-unlocks li").count() >= 46, "Peak Power-ups submenu: all open in demo mode, its own unlock list at the bottom");
     for (let i = 0; i < 4; i++) await page.locator(".gear-list .gear-row").nth(i).click();
     ok(await page.locator(".gear-list .gear-row.on").count() === 3 && /3 Peak Power-ups at a time/.test(await page.locator(".hike-sheet-body > .gear-said").innerText()),
       "customize: only 3 Peak Power-ups at a time (owner, Dec 12 2026)");
     await page.locator(".hike-sheet-x").click(); await page.waitForTimeout(300);
     ok(await page.locator(".hike-veil").count() === 0, "customize: the X closes the panel");
     await page.evaluate(() => { localStorage.setItem("pb-hiker-winter", "1"); });
-    await page.locator(".hike-pick-btn").click(); await page.waitForTimeout(400);
+    await page.locator(".hike-pick-btn").click(); await page.waitForTimeout(400); await sub("Accessories");
     ok(await page.locator(".gear-chip", { hasText: "Expedition suit" }).count() === 1 && await page.locator(".gear-chip", { hasText: "Cape" }).count() === 0 && await page.locator(".gear-chip").count() === 45,
       "customize: in winter the winter accessories take the place of summer ones (owner, Dec 12 2026, round 7)");
     await page.locator(".hike-sheet-x").click(); await page.waitForTimeout(300);
     await page.evaluate(() => { localStorage.setItem("pb-hiker-all", "0"); localStorage.setItem("pb-hiker-winter", "0"); });
     await page.locator(".hike-pick-btn").click(); await page.waitForTimeout(400);
-    ok(await page.locator(".gear-tile").count() === 1 && await page.locator(".gear-colour").count() === 1 && await page.locator(".gear-chip").count() === 0 &&
-      await page.locator(".gear-unlocks li").count() > 20, "customize: locked packs and colours are hidden, every unlock listed (owner, Dec 12 2026, round 7)");
+    ok(await page.locator(".gear-tile").count() === 1 && await page.locator(".gear-colour").count() === 1 &&
+      await page.locator(".gear-unlocks li").count() === 13, "customize: locked packs and colours are hidden, their 13 unlocks listed at the bottom (owner, Dec 12 and 16 2026)");
+    await sub("Accessories");
+    ok(await page.locator(".gear-chip").count() === 0, "accessories: none open at 0 steps");
+    await gearBack();
     const codes = () => page.locator(".gear-list");
     await page.fill(".gear-fake", "0"); await page.locator(".gear-fake").dispatchEvent("change"); await page.waitForTimeout(100);
+    await sub("Peak Power-ups");
     var lockedAll = await codes().locator(".gear-row.locked").count();
+    await gearBack();
     await page.fill(".gear-fake", "46"); await page.locator(".gear-fake").dispatchEvent("change"); await page.waitForTimeout(100);
+    await sub("Peak Power-ups");
     ok(lockedAll === 46 && await codes().locator(".gear-row.locked").count() === 0, "Peak Power-ups: all 46 locked at 0 peaks, all open at 46 with the demo override");
     ok(await page.locator(".hike-sheet .gear-dev").count() === 0, "customize: developer mode isn't in it any more (owner, Dec 16 2026)");
     await page.locator(".hike-sheet-x").click(); await page.waitForTimeout(300);

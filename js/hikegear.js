@@ -3,8 +3,8 @@
 // Peak Power-ups. The lists are in js/hikeitems.js; the "Pick your hiker" panel is js/hikesheet.js. Owner's requests,
 // Dec 11-12 2026:
 //  - Your hiker's head is the signed-in hiker's own avatar (no picking someone else any more), or the stick head.
-//  - Backpacks and colours unlock with lifetime simulator steps (fanny pack and red free; three packs by virtual
-//    peaks); each pack keeps its own colour.
+//  - Backpacks and colours unlock with lifetime simulator steps (fanny pack and red free); each pack keeps its own
+//    colour. Steps toward unlocks are plain Left/Right steps only, never power-ups (owner, Dec 16 2026).
 //  - Accessories and Peak Power-ups unlock by simulator steps, virtual peaks (different peaks summited in the simulator)
 //    or real 46 peaks logged, as js/hikeitems.js (or developer mode) says. One accessory per category, 3 Peak Power-ups.
 //  - Winter (Dec 21 to Mar 21, the 46er club's winter dates) adds winter accessories and Peak Power-ups.

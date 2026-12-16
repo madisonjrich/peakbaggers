@@ -210,7 +210,7 @@ var Hike = (function () {
   function tapFoot(p, f) {
     if (p.carry || p.float || p.meet || p.pedal || p.ski || p.fin) return; // carried, up in the air, stopped, biking, skiing, driving home
     if (HikeDisaster.stuck()) { // under an avalanche: every tap digs (js/hikedisaster.js)
-      if (HikeDisaster.dig()) { unlockNote(p, HikeGear.news(HikeGear.addStep)); p.game.taps = (p.game.taps || 0) + 1; }
+      if (HikeDisaster.dig()) p.game.taps = (p.game.taps || 0) + 1; // digging out isn't a step toward unlocks
       draw(p); return;
     }
     if (HikeGear.look().pack === "balloon" && !p.game.popped) { HikePowers.floatAway(p); return; } // first step with the balloon pack
@@ -224,7 +224,7 @@ var Hike = (function () {
   function tapHop(p) {
     if (p.carry || p.float || p.meet || p.pedal || p.fin || !HikeGear.on("bunny")) return;
     if (HikeDisaster.stuck()) { // buried: a hop digs, like a step (review, Dec 13 2026)
-      if (HikeDisaster.dig()) { unlockNote(p, HikeGear.news(HikeGear.addStep)); p.game.taps = (p.game.taps || 0) + 1; }
+      if (HikeDisaster.dig()) p.game.taps = (p.game.taps || 0) + 1; // digging out isn't a step toward unlocks
       draw(p); return;
     }
     HikePowers.hop(p);
@@ -269,12 +269,16 @@ var Hike = (function () {
   // One step (or a hop, base 2), times any speed boost, times Tiny mode (a quarter) or Sloth mode (a half), or the Tent (none).
   /** @param {Parts} p @param {number} [base] */
   function step(p, base) {
+    // owner, Dec 16 2026: "Only unlock for real steps, though, not for skiing, skateboarding, or other power-ups":
+    // only a plain Left/Right step counts toward unlocks (once per tap, even with a boost on); hops, pedals, digs,
+    // rides and holds don't
+    if (!base && p.game.steps < p.r.steps) unlockNote(p, HikeGear.news(HikeGear.addStep));
     var game = p.game, now = Date.now(), slow = HikeGear.on("tiny") ? 0.25 : HikeGear.on("sloth") ? 0.5 : 1;
     if (HikeGear.wearing("tent")) slow = 0; // the Tent look (new idea, Dec 16 2026): tents don't hike
     // a boost of 0 (the Calf workout: calf raises in place) really is 0, not "no boost"
     tap(p, (base || 1) * (game.boostEnd && game.boostEnd > now ? (typeof game.boost === "number" ? game.boost : 1) : 1) * slow);
   }
-  // One real tap (a step or a pedal) that moves you k steps.
+  // One real tap (a step, a hop or a pedal) that moves you k steps.
   /** @param {Parts} p @param {number} k */
   function tap(p, k) {
     var game = p.game, r = p.r;
@@ -282,7 +286,6 @@ var Hike = (function () {
     var now = Date.now();
     if (game.last && now - game.last < IDLE_MS) game.tapMs += now - game.last; // only time spent tapping counts
     game.last = now;
-    unlockNote(p, HikeGear.news(HikeGear.addStep)); // lifetime taps (unlocks), one per real tap
     game.taps = (game.taps || 0) + 1;
     if (k !== Math.round(k)) { p.owed = (p.owed || 0) + k; k = Math.floor(p.owed); p.owed -= k; } // part steps add up
     if (k) move(p, k); else draw(p);

@@ -1,21 +1,23 @@
 // @ts-check
 // HIKING SIMULATOR: WHO YOU MEET ON THE TRAIL (owner, Dec 12 2026):
-//  - Hikers coming down (about one in three 900 ft stretches sends one your way; they walk toward you at your pace, so
-//    each one passes you once). As one reaches you, buttons pop up over the picture: Slap, plus two more that shuffle
+//  - Hikers coming down: one meets you about every 400 steps, give or take 120 (owner, Dec 16 2026: "hikers about
+//    every 400 steps, but these can be slightly random"). They walk toward you at your pace, so each passes you once. As one reaches you, buttons pop up over the picture: Slap, plus two more that shuffle
 //    in from a pool (owner, Dec 13 2026; the lists and animations are in js/hikechat.js). A slap knocks them back a
 //    step, and then you get told off (owner: "that is very bad trail etiquette"). Only while you're walking.
-//  - Animals (js/hikeart.js): every bear asks, and about half the other animals (Claude's call). The bear's "Ask for a
+//  - Animals (js/hikeart.js, about one every 300 steps): every one asks (owner, Dec 16 2026). The bear's "Ask for a
 //    ride" gallops you 250 steps over 7 seconds; "Feed it" gets a telling-off.
-// Taps do nothing while a question is up. Who you've met is kept on screen only (a reload asks again).
+// Taps do nothing while a question is up, and its buttons wait a moment before they take a tap. Who you've met is kept on screen only (a reload asks again).
 var HikeMeet = (function () {
   "use strict";
   var h = U.h, ACT_S = 1.6, BEAR_STEPS = 250, BEAR_S = 7; // ACT_S = how long a slap lasts (js/hikechat.js has the rest); the bear ride (owner, Dec 12 2026: "needs to last longer"; numbers Claude's)
+  var WAIT_MS = 900; // choices ignore taps this long after they appear (Claude's number)
+  var GAP = 400 * 5280 / HikeSim.STEPS_PER_MILE, SPAN = 2 * GAP; // hikers about every 400 steps; SPAN = ft between their starts
   var NEAR = 40; // a passer stops this many feet ahead of you while you choose
 
   /** Where hiker i starts coming down (ft along the trail), or -1 if that stretch has nobody. @param {number} i */
   function passer(i) {
-    var start = i * 900 + HikeArt.noise(i + 0.15) * 500;
-    return HikeArt.noise(i + 0.71) > 0.33 || start < 300 ? -1 : start;
+    var meet = (i + 0.5 + (HikeArt.noise(i + 0.15) - 0.5) * 0.6) * GAP; // where you'd meet (ft)
+    return i < 0 || meet < 150 ? -1 : 2 * meet + NEAR;
   }
 
   // The hikers coming down, drawn facing you, a little smaller (further off the trail). meet = the one you're
@@ -23,7 +25,7 @@ var HikeMeet = (function () {
   /** @param {SceneView} v @param {number} step @param {number} end @param {{ kind: string, i: number, choice: string, t: number } | null} meet */
   function passers(v, step, end, meet) {
     var VIEW = 320;
-    for (var i = Math.floor(2 * (v.ftNow - VIEW) / 900); i <= 2 * (v.ftNow + VIEW) / 900 + 1; i++) {
+    for (var i = Math.floor(2 * (v.ftNow - VIEW) / SPAN); i <= 2 * (v.ftNow + VIEW) / SPAN + 1; i++) {
       var start = passer(i), at = start - v.ftNow; // where it is now
       if (meet && meet.kind === "passer" && meet.i === i) at = stand(i, v.ftNow);
       if (start < 0 || at < 0 || at > end || Math.abs(at - v.ftNow) > VIEW || Math.abs(at - v.ftNow) < 4) continue;
@@ -78,7 +80,7 @@ var HikeMeet = (function () {
     if (p.meet || HikePowers.busy(p) || to <= from || to >= p.r.steps) return; // only while you're walking (owner, Dec 12 2026)
     /** @type {Record<string, boolean>} */ var met = p.met = p.met || {};
     var a = ftAt(p, from), b = ftAt(p, to);
-    for (var i = Math.floor(2 * a / 900) - 1; i <= 2 * b / 900 + 1; i++) {
+    for (var i = Math.floor(2 * a / SPAN) - 1; i <= 2 * b / SPAN + 1; i++) {
       var start = passer(i), gap = start - 2 * b; // how far ahead they are now
       if (start < 0 || met["p" + i] || (start - NEAR) / 2 > b) continue;
       met["p" + i] = true;
@@ -88,8 +90,8 @@ var HikeMeet = (function () {
     HikeArt.critters(a, b + 45).forEach(function (x) {
       if (p.meet || met["a" + x.i] || x.at - b > 45 || (p.gone || []).indexOf(x.i) >= 0) return;
       met["a" + x.i] = true;
-      // every bear asks; other animals about half the time (Claude's call), all of them with "Animals everywhere" on
-      if (x.at > b + 22 && (x.kind === "bear" || HikeDemo.zoo() || HikeArt.noise(x.i + 0.83) < 0.5)) ask(p, { kind: x.kind, i: x.i });
+      // every animal asks (owner, Dec 16 2026: "Animals about every 300 steps"; js/hikeart.js spaces them)
+      if (x.at > b + 22) ask(p, { kind: x.kind, i: x.i });
     });
   }
 
@@ -127,10 +129,14 @@ var HikeMeet = (function () {
     }
     var box = h("div", { class: "hike-ask", role: "dialog", "aria-label": HikeChat.question(m.kind) }, h("p", null, HikeChat.question(m.kind)),
       h("div", null, opts.map(function (c) {
-        var b = h("button", { type: "button", class: "hike-ask-btn no-swipe" }, c.label);
-        b.addEventListener("click", function () { pick(c); });
+        var b = h("button", { type: "button", class: "hike-ask-btn no-swipe", disabled: true }, c.label);
+        b.addEventListener("click", function () { if (Date.now() - shown >= WAIT_MS) pick(c); });
         return b;
       })));
+    // owner, Dec 16 2026: rapid Left/Right taps landed on the choices the moment they popped up and picked one before
+    // she could read them. The buttons wait WAIT_MS (greyed) before they take a tap.
+    var shown = Date.now();
+    setTimeout(function () { box.querySelectorAll("button").forEach(function (b) { b.removeAttribute("disabled"); }); }, WAIT_MS);
     pad.appendChild(box);
     HikePowers.redraw(p);
   }
@@ -146,7 +152,7 @@ var HikeMeet = (function () {
   function next(p, kind) {
     var a = ftAt(p, p.game.steps) + 40, end = p.r.miles * 5280, ft = -1;
     if (kind === "bear") { var b = HikeArt.bears(a + 40, end)[0]; if (b) ft = b.at - 36; }
-    else for (var i = Math.floor(2 * a / 900); i < 2 * end / 900 + 2 && ft < 0; i++) { var s = passer(i); if (s >= 0 && (s - NEAR) / 2 > a && (s - NEAR) / 2 < end - 50) ft = (s - NEAR) / 2; }
+    else for (var i = Math.floor(2 * a / SPAN); i < 2 * end / SPAN + 2 && ft < 0; i++) { var s = passer(i); if (s >= 0 && (s - NEAR) / 2 > a && (s - NEAR) / 2 < end - 50) ft = (s - NEAR) / 2; }
     return ft < 0 ? -1 : Math.ceil(ft / end * p.r.steps);
   }
 

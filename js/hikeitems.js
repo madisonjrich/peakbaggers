@@ -24,23 +24,27 @@ var HikeItems = (function () {
   var S = 5; // seconds on, and seconds to recharge (owner, Dec 12 2026)
   // The unlock list as the owner approved it (Dec 13 2026, on the unlock list page): packs and colours early in the
   // first hike, half the accessories within the first hike (owner: "it's unlikely anyone will go past the first virtual
-  // peak"), the rest one every two virtual peaks, and one Peak Power-up per real peak logged.
+  // peak"), the rest one every two virtual peaks, and one Peak Power-up per real peak logged. Dec 16 2026, owner:
+  // "About every 200 steps is the right rate for unlocking things", then "Mix the backpack and color unlocks in with
+  // the other accessories, and up that to every 250 steps": everything unlocked by steps is one every 250 steps
+  // (250 to 16,000), accessories in the approved order with a pack or colour every fifth or so (winter items match
+  // their summer item). Only plain Left/Right steps count toward them (js/screens/hike.js step()).
   /** Backpacks. The fanny pack is free. @type {{ id: string, name: string, by: UnlockBy, need: number, what: string }[]} */
   var PACKS = [
     { id: "fanny", name: "Fanny pack", by: "steps", need: 0, what: "Travelling light. Maybe too light." },
-    { id: "day", name: "Daypack", by: "steps", need: 50, what: "Light, everything you need for a day hike." },
-    { id: "ruck", name: "Canvas rucksack", by: "steps", need: 300, what: "Round and a little lumpy. A classic." },
-    { id: "big", name: "Overnight pack", by: "steps", need: 550, what: "Tall, with a sleeping pad rolled underneath." },
-    { id: "frame", name: "Frame pack", by: "steps", need: 800, what: "An old-school external frame." },
-    { id: "tower", name: "Extra tall pack", by: "steps", need: 1000, what: "Taller than you. It flops with every step." },
-    { id: "sled", name: "Expedition sled", by: "steps", need: 1250, what: "Pulled behind you on a rope. For the winter 46." },
-    { id: "balloon", name: "Balloon pack", by: "steps", need: 1500, what: "A pack with balloons tied on. What could go wrong?" } // js/hikeballoon.js
+    { id: "day", name: "Daypack", by: "steps", need: 750, what: "Light, everything you need for a day hike." },
+    { id: "ruck", name: "Canvas rucksack", by: "steps", need: 3250, what: "Round and a little lumpy. A classic." },
+    { id: "big", name: "Overnight pack", by: "steps", need: 5750, what: "Tall, with a sleeping pad rolled underneath." },
+    { id: "frame", name: "Frame pack", by: "steps", need: 8250, what: "An old-school external frame." },
+    { id: "tower", name: "Extra tall pack", by: "steps", need: 10750, what: "Taller than you. It flops with every step." },
+    { id: "sled", name: "Expedition sled", by: "steps", need: 13250, what: "Pulled behind you on a rope. For the winter 46." },
+    { id: "balloon", name: "Balloon pack", by: "steps", need: 15750, what: "A pack with balloons tied on. What could go wrong?" } // js/hikeballoon.js
   ];
   /** Pack colours: the rainbow (owner, Dec 12 2026), red free, the rest by steps. Each pack keeps its own colour.
    * @type {{ name: string, hex: string, need: number }[]} */
   var COLOURS = [
-    { name: "Red", hex: "#D21219", need: 0 }, { name: "Orange", hex: "#F07F1A", need: 150 }, { name: "Yellow", hex: "#F8BA0F", need: 400 },
-    { name: "Green", hex: "#047A3B", need: 650 }, { name: "Blue", hex: "#3A9FD8", need: 900 }, { name: "Indigo", hex: "#3F4AA8", need: 1150 }, { name: "Violet", hex: "#8B4FB0", need: 1400 }
+    { name: "Red", hex: "#D21219", need: 0 }, { name: "Orange", hex: "#F07F1A", need: 2000 }, { name: "Yellow", hex: "#F8BA0F", need: 4500 },
+    { name: "Green", hex: "#047A3B", need: 7000 }, { name: "Blue", hex: "#3A9FD8", need: 9500 }, { name: "Indigo", hex: "#3F4AA8", need: 12000 }, { name: "Violet", hex: "#8B4FB0", need: 14500 }
   ];
   /** Accessory categories: one item worn from each (owner, Dec 12 2026: "group them in categories to turn them on or off"). */
   var CATS = [["head", "Head"], ["face", "Face"], ["hands", "Hands"], ["body", "Body"], ["feet", "Feet"], ["back", "On your back"], ["friends", "Friends"], ["looks", "Looks"]];
@@ -48,28 +52,28 @@ var HikeItems = (function () {
    * of some of the summer accessories") take the summer one's place and unlock. Drawings: js/hikewear.js, js/hikefun.js.
    * @type {Gear[]} */
   var GEAR = [
-    { id: "bandana", name: "Bandana", cat: "head", by: "steps", need: 1500, what: "Red, tied round your forehead." },
-    { id: "shades", name: "Sunglasses", cat: "face", by: "steps", need: 2000, what: "Very cool. Very dark." },
-    { id: "hat", name: "Sun hat", cat: "head", by: "steps", need: 2500, what: "A wide brim for the open summits. Not wind-proof." },
-    { id: "lamp", name: "Headlamp", cat: "head", by: "steps", need: 3000, what: "For the alpine start. The beam reaches the edge of the screen." },
-    { id: "poles", name: "Trekking poles", cat: "hands", by: "steps", need: 3500, what: "A pair. Click, click, click." },
-    { id: "gaiters", name: "Gaiters", cat: "feet", by: "steps", need: 4000, what: "Keeps the mud out of your boots. Mostly." },
-    { id: "poncho", name: "Rain poncho", cat: "body", by: "steps", need: 4500, what: "Bright yellow. Covers you and your pack." },
-    { id: "guitar", name: "Lean-to guitar", cat: "back", by: "steps", need: 5000, what: "Someone has to play at the lean-to." },
-    { id: "bugnet", name: "Bug net", cat: "face", by: "steps", need: 5500, what: "For black fly season. You look like a beekeeper." },
-    { id: "snorkel", name: "Snorkel and fins", cat: "feet", by: "steps", need: 6000, what: "For the wet sections. While you wear them, the animals are sea creatures." },
-    { id: "beaver", name: "Beaver", cat: "friends", by: "steps", need: 1000, what: "From the notebook on the Dix trip. Waddles along behind you." }, // owner, Dec 15 2026; unlock = Claude's call
-    { id: "partyshark", name: "Shark in a party hat", cat: "friends", by: "steps", need: 2000, what: "Also from the notebook. Swims along behind you, on dry land." }, // owner, Dec 15 2026; unlock = Claude's call
-    { id: "loki", name: "Little Loki", cat: "friends", by: "steps", need: 6500, what: "A little cat that follows you up the trail." },
-    { id: "rock", name: "Big rock", cat: "hands", by: "steps", need: 7000, what: "Carried out in front of you instead of a pole. No reason." },
-    { id: "chair", name: "Camp chair", cat: "back", by: "steps", need: 7500, what: "Folded on your pack, for the summit." },
-    { id: "cape", name: "Cape", cat: "body", by: "steps", need: 8000, what: "Red, flowing behind you. Heroic." },
-    { id: "stache", name: "Fake mustache", cat: "face", by: "steps", need: 8500, what: "Nobody will recognise you." },
-    { id: "flops", name: "Flip-flops", cat: "feet", by: "steps", need: 9000, what: "Not recommended for the 46. Flip, flop." },
-    { id: "chipmunk", name: "Chipmunk on your shoulder", cat: "friends", by: "steps", need: 9500, what: "It came for the trail mix and stayed." },
-    { id: "cowboy", name: "Cowboy hat", cat: "head", by: "steps", need: 10000, what: "Yeehaw, but in the Adirondacks." },
-    { id: "cone", name: "Stewart's ice cream cone", cat: "hands", by: "steps", need: 10500, what: "Two scoops. It doesn't melt. It's a simulator." },
-    { id: "hammock", name: "Hammock", cat: "back", by: "steps", need: 11000, what: "Rolled up on your pack. It swings a little." },
+    { id: "bandana", name: "Bandana", cat: "head", by: "steps", need: 500, what: "Red, tied round your forehead." },
+    { id: "shades", name: "Sunglasses", cat: "face", by: "steps", need: 1000, what: "Very cool. Very dark." },
+    { id: "hat", name: "Sun hat", cat: "head", by: "steps", need: 1500, what: "A wide brim for the open summits. Not wind-proof." },
+    { id: "lamp", name: "Headlamp", cat: "head", by: "steps", need: 1750, what: "For the alpine start. The beam reaches the edge of the screen." },
+    { id: "poles", name: "Trekking poles", cat: "hands", by: "steps", need: 2250, what: "A pair. Click, click, click." },
+    { id: "gaiters", name: "Gaiters", cat: "feet", by: "steps", need: 2500, what: "Keeps the mud out of your boots. Mostly." },
+    { id: "poncho", name: "Rain poncho", cat: "body", by: "steps", need: 2750, what: "Bright yellow. Covers you and your pack." },
+    { id: "guitar", name: "Lean-to guitar", cat: "back", by: "steps", need: 3000, what: "Someone has to play at the lean-to." },
+    { id: "bugnet", name: "Bug net", cat: "face", by: "steps", need: 3500, what: "For black fly season. You look like a beekeeper." },
+    { id: "snorkel", name: "Snorkel and fins", cat: "feet", by: "steps", need: 3750, what: "For the wet sections. While you wear them, the animals are sea creatures." },
+    { id: "beaver", name: "Beaver", cat: "friends", by: "steps", need: 250, what: "From the notebook on the Dix trip. Waddles along behind you." }, // owner, Dec 15 2026; unlock = Claude's call
+    { id: "partyshark", name: "Shark in a party hat", cat: "friends", by: "steps", need: 1250, what: "Also from the notebook. Swims along behind you, on dry land." }, // owner, Dec 15 2026; unlock = Claude's call
+    { id: "loki", name: "Little Loki", cat: "friends", by: "steps", need: 4000, what: "A little cat that follows you up the trail." },
+    { id: "rock", name: "Big rock", cat: "hands", by: "steps", need: 4250, what: "Carried out in front of you instead of a pole. No reason." },
+    { id: "chair", name: "Camp chair", cat: "back", by: "steps", need: 4750, what: "Folded on your pack, for the summit." },
+    { id: "cape", name: "Cape", cat: "body", by: "steps", need: 5000, what: "Red, flowing behind you. Heroic." },
+    { id: "stache", name: "Fake mustache", cat: "face", by: "steps", need: 5250, what: "Nobody will recognise you." },
+    { id: "flops", name: "Flip-flops", cat: "feet", by: "steps", need: 5500, what: "Not recommended for the 46. Flip, flop." },
+    { id: "chipmunk", name: "Chipmunk on your shoulder", cat: "friends", by: "steps", need: 6000, what: "It came for the trail mix and stayed." },
+    { id: "cowboy", name: "Cowboy hat", cat: "head", by: "steps", need: 6250, what: "Yeehaw, but in the Adirondacks." },
+    { id: "cone", name: "Stewart's ice cream cone", cat: "hands", by: "steps", need: 6500, what: "Two scoops. It doesn't melt. It's a simulator." },
+    { id: "hammock", name: "Hammock", cat: "back", by: "steps", need: 6750, what: "Rolled up on your pack. It swings a little." },
     { id: "blade", name: "Shardblade", cat: "hands", by: "vpeaks", need: 1, what: "A comically large sword. Earned on your first simulator summit." },
     { id: "kilt", name: "Kilt", cat: "body", by: "vpeaks", need: 3, what: "Green tartan. Swishes." },
     { id: "viking", name: "Viking helmet", cat: "head", by: "vpeaks", need: 5, what: "Two horns. Very historically wrong." },
@@ -93,14 +97,14 @@ var HikeItems = (function () {
     { id: "crown", name: "Crown", cat: "head", by: "vpeaks", need: 42, what: "Gold. You're the king of the mountain." },
     { id: "hero", name: "Superhero suit", cat: "body", by: "vpeaks", need: 44, what: "Blue with a big H on the chest." },
     { id: "check", name: "Million dollar check", cat: "hands", by: "vpeaks", need: 46, what: "One million dollars, held over your head. You can definitely use it in real life (maybe)." },
-    { id: "goggles", name: "Goggles", cat: "face", by: "steps", need: 2000, winter: true, swap: "shades", what: "For the wind on the summits." },
-    { id: "woolhat", name: "Wool hat", cat: "head", by: "steps", need: 2500, winter: true, swap: "hat", what: "Striped, with a pom-pom." },
-    { id: "spikes", name: "Microspikes", cat: "feet", by: "steps", need: 4000, winter: true, swap: "gaiters", what: "Little spikes on your boots for the ice." },
-    { id: "puffy", name: "Puffy jacket", cat: "body", by: "steps", need: 4500, winter: true, swap: "poncho", what: "Very puffy, sleeves too. Very warm." },
-    { id: "clava", name: "Balaclava", cat: "face", by: "steps", need: 5500, winter: true, swap: "bugnet", what: "Only your eyes show." },
-    { id: "shoes", name: "Snowshoes", cat: "feet", by: "steps", need: 6000, winter: true, swap: "snorkel", what: "Old-school woven snowshoes. They leave big prints." },
-    { id: "suit", name: "Expedition suit", cat: "body", by: "steps", need: 8000, winter: true, swap: "cape", what: "A one-piece down suit with a fur hood. For Everest, or Marcy in February." },
-    { id: "skis", name: "Skis", cat: "feet", by: "steps", need: 9000, winter: true, swap: "flops", what: "Hold the Ski button to glide. Downhill is fast. Uphill you slide backwards." }
+    { id: "goggles", name: "Goggles", cat: "face", by: "steps", need: 1000, winter: true, swap: "shades", what: "For the wind on the summits." },
+    { id: "woolhat", name: "Wool hat", cat: "head", by: "steps", need: 1500, winter: true, swap: "hat", what: "Striped, with a pom-pom." },
+    { id: "spikes", name: "Microspikes", cat: "feet", by: "steps", need: 2500, winter: true, swap: "gaiters", what: "Little spikes on your boots for the ice." },
+    { id: "puffy", name: "Puffy jacket", cat: "body", by: "steps", need: 2750, winter: true, swap: "poncho", what: "Very puffy, sleeves too. Very warm." },
+    { id: "clava", name: "Balaclava", cat: "face", by: "steps", need: 3500, winter: true, swap: "bugnet", what: "Only your eyes show." },
+    { id: "shoes", name: "Snowshoes", cat: "feet", by: "steps", need: 3750, winter: true, swap: "snorkel", what: "Old-school woven snowshoes. They leave big prints." },
+    { id: "suit", name: "Expedition suit", cat: "body", by: "steps", need: 5000, winter: true, swap: "cape", what: "A one-piece down suit with a fur hood. For Everest, or Marcy in February." },
+    { id: "skis", name: "Skis", cat: "feet", by: "steps", need: 5500, winter: true, swap: "flops", what: "Hold the Ski button to glide. Downhill is fast. Uphill you slide backwards." }
   ];
   // NEW IDEAS, Dec 16 2026 (owner's list): drafts, seen only in developer mode until the owner puts each one in the
   // game. Names are the owner's; taglines, categories and unlocks are Claude's first drafts (the owner edits them in
@@ -109,35 +113,35 @@ var HikeItems = (function () {
   /** @param {string} id @param {string} name @param {string} cat @param {number} need @param {string} what @param {boolean} [todo] @returns {Gear} */
   function idea(id, name, cat, need, what, todo) { return { id: id, name: name, cat: cat, by: "steps", need: need, what: what, draft: true, todo: !!todo }; }
   GEAR.push(
-    idea("yogamat", "Yoga mat", "back", 11500, "Rolled up on your pack. Downward dog at every summit, whether the crew likes it or not."),
-    idea("sabres", "Sabres hat", "head", 12000, "Blue and gold. This is the year. It's always the year."),
-    idea("sizzle", "Mr. Sizzle's hat", "head", 12500, "Only Mr. Sizzle knows where it's been.", true),
-    idea("rockband", "Rock Band guitar", "hands", 13000, "Five coloured buttons, no strings. Expert mode on the switchbacks."),
-    idea("fitsource", "Fit Source shirt", "body", 13500, "The gym shirt, on a mountain. The mountain is the gym now."),
-    idea("sandals", "Minimalist sandals", "feet", 14000, "Other hikers are jealous. They fall off."),
-    idea("pillows", "Pack big enough for pillows", "back", 14500, "Three pillows on top. Sleep is part of the plan."),
-    idea("got", "Game of Thrones item", "hands", 15000, "Winter is coming. Not before Dec 21, though.", true),
-    idea("slick", "Slicked-back hair", "head", 15500, "A whole tub of gel. Not one hair moves on the summit of Marcy."),
-    idea("mafiawig", "Mafia wig", "head", 16000, "Comes with a family. Don't ask which family."),
-    idea("fedora", "Cool fedora and dice", "head", 16500, "Fuzzy dice hang off the brim. Lucky on every scramble."),
-    idea("complex", "Really complicated shirt", "body", 17000, "Nine buttons, four zips, two hoods. You're dressed by the trailhead. Maybe."),
-    idea("sleeve", "Safe hand sleeve", "hands", 17500, "For modesty.", true),
-    idea("chaos", "Blades of Chaos", "hands", 18000, "Two flaming blades on chains. Very good at clearing blowdown."),
-    idea("pikachu", "1998 Pikachu Illustrator card", "hands", 18500, "Held up high in its case. Worth more than every car at the trailhead."),
-    idea("tommy", "Tommy gun", "hands", 19000, "Rat-a-tat-tat. Shoots confetti. Nobody is impressed."),
-    idea("bucatini", "Bucatini", "hands", 19500, "One very long noodle on a fork. It's hollow. Nobody knows why."),
-    idea("meatballs", "Fake meatballs", "hands", 20000, "A bowl of meatballs with no meat in them. Nobody can tell. Everybody can tell."),
-    idea("sevens", "Sevens food", "hands", 20500, "Lunch is served.", true),
-    idea("bugtent", "Princess bug-net tent", "head", 21000, "Pink netting and a little crown. The black flies bow."),
-    idea("crooner", "The hiking crooner", "hands", 21500, "A microphone, and a song for every switchback. Whether anyone asked or not."),
-    idea("barracuda", "Triple barracuda", "hands", 22000, "Three times the barracuda.", true),
-    idea("hotdogvac", "Hot dog vacuum", "hands", 22500, "It does exactly what it says.", true),
-    idea("tugger", "TC Tugger's", "body", 23000, "A shirt with a knob on the belly, for pulling it off your belly."),
-    idea("rainbow", "Rainbow", "looks", 23500, "Arms, legs and body in every colour. Can be seen from Vermont."),
-    idea("egg", "Naked egg hiker", "looks", 24000, "Just an egg, with legs. No pack, no clothes, no plan for the descent."),
-    idea("tent", "Tent", "looks", 24500, "You are a tent. You sit in the middle of the trail. Tents don't hike: your taps do nothing."),
-    idea("rex", "Rex (ghost)", "friends", 25000, "A see-through ghost who follows you. Floats right through the trees."),
-    idea("hectoredna", "Hector and Edna", "friends", 25500, "They go everywhere together.", true)
+    idea("yogamat", "Yoga mat", "back", 7250, "Rolled up on your pack. Downward dog at every summit, whether the crew likes it or not."),
+    idea("sabres", "Sabres hat", "head", 7500, "Blue and gold. This is the year. It's always the year."),
+    idea("sizzle", "Mr. Sizzle's hat", "head", 7750, "Only Mr. Sizzle knows where it's been.", true),
+    idea("rockband", "Rock Band guitar", "hands", 8000, "Five coloured buttons, no strings. Expert mode on the switchbacks."),
+    idea("fitsource", "Fit Source shirt", "body", 8500, "The gym shirt, on a mountain. The mountain is the gym now."),
+    idea("sandals", "Minimalist sandals", "feet", 8750, "Other hikers are jealous. They fall off."),
+    idea("pillows", "Pack big enough for pillows", "back", 9000, "Three pillows on top. Sleep is part of the plan."),
+    idea("got", "Game of Thrones item", "hands", 9250, "Winter is coming. Not before Dec 21, though.", true),
+    idea("slick", "Slicked-back hair", "head", 9750, "A whole tub of gel. Not one hair moves on the summit of Marcy."),
+    idea("mafiawig", "Mafia wig", "head", 10000, "Comes with a family. Don't ask which family."),
+    idea("fedora", "Cool fedora and dice", "head", 10250, "Fuzzy dice hang off the brim. Lucky on every scramble."),
+    idea("complex", "Really complicated shirt", "body", 10500, "Nine buttons, four zips, two hoods. You're dressed by the trailhead. Maybe."),
+    idea("sleeve", "Safe hand sleeve", "hands", 11000, "For modesty.", true),
+    idea("chaos", "Blades of Chaos", "hands", 11250, "Two flaming blades on chains. Very good at clearing blowdown."),
+    idea("pikachu", "1998 Pikachu Illustrator card", "hands", 11500, "Held up high in its case. Worth more than every car at the trailhead."),
+    idea("tommy", "Tommy gun", "hands", 11750, "Rat-a-tat-tat. Shoots confetti. Nobody is impressed."),
+    idea("bucatini", "Bucatini", "hands", 12250, "One very long noodle on a fork. It's hollow. Nobody knows why."),
+    idea("meatballs", "Fake meatballs", "hands", 12500, "A bowl of meatballs with no meat in them. Nobody can tell. Everybody can tell."),
+    idea("sevens", "Sevens food", "hands", 12750, "Lunch is served.", true),
+    idea("bugtent", "Princess bug-net tent", "head", 13000, "Pink netting and a little crown. The black flies bow."),
+    idea("crooner", "The hiking crooner", "hands", 13500, "A microphone, and a song for every switchback. Whether anyone asked or not."),
+    idea("barracuda", "Triple barracuda", "hands", 13750, "Three times the barracuda.", true),
+    idea("hotdogvac", "Hot dog vacuum", "hands", 14000, "It does exactly what it says.", true),
+    idea("tugger", "TC Tugger's", "body", 14250, "A shirt with a knob on the belly, for pulling it off your belly."),
+    idea("rainbow", "Rainbow", "looks", 14750, "Arms, legs and body in every colour. Can be seen from Vermont."),
+    idea("egg", "Naked egg hiker", "looks", 15000, "Just an egg, with legs. No pack, no clothes, no plan for the descent."),
+    idea("tent", "Tent", "looks", 15250, "You are a tent. You sit in the middle of the trail. Tents don't hike: your taps do nothing."),
+    idea("rex", "Rex (ghost)", "friends", 15500, "A see-through ghost who follows you. Floats right through the trees."),
+    idea("hectoredna", "Hector and Edna", "friends", 16000, "They go everywhere together.", true)
   );
   /** Peak Power-ups, one per real peak logged. kind and numbers per the approved list; look = what's drawn (js/hikerides.js).
    * Winter ones (swap) take their summer one's place Dec 21 to Mar 21. @type {Power[]} */
