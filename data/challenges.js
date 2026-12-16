@@ -206,13 +206,16 @@ function neu8List(id, name, rule) {
 }
 
 /** ADK Gateway 8 (Corinth area): 10 hikes, 4 bike rides, 4 paddles; the full and Lite versions share ticks.
+ * Checked on adkgateway8.com Dec 16 2026: Lake Bonita Loop is a Lite-only hike; finishers of the full 8 get a patch,
+ * Lite finishers a sticker.
  * @param {string} id @param {string} name @param {number} need @param {string} rule @returns {BonusList} */
 function gateway(id, name, need, rule) {
+  var lite = id === "adk-gateway-lite";
   return { id: id, name: name, set: "Town challenges", count: "some", need: need, rule: rule,
-    src: "https://www.adirondack.net/hiking/challenges/adk-gateway-8/", srcName: "adirondack.net", peaks: [
-      ["Hadley Mountain", 2682.0], ["Lake Bonita to Lake Ann Loop", 0], ["Spruce Mountain", 2010.3], ["Potash Mountain Trail", 0],
+    src: "https://adkgateway8.com/hikes/", srcName: "adkgateway8.com", peaks: [
+      ["Hadley Mountain", 2682.0], ["Lake Bonita to Lake Ann Loop", 0], ...(lite ? [/** @type {BonusPeak} */ (["Lake Bonita Loop", 0, "", "Lite only, 1.7 mi"])] : []), ["Spruce Mountain", 2010.3], ["Potash Mountain Trail", 0],
       ["Redmond's Overlook Trail", 0], ["Baker Trail to Old Moreau Overlook Trail", 0], ["Bear Slides (Buttermilk Falls)", 0],
-      ["Stonewall Trail", 0], ["Dean Farm Heritage Trail", 0], ["Western Ride Trail", 0],
+      ["Stonewall Trail", 0], ["Dean Farm Heritage Trails", 0], ["Western Ridge Trail", 0],
       ["Corinth Beach and back", 0, "", "Bike ride, 19.9 mi"], ["In and around Northumberland", 0, "", "Bike ride, 19.1 mi"],
       ["Lake Luzerne to Bear Slides trailhead", 0, "", "Bike ride, 16.3 mi"], ["Stony Creek to Harrisburg Lake", 0, "", "Bike ride, 21.3 mi"],
       ["Hudson River", 0, "", "Paddle, 5.5 mi"], ["Harrisburg Lake", 0, "", "Paddle, 6.3 mi"],
