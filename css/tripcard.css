@@ -26,7 +26,15 @@
 /* ---- Weather: one day at a time; tap for the next ---- */
 :root .trip-sheet button.wx-corner { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: center; cursor: pointer; }
 :root .trip-sheet button.wx-corner:disabled { cursor: default; opacity: 1; }
-:root .wx-corner .wx-date { font-size: 11px; color: rgba(247,247,247,.85); }
+:root .wx-corner .wx-date { font-size: 12px; color: rgba(247,247,247,.85); }
+/* Press and hold the corner: every day in full (owner, Dec 16 2026). */
+.wx-full { display: grid; gap: 10px; }
+.wx-full-day { display: grid; grid-template-columns: 36px 1fr; gap: 12px; align-items: start; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .05); }
+.wx-full-day .wx-icon { width: 36px; height: 36px; }
+.wx-full-day p { margin: 0; line-height: 1.4; }
+.wx-full-day b { font-weight: 500; }
+.wx-full-date { font-size: 13px; color: var(--j-muted); }
+.wx-full-line { color: rgba(247, 247, 247, .85); }
 .wx-dots { display: flex; justify-content: center; gap: 4px; margin-top: 4px; }
 .wx-dots span { width: 5px; height: 5px; border-radius: 50%; background: rgba(255, 255, 255, .35); }
 .wx-dots span.on { background: var(--j-yellow); }
@@ -100,8 +108,12 @@
 .pv-editing .row { justify-content: flex-end; gap: 8px; }
 
 /* ---- Edit trip (Log): darker peak colours, white text; bigger note; day picks ---- */
-:root .log .peak-pick .chip.tinted { color: #fff; }
-:root .log .peak-pick .chip.tinted[aria-pressed=mixed] { color: #fff; }
+/* Owner, Dec 16 2026: "still need to be darker / more transparent". Each button is now its colour see-through over
+   the dark page (40%, like the Scoops buttons), with the full colour kept as a thin edge so groups still tell apart.
+   Picked stays solid yellow. */
+:root .log .peak-pick .chip.tinted { color: #fff; background: color-mix(in srgb, var(--tint) 40%, transparent); border: 1px solid color-mix(in srgb, var(--tint) 85%, transparent); }
+:root .log .peak-pick .chip.tinted[aria-pressed=mixed] { color: #fff; border: 2px solid var(--j-yellow); }
+:root .log .peak-pick .chip.tinted[aria-pressed=true] { background: var(--j-yellow); border-color: var(--j-yellow); color: #15171c; }
 :root .log #note { min-height: 40dvh; font-size: 16px; line-height: 1.45; }
 .log .hiked-days { margin-top: 16px; }
 
@@ -136,3 +148,12 @@
 .other-log .bonus-found p { margin: 8px 2px; }
 .other-log .chips + input[type="search"] { margin-top: 8px; }
 a.peak-link { display: inline-flex; align-items: center; text-decoration: none; color: inherit; }
+
+/* The 46er patch on a trip that finished someone's 46 (owner, Dec 16 2026): top right of its button, and bottom left
+   of the photo on its card. The winter rocker tucks under the patch when it was a winter 46 finish. */
+.finish-patch { display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.finish-patch img[hidden] { display: none; }
+.finish-patch .finish-46r { width: 100%; height: auto; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .55)); }
+.finish-patch .finish-rocker { width: 150%; max-width: none; height: auto; margin-top: -14%; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .5)); }
+.finish-patch.on-tile { position: absolute; top: 10px; right: 12px; width: 56px; z-index: 1; }
+.trip-sheet .finish-patch.on-card { position: absolute; left: 22px; bottom: 12px; width: 76px; }

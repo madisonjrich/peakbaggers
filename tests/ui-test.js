@@ -147,8 +147,14 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
   await page.evaluate(() => { const t = Data.state.trips.filter(t => Weather.question(t))[0]; Trips.open(t.id); });
   await page.waitForSelector(".wx-day", { timeout: 5000 }).catch(() => {});
   ok(await page.locator(".wx-corner .wx-day .wx-icon.wx-snow").count() >= 1 && /20° \/ 5°/.test(await page.locator(".wx-temps").first().innerText()) &&
-    /33° \/ 18° trailhead/.test(await page.locator(".wx-line").first().innerText()) && /Open-Meteo/.test(await page.locator(".trip-fine").innerText()),
-    "weather (round 17): in the card's corner, snow symbol, summit temps first, trailhead under, credit in the small print");
+    await page.locator(".wx-corner .wx-date").count() === 1 && await page.locator(".wx-corner .wx-line").count() === 0 && /Open-Meteo/.test(await page.locator(".trip-fine").innerText()),
+    "weather (owner, Dec 16 2026): the corner shows only the symbol, date and summit temps; credit in the small print");
+  // Press and hold the corner: every day in full, trailhead temps and the rest included.
+  { const bb = await page.locator(".wx-corner").boundingBox(); await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
+    await page.mouse.down(); await page.waitForTimeout(900); await page.mouse.up(); await page.waitForTimeout(300); }
+  ok(/33° \/ 18°/.test(await page.locator(".wx-full").innerText().catch(() => "")) && /snow/.test(await page.locator(".wx-full-line").first().innerText().catch(() => "")),
+    "weather: press and hold the corner for trailhead temps, snow and wind");
+  await page.locator(".sheet .close").last().evaluate(b => b.click());
   await page.locator(".sheet .close").last().evaluate(b => b.click());
   // Round 16: trails reaching a bagged summit are guessed as used; a saved list on the trip wins
   const tg = await page.evaluate(() => ({ g: TrailUse.guess(["marcy"]), s: TrailUse.forTrip({ id: "x", trails: "Phelps Trail | Klondike Notch Trail" }) }));
@@ -516,6 +522,12 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     // Trailheads (owner, Dec 10 2026): every planner trailhead named zoomed out; AMR and Roaring Brook share a P until zoom 15
     const thNames = await page.locator(".th-label").allInnerTexts(), thCount = await page.evaluate(() => TRAILHEAD_POINTS.length);
     ok(thNames.length === thCount - 1 && thNames.some(t => /AMR[\s\S]*Roaring Brook/.test(t)) && await page.locator(".th-label.hide").count() === 0, "map: trailheads named, AMR + Roaring Brook joined " + thNames.length);
+    // Double tap on an empty spot zooms in one step (owner, Dec 16 2026; js/maptap.js)
+    { const spot = await page.evaluate(() => { for (let y = 300; y < 600; y += 23) for (let x = 60; x < 330; x += 31) { const el = document.elementFromPoint(x, y);
+        if (el && el.closest("#map") && !el.closest(".leaflet-marker-icon, .leaflet-control, .leaflet-interactive, button, a")) return [x, y]; } return null; });
+      const z0 = await page.evaluate(() => document.querySelector("#map").leafletMap.getZoom());
+      if (spot) { await page.touchscreen.tap(spot[0], spot[1]); await page.waitForTimeout(100); await page.touchscreen.tap(spot[0], spot[1]); await page.waitForTimeout(600); }
+      ok(spot && await page.evaluate(() => document.querySelector("#map").leafletMap.getZoom()) === z0 + 1, "map: double tap zooms in one step"); }
     await page.evaluate(() => document.querySelector("#map").leafletMap.setView([44.1501, -73.7678], 15) && 0); await page.waitForTimeout(400);
     ok(await page.locator(".th-label", { hasText: "Roaring Brook Falls" }).count() === 1 && await page.locator(".th-label", { hasText: "AMR" }).count() === 1, "map: AMR and Roaring Brook split zoomed in");
     await page.goto(base + "#person/d-ash/stats"); await page.waitForTimeout(200);

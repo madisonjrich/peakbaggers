@@ -192,7 +192,8 @@ var MapScreen = (function () {
 
     function after() {
       if (typeof L === "undefined") { holder.appendChild(h("p", { class: "note" }, "Map library didn't load.")); return; }
-      var map = L.map(holder, { zoomControl: false, attributionControl: true, zoomSnap: 0.25 });
+      var map = L.map(holder, { zoomControl: false, attributionControl: true, zoomSnap: 0.25, doubleClickZoom: false });
+      MapTap.bind(map, holder); // double tap zooms in, also on an iPhone (owner, Dec 16 2026; js/maptap.js)
       /** @type {any} */ (holder).leafletMap = map; // for tests (tests/ui-test.js)
       map.fitBounds(/** @type {{ lat: number, lon: number }[]} */ (PEAKS).concat(TRAILHEAD_POINTS).map(function (p) { return [p.lat, p.lon]; }), { paddingTopLeft: [24, 70], paddingBottomRight: [24, 40] }); // peaks and trailheads all in view
       var bases = baseLayers(); bases["Topo (USGS)"].addTo(map); // topo first (owner, Dec 11 2026; USGS of the two topos = Claude's pick)

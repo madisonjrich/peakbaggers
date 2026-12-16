@@ -260,8 +260,8 @@ button.rate-line[aria-expanded="true"] .rating::after { content: "Drag"; }
 
 /* Trip card weather (round 17): compact, top right corner of the card where the x was. */
 :root .trip-sheet { position: relative; }
-:root .wx-corner { position: absolute; top: 40px; right: 16px; width: 30%; display: grid; gap: 4px; z-index: 1; } /* skinny and tall so it clears the title (owner, Dec 11 2026) */
-:root .sheet.has-wx > h2, :root .sheet.has-wx .trip-date { padding-right: 34%; }
+:root .wx-corner { position: absolute; top: 40px; right: 16px; width: 96px; display: grid; gap: 4px; z-index: 1; } /* picture, date, summit temps only (owner, Dec 16 2026) */
+:root .sheet.has-wx > h2, :root .sheet.has-wx .trip-date { padding-right: 112px; }
 :root .wx-corner .wx-day { display: flex; flex-direction: column; gap: 2px; align-items: center; text-align: center; padding: 6px 6px 7px; border-radius: 10px;
   background: rgba(24, 26, 33, .74); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: #f7f7f7; }
 :root .wx-icon { width: 30px; height: 30px; flex: none; }
