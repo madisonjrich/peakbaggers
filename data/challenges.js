@@ -18,6 +18,16 @@ BONUS_LISTS.push(
       ["Chester Creek Trails, short", 0], ["Chester Creek Trails, long", 0], ["Kipp Mountain", 0, "", "Chester"],
       ["Meade and Beckman Mountains", 0], ["Dynamite Hill and Caroline M. Fish Memorial Trails", 0],
       ["Green Hill", 0, "", "Stone Bridge and Caves, Pottersville"], ["Catamount Mountain", 0, "", "Stone Bridge and Caves, Pottersville"]] },
+  // Tri-Lakes TRIFECTA (owner sent trilakestrifecta.com, Dec 16 2026; read that day): all 18 peaks of the Tupper Lake
+  // Triad, Saranac Lake 6 and Lake Placid 9er together ("3-6-9er"). Same peaks as those three lists (copied from them,
+  // so one tick counts on all). The site keeps summer and winter finishers; this list doesn't split them.
+  { id: "tri-lakes-369er", name: "Tri-Lakes Trifecta (3-6-9er)", set: "Town challenges", count: "all",
+    src: "https://trilakestrifecta.com/", srcName: "trilakestrifecta.com",
+    rule: "All 3 Tupper Lake, 6 Saranac Lake and 9 Lake Placid peaks.",
+    peaks: ["tupper-triad", "saranac-6", "placid-9"].reduce(function (all, id) {
+      var l = BONUS_LISTS.filter(function (x) { return x.id === id; })[0];
+      return all.concat(l.peaks.map(function (p) { return /** @type {BonusPeak} */ ([p[0], p[1], "", l.name]); }));
+    }, /** @type {BonusPeak[]} */ ([])) },
   { id: "brant-lake", name: "Brant Lake Challenge", set: "Town challenges", count: "all",
     src: "https://www.adirondack.net/hiking/challenges/brant-lake-challenge/", srcName: "adirondack.net", peaks: [
       ["Bartonville Mountain", 1388], ["Fox Hill", 1505], ["Swede Mountain", 1914.4], ["Pharaoh Mountain", 2558.0]] },
@@ -95,6 +105,18 @@ BONUS_LISTS.push(
       ["Snowy Mountain", 3900.0], ["Wakely Mountain", 3765.0], ["Blue Mountain", 3762.4], ["Pillsbury Mountain", 3606.5],
       ["Owls Head Mountain", 2781.0], ["Buck Mountain", 0, "", "Long Lake"], ["Makomis Mountain", 0],
       ["Adirondack Experience museum tower", 0, "bonus", "Blue Mountain Lake (the old Whiteface tower)"]] },
+  { id: "adk-27r", name: "ADK 27r Adirondack Fire Towers", set: "Fire towers and waterfalls", count: "all",
+    src: "https://adk27r.com/", srcName: "adk27r.com",
+    // Read on adk27r.com Dec 15 2026 (owner sent the link): the same 27 Adirondack towers as the ADK Fire Tower Challenge,
+    // so Peakbagger names/elevations from that list are used and one tick counts on both.
+    rule: "All 27 Adirondack fire tower mountains.", peaks: [
+      ["Azure Mountain", 2516.1], ["Bald Mountain", 2351.7, "", "Rondaxe"], ["Belfry Mountain", 1866.5], ["Black Mountain", 2659.0],
+      ["Blue Mountain", 3762.4], ["Buck Mountain", 2424.3], ["Cathedral Rock", 1727.4], ["Goodnow Mountain", 2701.6],
+      ["Gore Mountain", 3589.7], ["Hadley Mountain", 2682.0], ["Hurricane Mountain", 3696.9], ["Kane Mountain", 2167.3],
+      ["Loon Lake Mountain", 3337.1], ["Lyon Mountain", 3832.7], ["Mount Adams", 3536.0], ["Arab Mountain", 2550.1],
+      ["Owls Head Mountain", 2781.0], ["Pillsbury Mountain", 3606.5], ["Poke-O-Moonshine Mountain", 2178.6], ["Snowy Mountain", 3900.0],
+      ["Spruce Mountain", 2010.3], ["Stillwater Mountain", 2259.6], ["Saint Regis Mountain", 2880.1], ["Swede Mountain", 1914.4],
+      ["Vanderwhacker Mountain", 3388.7], ["Wakely Mountain", 3765.0], ["Woodhull Mountain", 2353.4]] },
   { id: "hamilton-falls", name: "Hamilton County Waterfall Challenge", set: "Fire towers and waterfalls", count: "points", need: 12,
     src: "https://www.adirondack.net/hiking/challenges/waterfall/", srcName: "adirondack.net",
     rule: "12 points from any of the 19 falls: easy 1, easy to moderate 2, moderate 3, difficult 4.", peaks: [
@@ -194,13 +216,16 @@ function neu8List(id, name, rule) {
 }
 
 /** ADK Gateway 8 (Corinth area): 10 hikes, 4 bike rides, 4 paddles; the full and Lite versions share ticks.
+ * Checked on adkgateway8.com Dec 16 2026: Lake Bonita Loop is a Lite-only hike; finishers of the full 8 get a patch,
+ * Lite finishers a sticker.
  * @param {string} id @param {string} name @param {number} need @param {string} rule @returns {BonusList} */
 function gateway(id, name, need, rule) {
+  var lite = id === "adk-gateway-lite";
   return { id: id, name: name, set: "Town challenges", count: "some", need: need, rule: rule,
-    src: "https://www.adirondack.net/hiking/challenges/adk-gateway-8/", srcName: "adirondack.net", peaks: [
-      ["Hadley Mountain", 2682.0], ["Lake Bonita to Lake Ann Loop", 0], ["Spruce Mountain", 2010.3], ["Potash Mountain Trail", 0],
+    src: "https://adkgateway8.com/hikes/", srcName: "adkgateway8.com", peaks: [
+      ["Hadley Mountain", 2682.0], ["Lake Bonita to Lake Ann Loop", 0], ...(lite ? [/** @type {BonusPeak} */ (["Lake Bonita Loop", 0, "", "Lite only, 1.7 mi"])] : []), ["Spruce Mountain", 2010.3], ["Potash Mountain Trail", 0],
       ["Redmond's Overlook Trail", 0], ["Baker Trail to Old Moreau Overlook Trail", 0], ["Bear Slides (Buttermilk Falls)", 0],
-      ["Stonewall Trail", 0], ["Dean Farm Heritage Trail", 0], ["Western Ride Trail", 0],
+      ["Stonewall Trail", 0], ["Dean Farm Heritage Trails", 0], ["Western Ridge Trail", 0],
       ["Corinth Beach and back", 0, "", "Bike ride, 19.9 mi"], ["In and around Northumberland", 0, "", "Bike ride, 19.1 mi"],
       ["Lake Luzerne to Bear Slides trailhead", 0, "", "Bike ride, 16.3 mi"], ["Stony Creek to Harrisburg Lake", 0, "", "Bike ride, 21.3 mi"],
       ["Hudson River", 0, "", "Paddle, 5.5 mi"], ["Harrisburg Lake", 0, "", "Paddle, 6.3 mi"],

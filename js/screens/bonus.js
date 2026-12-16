@@ -7,7 +7,7 @@
 // Two lists fill in by themselves: The Grid (from the log) and Hiking Simulator (from finished simulator hikes).
 // Only the hiker (or whoever logs for them, App.canActFor) can tick; everyone else sees the list read-only.
 // Dec 12 2026 (owner): an X closes a list and lands back at the same spot on Peaks; ticking asks the date (Bonus tab
-// `date` column); more lists that aren't on Peakbagger (data/challenges.js), shown under their own small headings.
+// `date` column; Dec 15 2026: plus a note and photos, js/bonusdetails.js); more lists that aren't on Peakbagger (data/challenges.js), shown under their own small headings.
 var Bonus = (function () {
   "use strict";
   var h = U.h;
@@ -45,7 +45,8 @@ var Bonus = (function () {
   function listRow(person, id, name, done, goal) {
     return h("a", { class: "pick-row bonus-row", href: "#person/" + person.id + "/bonus/" + id, "aria-label": name + ", " + done + " of " + goal,
       onclick: function (/** @type {Event} */ e) { remember(person.id, /** @type {HTMLElement} */ (e.currentTarget)); } },
-      h("span", { class: "pick-name grow" }, name), count(done, goal));
+      h("span", { class: "pick-name grow" }, name),
+      done >= goal && id !== "grid" && id !== "sim" ? patchImg(id, name, "bonus-row-patch") : null, count(done, goal));
   }
 
   // ---- Back to the same spot (owner, Dec 12 2026) ----
@@ -129,63 +130,34 @@ var Bonus = (function () {
     return s;
   }
 
-  // What a row shows: the check box, the name with a small line under it (county, town, miles, or the date it was
-  // done), and the elevation (none for stops that aren't summits; waterfall points are in the group headings).
-  /** @param {BonusList} l @param {BonusPeak} pk @param {string} [when] */
-  function rowKids(l, pk, when) {
+  // What a row shows: the check box, the name with a small line under it (county, town, miles, then the date it was
+  // done, "Note" and how many photos), and the elevation (none for stops that aren't summits).
+  /** @param {BonusList} l @param {BonusPeak} pk @param {string} [extra] */
+  function rowKids(l, pk, extra) {
     var under = l.id === "ny-county-hp" && pk[2] ? pk[2] + " County" : pk[3] || "";
-    var sub = h("span", { class: "pick-sub" }, [under, when ? U.niceDate(when) : ""].filter(Boolean).join(" · "));
+    var sub = h("span", { class: "pick-sub" }, [under, extra || ""].filter(Boolean).join(" · "));
     return [box(), h("span", { class: "pick-text" }, h("span", { class: "pick-name" }, pk[0]), sub),
       pk[1] ? h("span", { class: "bonus-elev" }, Math.round(pk[1]).toLocaleString() + " ft") : null];
   }
-  /** The date this hiker gave for a hand tick, if any. @param {Id} personId @param {string} k */
-  function tickDate(personId, k) {
-    var t = (Data.state.bonus || []).filter(function (x) { return x.person === personId && x.peak === k && x.on === "Y"; })[0];
-    return t && t.date || "";
-  }
 
-  // A stop the hiker ticks by hand: tap to tick, tap again to untick. Saved at once (works with no signal: outbox).
-  // Ticking then asks when (owner, Dec 12 2026); Skip keeps the tick with no date.
+  // A stop the hiker ticks by hand (owner, Dec 15 2026: notes and photos). Tapping an empty box ticks it at once
+  // (saved through the outbox, works with no signal) and opens the details sheet (js/bonusdetails.js): date, note,
+  // photos, Save or Untick. Tapping a ticked one opens the same sheet.
   /** @param {Person} person @param {BonusList} l @param {BonusPeak} pk @param {string} k @param {boolean} on @param {() => void} recount */
   function tickButton(person, l, pk, k, on, recount) {
     var b = h("button", { type: "button", class: "pick-row bonus-peak" + (on ? " on" : ""), "aria-pressed": on ? "true" : "false", onclick: function () {
-      on = !on;
-      Data.send("saveBonus", { tick: { id: U.newId(), person: person.id, peak: k, on: on ? "Y" : "" } });
-      draw(on ? tickDate(person.id, k) : "");
-      recount();
-      if (on) askDate(person, pk, k, draw);
-    } }, rowKids(l, pk, on ? tickDate(person.id, k) : ""));
-    /** @param {string} when */
-    function draw(when) {
+      if (!on) {
+        on = true;
+        Data.send("saveBonus", { tick: { id: U.newId(), person: person.id, peak: k, on: "Y" } });
+        draw(); recount();
+      }
+      BonusDetails.open(person, pk[0], k, { canEdit: true, on: on, changed: function (now) { on = now; draw(); recount(); } });
+    } }, rowKids(l, pk, BonusDetails.summary(person.id, k, on)));
+    function draw() {
       b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
-      U.clear(b); rowKids(l, pk, when).forEach(function (c) { if (c) b.appendChild(c); });
+      U.clear(b); rowKids(l, pk, BonusDetails.summary(person.id, k, on)).forEach(function (c) { if (c) b.appendChild(c); });
     }
     return b;
-  }
-
-  // "When?" after a tick: typed any way, read like the Log's date box (Rules.parseDate). Starts on today.
-  /** @param {Person} person @param {BonusPeak} pk @param {string} k @param {(when: string) => void} done */
-  function askDate(person, pk, k, done) {
-    var input = h("input", { type: "text", id: "bonus-date", autocomplete: "off", maxlength: "40", value: U.niceDate(U.today()) });
-    var read = h("p", { class: "small date-read", "aria-live": "polite" });
-    function check() {
-      var v = Rules.parseDate(input.value);
-      read.classList.toggle("bad", v === null);
-      read.textContent = v === null ? "Can't read that date. Try 9/12/2026, Aug 2012 or 2012." : v === "" ? "Saves with no date" : "Saves as " + U.niceDate(v);
-      return v;
-    }
-    input.addEventListener("input", check);
-    var close = App.sheet(pk[0], h("div", { class: "bonus-when" },
-      h("label", { for: "bonus-date" }, "When did you do it?"), input, read,
-      h("div", { class: "row bonus-when-btns" },
-        h("button", { type: "button", class: "btn light grow", onclick: function () { close(); } }, "Skip"),
-        h("button", { type: "button", class: "btn grow", onclick: function () {
-          var v = check();
-          if (v === null) return;
-          if (v) Data.send("saveBonus", { tick: { id: U.newId(), person: person.id, peak: k, on: "Y", date: v } });
-          done(v || ""); close();
-        } }, "Save"))), "bonus-when-sheet");
-    check();
   }
 
   // One peak row. A 46er opens the peak card (it's ticked from the log); else mine = a tick button; else plain text.
@@ -196,7 +168,7 @@ var Bonus = (function () {
     if (peak46) {
       var p46 = peak46;
       return h("button", { type: "button", class: cls, "aria-label": pk[0] + (on ? ", climbed" : ", not yet") + ", one of the 46: open its card",
-        onclick: function () { PeakCard.open(person, p46); } }, rowKids(l, pk, firstClimb(person.id, p46.id)));
+        onclick: function () { PeakCard.open(person, p46); } }, rowKids(l, pk, firstClimb(person.id, p46.id) ? U.niceDate(firstClimb(person.id, p46.id)) : ""));
     }
     // Done on an other trip (owner, Dec 15 2026: "connect the bonus lists peaks to other trips"): ticked by the trip,
     // dated by it, and tapping opens its card. Taking the peak off the trip unticks it.
@@ -204,10 +176,14 @@ var Bonus = (function () {
     if (trip) {
       var tr = trip;
       return h("button", { type: "button", class: "pick-row bonus-peak on", "aria-label": pk[0] + ", done on a trip: open its card",
-        onclick: function () { OtherTrips.open(tr.id); } }, rowKids(l, pk, tr.start || ""));
+        onclick: function () { OtherTrips.open(tr.id); } }, rowKids(l, pk, tr.start ? U.niceDate(tr.start) : ""));
     }
     if (App.canActFor(person.id)) return tickButton(person, l, pk, k, on, recount);
-    return h("div", { class: cls, role: "listitem", "aria-label": pk[0] + (on ? ", done" : ", not yet") }, rowKids(l, pk, on ? tickDate(person.id, k) : ""));
+    // Someone else's list: read-only. A peak with a date, note or photos opens them, read-only.
+    var info = BonusDetails.summary(person.id, k, on);
+    if (info) return h("button", { type: "button", class: cls, "aria-label": pk[0] + (on ? ", done" : ", not yet") + ": see notes and photos",
+      onclick: function () { BonusDetails.open(person, pk[0], k, { canEdit: false, on: on, changed: function () {} }); } }, rowKids(l, pk, info));
+    return h("div", { class: cls, role: "listitem", "aria-label": pk[0] + (on ? ", done" : ", not yet") }, rowKids(l, pk, ""));
   }
 
   /** When a hiker first climbed one of the 46, from the log. @param {Id} personId @param {string} peakId */
@@ -258,18 +234,22 @@ var Bonus = (function () {
     var list = l, has = hasFor(person), pr = BonusRules.progress(list, has);
     var counter = count(pr.done, pr.goal), pts = list.count === "points" ? " points" : "";
     counter.textContent += pts;
+    // The patch stays grey until the list is finished (owner, Dec 15 2026).
+    var badge = patchImg(list.id, list.name, "bonus-patch");
+    badge.classList.toggle("earned", pr.done >= pr.goal);
     function recount() {
       var now = BonusRules.progress(list, hasFor(person));
       counter.textContent = now.done + " / " + now.goal + pts;
       counter.classList.toggle("full", now.done >= now.goal);
+      badge.classList.toggle("earned", now.done >= now.goal);
     }
     var any46 = list.peaks.some(function (pk) { return BonusRules.forty6(BonusRules.itemKey(list, pk)); });
     var src = list.lid ? h("a", { href: "https://www.peakbagger.com/list.aspx?lid=" + list.lid, target: "_blank", rel: "noopener" }, "Peakbagger.com")
       : list.src ? h("a", { href: list.src, target: "_blank", rel: "noopener" }, list.srcName || "source") : list.srcName || null;
     return h("section", { class: "bonus-page", "aria-label": list.name },
-      h("div", { class: "row bonus-title" }, patchImg(list), h("h2", { class: "grow" }, list.name), counter),
+      h("div", { class: "row bonus-title" }, badge, h("h2", { class: "grow" }, list.name), counter),
       groups(list).map(function (g) {
-        return h("div", { class: "bonus-group", role: App.canActFor(person.id) ? null : "list" },
+        return h("div", { class: "bonus-group" },
           g[0] ? h("h3", { class: "sub" }, g[0]) : null,
           g[1].map(function (pk) { return row(person, list, pk, has, recount); }));
       }),
@@ -279,13 +259,14 @@ var Bonus = (function () {
   }
 
   /** The list's patch (owner, Dec 15 2026), from the owner's Drive through Photos.patch("bonus-<list id>"), never
-   * from the repo. Shown only once it loads: a list with no patch set up shows none.
-   * @param {BonusList} list */
-  function patchImg(list) {
-    var img = h("img", { class: "bonus-patch", alt: list.name + " patch", hidden: true });
+   * from the repo. Shown only once it loads: a list with no patch set up shows none. On the Peaks rows it shows only
+   * for finished lists (owner, Dec 15 2026).
+   * @param {string} id @param {string} name @param {string} cls */
+  function patchImg(id, name, cls) {
+    var img = h("img", { class: cls, alt: name + " patch", hidden: true });
     img.onload = function () { img.hidden = false; };
     img.onerror = function () { img.remove(); };
-    Photos.patch("bonus-" + list.id).then(function (u) { img.src = u; }).catch(function () { img.remove(); });
+    Photos.patch("bonus-" + id).then(function (u) { img.src = u; }).catch(function () { img.remove(); });
     return img;
   }
 

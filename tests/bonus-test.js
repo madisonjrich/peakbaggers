@@ -13,9 +13,9 @@ const byId = Object.fromEntries(L.map(l => [l.id, l]));
 // The lists match the Peakbagger pages printed Dec 11 2026 (peak counts).
 eq(ctx.PB.map(l => l.peaks.length), [6, 3, 9, 12, 10, 9, 40, 40, 32, 100, 40, 73, 119, 62], "peak counts per list");
 // The challenges added Dec 12 2026 (data/challenges.js): stops per list, as read on their sources.
-eq(L.slice(ctx.PB.length).map(l => l.id + ":" + l.peaks.length).join(" "), "chester:11 brant-lake:4 wilmington:7 moriah:4 fulton-chain:3 wilmington-family:7 northern-pathways:5 inlet-family:17 adk-gateway-8:18 " +
-  "adk-gateway-lite:18 great8-river:8 great8-nature:8 great8-falls:8 indian-lake:15 " +
-  "hamilton-towers:8 hamilton-falls:19 fifty-falls:67 npt:10 trans-adk:7 nct-100:1 cranberry-50:10 ne8:8 ne8-winter:8 neu8:8 neu8-winter:8 sky-runner:8 sky-runner-winter:8", "stops per challenge");
+eq(L.slice(ctx.PB.length).map(l => l.id + ":" + l.peaks.length).join(" "), "chester:11 tri-lakes-369er:18 brant-lake:4 wilmington:7 moriah:4 fulton-chain:3 wilmington-family:7 northern-pathways:5 inlet-family:17 adk-gateway-8:18 " +
+  "adk-gateway-lite:19 great8-river:8 great8-nature:8 great8-falls:8 indian-lake:15 " +
+  "hamilton-towers:8 adk-27r:27 hamilton-falls:19 fifty-falls:67 npt:10 trans-adk:7 nct-100:1 cranberry-50:10 ne8:8 ne8-winter:8 neu8:8 neu8-winter:8 sky-runner:8 sky-runner-winter:8", "stops per challenge");
 L.forEach(l => { if (!l.lid && !l.src && !l.srcName) eq(l.id, "a list with a source", "every list names its source"); });
 L.forEach(l => { if ((l.count === "some" || l.count === "points") && !l.need) eq(l.id, "a list with need", "some/points lists say how many"); });
 eq(byId["adk-29er"].peaks.filter(p => p[2] !== "alt").length, 29, "29er: 29 main peaks");
@@ -65,6 +65,8 @@ const ones = Object.fromEntries(byId["hamilton-falls"].peaks.filter(p => p[2] ==
 eq(B.progress(byId["hamilton-falls"], ones), { done: 5, goal: 12 }, "waterfalls: five 1-point falls = 5");
 eq(byId["hamilton-falls"].peaks.reduce((n, p) => n + Number(p[2]), 0), 39, "waterfalls: 39 points in all");
 const snowy = B.key("Snowy Mountain", 3900.0);
+// ADK 27r = the 27 Adirondack towers of the Fire Tower Challenge, same names, so ticks carry over (Dec 15 2026).
+eq(byId["adk-27r"].peaks.map(p => B.key(p[0], p[1])).sort(), byId["fire-towers"].peaks.filter(p => p[2] !== "C").map(p => B.key(p[0], p[1])).sort(), "27r: same 27 towers as the ADK Fire Tower Challenge");
 eq([byId["hamilton-towers"], byId["fire-towers"]].map(l => l.peaks.some(p => B.key(p[0], p[1]) === snowy)), [true, true], "Snowy: one tick counts on both tower lists");
 
 // Falls on two lists share one tick (Fifty Falls and the Great 8 Waterfall Crawl).
@@ -92,7 +94,12 @@ eq(out.filter(x => x[1] < 4000).map(x => x[0]), ["Cliff Mountain", "Nye Mountain
 vm.runInContext(fs.readFileSync(__dirname + "/../data/bonuslinks.js", "utf8") + ";this.K = BONUS_LINKS;", ctx);
 Object.keys(ctx.K).forEach(id => { if (!byId[id]) eq(id, "a list id", "links point at a real list"); });
 Object.values(ctx.K).forEach(k => [k.site, k.rules].forEach(u => { if (u !== undefined && !/^https?:\/\/[a-z0-9.-]+\//.test(u)) eq(u, "a web link", "link is http(s)"); }));
-eq(Object.keys(ctx.K).length, 32, "32 lists have an official link");
+{ // Tri-Lakes Trifecta (owner, Dec 16 2026) = Tupper Triad + Saranac 6 + Lake Placid 9, same keys so ticks count on all
+  const key = (l, p) => B.itemKey(l, p), byId2 = id => L.filter(l => l.id === id)[0];
+  const tri = byId2("tri-lakes-369er"), parts = ["tupper-triad", "saranac-6", "placid-9"].map(byId2);
+  eq(tri.peaks.map(p => key(tri, p)).join(","), parts.map(l => l.peaks.map(p => key(l, p)).join(",")).join(","), "Tri-Lakes Trifecta = the 3 + 6 + 9 lists' own peaks");
+}
+eq(Object.keys(ctx.K).length, 34, "34 lists have an official link");
 
 console.log(fails ? fails + " FAILED" : "ALL GOOD");
 process.exit(fails ? 1 : 0);

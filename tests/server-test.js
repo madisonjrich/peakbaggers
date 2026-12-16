@@ -167,6 +167,14 @@ ok(call("saveBonus", { tick: { id: "bon00006", person: "p3", peak: "baker-mounta
 ok(call("saveBonus", { tick: { id: "bon00007", person: "p3", peak: "baker-mountain-2459", on: "Y", date: "2025-02-30" } }, t3).ok === false, "bonus date must be a real date");
 ok(call("saveBonus", { tick: { id: "bon00008", person: "p3", peak: "baker-mountain-2459", on: "", date: "2025-08-14" } }, t3).ok &&
   call("readAll", {}, t1).data.bonus.some(x => x.peak === "baker-mountain-2459" && x.on === "" && x.date === ""), "untick clears the date");
+// Notes on bonus peaks (owner, Dec 15 2026): kept with the tick; a save without note/date keeps them; untick keeps the note.
+ok(call("saveBonus", { tick: { id: "bon00030", person: "p3", peak: "jay-mountain-3586", on: "Y", date: "2025-09-01", note: "Windy ridge" } }, t3).ok &&
+  call("readAll", {}, t1).data.bonus.some(x => x.peak === "jay-mountain-3586" && x.note === "Windy ridge" && x.date === "2025-09-01"), "bonus note saved with the tick");
+ok(call("saveBonus", { tick: { id: "bon00031", person: "p3", peak: "jay-mountain-3586", on: "Y" } }, t3).ok &&
+  call("readAll", {}, t1).data.bonus.some(x => x.peak === "jay-mountain-3586" && x.note === "Windy ridge" && x.date === "2025-09-01"), "a quick re-tick keeps the note and date");
+ok(call("saveBonus", { tick: { id: "bon00032", person: "p3", peak: "jay-mountain-3586", on: "" } }, t3).ok &&
+  call("readAll", {}, t1).data.bonus.some(x => x.peak === "jay-mountain-3586" && x.on === "" && x.date === "" && x.note === "Windy ridge"), "untick clears the date, keeps the note");
+ok(call("saveBonus", { tick: { id: "bon00034", person: "p3", peak: "jay-mountain-3586", on: "Y", note: 5 } }, t3).ok === false, "bonus note must be text");
 ok(call("saveBonus", { tick: { id: "bon00020", person: "p1", peak: "hurricane-mountain-3694", on: "Y" } }, t1).ok, "owner ticks a bonus peak");
 ok(call("saveBonus", { tick: { id: "bon00020", person: "p3", peak: "noonmark-mountain-3556", on: "Y" } }, t3).code === "forbidden" &&
   call("readAll", {}, t1).data.bonus.some(x => x.id === "bon00020" && x.person === "p1" && x.on === "Y"), "can't overwrite someone else's tick by reusing its id");
@@ -271,6 +279,18 @@ ok(JSON.stringify(pk.PEAKS.map(p => p.id).sort()) === JSON.stringify(W.ctx.PEAK_
   ok(call("savePhoto", { person: "p3", peak: "dix", jpeg: jpeg(460000) }, t3).ok === false, "too-big photo refused");
   ok(call("savePhoto", { person: "p3", peak: "dix", jpeg: "not base64 <script>" }, t3).ok === false, "garbage refused");
   ok(call("saveNote", { note: { id: "n-big", trip: "trip0001", person: "p3", text: "x".repeat(250000) } }, t3).error === "Too much data in one request.", "only photos may be big requests");
+  // Bonus-peak photos (owner, Dec 15 2026): many per peak, peak "b-<key>", removed by id, notes only by their hiker
+  const b1 = call("savePhoto", { person: "p3", bonus: "jay-mountain-3586", jpeg: jpeg(5000) }, t3);
+  const b2 = call("savePhoto", { person: "p3", bonus: "jay-mountain-3586", jpeg: jpeg(5100) }, t3);
+  ok(b1.ok && b2.ok && b1.photo.id !== b2.photo.id && b1.photo.peak === "b-jay-mountain-3586" && !b1.photo.trip &&
+    call("readAll", {}, t1).data.photos.filter(x => x.peak === "b-jay-mountain-3586").length === 2, "two bonus-peak photos, both kept");
+  ok(call("savePhoto", { person: "p3", bonus: "=HYPERLINK(1)", jpeg: jpeg(5000) }, t3).ok === false, "bonus photo key must be plain");
+  ok(call("savePhoto", { person: "p1", bonus: "jay-mountain-3586", jpeg: jpeg(5000) }, t3).code === "forbidden", "can't add a bonus photo for someone else");
+  ok(call("savePhotoCaption", { id: b1.photo.id, caption: "Summit" }, t3).ok, "hiker writes a note on their bonus photo");
+  const tb = (() => { W.ctx.upsert("Codes", { email: "birch@x.com", sent: "0", window_start: "0", tries: "0" }, "email"); return W.signIn("birch@x.com"); })();
+  ok(call("savePhotoCaption", { id: b1.photo.id, caption: "Mine" }, tb).code === "forbidden", "others can't write on it");
+  ok(call("deletePhoto", { id: b1.photo.id }, t3).ok &&
+    call("readAll", {}, t1).data.photos.filter(x => x.peak === "b-jay-mountain-3586").length === 1, "bonus photo removed by id");
   const s2 = call("savePhoto", { person: "p3", peak: "marcy", jpeg: jpeg(6000) }, t3);
   ok(s2.ok && s2.photo.file !== s1.photo.file && W.drive[s1.photo.file].trashed, "replacing a photo trashes the old file");
   ok(call("readAll", {}, t1).data.photos.filter(x => x.person === "p3" && x.peak === "marcy").length === 1, "still one photo per person per peak");

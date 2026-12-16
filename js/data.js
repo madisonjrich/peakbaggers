@@ -81,7 +81,8 @@ var Data = (function () {
       case "saveBonus": { // One row per person + peak, same as the server (apps-script/Bonus.gs): ticking again reuses it.
         var bt = c.payload.tick, rows = s.bonus = s.bonus || [];
         var had = rows.filter(function (x) { return x.person === bt.person && x.peak === bt.peak; })[0];
-        return upsert(rows, Object.assign({}, bt, { id: had ? had.id : bt.id, updated_at: new Date().toISOString() }));
+        // Fields left out keep what the row has (date, note: Dec 15 2026); unticking clears the date.
+        return upsert(rows, Object.assign({}, had || {}, bt, { id: had ? had.id : bt.id, updated_at: new Date().toISOString() }, bt.on === "Y" ? {} : { date: "" }));
       }
       case "saveProfile": {
         var pr = c.payload;
