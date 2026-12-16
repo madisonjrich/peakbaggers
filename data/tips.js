@@ -1,11 +1,13 @@
 // Trail tips, shown on the Crew page mixed in with the fun facts (owner, Dec 10 2026). The first 12 come from the
 // crew's own trip doc (names and trip details left out); the rest were pasted in by the owner on Dec 11 2026.
 // Each tip says who gave it with a letter, never a name (this repo is public): by "A" or "B" is shown as
-// "Tips from " + the trail name of the crew member whose Roster `tips` cell holds that letter on the private sheet
+// "Tip from " + the trail name of the crew member whose Roster `tips` cell holds that letter on the private sheet
 // (an old "Y" counts as "A"). by "" (the owner's bonus tips) shows TIPS_LABEL. With nobody marked for a letter,
-// those tips show TIPS_LABEL too.
+// those tips show TIPS_LABEL too. kind "reminder" reads "Reminder from" instead of "Tip from" (owner, Dec 16 2026).
 var TIPS_LABEL = "Trail tip";
-/** @type {(string | { by?: string, text: string })[]} */
+// A tip with a `section` comes from a published source, not the crew: the section's name is the label and its `src`
+// shows under the tip as "Source: <srcName>", like a fun fact (owner, Dec 16 2026: "ADK Winter School").
+/** @type {(string | { by?: string, kind?: "reminder", section?: string, src?: string, srcName?: string, text: string })[]} */
 var TIPS = [
   { by: "A", text: "Line your pack with a large garbage bag, and put your sleeping bag in its own. Keeping your sleeping gear dry is the top priority." },
   { by: "A", text: "Bring camp shoes for after the hike, like Crocs or slides rather than flip-flops, so you can wear socks with them. They can double as shower and water shoes." },
@@ -32,5 +34,10 @@ var TIPS = [
   { by: "", text: "Treat hot spots immediately: the second you feel rubbing on your foot, stop and put on moleskin or Leukotape. Stopping a blister before it forms takes two minutes; a popped one can ruin a trip." },
   { by: "", text: "Shorten your stride on steep terrain: take smaller, quicker steps uphill to save your quads, and keep your knees slightly bent with a shorter stride downhill to protect your joints and avoid slipping." },
   { by: "", text: "Pack for the stops, not just the climb: keep a puffy jacket or wind shell at the top of your pack so you can put it on within 30 seconds of reaching a windy summit or stopping for lunch." },
-  { by: "", text: "Keep a dedicated dry sleep layer: in cold or wet weather, seal one pair of wool socks and a base layer in a dry bag or Ziploc. Never hike in them, so you always have warm, dry clothes at camp." }
+  { by: "", text: "Keep a dedicated dry sleep layer: in cold or wet weather, seal one pair of wool socks and a base layer in a dry bag or Ziploc. Never hike in them, so you always have warm, dry clothes at camp." },
+  // Owner, Dec 16 2026 (Sparky = letter A).
+  { by: "A", text: "Check the status of water crossings before you start the hike." },
+  { by: "A", text: "Always let people know where you'll be and when they can expect to hear from you." },
+  { by: "A", text: "Download the offline AllTrails map on everybody's phone in case you get separated." },
+  { by: "A", kind: "reminder", text: "Make sure to note the start and end time of your hike and take a photo at the summit." }
 ];
