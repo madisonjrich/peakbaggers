@@ -18,7 +18,7 @@ var HikeDemo = (function () {
   /** @param {string} k @param {string} v */
   function put(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) { /* private mode */ } }
   /** only in demo mode: a real hike is never changed by these */
-  function on() { return typeof Data !== "undefined" && !!Data.demo; }
+  function on() { return typeof Data !== "undefined" && (!!Data.demo || HikeDev.tools()); } // or Developer mode's test buttons (owner, Dec 16 2026)
 
   function wx() { return on() ? get(WX) : ""; }
   /** @param {string} v */

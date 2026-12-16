@@ -8,7 +8,7 @@ var SIM_ID = /^[a-z]{1,20}$/, SIM_PERSON = /^[A-Za-z0-9_-]{1,64}$/; // item ids;
 // payload: { config: { order: { gear: [id], codes: [id] }, rules: { id: { by, need } }, checkFrom: personId, bikeBroken: [personId],
 //   live: [id], tags: { id: text }, noShades: [personId], birds: [personId], rocks: [personId] } }
 // Dec 16 2026 (owner): live = new ideas put in the game; tags = taglines the owner rewrote; noShades = who can't use
-// sunglasses; birds / rocks = the crew's bird and rock experts. Peak Powers (the old "cheat codes") keep the key "codes".
+// sunglasses; birds / rocks = the crew's bird and rock experts. Peak Power-ups (the old "cheat codes") keep the key "codes".
 function saveSimConfig(me, p) {
   if (me.role !== "owner") throw userError("Only the sheet's owner can change the simulator settings.");
   var clean = cleanSimConfig(p.config);

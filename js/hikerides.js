@@ -1,5 +1,5 @@
 // @ts-check
-// HIKING SIMULATOR: THE NEW PEAK POWERS' LOOKS (owner approved the list Dec 13 2026). Rides you hold (horse, mountain
+// HIKING SIMULATOR: THE NEW PEAK POWER-UPS' LOOKS (owner approved the list Dec 13 2026). Rides you hold (horse, mountain
 // goat, pack mule, T. rex, lawn mower, golf cart, snowmobile, parade float, skateboard, snowboard), rides that carry you
 // (zipline, bushwhack, super jump, cannon, hang glider, trampoline, hot air balloon, teleport, gravity off, eagle, time
 // warp, dragon, UFO), and what the speed boosts look like (pogo stick, ninja flips, rocket shoes, tailwind,

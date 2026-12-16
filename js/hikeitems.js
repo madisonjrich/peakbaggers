@@ -1,7 +1,7 @@
 // @ts-check
 // HIKING SIMULATOR: WHAT YOU CAN PICK (the lists only; js/hikegear.js keeps your choices, js/hikesheet.js draws the
 // "Pick your hiker" panel). Owner's requests, Dec 11-12 2026. Step counts, peak counts, colours and the winter items
-// are Claude's calls unless marked as the owner's. The owner can reorder accessories and Peak Powers and change what
+// are Claude's calls unless marked as the owner's. The owner can reorder accessories and Peak Power-ups and change what
 // unlocks them in developer mode (js/hikedev.js); those changes live on the sheet (SimConfig tab) and win over the
 // defaults here.
 /** What unlocks something: "steps" = lifetime simulator steps, "vpeaks" = different peaks summited in the simulator
@@ -12,8 +12,8 @@
  * until the owner ticks "In the game" there (owner, Dec 16 2026: "so I can tune them there before anything goes into
  * the real app"). todo = no drawing yet (waiting on the owner to say what it looks like).
  * @typedef {{ id: string, name: string, cat: string, by: UnlockBy, need: number, what: string, winter?: boolean, swap?: string, draft?: boolean, todo?: boolean }} Gear */
-/** A Peak Power (called "cheat codes" until Dec 16 2026; owner: "Rename cheat codes to Peak Powers everywhere in the
- * simulator". The ids and the saved settings keep the old word "codes" so nothing saved is lost). kind: "switch" stays on until tapped off; "boost" = mult steps a tap for secs; "ride" = carried
+/** A Peak Power-up (called "cheat codes" until Dec 16 2026; owner: "Rename cheat codes to Peak Powers everywhere in the
+ * simulator", then the same day "change name to peak power-ups"). The ids and the saved settings keep the old word "codes" so nothing saved is lost). kind: "switch" stays on until tapped off; "boost" = mult steps a tap for secs; "ride" = carried
  * ride.steps in ride.secs; "hold" = carried rate steps a second while you hold the button (up to secs); "pedal" = a
  * Pedal button replaces the step buttons for secs, mult steps a pedal. Then secs of recharge (owner, Dec 12 2026:
  * "make them last 5 seconds, and recharge for 5 seconds"). look = what's drawn. cheat = the hike won't count for the
@@ -24,7 +24,7 @@ var HikeItems = (function () {
   var S = 5; // seconds on, and seconds to recharge (owner, Dec 12 2026)
   // The unlock list as the owner approved it (Dec 13 2026, on the unlock list page): packs and colours early in the
   // first hike, half the accessories within the first hike (owner: "it's unlikely anyone will go past the first virtual
-  // peak"), the rest one every two virtual peaks, and one Peak Power per real peak logged.
+  // peak"), the rest one every two virtual peaks, and one Peak Power-up per real peak logged.
   /** Backpacks. The fanny pack is free. @type {{ id: string, name: string, by: UnlockBy, need: number, what: string }[]} */
   var PACKS = [
     { id: "fanny", name: "Fanny pack", by: "steps", need: 0, what: "Travelling light. Maybe too light." },
@@ -139,7 +139,7 @@ var HikeItems = (function () {
     idea("rex", "Rex (ghost)", "friends", 25000, "A see-through ghost who follows you. Floats right through the trees."),
     idea("hectoredna", "Hector and Edna", "friends", 25500, "They go everywhere together.", true)
   );
-  /** Peak Powers, one per real peak logged. kind and numbers per the approved list; look = what's drawn (js/hikerides.js).
+  /** Peak Power-ups, one per real peak logged. kind and numbers per the approved list; look = what's drawn (js/hikerides.js).
    * Winter ones (swap) take their summer one's place Dec 21 to Mar 21. @type {Power[]} */
   var POWERS = [
     { id: "flies", name: "Black flies", by: "peaks", need: 1, kind: "switch", what: "A cloud of black flies follows your head. Very realistic.", secs: 0, mult: 1, cheat: false },
@@ -195,7 +195,7 @@ var HikeItems = (function () {
     { id: "sled2", name: "Snowmobile", by: "peaks", need: 39, kind: "hold", winter: true, swap: "golf", what: "Hold the button to drive.", secs: S, mult: 1, cheat: false, rate: 180, look: "snowmobile" },
     { id: "heli", name: "Helicopter", by: "peaks", need: 46, kind: "ride", what: "A helicopter flies you high over the mountain to the next summit. A hike that uses it doesn't count for the badge.", secs: S, mult: 1, cheat: true } // always last (owner)
   ];
-  // NEW PEAK POWERS, Dec 16 2026 (owner's list): drafts like the new accessories above. The rides go faster as you
+  // NEW PEAK POWER-UPS, Dec 16 2026 (owner's list): drafts like the new accessories above. The rides go faster as you
   // log more real peaks (owner: "Rides that ramp up in speed, each with a funny quirk"); the Bike, Skateboard,
   // Teleport and Zipline she listed are already in the game, so they're left as they are. Rates and unlocks are
   // Claude's first drafts. Calf workout: the step buttons do calf raises, so a tap moves you nowhere (mult 0).
@@ -228,7 +228,7 @@ var HikeItems = (function () {
   }
   /** the accessories, in order @returns {Gear[]} */
   function gear() { return tuned(GEAR, "gear"); }
-  /** the Peak Powers, in order (the Helicopter last unless developer mode moved it) @returns {Power[]} */
+  /** the Peak Power-ups, in order (the Helicopter last unless developer mode moved it) @returns {Power[]} */
   function codes() { return tuned(POWERS, "codes"); }
 
   // New ideas (draft) stay out of the game until the owner ticks "In the game" in developer mode (saved on the sheet,

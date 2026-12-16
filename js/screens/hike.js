@@ -9,7 +9,7 @@
 // An X top right closes the simulator back to the Crew page; the hike in progress is kept (owner, Dec 11 2026).
 // Numbers: js/hikesim.js; drawing: js/hikedraw.js.
 /** The hike in progress. tapMs = time spent tapping (gaps over IDLE_MS don't count); last = time of the last tap.
- * boost = steps per tap until boostEnd (ms), from Peak Power boostId; wait = when each Peak Power can be used again
+ * boost = steps per tap until boostEnd (ms), from Peak Power-up boostId; wait = when each Peak Power-up can be used again
  * (ms); cheat = the Helicopter moved you (no badge); taps = taps so far (the legs swap every tap); popped = the
  * balloon pack's balloons are popped on this hike.
  * @typedef {{ route: string, steps: number, tapMs: number, last: number, id?: string, boost?: number, boostEnd?: number, boostId?: string, wait?: Record<string, number>, cheat?: boolean, foot?: "L" | "R", popped?: boolean, taps?: number, avalAt?: number, best?: number }} Game */
@@ -143,7 +143,13 @@ var Hike = (function () {
     pad.appendChild(h("button", { type: "button", class: "hike-pick-btn no-swipe", onclick: function () {
       HikeSheet.open({ done: function () { powers.dataset.want = ""; draw(parts); }, play: function (kind) { show(parts, kind); } });
     } }, "Customize"));
-    var body = h("main", { class: "screen hike" }, h("div", { class: "hike-count" }, h("p", null, steps, h("small", null, "steps")), time), pad, feet, powers);
+    // "Developer mode", bottom left, across from Customize (owner, Dec 16 2026), only for the sheet's owner (or the demo)
+    var devRows = h("div", { class: "hike-dev-rows" });
+    if (HikeDev.allowed()) pad.appendChild(h("button", { type: "button", class: "hike-dev-btn no-swipe", onclick: function () {
+      HikeSheet.open({ dev: true, done: function () { powers.dataset.want = ""; testRows(parts, devRows); draw(parts); } });
+    } }, "Developer mode"));
+    testRows(parts, devRows);
+    var body = h("main", { class: "screen hike" }, h("div", { class: "hike-count" }, h("p", null, steps, h("small", null, "steps")), time), pad, feet, powers, devRows);
     return { top: withX(App.top(r.name, "", true), true), body: body, after: function () {
       draw(parts);
       // every resize or turn of the phone redraws (it used to be the first one only), until the game is closed
@@ -163,6 +169,27 @@ var Hike = (function () {
         requestAnimationFrame(sky);
       })();
     } };
+  }
+
+  // Developer mode's test rows under the Peak Power-ups (owner, Dec 16 2026: "Another row of buttons for weather in
+  // developer mode", "And another row of buttons for interactions"): each row scrolls sideways. Weather: the weather
+  // picker (the demo's list) on for this hike; interactions: the summit party, the drive home, a passing hiker, a bear,
+  // and animals on every stretch. Only while "Test buttons on the game screen" is on (js/hikedev.js).
+  /** @param {Parts} p @param {HTMLElement} box */
+  function testRows(p, box) {
+    U.clear(box);
+    if (!HikeDev.tools()) return;
+    var cur = HikeDemo.wx();
+    var wx = h("div", { class: "hike-dev-row", role: "group", "aria-label": "Weather" }, HikeDemo.KINDS.map(function (k) {
+      return h("button", { type: "button", class: "hike-power no-swipe" + (k[0] === cur ? " on" : ""), "aria-pressed": String(k[0] === cur),
+        onclick: function () { HikeDemo.setWx(k[0]); testRows(p, box); draw(p); } }, h("span", { class: "hike-lbl" }, k[1]));
+    }));
+    var zoo = HikeDemo.zoo();
+    var meet = h("div", { class: "hike-dev-row", role: "group", "aria-label": "Interactions" }, HikeDemo.SHOWS.map(function (k) {
+      return h("button", { type: "button", class: "hike-power no-swipe", onclick: function () { show(p, k[0]); } }, h("span", { class: "hike-lbl" }, k[1]));
+    }).concat([h("button", { type: "button", class: "hike-power no-swipe" + (zoo ? " on" : ""), "aria-pressed": String(zoo),
+      onclick: function () { HikeDemo.setZoo(!zoo); testRows(p, box); draw(p); } }, h("span", { class: "hike-lbl" }, "Animals everywhere"))]));
+    box.append(wx, meet);
   }
 
   /** @param {Parts} p */

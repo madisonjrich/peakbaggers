@@ -1,13 +1,13 @@
 // @ts-check
 // HIKING SIMULATOR: YOUR HIKER'S SETUP, kept on this phone (localStorage): backpack and its colour, accessories,
-// Peak Powers. The lists are in js/hikeitems.js; the "Pick your hiker" panel is js/hikesheet.js. Owner's requests,
+// Peak Power-ups. The lists are in js/hikeitems.js; the "Pick your hiker" panel is js/hikesheet.js. Owner's requests,
 // Dec 11-12 2026:
 //  - Your hiker's head is the signed-in hiker's own avatar (no picking someone else any more), or the stick head.
 //  - Backpacks and colours unlock with lifetime simulator steps (fanny pack and red free; three packs by virtual
 //    peaks); each pack keeps its own colour.
-//  - Accessories and Peak Powers unlock by simulator steps, virtual peaks (different peaks summited in the simulator)
-//    or real 46 peaks logged, as js/hikeitems.js (or developer mode) says. One accessory per category, 3 Peak Powers.
-//  - Winter (Dec 21 to Mar 21, the 46er club's winter dates) adds winter accessories and Peak Powers.
+//  - Accessories and Peak Power-ups unlock by simulator steps, virtual peaks (different peaks summited in the simulator)
+//    or real 46 peaks logged, as js/hikeitems.js (or developer mode) says. One accessory per category, 3 Peak Power-ups.
+//  - Winter (Dec 21 to Mar 21, the 46er club's winter dates) adds winter accessories and Peak Power-ups.
 //  - DEMO mode only: everything unlocked to try out, with switches to see the locks and to try winter.
 //  - Kept per person (review, Dec 13 2026): the setup, lifetime steps, virtual peaks and the hike in progress are saved
 //    under the signed-in hiker's id, so someone else signing in on the same phone starts fresh (mine()).
@@ -18,7 +18,7 @@ var HikeGear = (function () {
   var PACKS = HikeItems.PACKS, COLOURS = HikeItems.COLOURS;
 
   /** colours = each pack's own colour (owner, Dec 12 2026: "Pack color should only change the selected pack"; missing =
-   * red); gear = accessories worn (one per category); on = switch Peak Powers turned on; pick = Peak Powers chosen
+   * red); gear = accessories worn (one per category); on = switch Peak Power-ups turned on; pick = Peak Power-ups chosen
    * (only those show in the game). @typedef {{ pack: string, colours: Record<string, string>, gear: string[], on: string[], pick: string[] }} Look */
   /** The signed-in hiker's own copy of a key (review, Dec 13 2026). Before Dec 13 the keys had no id: the first hiker
    * to open the simulator on this phone takes over what was there. No one signed in: the plain key. @param {string} k */
@@ -70,7 +70,7 @@ var HikeGear = (function () {
     return Object.keys(got).length;
   }
   /** DEMO only: everything unlocked (on unless switched off) */
-  function all() { return !!Data.demo && localStorage.getItem(ALL) !== "0"; }
+  function all() { return (!!Data.demo && localStorage.getItem(ALL) !== "0") || HikeDev.unlockAll(); } // the demo switch, or Developer mode's
   /** Winter: Dec 21 to Mar 21 inclusive, as the 46er club counts it (CLAUDE.md "Winter 46"). DEMO can switch it on. */
   function winter() {
     if (Data.demo && localStorage.getItem(COLD)) return localStorage.getItem(COLD) === "1";
@@ -92,7 +92,7 @@ var HikeGear = (function () {
   function peaks() { var f = fake(); return f !== null ? f : logged(); }
   /** how far along you are toward what unlocks k @param {{ by: UnlockBy }} k */
   function have(k) { return k.by === "steps" ? total() : k.by === "vpeaks" ? vpeaks() : peaks(); }
-  /** an accessory or Peak Power you may use @param {{ by: UnlockBy, need: number, winter?: boolean }} k */
+  /** an accessory or Peak Power-up you may use @param {{ by: UnlockBy, need: number, winter?: boolean }} k */
   function unlocked(k) { return (!k.winter || winter()) && (all() || have(k) >= k.need); }
   /** "1,000 steps", "1 virtual peak", "3 real peaks", "all 46 real peaks" @param {{ by: UnlockBy, need: number }} k */
   function rule(k) {
@@ -100,7 +100,7 @@ var HikeGear = (function () {
     var what = k.by === "vpeaks" ? "virtual peak" : "real peak";
     return k.need >= 46 ? "all 46 " + what + "s" : k.need + " " + what + (k.need === 1 ? "" : "s");
   }
-  /** The Peak Powers offered right now. In winter a winter one stands in the place of its summer one (swap), with the
+  /** The Peak Power-ups offered right now. In winter a winter one stands in the place of its summer one (swap), with the
    * summer one's unlock, like the accessories. */
   function powers() {
     var cold = winter();
@@ -134,19 +134,19 @@ var HikeGear = (function () {
   }
   /** @param {string} id */
   function power(id) { return HikeItems.POWERS.filter(function (k) { return k.id === id; })[0]; }
-  /** The picked Peak Powers that are on offer and unlocked right now. A winter code picked in winter, or one that
+  /** The picked Peak Power-ups that are on offer and unlocked right now. A winter code picked in winter, or one that
    * developer mode has since locked, doesn't count against the 3 (review, Dec 13 2026: after Mar 21 those used to fill
    * the slots out of sight, so nothing new could be picked). */
   function picks() { var offer = powers(); return look().pick.filter(function (id) { return offer.some(function (k) { return k.id === id && unlocked(k); }); }); }
   /** unlocked AND chosen, so it shows in the game @param {Power} k */
-  function ready(k) { return unlocked(k) && look().pick.indexOf(k.id) >= 0; }
-  /** a switch Peak Power is on when it was turned on AND is ready @param {string} id */
+  function ready(k) { return unlocked(k) && (look().pick.indexOf(k.id) >= 0 || HikeDev.tools()); } // Developer mode's test buttons: every one
+  /** a switch Peak Power-up is on when it was turned on AND is ready @param {string} id */
   function on(id) { var k = power(id); return !!k && k.kind === "switch" && ready(k) && look().on.indexOf(id) >= 0; }
   /** an accessory is worn when picked AND unlocked @param {string} id */
   function wearing(id) { var k = gearList().filter(function (x) { return x.id === id; })[0]; return !!k && unlocked(k) && look().gear.indexOf(id) >= 0; }
-  /** Turn a switch Peak Power on (every other one goes off: only one at a time, owner) or off. @param {string} id @param {boolean} want */
+  /** Turn a switch Peak Power-up on (every other one goes off: only one at a time, owner) or off. @param {string} id @param {boolean} want */
   function setOn(id, want) { var l = look(); l.on = want ? [id] : []; keep(l); }
-  /** Pick or drop an accessory ("gear": one per category, a new one replaces the old) or Peak Power ("pick": up to 3,
+  /** Pick or drop an accessory ("gear": one per category, a new one replaces the old) or Peak Power-up ("pick": up to 3,
    * owner; false when full). @param {"gear" | "pick"} which @param {string} id @returns {boolean} */
   function toggle(which, id) {
     var l = look(), list = l[which];
