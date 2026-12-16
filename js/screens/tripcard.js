@@ -291,7 +291,7 @@ var TripCard = (function () {
     var canEdit = !!s.me; // anyone on the crew can fix any saved trip (owner, Dec 14 2026)
     var days = t.start ? U.niceDate(t.start) + (t.end && t.end !== t.start ? " to " + U.niceDate(t.end) : "") : "Date unknown";
     var tripPhotos = Photos.ofTrip(t.id);
-    function again() { close(); open(tripId, personId); }
+    function again() { close(); App.redraw(); open(tripId, personId); } // redraw: the list behind shows the edit at once
     function editTrip() { close(); location.hash = "#log/" + tripId; }
     /** @param {number} i */
     function viewPhotos(i) { TripPhotos.viewer(trip, i, canEdit, again); }
