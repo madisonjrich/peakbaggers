@@ -1,6 +1,7 @@
 // @ts-check
 // HIKING SIMULATOR: WHAT YOU CAN DO WHEN YOU MEET SOMEONE (owner approved the lists Dec 13 2026, on the unlock list
-// page). A hiker coming down: the next choice from the pool in turn, then Wave, then Slap (owner, Dec 16 2026). Animals (now and then) and every bear ask too, each with its own choices. Everything here is for
+// page). A hiker coming down: two choices, Slap for the first hiker of a hike, then the next from the pool in turn,
+// and always Wave (owner, Dec 16 2026). Animals (now and then) and every bear ask too, each with its own choices. Everything here is for
 // fun and doesn't move you, except the bear ride (js/hikemeet.js). Slap and feeding a bear get a telling-off pop-up.
 // Animations, timings and the words in the speech bubbles are Claude's calls.
 /** what happens: label = the button, secs = how long it plays, you / them = the animations, say = a speech bubble
@@ -60,9 +61,10 @@ var HikeChat = (function () {
   /** @param {number} n */
   function noise(n) { return HikeArt.noise(n + 0.417); }
 
-  // Owner, Dec 16 2026: "The hiker interactions: 1. The one that should cycle through. 2. Should always be wave."
-  // So a passing hiker offers the next one from the pool (in turn, one hiker after another, kept on this phone), then
-  // Wave. Slap stays as a third choice (Claude's reading: the owner didn't say to drop it).
+  // Owner, Dec 16 2026: "Passing a hiker should present two options. The first option cycles through. The second
+  // option is always wave. The first time you see a hiker the first option is slap." So: the first hiker on each hike
+  // offers Slap and Wave; after that, the next one from the pool in turn (kept on this phone, so it carries on from
+  // hike to hike) and Wave. "First time" read as the first hiker of each hike (Claude's reading).
   var TURN = "pb-sim-chat-turn";
   /** the next pool choice in turn (never Wave, which is always there) @returns {Chat} */
   function nextUp() {
@@ -70,10 +72,11 @@ var HikeChat = (function () {
     try { n = (Number(localStorage.getItem(TURN)) || 0) % pool.length; localStorage.setItem(TURN, String(n + 1)); } catch (e) { /* private mode */ }
     return pool[n];
   }
-  /** The choices to show. Passing hiker: the next one in turn, Wave, Slap. An animal:
-   * three (the bear always offers the ride). @param {string} kind "passer" or an animal @param {number} i @returns {Chat[]} */
-  function options(kind, i) {
-    if (kind === "passer") return [nextUp(), HIKER[0], SLAP];
+  /** The choices to show. Passing hiker: Slap (first of the hike) or the next one in turn, then Wave. An animal:
+   * three (the bear always offers the ride). @param {string} kind "passer" or an animal @param {number} i
+   * @param {boolean} [first] the first hiker you meet on this hike @returns {Chat[]} */
+  function options(kind, i, first) {
+    if (kind === "passer") return [first ? SLAP : nextUp(), HIKER[0]];
     var all = ANIMALS[kind] || [];
     if (kind === "bear") return [all[0]].concat(shuffled(all.slice(1), i).slice(0, 2));
     return shuffled(all, i).slice(0, 3);

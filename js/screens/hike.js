@@ -20,7 +20,7 @@
  * (Moose friend, Car, Ski); pedal = the Bike going (until end, pedal turns, steps a pedal); ski = holding Ski;
  * fin = when the drive home began (performance.now() ms), 0 = not yet. meet = a hiker or bear stopping you (js/hikemeet.js): which,
  * what you chose, when it began; met = who you've already met; gone = bears that gave you a ride. All kept on screen only.
- * @typedef {{ game: Game, r: SimRoute, scene: HTMLCanvasElement, steps: HTMLElement, time: HTMLElement, party: number, carry?: { kind: string, id: string, frac: number, end: number }, float?: number, hop?: number, holding?: boolean, pedal?: { end: number, turn: number, mult: number, side?: "L" | "R", look?: string, id?: string }, ski?: boolean, fin?: number, powers?: HTMLElement, feet?: HTMLElement, meet?: { kind: string, i: number, choice: string, t0: number }, met?: Record<string, boolean>, gone?: number[], owed?: number }} Parts */
+ * @typedef {{ game: Game, r: SimRoute, scene: HTMLCanvasElement, steps: HTMLElement, time: HTMLElement, party: number, carry?: { kind: string, id: string, frac: number, end: number }, float?: number, hop?: number, holding?: boolean, pedal?: { end: number, turn: number, mult: number, side?: "L" | "R", look?: string, id?: string }, ski?: boolean, fin?: number, powers?: HTMLElement, feet?: HTMLElement, meet?: { kind: string, i: number, choice: string, t0: number }, met?: Record<string, boolean>, passed?: boolean, gone?: number[], owed?: number }} Parts */
 var Hike = (function () {
   "use strict";
   var h = U.h, KEY = "pb-hike", IDLE_MS = 10000;

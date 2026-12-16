@@ -107,9 +107,9 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 .gear-demo-h { margin: 0 0 6px !important; font-weight: 500; color: #000 !important; }
 .gear-flip { display: flex; align-items: center; gap: 8px; min-height: 36px; }
 .gear-flip input { width: 20px; height: 20px; accent-color: #000; }
-/* Someone stops you (js/hikemeet.js; owner Dec 12 2026, choices Dec 13): the choices sit at the bottom of the screen
-   over the Left / Right buttons (they do nothing while you choose), so the two of you stay in view on small phones. */
-.hike-ask { position: fixed; left: 8px; right: 8px; bottom: calc(env(safe-area-inset-bottom) + 12px); z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 8px;
+/* Someone stops you (js/hikemeet.js; owner Dec 12 2026, choices Dec 13): the choices sit at the top of the picture, away
+   from the Left / Right buttons, which grey out and take no taps until a choice is picked (owner, Dec 16 2026). */
+.hike-ask { position: absolute; left: 8px; right: 8px; top: 8px; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 8px;
   box-sizing: border-box; padding: 12px 12px; border: 1.5px solid #000; border-radius: 16px; background: #fff; color: #000; text-align: center; }
 /* "New! Accessory: Bandana" over the top of the picture when something unlocks (owner, Dec 13 2026) */
 .hike-new { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); margin: 0; max-width: calc(100% - 24px); box-sizing: border-box;
@@ -120,7 +120,7 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 .hike-ask div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } /* up to 3 choices (js/hikechat.js): they wrap onto two rows if long */
 #app .hike-ask-btn { white-space: nowrap; min-height: 44px; min-width: 96px; padding: 0 14px; border: 1.5px solid #000; border-radius: 22px; background: #fff; color: #000; font: inherit; font-size: 16px; }
 #app .hike-ask-btn:active { opacity: .6; }
-#app .hike-ask-btn:disabled { opacity: .35; } /* the short wait before a choice takes a tap (js/hikemeet.js) */
+#app .hike-feet.asking button { opacity: .3; pointer-events: none; } /* paused while a question is up (js/hikemeet.js) */
 
 /* Round 6 (owner, Dec 12 2026). Peak Power-up buttons are their own loading bars: black running out while on, grey
    filling up while they recharge (5 s each). The label flips colour over the bar (difference blend). */

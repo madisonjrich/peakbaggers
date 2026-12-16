@@ -137,10 +137,11 @@ var HikeArt = (function () {
 
   // Animals: a deer, a chipmunk, two birds overhead, a moose or a black bear (owner, Dec 11 2026: "Moose and bear").
   // Wearing the snorkel and fins (owner, Dec 12 2026): they're sea creatures instead (js/hikesea.js).
-  // owner, Dec 16 2026: "Animals about every 300 steps ... but these can be slightly random": one animal in every
-  // 300-step stretch (792 ft at 2,000 steps a mile), somewhere along it, so two in a row are 100 to 500 steps apart.
+  // owner, Dec 16 2026: "Animals about every 300 steps ... but these can be slightly random", then "something every
+  // 150 steps is too much, spread it out a bit more": one animal in every 500-step stretch, somewhere along it, so two
+  // in a row are about 170 to 830 steps apart (500 = Claude's pick).
   // Demo / developer "Animals everywhere" (js/hikedemo.js): three times as many.
-  function zooFt() { return 300 * 5280 / HikeSim.STEPS_PER_MILE / (HikeDemo.zoo() ? 3 : 1); }
+  function zooFt() { return 500 * 5280 / HikeSim.STEPS_PER_MILE / (HikeDemo.zoo() ? 3 : 1); }
   /** @param {number} i */
   function hasAnimal(i) { return i >= 0; }
   /** Where the animal of stretch i stands (ft) and which it is, or null. @param {number} i @returns {{ i: number, at: number, kind: string } | null} */

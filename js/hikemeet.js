@@ -1,17 +1,16 @@
 // @ts-check
 // HIKING SIMULATOR: WHO YOU MEET ON THE TRAIL (owner, Dec 12 2026):
-//  - Hikers coming down: one meets you about every 400 steps, give or take 120 (owner, Dec 16 2026: "hikers about
-//    every 400 steps, but these can be slightly random"). They walk toward you at your pace, so each passes you once. As one reaches you, buttons pop up over the picture: Slap, plus two more that shuffle
-//    in from a pool (owner, Dec 13 2026; the lists and animations are in js/hikechat.js). A slap knocks them back a
+//  - Hikers coming down: one meets you about every 600 steps, give or take 180 (owner, Dec 16 2026: "hikers about
+//    every 400 steps, but these can be slightly random", then "something every 150 steps is too much, spread it out"). They walk toward you at your pace, so each passes you once. As one reaches you, buttons pop up over the picture: Slap and Wave for the first one of a
+//    hike, then one from a pool in turn and Wave (owner, Dec 13 and 16 2026; the lists and animations are in js/hikechat.js). A slap knocks them back a
 //    step, and then you get told off (owner: "that is very bad trail etiquette"). Only while you're walking.
-//  - Animals (js/hikeart.js, about one every 300 steps): every one asks (owner, Dec 16 2026). The bear's "Ask for a
+//  - Animals (js/hikeart.js, about one every 500 steps): every one asks (owner, Dec 16 2026). The bear's "Ask for a
 //    ride" gallops you 250 steps over 7 seconds; "Feed it" gets a telling-off.
-// Taps do nothing while a question is up, and its buttons wait a moment before they take a tap. Who you've met is kept on screen only (a reload asks again).
+// Taps do nothing while a question is up: the step buttons grey out and the choices sit at the top, away from them. Who you've met is kept on screen only (a reload asks again).
 var HikeMeet = (function () {
   "use strict";
   var h = U.h, ACT_S = 1.6, BEAR_STEPS = 250, BEAR_S = 7; // ACT_S = how long a slap lasts (js/hikechat.js has the rest); the bear ride (owner, Dec 12 2026: "needs to last longer"; numbers Claude's)
-  var WAIT_MS = 900; // choices ignore taps this long after they appear (Claude's number)
-  var GAP = 400 * 5280 / HikeSim.STEPS_PER_MILE, SPAN = 2 * GAP; // hikers about every 400 steps; SPAN = ft between their starts
+  var GAP = 600 * 5280 / HikeSim.STEPS_PER_MILE, SPAN = 2 * GAP; // hikers about every 600 steps (owner: 400 was too busy); SPAN = ft between their starts
   var NEAR = 40; // a passer stops this many feet ahead of you while you choose
 
   /** Where hiker i starts coming down (ft along the trail), or -1 if that stretch has nobody. @param {number} i */
@@ -95,12 +94,16 @@ var HikeMeet = (function () {
     });
   }
 
+  /** grey out the Left / Right / Hop / pedal buttons while a question is up @param {boolean} on */
+  function pause(on) { var f = document.querySelector(".hike-feet"); if (f) f.classList.toggle("asking", on); }
+
   // The question over the picture: two buttons, nothing else moves.
   /** @param {Parts} p @param {{ kind: string, i: number }} m */
   function ask(p, m) {
     var pad = p.scene.parentElement;
     if (!pad) return;
-    var opts = HikeChat.options(m.kind, m.i);
+    var opts = HikeChat.options(m.kind, m.i, m.kind === "passer" && !p.passed);
+    if (m.kind === "passer") p.passed = true;
     p.meet = { kind: m.kind, i: m.i, choice: "", t0: 0 };
     /** @param {Chat} c */
     function pick(c) {
@@ -129,14 +132,14 @@ var HikeMeet = (function () {
     }
     var box = h("div", { class: "hike-ask", role: "dialog", "aria-label": HikeChat.question(m.kind) }, h("p", null, HikeChat.question(m.kind)),
       h("div", null, opts.map(function (c) {
-        var b = h("button", { type: "button", class: "hike-ask-btn no-swipe", disabled: true }, c.label);
-        b.addEventListener("click", function () { if (Date.now() - shown >= WAIT_MS) pick(c); });
+        var b = h("button", { type: "button", class: "hike-ask-btn no-swipe" }, c.label);
+        b.addEventListener("click", function () { pause(false); pick(c); });
         return b;
       })));
-    // owner, Dec 16 2026: rapid Left/Right taps landed on the choices the moment they popped up and picked one before
-    // she could read them. The buttons wait WAIT_MS (greyed) before they take a tap.
-    var shown = Date.now();
-    setTimeout(function () { box.querySelectorAll("button").forEach(function (b) { b.removeAttribute("disabled"); }); }, WAIT_MS);
+    // owner, Dec 16 2026: rapid Left/Right taps landed on the choices the moment they popped up. "Just pause the
+    // tapping buttons until the interaction choice is selected. Move the interaction option above": the choices sit
+    // at the top of the picture, and the step buttons grey out and take no taps until one is picked.
+    pause(true);
     pad.appendChild(box);
     HikePowers.redraw(p);
   }

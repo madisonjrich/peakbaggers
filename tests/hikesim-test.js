@@ -41,15 +41,17 @@ ok(S.mph(0) === 3 && S.mph(5) === 3 && S.mph(-30) === 1 && S.mph(25) === 1 && S.
 ok(Math.abs(totMi / totH - 2) < 0.1, "the 19 routes average about 2 mph (" + (totMi / totH).toFixed(2) + ")");
 ok(S.dur(0.01) === "36 s" && S.dur(0.5) === "30 min" && S.dur(3.0833) === "3 h 05 min", "durations read plainly");
 
-// Who you meet (js/hikechat.js): a passing hiker offers the next pool choice in turn, then Wave, then Slap (owner,
-// Dec 16 2026); a bear always offers the ride; every choice can be found again by its id.
+// Who you meet (js/hikechat.js): a passing hiker offers two choices: Slap for the first hiker of a hike, else the next
+// one from the pool in turn, then always Wave (owner, Dec 16 2026); a bear always offers the ride.
 globalThis.HikeArt = { noise: n => { const x = Math.sin(n * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); } };
 const store = {}; globalThis.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } };
 const C = new Function(load("js/hikechat.js") + "; return HikeChat;")();
+const f0 = C.options("passer", 0, true).map(c => c.id);
+ok(f0.join() === "slap,wave", "first hiker of a hike: Slap, Wave");
 const firsts = [];
 for (let i = 0; i < 40; i++) {
-  const o = C.options("passer", i), ids = o.map(c => c.id);
-  ok(o.length === 3 && ids[1] === "wave" && ids[2] === "slap" && new Set(ids).size === 3 && ids.every(id => C.find("passer", id)), "passer " + i + ": one in turn, Wave, Slap");
+  const o = C.options("passer", i, false), ids = o.map(c => c.id);
+  ok(o.length === 2 && ids[1] === "wave" && ids[0] !== "slap" && ids[0] !== "wave" && ids.every(id => C.find("passer", id)), "passer " + i + ": one in turn, then Wave");
   firsts.push(ids[0]);
   C.KINDS.forEach(k => { const a = C.options(k, i); ok(a.length === 3 && new Set(a.map(c => c.id)).size === 3 && (k !== "bear" || a[0].id === "ride"), k + " " + i + ": 3 choices" + (k === "bear" ? ", ride first" : "")); });
 }
