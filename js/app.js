@@ -97,13 +97,19 @@ var App = (function () {
     Data.flush().then(function () { return Data.refresh(); }).then(function () {
       var name = (location.hash.replace(/^#/, "") || "crew").split("/")[0];
       var busy = document.querySelector(".veil") || (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
-      if (snapshot() !== before && REDRAW_OK.indexOf(name) >= 0 && !busy) {
-        var old = root.querySelector(".screen"), y = old ? old.scrollTop : 0; // keep the reader's place
-        depth--; // a redraw is not a new step for swipe-back
-        route();
-        var now = root.querySelector(".screen"); if (now) now.scrollTop = y;
-      }
+      if (snapshot() !== before && REDRAW_OK.indexOf(name) >= 0 && !busy) redraw();
     }, function () { /* offline or signed out: keep what we have */ });
+  }
+  // Draw the screen again in place, keeping the reader's place. Used after an edit made in a panel (a trip card's
+  // press-and-hold edits) so the list behind it shows the change at once (owner, Dec 16 2026: a new trip nickname
+  // didn't show on the trip button). Only when no panel is open and the screen is one that's safe to redraw.
+  function redraw() {
+    var name = (location.hash.replace(/^#/, "") || "crew").split("/")[0];
+    if (REDRAW_OK.indexOf(name) < 0 || document.querySelector(".veil")) return;
+    var old = root.querySelector(".screen"), y = old ? old.scrollTop : 0; // keep the reader's place
+    depth--; // a redraw is not a new step for swipe-back
+    route();
+    var now = root.querySelector(".screen"); if (now) now.scrollTop = y;
   }
   // The data as text, minus the server's clock, so two reads can be compared.
   function snapshot() { return JSON.stringify(Object.assign({}, Data.state, { asOf: "" })); }
@@ -190,5 +196,5 @@ var App = (function () {
     if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");
   }
 
-  return { start: start, route: route, top: top, sheet: sheet, toast: toast, clearToasts: clearToasts, person: person, hikers: hikers, canActFor: canActFor, icon: icon };
+  return { start: start, route: route, redraw: redraw, top: top, sheet: sheet, toast: toast, clearToasts: clearToasts, person: person, hikers: hikers, canActFor: canActFor, icon: icon };
 })();

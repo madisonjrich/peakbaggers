@@ -190,7 +190,7 @@ var OtherTrips = (function () {
     var notes = Rules.live(s.notes).filter(function (n) { return n.trip === tripId && (!personId || n.person === personId); });
     var mine = Rules.live(s.notes).filter(function (n) { return n.trip === tripId && n.person === me; })[0];
     var days = t.start ? U.niceDate(t.start) + (t.end && t.end !== t.start ? " to " + U.niceDate(t.end) : "") : "Date unknown";
-    function again() { close(); open(tripId, personId); }
+    function again() { close(); App.redraw(); open(tripId, personId); } // redraw: the list behind shows the edit at once
     function editTrip() { close(); location.hash = "#other/" + tripId; }
     /** @param {number} i */
     function viewPhotos(i) { TripPhotos.viewer(t, i, canEdit, again); }
@@ -213,7 +213,7 @@ var OtherTrips = (function () {
     } }, "Add your note") : null;
     var close = App.sheet(name(t), h("div", null,
       date,
-      hero ? h("div", { class: "photo-gap" }, hero.dots) : h("div", { class: "kind-hero" }, art(t.kind)),
+      hero ? null : h("div", { class: "kind-hero" }, art(t.kind)),
       h("div", { class: "sheet-stats" }, kindRow, bonusRow, placeRow, whoRow, stayed, scoops,
         n ? row("Days", n + " days, " + (n - 1) + (n === 2 ? " night" : " nights")) : null),
       notes.length ? h("div", { class: "trip-notes" }, h("h3", { class: "notes-head" }, personId ? "Notes" : "Trip notes"),
