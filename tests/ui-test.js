@@ -143,17 +143,24 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
   await page.route(/archive-api\.open-meteo\.com/, r => { const u = new URL(r.request().url()), d = u.searchParams.get("start_date");
     const up = !!u.searchParams.get("elevation");
     r.fulfill({ contentType: "application/json", body: JSON.stringify({ daily: { time: [d], weather_code: [73], temperature_2m_max: [up ? 20 : 33], temperature_2m_min: [up ? 5 : 18],
-      precipitation_sum: [0.3], snowfall_sum: [2.1], wind_speed_10m_max: [20], wind_gusts_10m_max: [40] } }) }); });
+      precipitation_sum: [0.3], snowfall_sum: [2.1], wind_speed_10m_max: [20], wind_gusts_10m_max: [40],
+      apparent_temperature_max: [up ? 6 : 27], apparent_temperature_min: [up ? -14 : 9], precipitation_hours: [7], wind_direction_10m_dominant: [292],
+      sunrise: [d + "T07:25"], sunset: [d + "T16:28"], daylight_duration: [32580] } }) }); });
   await page.evaluate(() => { const t = Data.state.trips.filter(t => Weather.question(t))[0]; Trips.open(t.id); });
   await page.waitForSelector(".wx-day", { timeout: 5000 }).catch(() => {});
   ok(await page.locator(".wx-corner .wx-day .wx-icon.wx-snow").count() >= 1 && /20° \/ 5°/.test(await page.locator(".wx-temps").first().innerText()) &&
     await page.locator(".wx-corner .wx-date").count() === 1 && await page.locator(".wx-corner .wx-line").count() === 0 && /Open-Meteo/.test(await page.locator(".trip-fine").innerText()),
     "weather (owner, Dec 16 2026): the corner shows only the symbol, date and summit temps; credit in the small print");
+  { const pb = await page.locator(".sheet.trip-sheet").boundingBox(), wb = await page.locator(".wx-corner").boundingBox();
+    ok(!!pb && !!wb && Math.abs(wb.y - pb.y - 16) <= 1 && Math.abs(pb.x + pb.width - (wb.x + wb.width) - 16) <= 1,
+      "weather (owner, Dec 16 2026): the box sits in the card's top right corner, 16px in"); }
   // Press and hold the corner: every day in full, trailhead temps and the rest included.
   { const bb = await page.locator(".wx-corner").boundingBox(); await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
     await page.mouse.down(); await page.waitForTimeout(900); await page.mouse.up(); await page.waitForTimeout(300); }
-  ok(/33° \/ 18°/.test(await page.locator(".wx-full").innerText().catch(() => "")) && /snow/.test(await page.locator(".wx-full-line").first().innerText().catch(() => "")),
-    "weather: press and hold the corner for trailhead temps, snow and wind");
+  { const full = await page.locator(".wx-full").innerText().catch(() => "");
+    ok(/Trailhead\s+33° \/ 18°/.test(full) && /Feels like\s+6° \/ -14°/.test(full) && /2\.1 in snow over 7 h/.test(full) &&
+      /20 mph from the W, gusts 40/.test(full) && /7:25 AM to 4:28 PM/.test(full) && /9 h 3 min/.test(full),
+      "weather: press and hold the corner for trailhead temps, feels like, snow, wind direction, sun and daylight"); }
   await page.locator(".sheet .close").last().evaluate(b => b.click());
   await page.locator(".sheet .close").last().evaluate(b => b.click());
   // Round 16: trails reaching a bagged summit are guessed as used; a saved list on the trip wins

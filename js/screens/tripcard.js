@@ -68,21 +68,30 @@ var TripCard = (function () {
     return "Weather on " + peakName + ": model estimates (°F), not station readings; trailhead = " +
       (w.base ? w.base.name : "not available") + ", the nearest DEC parking.";
   }
-  // The whole weather, every day of the trip, in its own sheet (press and hold the corner).
+  // The whole weather, every day of the trip, in its own sheet (press and hold the corner). Owner, Dec 16 2026:
+  // more in it. Each day: summit temps and feels like, trailhead temps, rain or snow (and for how long), summit wind
+  // with its direction, sunrise to sunset, hours of daylight. A line the service didn't send is left out.
   /** @param {WxResult} w @param {string} peakName */
   function weatherSheet(w, peakName) {
+    /** @param {string} label @param {Child} value */
+    function line(label, value) { return value ? [h("dt", null, label), h("dd", null, value)] : null; }
     App.sheet("Weather", h("div", { class: "wx-full" },
       w.days.map(function (d, k) {
         var b = w.base && w.base.days[k] && w.base.days[k].date === d.date ? w.base.days[k] : null;
-        return h("div", { class: "wx-full-day" }, Weather.icon(d.code),
-          h("div", null,
-            h("p", { class: "wx-full-date" }, U.niceDate(d.date)),
-            h("p", null, h("b", null, Weather.temps(d)), " on " + peakName),
-            b ? h("p", null, h("b", null, Weather.temps(b)), " at the trailhead") : null,
-            h("p", { class: "wx-full-line" }, Weather.line(d))));
+        return h("section", { class: "wx-full-day" },
+          h("div", { class: "wx-full-head" }, Weather.icon(d.code),
+            h("div", null, h("p", { class: "wx-full-date" }, U.niceDate(d.date)), d.what ? h("p", { class: "wx-full-what" }, d.what) : null)),
+          h("dl", { class: "wx-facts" },
+            line("Summit", h("b", null, Weather.temps(d))),
+            line("Feels like", Weather.feels(d)),
+            line("Trailhead", b ? Weather.temps(b) : ""),
+            line("Rain or snow", Weather.wet(d)),
+            line("Summit wind", Weather.wind(d)),
+            line("Sun", Weather.sun(d)),
+            line("Daylight", Weather.daylight(d))));
       }),
-      h("p", { class: "fine" }, wxSource(w, peakName) + " ",
-        h("a", { href: "https://open-meteo.com/", target: "_blank", rel: "noopener" }, "Weather data by Open-Meteo.com"))), "edit-sheet");
+      h("p", { class: "fine" }, wxSource(w, peakName) + " Feels like counts wind, humidity and sun. ",
+        h("a", { href: "https://open-meteo.com/", target: "_blank", rel: "noopener" }, "Weather data by Open-Meteo.com"))), "edit-sheet wx-sheet");
   }
 
   // ---------- Peaks, in hiking order ----------
@@ -306,7 +315,6 @@ var TripCard = (function () {
     var stayed = stayedRow(t, canEdit), scoops = scoopsRow(t);
     var close = App.sheet(t.title ? Trips.nick(t) : Trips.peakNames(t), h("div", null,
       date,
-      weatherBox(t, credit),
       h("div", { class: "photo-gap" }, hero && hero.dots, Trips.finishPatch(t, personId, "on-card")),
       h("div", { class: "sheet-stats" },
         key ? h("div", { class: "stat-row key-event" }, h("span", null, U.star(true, 16), " Key event"), h("b", null, t.keyLabel || "Milestone")) : null,
@@ -318,6 +326,10 @@ var TripCard = (function () {
         canEdit ? h("button", { class: "btn light", onclick: editTrip }, "Edit trip") : null),
       credit), "peak-sheet trip-sheet" + (hero ? " has-hero" : top ? " photo-bg" : ""));
     var panel = close.panel;
+    // The weather sits on the card itself, not in the text column, so it lands in the photo's top right corner
+    // (owner, Dec 16 2026: inside the column it was pushed down below the title and dates).
+    var wx = weatherBox(t, credit);
+    if (wx) panel.appendChild(wx);
     if (hero) panel.insertBefore(hero.el, panel.firstChild);
     else if (top) panel.style.setProperty("--photo", "url('" + new URL("img/peaks/" + top.id + ".jpg", location.href).href + "')");
     if (canEdit) {

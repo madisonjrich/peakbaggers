@@ -11,7 +11,7 @@
 //   base split on mountain-forecast.com. Each day gets a standard weather symbol (icon()).
 var Weather = (function () {
   "use strict";
-  var API = "https://archive-api.open-meteo.com/v1/archive", KEEP = "pb.wx2.", MAX_DAYS = 7;
+  var API = "https://archive-api.open-meteo.com/v1/archive", KEEP = "pb.wx3.", MAX_DAYS = 7;
   /** WMO weather code -> words. @type {Record<number, string>} */
   var WHAT = { 0: "Clear", 1: "Mainly clear", 2: "Partly cloudy", 3: "Overcast", 45: "Fog", 48: "Rime fog",
     51: "Light drizzle", 53: "Drizzle", 55: "Heavy drizzle", 56: "Freezing drizzle", 57: "Freezing drizzle",
@@ -37,11 +37,17 @@ var Weather = (function () {
     return best;
   }
 
+  /** @param {unknown} list @param {number} i @returns {number | undefined} */
+  function pick(list, i) { var v = Array.isArray(list) ? list[i] : undefined; return typeof v === "number" ? v : undefined; }
+  /** @param {unknown} list @param {number} i @returns {string | undefined} */
+  function pickText(list, i) { var v = Array.isArray(list) ? list[i] : undefined; return typeof v === "string" ? v : undefined; }
+
   /** @param {number} lat @param {number} lon @param {number | null} elevM @param {{ start: DateText, end: DateText }} q @param {string} [api] @returns {Promise<WxDay[]>} */
   function ask(lat, lon, elevM, q, api) {
     var url = (api || API) + "?latitude=" + lat + "&longitude=" + lon + (elevM != null ? "&elevation=" + elevM : "") +
       "&start_date=" + q.start + "&end_date=" + q.end +
       "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_speed_10m_max,wind_gusts_10m_max" +
+      ",apparent_temperature_max,apparent_temperature_min,precipitation_hours,wind_direction_10m_dominant,sunrise,sunset,daylight_duration" +
       "&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=America%2FNew_York";
     return fetch(url).then(function (r) { if (!r.ok) throw new Error("weather " + r.status); return r.json(); }).then(function (j) {
       var d = j && j.daily;
@@ -49,7 +55,10 @@ var Weather = (function () {
       /** @type {WxDay[]} */
       var days = d.time.map(/** @param {string} date @param {number} i */ function (date, i) {
         return { date: String(date), code: d.weather_code[i], what: WHAT[d.weather_code[i]] || "", hi: d.temperature_2m_max[i], lo: d.temperature_2m_min[i],
-          rain: d.precipitation_sum[i], snow: d.snowfall_sum[i], wind: d.wind_speed_10m_max[i], gust: d.wind_gusts_10m_max[i] };
+          rain: d.precipitation_sum[i], snow: d.snowfall_sum[i], wind: d.wind_speed_10m_max[i], gust: d.wind_gusts_10m_max[i],
+          // More for the press-and-hold sheet (owner, Dec 16 2026). Any of these can be missing: then that line is left out.
+          feelsHi: pick(d.apparent_temperature_max, i), feelsLo: pick(d.apparent_temperature_min, i), wetHours: pick(d.precipitation_hours, i),
+          windFrom: pick(d.wind_direction_10m_dominant, i), sunrise: pickText(d.sunrise, i), sunset: pickText(d.sunset, i), daylight: pick(d.daylight_duration, i) };
       }).filter(/** @param {WxDay} x */ function (x) { return typeof x.hi === "number" && typeof x.lo === "number"; });
       if (!days.length) throw new Error("weather: no data");
       return days;
@@ -99,6 +108,46 @@ var Weather = (function () {
     return parts.filter(Boolean).join(" · ");
   }
 
+  // Pieces for the press-and-hold sheet (owner, Dec 16 2026). Each returns "" when the service didn't send it.
+  // Feels like: Open-Meteo's "apparent temperature" (it counts wind, humidity and sun), summit high / low.
+  /** @param {WxDay} x */
+  function feels(x) { return typeof x.feelsHi === "number" && typeof x.feelsLo === "number" ? temps({ hi: x.feelsHi, lo: x.feelsLo }) : ""; }
+  var COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+  // "20 mph from the W, gusts 40". Direction = where the wind blows FROM (the day's main direction).
+  /** @param {WxDay} x */
+  function wind(x) {
+    if (typeof x.wind !== "number") return "";
+    var from = typeof x.windFrom === "number" ? " from the " + COMPASS[Math.round(((x.windFrom % 360) + 360) % 360 / 45) % 8] : "";
+    return Math.round(x.wind) + " mph" + from + (typeof x.gust === "number" ? ", gusts " + Math.round(x.gust) : "");
+  }
+  // "2.1 in snow over 7 h", "0.30 in rain over 3 h" or "None".
+  /** @param {WxDay} x */
+  function wet(x) {
+    var over = typeof x.wetHours === "number" && x.wetHours > 0 ? " over " + Math.round(x.wetHours) + " h" : "";
+    if (x.snow >= 0.1) return x.snow.toFixed(1) + " in snow" + over;
+    if (x.rain >= 0.01) return x.rain.toFixed(2) + " in rain" + over;
+    return typeof x.rain === "number" ? "None" : "";
+  }
+  // Sun: "7:25 AM to 4:28 PM"; daylight: "9 h 3 min". Times are already Adirondack time (timezone=America/New_York).
+  /** @param {string | undefined} iso */
+  function clock(iso) {
+    var m = /T(\d{2}):(\d{2})/.exec(iso || "");
+    if (!m) return "";
+    var hr = +m[1];
+    return (hr % 12 || 12) + ":" + m[2] + (hr < 12 ? " AM" : " PM");
+  }
+  /** @param {WxDay} x */
+  function sun(x) {
+    var a = clock(x.sunrise), b = clock(x.sunset);
+    return a && b ? a + " to " + b : "";
+  }
+  /** @param {WxDay} x */
+  function daylight(x) {
+    if (typeof x.daylight !== "number") return "";
+    var mins = Math.round(x.daylight / 60);
+    return Math.floor(mins / 60) + " h " + (mins % 60) + " min";
+  }
+
   // Standard weather symbols, drawn here (no icon font, nothing fetched). WMO code -> sun, sun and cloud, cloud, fog,
   // drizzle, rain, freezing rain, snow, thunderstorm.
   var NS = "http://www.w3.org/2000/svg";
@@ -106,7 +155,7 @@ var Weather = (function () {
   function el(tag, at) { var e = document.createElementNS(NS, tag); for (var k in at) e.setAttribute(k, String(at[k])); return e; }
   var CLOUD = "M14 34 h22 a8 8 0 0 0 0 -16 a11 11 0 0 0 -21 -2 a7.5 7.5 0 0 0 -1 18 z";
   /** @param {Element} g @param {number} cx @param {number} cy @param {number} r */
-  function sun(g, cx, cy, r) {
+  function sunMark(g, cx, cy, r) {
     g.appendChild(el("circle", { cx: cx, cy: cy, r: r, class: "wx-sun" }));
     for (var i = 0; i < 8; i++) {
       var a = i * Math.PI / 4, c = Math.cos(a), s2 = Math.sin(a);
@@ -129,8 +178,8 @@ var Weather = (function () {
   /** @param {number} code */
   function icon(code) {
     var k = kind(code), svg = el("svg", { viewBox: "0 0 48 48", class: "wx-icon wx-" + k, "aria-hidden": "true" });
-    if (k === "sun") { sun(svg, 24, 24, 8); return svg; }
-    if (k === "part") sun(svg, 31, 15, 6);
+    if (k === "sun") { sunMark(svg, 24, 24, 8); return svg; }
+    if (k === "part") sunMark(svg, 31, 15, 6);
     svg.appendChild(el("path", { d: CLOUD, class: "wx-cloud" }));
     /** @param {number} n @param {number} len */
     function drops(n, len) { for (var i = 0; i < n; i++) svg.appendChild(el("line", { x1: 16 + i * 8, y1: 38, x2: 14 + i * 8, y2: 38 + len, class: "wx-drop" })); }
@@ -175,5 +224,5 @@ var Weather = (function () {
     return Promise.all([top, base]).then(function (r) { return { peak: peakId, days: r[0], base: r[1] }; });
   }
 
-  return { forTrip: forTrip, forecast: forecast, forecastQuestion: forecastQuestion, line: line, temps: temps, icon: icon, question: question, nearestTrailhead: nearestTrailhead };
+  return { forTrip: forTrip, forecast: forecast, forecastQuestion: forecastQuestion, line: line, temps: temps, feels: feels, wind: wind, wet: wet, sun: sun, daylight: daylight, icon: icon, question: question, nearestTrailhead: nearestTrailhead };
 })();

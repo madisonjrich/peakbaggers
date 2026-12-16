@@ -29,12 +29,17 @@
 :root .wx-corner .wx-date { font-size: 12px; color: rgba(247,247,247,.85); }
 /* Press and hold the corner: every day in full (owner, Dec 16 2026). */
 .wx-full { display: grid; gap: 10px; }
-.wx-full-day { display: grid; grid-template-columns: 36px 1fr; gap: 12px; align-items: start; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .05); }
-.wx-full-day .wx-icon { width: 36px; height: 36px; }
-.wx-full-day p { margin: 0; line-height: 1.4; }
-.wx-full-day b { font-weight: 500; }
+.wx-full-day { padding: 12px; border-radius: 12px; background: rgba(255, 255, 255, .05); }
+.wx-full-head { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
+.wx-full-head .wx-icon { width: 36px; height: 36px; }
+.wx-full-head p { margin: 0; line-height: 1.3; }
 .wx-full-date { font-size: 13px; color: var(--j-muted); }
-.wx-full-line { color: rgba(247, 247, 247, .85); }
+.wx-full-what { font-size: 15px; }
+/* Label on the left, value on the right, one fact per line */
+.wx-facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; font-size: 14px; line-height: 1.35; }
+.wx-facts dt { color: var(--j-muted); }
+.wx-facts dd { margin: 0; text-align: right; color: var(--j-ink); font-variant-numeric: tabular-nums; }
+.wx-facts b { font-weight: 500; }
 .wx-dots { display: flex; justify-content: center; gap: 4px; margin-top: 4px; }
 .wx-dots span { width: 5px; height: 5px; border-radius: 50%; background: rgba(255, 255, 255, .35); }
 .wx-dots span.on { background: var(--j-yellow); }

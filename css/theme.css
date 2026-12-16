@@ -260,10 +260,13 @@ button.rate-line[aria-expanded="true"] .rating::after { content: "Drag"; }
 
 /* Trip card weather (round 17): compact, top right corner of the card where the x was. */
 :root .trip-sheet { position: relative; }
-:root .wx-corner { position: absolute; top: 40px; right: 16px; width: 96px; display: grid; gap: 4px; z-index: 1; } /* picture, date, summit temps only (owner, Dec 16 2026) */
+:root .wx-corner { position: absolute; top: 16px; right: 16px; width: 96px; display: grid; gap: 4px; z-index: 2; } /* picture, date, summit temps only; a child of the card itself, so top right of the photo (owner, Dec 16 2026) */
 :root .sheet.has-wx > h2, :root .sheet.has-wx .trip-date { padding-right: 112px; }
 :root .wx-corner .wx-day { display: flex; flex-direction: column; gap: 2px; align-items: center; text-align: center; padding: 6px 6px 7px; border-radius: 10px;
-  background: rgba(24, 26, 33, .74); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: #f7f7f7; }
+  /* More see-through (owner, Dec 16 2026): a light tint and blur, the text kept readable by a soft shadow. */
+  background: rgba(17, 19, 24, .32); border: 1px solid rgba(255, 255, 255, .14); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  color: #f7f7f7; text-shadow: 0 1px 3px rgba(0, 0, 0, .75); }
+:root .wx-corner .wx-icon { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)); }
 :root .wx-icon { width: 30px; height: 30px; flex: none; }
 :root .wx-icon .wx-sun { fill: #F8BA0F; }
 :root .wx-icon .wx-ray { stroke: #F8BA0F; stroke-width: 2.2; stroke-linecap: round; }
