@@ -190,7 +190,7 @@ var OtherTrips = (function () {
     var notes = Rules.live(s.notes).filter(function (n) { return n.trip === tripId && (!personId || n.person === personId); });
     var mine = Rules.live(s.notes).filter(function (n) { return n.trip === tripId && n.person === me; })[0];
     var days = t.start ? U.niceDate(t.start) + (t.end && t.end !== t.start ? " to " + U.niceDate(t.end) : "") : "Date unknown";
-    function again() { close(); open(tripId, personId); }
+    function again() { close(); App.redraw(); open(tripId, personId); } // redraw: the list behind shows the edit at once
     function editTrip() { close(); location.hash = "#other/" + tripId; }
     /** @param {number} i */
     function viewPhotos(i) { TripPhotos.viewer(t, i, canEdit, again); }
