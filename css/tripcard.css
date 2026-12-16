@@ -1,26 +1,22 @@
 /* TRIP CARD (owner's round, Dec 14 2026): photo carousel, full-screen photo viewer, one-day weather, peaks in
    hiking order, faces, press-and-hold editing. Uses the Juice colours from css/juice.css. */
 
-/* ---- Top photo: swipe through the trip's photos; dots show how many ---- */
-:root .trip-sheet.has-hero { background: var(--j-ground); }
-.trip-hero { position: absolute; top: 0; left: 0; right: 0; height: min(100vw, 560px); overflow: hidden; border-radius: 18px 18px 0 0; z-index: 0; }
-.trip-hero::after { content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(180deg, rgba(17,19,24,.35) 0, rgba(17,19,24,0) 18%, rgba(17,19,24,0) 45%, rgba(17,19,24,.85) 75%, var(--j-ground) 100%); }
+/* ---- Top photo: the whole photo above the name (owner, Dec 16 2026: no cropping, no stretching behind the text).
+   Swipe through the trip's photos; dots show how many. The box takes the first photo's shape (--ratio, set by
+   js/tripphotos.js); tall photos stop at 70% of the screen and show whole with dark bars at the sides. ---- */
+:root .trip-sheet.has-hero { background: var(--j-ground); padding-top: 0; }
+.trip-hero { position: relative; margin: 0 -20px 4px; aspect-ratio: var(--ratio, 4 / 3); max-height: 70dvh; overflow: hidden;
+  border-radius: 18px 18px 0 0; background: #000; }
 .hero-row { display: flex; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
 .hero-row::-webkit-scrollbar { display: none; }
-.hero-slide { flex: 0 0 100%; height: 100%; padding: 0; border: 0; background: var(--j-surface); scroll-snap-align: start; scroll-snap-stop: always; cursor: zoom-in; }
-.hero-slide img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; user-select: none; }
-/* Everything else on the card sits above the photo. The empty gap lets a swipe or tap reach the photo under it. */
-.has-hero > h2, .has-hero > div:not(.trip-hero) { position: relative; z-index: 1; }
-.has-hero > .close { z-index: 2; }
-.has-hero > div:not(.trip-hero) { pointer-events: none; }
-.has-hero > div:not(.trip-hero) > :not(.photo-gap) { pointer-events: auto; }
-.has-hero > h2 { color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.7); }
-:root .has-hero::before { position: relative; z-index: 1; background: rgba(255, 255, 255, .7); }
-:root .has-hero .stat-row { background: rgba(33, 35, 43, .62); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, .12); }
-.trip-sheet .photo-gap { position: relative; }
+.hero-slide { flex: 0 0 100%; height: 100%; padding: 0; border: 0; background: #000; scroll-snap-align: start; scroll-snap-stop: always; cursor: zoom-in; }
+div.hero-slide { cursor: default; }
+.hero-slide img { display: block; width: 100%; height: 100%; object-fit: contain; -webkit-user-drag: none; user-select: none; }
+/* The grab handle floats on the photo */
+:root .has-hero::before { position: absolute; top: 8px; left: 50%; margin: 0 0 0 -18px; z-index: 3; background: rgba(255, 255, 255, .75); box-shadow: 0 1px 3px rgba(0, 0, 0, .4); }
+:root .sheet.has-hero.has-wx > h2, :root .sheet.has-hero.has-wx .trip-date { padding-right: 0; } /* the weather sits on the photo, not beside the name */
 .photo-dots { position: absolute; left: 0; right: 0; bottom: 10px; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
-.photo-dots span { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, .45); transition: background .2s, transform .2s; }
+.photo-dots span { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, .45); box-shadow: 0 0 2px rgba(0, 0, 0, .5); transition: background .2s, transform .2s; }
 .photo-dots span.on { background: #fff; transform: scale(1.25); }
 
 /* ---- Weather: one day at a time; tap for the next ---- */
@@ -161,4 +157,4 @@ a.peak-link { display: inline-flex; align-items: center; text-decoration: none; 
 .finish-patch .finish-46r { width: 100%; height: auto; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .55)); }
 .finish-patch .finish-rocker { width: 150%; max-width: none; height: auto; margin-top: -14%; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .5)); }
 .finish-patch.on-tile { position: absolute; top: 10px; right: 12px; width: 56px; z-index: 1; }
-.trip-sheet .finish-patch.on-card { position: absolute; left: 22px; bottom: 12px; width: 76px; }
+.trip-sheet .finish-patch.on-card { position: absolute; left: 12px; bottom: 12px; width: 76px; }

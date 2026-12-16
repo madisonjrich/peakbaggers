@@ -148,7 +148,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       sunrise: [d + "T07:25"], sunset: [d + "T16:28"], daylight_duration: [32580] } }) }); });
   await page.evaluate(() => { const t = Data.state.trips.filter(t => Weather.question(t))[0]; Trips.open(t.id); });
   await page.waitForSelector(".wx-day", { timeout: 5000 }).catch(() => {});
-  ok(await page.locator(".wx-corner .wx-day .wx-icon.wx-snow").count() >= 1 && /20° \/ 5°/.test(await page.locator(".wx-temps").first().innerText()) &&
+  ok(await page.locator(".wx-corner .wx-day .wx-icon.wx-snow").count() >= 1 && /H 20° L 5°/.test(await page.locator(".wx-temps").first().innerText()) &&
     await page.locator(".wx-corner .wx-date").count() === 1 && await page.locator(".wx-corner .wx-line").count() === 0 && /Open-Meteo/.test(await page.locator(".trip-fine").innerText()),
     "weather (owner, Dec 16 2026): the corner shows only the symbol, date and summit temps; credit in the small print");
   { const pb = await page.locator(".sheet.trip-sheet").boundingBox(), wb = await page.locator(".wx-corner").boundingBox();
@@ -158,7 +158,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
   { const bb = await page.locator(".wx-corner").boundingBox(); await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
     await page.mouse.down(); await page.waitForTimeout(900); await page.mouse.up(); await page.waitForTimeout(300); }
   { const full = await page.locator(".wx-full").innerText().catch(() => "");
-    ok(/Trailhead\s+33° \/ 18°/.test(full) && /Feels like\s+6° \/ -14°/.test(full) && /2\.1 in snow over 7 h/.test(full) &&
+    ok(/Summit\s+High 20° · Low 5°/.test(full) && /Trailhead\s+High 33° · Low 18°/.test(full) && /Feels like\s+High 6° · Low -14°/.test(full) && /2\.1 in snow over 7 h/.test(full) &&
       /20 mph from the W, gusts 40/.test(full) && /7:25 AM to 4:28 PM/.test(full) && /9 h 3 min/.test(full),
       "weather: press and hold the corner for trailhead temps, feels like, snow, wind direction, sun and daylight"); }
   await page.locator(".sheet .close").last().evaluate(b => b.click());

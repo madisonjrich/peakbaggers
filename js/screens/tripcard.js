@@ -47,7 +47,8 @@ var TripCard = (function () {
         U.clear(box).appendChild(h("div", { class: "wx-day" }, Weather.icon(d.code),
           h("div", { class: "wx-text" },
             h("div", { class: "wx-date" }, short(d.date)),
-            h("div", { class: "wx-temps" }, h("b", null, Weather.temps(d)))),
+            // H and L label the high and low (owner, Dec 16 2026); the full words are in the press-and-hold sheet.
+            h("div", { class: "wx-temps" }, h("span", null, "H "), h("b", null, Math.round(d.hi) + "°"), h("span", null, " L "), h("b", null, Math.round(d.lo) + "°"))),
           n > 1 ? h("div", { class: "wx-dots", "aria-hidden": "true" }, w.days.map(function (_, k) { return h("span", { class: k === i ? "on" : "" }); })) : null));
         box.setAttribute("aria-label", "Summit weather on " + peakName + ", " + U.niceDate(d.date) + ": " + Weather.temps(d) + ", " + d.what + "." +
           (n > 1 ? " Tap for the next day." : "") + " Press and hold for more.");
@@ -309,13 +310,14 @@ var TripCard = (function () {
       h("a", { href: ph.page, target: "_blank", rel: "noopener" }, "Wikimedia Commons"), ". "] : null,
       canEdit ? "Press and hold a line to change it." : null);
     var hero = TripPhotos.hero(t, viewPhotos);
+    // No crew photos yet: the tallest peak's Wikimedia photo stands in, shown the same way.
+    var photo = hero ? hero.el : top && ph ? TripPhotos.still("img/peaks/" + top.id + ".jpg", ph.what) : null;
     var date = h("p", { class: "trip-date" }, days, Trips.winter(t) ? h("span", { class: "inline-mark" }, " ", Trips.snow(14), " winter") : null);
     var peaks = row("Peaks", peaksValue(t), "edit-peaks");
     var whoRow = row("Who went", faces(t, who), "edit-who");
     var stayed = stayedRow(t, canEdit), scoops = scoopsRow(t);
     var close = App.sheet(t.title ? Trips.nick(t) : Trips.peakNames(t), h("div", null,
       date,
-      h("div", { class: "photo-gap" }, hero && hero.dots, Trips.finishPatch(t, personId, "on-card")),
       h("div", { class: "sheet-stats" },
         key ? h("div", { class: "stat-row key-event" }, h("span", null, U.star(true, 16), " Key event"), h("b", null, t.keyLabel || "Milestone")) : null,
         peaks, whoRow, stayed, scoops,
@@ -324,14 +326,19 @@ var TripCard = (function () {
       TripPhotos.strip(t, viewPhotos),
       h("div", { class: "row photo-btns trip-btns" }, Trips.addPhotos(t, again),
         canEdit ? h("button", { class: "btn light", onclick: editTrip }, "Edit trip") : null),
-      credit), "peak-sheet trip-sheet" + (hero ? " has-hero" : top ? " photo-bg" : ""));
+      credit), "peak-sheet trip-sheet" + (photo ? " has-hero" : ""));
     var panel = close.panel;
     // The weather sits on the card itself, not in the text column, so it lands in the photo's top right corner
     // (owner, Dec 16 2026: inside the column it was pushed down below the title and dates).
     var wx = weatherBox(t, credit);
     if (wx) panel.appendChild(wx);
-    if (hero) panel.insertBefore(hero.el, panel.firstChild);
-    else if (top) panel.style.setProperty("--photo", "url('" + new URL("img/peaks/" + top.id + ".jpg", location.href).href + "')");
+    // The whole photo at the top of the card, above the name (owner, Dec 16 2026): not cropped or stretched behind
+    // the text any more. The 46-R patch sits on its bottom left corner.
+    if (photo) {
+      var patch = Trips.finishPatch(t, personId, "on-card");
+      if (patch) photo.appendChild(patch);
+      panel.insertBefore(photo, panel.firstChild);
+    }
     if (canEdit) {
       var title = /** @type {HTMLElement} */ (panel.querySelector("h2"));
       U.longPress(title, function () { editNick(trip, again); });

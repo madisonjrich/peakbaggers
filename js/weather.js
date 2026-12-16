@@ -95,8 +95,9 @@ var Weather = (function () {
     });
   }
 
+  // "High 20° · Low 5°": labelled, so nobody has to guess which is which (owner, Dec 16 2026).
   /** @param {{ hi: number, lo: number }} x */
-  function temps(x) { return Math.round(x.hi) + "° / " + Math.round(x.lo) + "°"; }
+  function temps(x) { return "High " + Math.round(x.hi) + "° · Low " + Math.round(x.lo) + "°"; }
 
   // The rest of the day after the temperatures, e.g. "Partly cloudy · 0.20 in rain · wind 8 mph, gusts 23".
   /** @param {WxDay} x */
