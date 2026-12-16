@@ -295,6 +295,31 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       ok(await page.locator(".sheet h2", { hasText: "Hiking order" }).count() === 1, "trip card: press and hold Peaks opens the hiking order");
       await page.locator(".sheet .close").last().evaluate(b => b.click());
     }
+    // Owner, Dec 16 2026: "leave a blank note in the app for people to fill in". A hiker on the trip with no note (or an
+    // empty one) gets a blank note on the card; it opens the note editor with snack, gear, lessons and leave boxes.
+    {
+      const tid = await page.evaluate(() => {
+        const me = Data.state.me, live = Rules.live(Data.state.notes);
+        return Rules.live(Data.state.trips).filter(t => !U.isPlan(t) && !U.isOther(t) && Trips.whoOn(t.id).indexOf(me) >= 0 &&
+          !live.some(n => n.trip === t.id && n.person === me))[0].id;
+      });
+      await page.evaluate(() => document.querySelectorAll(".sheet .close").forEach(b => b.click())); await page.waitForTimeout(200);
+      await page.evaluate(id => TripCard.open(id), tid); await page.waitForTimeout(200);
+      ok(await page.locator(".trip-sheet .note-blank .note-add", { hasText: "Add your note" }).count() === 1, "trip card: a blank note for me on a trip I have no note on");
+      await page.locator(".trip-sheet .note-blank").scrollIntoViewIfNeeded();
+      await page.screenshot({ path: "tests/screenshots/trip-blank-note.png" });
+      await page.locator(".trip-sheet .note-add").click(); await page.waitForTimeout(150);
+      ok(await page.locator(".edit-sheet .note-more input, .edit-sheet .note-more textarea").count() === 4, "note editor: snack, gear, lessons, leave boxes");
+      await page.locator(".edit-sheet .big-note").fill("Blank note filled <b>in</b>");
+      await page.locator("#note-gear").fill("Poles");
+      await page.screenshot({ path: "tests/screenshots/trip-note-editor.png" });
+      await page.locator(".edit-sheet button", { hasText: "Save note" }).click(); await page.waitForTimeout(250);
+      ok(await page.locator(".trip-sheet .note-text", { hasText: "Blank note filled <b>in</b>" }).count() === 1 &&
+        await page.locator(".trip-sheet .note-extra", { hasText: "Poles" }).count() === 1 && await page.locator(".trip-sheet .note-blank").count() === 0,
+        "trip card: the filled-in note shows as written (escaped), with its gear; the blank is gone");
+      ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "trip card with notes: no sideways scroll");
+      await page.evaluate(() => document.querySelectorAll(".sheet .close").forEach(b => b.click())); await page.waitForTimeout(150);
+    }
     await page.goto(base + "#log/demo-trip-19"); await page.waitForTimeout(300);
     ok(await page.locator(".log .hiked-days .who-did").count() === 3 && await page.locator('.log .nights input[list="siteList"]').count() === 2, "edit trip: day per peak and a stayed-at box per night");
     ok((await page.locator("#note").boundingBox()).height >= 250, "edit trip: the note box is big");
