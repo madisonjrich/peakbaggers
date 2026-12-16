@@ -73,7 +73,7 @@ var HikeDraw = (function () {
     if (md.big) HikeExtras.prints(g, xy, ftNow, px); // Bigfoot's footprints
     if (near) HikeMeet.passers(v, step, end, md.meet || null);
     HikeArt.flags(g, xy, r.peaks, here.mi, t < 0 ? 1 : Math.min(1, t * 2));
-    if (md.chase) HikeCar.chaser(g, xy(ftNow - 62), md.ms); // the Angry bear, right behind you
+    if (md.chase) HikeCar.chaser(g, xy(ftNow - 62), md.ms, xy(ftNow - 59)); // the Angry bear, right behind you
     // Your hiker as set up on the "Pick your hiker" panel (js/hikegear.js).
     HikeHiker.balloons(fl >= 0 ? (HikeBalloon.popped(fl) ? "air" : "up") : md.popped ? "drag" : "up");
     var you = HikeGear.me();

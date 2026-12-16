@@ -93,10 +93,15 @@ var HikeRides = (function () {
   function air(g, kind, f, ms, tilt, pose, me) {
     var i, y;
     if (kind === "zip") { // a cable from up behind to down ahead, you hanging from a pulley
-      g.save(); g.strokeStyle = "#5b5f66"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-600, -150 - 120); g.lineTo(600, -150 + 120); g.stroke(); g.restore();
-      g.translate(0, -150); g.rotate(0.2); g.beginPath(); g.arc(0, -4, 4, 0, Math.PI * 2); paint(g, "#F8BA0F", 1.2); g.rotate(-0.2);
+      // the cable runs along the slope, 150 px above you, dropping a little ahead (owner, Dec 16 2026: nothing
+      // goes into the mountain); you hang straight down from the pulley
+      var ca = tilt + 0.2, px = 0, py = -150; // the pulley straight above you; the cable through it follows the slope
+      g.save(); g.translate(px, py); g.rotate(ca); g.strokeStyle = "#5b5f66"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-600, 0); g.lineTo(600, 0); g.stroke(); g.restore();
+      g.translate(px, py); g.rotate(0.2); g.beginPath(); g.arc(0, -4, 4, 0, Math.PI * 2); paint(g, "#F8BA0F", 1.2); g.rotate(-0.2);
       g.translate(-3, 66); me(g, { cheer: true, pose: 1 }); return;
     }
+    // on the trail (not up in the air): square to the slope like the hiker (owner, Dec 16 2026)
+    if (kind === "bushwhack" || kind === "warp" || kind === "teleport" || kind === "tramp") g.rotate(tilt);
     if (kind === "bushwhack") { // running through the trees: branches and leaves flying round you
       me(g, { pose: Math.floor(ms / 90) });
       for (i = 0; i < 10; i++) { var u = (ms / 500 + i / 10) % 1; g.save(); g.globalAlpha = 1 - u; g.translate(10 - u * 70, -40 + Math.sin(i * 2.3) * 30 - u * 20); g.rotate(u * 6 + i);
@@ -106,8 +111,8 @@ var HikeRides = (function () {
     if (kind === "jump" || kind === "cannon") {
       y = arc(f, kind === "cannon" ? 190 : 130);
       if (kind === "cannon" && f < 0.18) { // the cannon going off where you were (one puff, no flash)
-        g.save(); g.translate(-20 - f * 200, 0); g.rotate(-0.6); g.beginPath(); g.roundRect(-4, -12, 34, 14, 4); paint(g, "#5b5f66", 2); g.restore();
-        g.fillStyle = "rgba(160, 160, 160, .6)"; g.beginPath(); g.arc(-f * 200, -20, 10 + f * 80, 0, Math.PI * 2); g.fill();
+        g.save(); g.rotate(tilt); g.translate(-20 - f * 200, 0); g.rotate(-0.6); g.beginPath(); g.roundRect(-4, -12, 34, 14, 4); paint(g, "#5b5f66", 2); g.restore();
+        g.save(); g.rotate(tilt); g.fillStyle = "rgba(160, 160, 160, .6)"; g.beginPath(); g.arc(-f * 200, -20, 10 + f * 80, 0, Math.PI * 2); g.fill(); g.restore(); // along the slope, out of the trail
       }
       g.translate(0, -y); if (kind === "cannon") g.rotate(-0.5 + f); me(g, { cheer: true, pose: 1 }); return;
     }
@@ -120,7 +125,7 @@ var HikeRides = (function () {
     }
     if (kind === "tramp") { // a trampoline that comes with you
       var b = Math.abs(Math.sin(f * Math.PI * 6)) * 70;
-      g.save(); g.rotate(tilt); g.lineWidth = 2; g.beginPath(); g.moveTo(-22, 0); g.lineTo(-18, -10); g.moveTo(22, 0); g.lineTo(18, -10); g.stroke();
+      g.save(); g.lineWidth = 2; g.beginPath(); g.moveTo(-22, 0); g.lineTo(-18, -10); g.moveTo(22, 0); g.lineTo(18, -10); g.stroke();
       g.beginPath(); g.moveTo(-22, -10); g.quadraticCurveTo(0, -10 + (b < 6 ? 5 : 0), 22, -10); g.lineWidth = 2.6; g.stroke(); g.restore();
       g.translate(0, -10 - b); me(g, { cheer: b > 20, pose: 0 }); return;
     }
@@ -137,7 +142,7 @@ var HikeRides = (function () {
     if (kind === "teleport") { // sparkle out, sparkle in further on (fades, no flashing)
       var a = f < 0.4 ? 1 - f / 0.4 : f > 0.6 ? (f - 0.6) / 0.4 : 0;
       g.save(); g.globalAlpha = a; me(g, { pose: 0 }); g.restore();
-      g.fillStyle = "#8B4FB0"; for (i = 0; i < 12; i++) { var r = 14 + (1 - a) * 22, ang = i * Math.PI / 6 + ms / 300; g.globalAlpha = 1 - a * 0.7; g.fillRect(Math.cos(ang) * r - 1, -30 + Math.sin(ang) * r * 1.4 - 1, 2.4, 2.4); }
+      g.fillStyle = "#8B4FB0"; for (i = 0; i < 12; i++) { var r = 14 + (1 - a) * 22, ang = i * Math.PI / 6 + ms / 300; g.globalAlpha = 1 - a * 0.7; g.fillRect(Math.cos(ang) * r - 1, -52 + Math.sin(ang) * r * 1.4 - 1, 2.4, 2.4); } // ring kept above the trail
       g.globalAlpha = 1; return;
     }
     if (kind === "gravity") { // floating along upside down, turning slowly
@@ -165,8 +170,8 @@ var HikeRides = (function () {
       g.lineWidth = 1.6; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(ms / 60) * 10, Math.sin(ms / 60) * 10); g.moveTo(0, 0); g.lineTo(Math.cos(ms / 700) * 6, Math.sin(ms / 700) * 6); g.stroke();
       return;
     }
-    if (kind === "dragon") { // riding a green dragon, wings beating
-      y = 40 + arc(f, 120); g.translate(0, -y);
+    if (kind === "dragon") { // riding a green dragon, wings beating, flying along the slope (its tail stays out of the hill)
+      y = 40 + arc(f, 120); g.rotate(tilt); g.translate(0, -y);
       var w = Math.sin(ms / 140) * 22;
       g.beginPath(); g.moveTo(-60, -10); g.quadraticCurveTo(-30, -30, 0, -24); g.quadraticCurveTo(26, -22, 36, -40); g.lineTo(52, -42); g.lineTo(50, -34); g.lineTo(38, -32); g.quadraticCurveTo(26, -6, 0, -8); g.quadraticCurveTo(-30, -6, -60, -10); paint(g, "#047A3B", 1.8);
       g.beginPath(); g.moveTo(-10, -22); g.quadraticCurveTo(-26, -60 - w, -50, -64 - w); g.quadraticCurveTo(-30, -40, -20, -20); paint(g, "#2f8f55", 1.4);
@@ -176,7 +181,7 @@ var HikeRides = (function () {
     // ufo: beamed up, carried, beamed down
     var up = f < 0.3 ? f / 0.3 : f > 0.7 ? (1 - f) / 0.3 : 1;
     g.save(); g.translate(0, -150);
-    g.fillStyle = "rgba(248, 186, 15, .25)"; g.beginPath(); g.moveTo(-10, 6); g.lineTo(10, 6); g.lineTo(34, 150); g.lineTo(-34, 150); g.closePath(); g.fill();
+    g.fillStyle = "rgba(248, 186, 15, .25)"; g.beginPath(); g.moveTo(-10, 6); g.lineTo(10, 6); g.lineTo(34, 150 + 34 * Math.tan(tilt)); g.lineTo(-34, 150 - 34 * Math.tan(tilt)); g.closePath(); g.fill(); // the beam stops on the trail, whatever the slope
     g.beginPath(); g.ellipse(0, 0, 40, 9, 0, 0, Math.PI * 2); paint(g, "#9aa0a8", 1.8);
     g.beginPath(); g.ellipse(0, -6, 16, 12, 0, Math.PI, 0); paint(g, "#cfe6f5", 1.4);
     g.restore();
@@ -185,7 +190,7 @@ var HikeRides = (function () {
 
   // What the speed boosts and the size switches look like, drawn on top of the hiker-frame (before or after you).
   /** pogo stick bounce height for the hiker @param {string} look @param {number} ms */
-  function lift(look, ms) { return look === "pogo" ? Math.abs(Math.sin(ms / 130)) * 22 : look === "rocket" ? 6 + Math.sin(ms / 50) * 2 : 0; }
+  function lift(look, ms) { return look === "pogo" ? Math.abs(Math.sin(ms / 130)) * 22 : look === "rocket" ? 6 + Math.sin(ms / 50) * 2 : look === "blades" ? 7 : look === "skates" ? 5 : 0; } // skates and blades stand you on them, not in the trail
   /** a whole turn every 0.6 s for Ninja flips @param {string} look @param {number} ms */
   function spin(look, ms) { return look === "ninja" ? ((ms / 600) % 1) * Math.PI * 2 : look === "speed" ? Math.sin(ms / 70) * 0.12 : 0; }
   /** under your feet: pogo stick, rollerblades, ice skates, rocket flames; behind you: the tailwind

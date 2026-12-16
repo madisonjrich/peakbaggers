@@ -66,7 +66,7 @@ var HikeWear = (function () {
     g.save(); g.strokeStyle = INK; g.lineCap = "round"; g.lineJoin = "round";
     pts.forEach(function (f, i) {
       var x = f[0], y = f[1];
-      if (wear.indexOf("shoes") >= 0) shoe(g, x + 3, y + 1);
+      if (wear.indexOf("shoes") >= 0) shoe(g, x + 3, y - 3); // sits on the snow, not in it
       else if (wear.indexOf("spikes") >= 0) { // little triangle teeth under the boot (owner: "triangles spikes instead of lines")
         g.fillStyle = INK; g.beginPath(); for (var s = -4; s <= 6; s += 3.3) { g.moveTo(x + s - 1.4, y); g.lineTo(x + s + 1.4, y); g.lineTo(x + s, y + 3.4); g.closePath(); } g.fill();
       } else if (wear.indexOf("flops") >= 0) { // a thin sole that slaps down a beat behind the foot

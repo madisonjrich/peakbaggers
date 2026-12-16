@@ -160,7 +160,11 @@ var HikeArt = (function () {
       if (kind === 4 && opts.gone.indexOf(i) >= 0) continue;
       var c = m ? HikeChat.find(m.kind, m.choice) : undefined, d = c && c.them ? HikeChat.critter(c.them, m ? m.t : 0) : [0, 0];
       if (c && c.them === "climb" && m && m.t >= 1) continue; // it's on your head now (js/hikechat.js draws it there)
-      g.save(); g.translate(p[0] + d[0], p[1] + d[1]); if (c && (c.them === "leave" || c.them === "dash" || (c.them === "grab" && m && m.t > 0.8))) g.scale(-1, 1); // turns and goes
+      // square to the trail as drawn, like the hiker (owner, Dec 16 2026: "Make sure all the animals are perpendicular
+      // to the slope"); the birds fly overhead, so they stay level
+      var q = xy(s.at + 3);
+      g.save(); g.translate(p[0], p[1]); if (kind !== 2) g.rotate(Math.atan2(q[1] - p[1], q[0] - p[0])); g.translate(d[0], d[1]);
+      if (c && (c.them === "leave" || c.them === "dash" || (c.them === "grab" && m && m.t > 0.8))) g.scale(-1, 1); // turns and goes
       pen(g, 1.6);
       if (opts.sea) HikeSea.draw(g, k, kind, i); else [deer, chipmunk, birds, moose, bear][kind](g, k);
       if (c && c.them === "grab" && m && m.t > 0.8) { g.lineWidth = 1.2; g.strokeRect(2 * k, -7 * k, 4 * k, 5 * k); } // the trail mix bag
