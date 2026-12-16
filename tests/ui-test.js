@@ -749,6 +749,27 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await ctx.close();
   }
 
+  // A press-and-hold edit on a trip card shows on the list behind it at once (owner, Dec 16 2026: a new trip
+  // nickname didn't show on the trip button until something else redrew the screen).
+  {
+    const ctx = await browser.newContext({ ...devices["iPhone 15"] });
+    const page = await ctx.newPage(), errors = [];
+    page.on("pageerror", e => errors.push(String(e)));
+    await page.goto(base + "#trips"); await page.evaluate(() => { localStorage.clear(); }); await page.reload(); await page.waitForTimeout(400);
+    await page.locator(".trip-tile", { hasText: "Big Slide Energy" }).click(); await page.waitForTimeout(300); // a past trip (the first tile is an upcoming plan)
+    const title = page.locator(".trip-sheet h2").first(), box = await title.boundingBox();
+    await page.mouse.move(box.x + 20, box.y + box.height / 2); await page.mouse.down(); await page.waitForTimeout(900); await page.mouse.up();
+    await page.waitForTimeout(200);
+    await page.getByRole("textbox", { name: "Trip nickname" }).fill("Held-press test name");
+    await page.locator(".edit-sheet").getByRole("button", { name: "Save" }).click(); await page.waitForTimeout(300);
+    ok(await page.locator(".trip-sheet h2").first().innerText().then(t => /Held-press test name/.test(t)), "nickname edit: the reopened trip card shows the new nickname");
+    ok(await page.locator(".trip-tile", { hasText: "Held-press test name" }).count() === 1, "nickname edit: the trip button behind the card shows the new nickname at once");
+    await page.locator(".trip-sheet .close").evaluate(b => b.click()); await page.waitForTimeout(200);
+    ok(await page.locator(".trip-tile", { hasText: "Held-press test name" }).count() === 1, "nickname edit: still shown after closing the card");
+    ok(errors.length === 0, "nickname edit: no script errors " + errors.join(" | "));
+    await ctx.close();
+  }
+
   await browser.close(); server.close();
   console.log(fails ? fails + " FAILED" : "ALL GOOD");
   process.exit(fails ? 1 : 0);
