@@ -17,7 +17,7 @@ var Trips = (function () {
   /** @param {Id} tripId @returns {Id[]} */
   function whoOn(tripId) {
     var t = tripOf(tripId);
-    if (t && U.isPlan(t)) return String(t.going || "").split(",").filter(Boolean); // a plan: who's going
+    if (t && (U.isPlan(t) || U.isOther(t))) return String(t.going || "").split(",").filter(Boolean); // a plan: who's going; an other trip: who went
     return Rules.live(Data.state.climbs).filter(function (c) { return c.trip === tripId; }).map(function (c) { return c.person; })
       .filter(function (v, i, a) { return a.indexOf(v) === i; });
   }
@@ -183,8 +183,25 @@ var Trips = (function () {
   }
 
   // personId: only that hiker's trips (their PAST TRIPS page); none: every trip (the TRIPS tab).
+  // which: "other" = the Other trips list (canoe, camping...; js/screens/othertrips.js) instead of the 46 hikes.
+  /** @param {Id} [personId] @param {string} [which] */
+  function list(personId, which) {
+    var other = which === "other";
+    return h("div", null, kindSwitch(personId, other), other ? OtherTrips.list(personId) : hikeList(personId));
+  }
+  // High peaks | Other trips, across the top (owner, Dec 15 2026: "an other trips section ... for non peak bagging
+  // trips"). Switching replaces the page, so one swipe back still returns to where you came from.
+  /** @param {Id | undefined} personId @param {boolean} other */
+  function kindSwitch(personId, other) {
+    var base = personId ? "#person/" + personId + "/trips" : "#trips";
+    return h("nav", { class: "trip-switch", "aria-label": "Which trips" }, [["", "High peaks"], ["/other", "Other trips"]].map(function (t) {
+      var href = base + t[0];
+      return h("a", { class: "btn light", href: href, "aria-current": (t[0] === "/other") === other ? "page" : null,
+        onclick: function (/** @type {Event} */ e) { e.preventDefault(); if (location.hash !== href) location.replace(href); } }, t[1]);
+    }));
+  }
   /** @param {Id} [personId] */
-  function list(personId) {
+  function hikeList(personId) {
     var box = h("div"), rows = h("section", { class: "peak-list", "aria-label": "Trips" });
     var btn = h("button", { type: "button", class: "chip", onclick: function () { chooser(personId, draw); } }, "Sort / filter");
     var count = h("span", { class: "page-hint" }); // same top line as Crew and Scoops (owner, Dec 11 2026)
@@ -203,7 +220,8 @@ var Trips = (function () {
   }
 
   /** @returns {View} */
-  function view() { return { top: App.top("Trips"), body: h("main", { class: "screen peaks" }, list()) }; }
+  /** @param {string[]} [args] */
+  function view(args) { return { top: App.top("Trips"), body: h("main", { class: "screen peaks" }, list(undefined, args && args[0])) }; }
 
   // ---------- The trip card: js/screens/tripcard.js ----------
   /** @param {Id} tripId @param {Id} [personId] */

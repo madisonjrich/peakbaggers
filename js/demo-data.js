@@ -66,6 +66,14 @@ var DEMO_DATA = (function () {
   function inDays(n) { var d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   trips.push({ id: "demo-plan-1", start: inDays(7), end: inDays(9), title: "Redfield Me Softly", status: "plan", plan: "redfield,cliff,marcy,skylight,gray",
     going: "d-ash,d-cedar,d-fern", doc: "https://docs.google.com/document/d/DEMO-trip-doc-not-real", created_by: "d-ash", deleted: "" });
+  // Other trips (owner, Dec 15 2026): not 46 hikes. Made up, like everything here.
+  trips.push({ id: "demo-other-1", start: "2023-06-16", end: "2023-06-19", title: "Loon Lagoon", status: "other", kind: "canoe,camp", place: "Saranac Lakes",
+    going: "d-ash,d-birch,d-cedar", others: "", stayed: "Island campsite\nIsland campsite\nBluff campsite", created_by: "d-ash", deleted: "" });
+  trips.push({ id: "demo-other-2", start: "2022-09-03", end: "2022-09-04", title: "", status: "other", kind: "kayak", place: "Lake Lila",
+    going: "d-ash,d-fern", others: "", stayed: "", created_by: "d-fern", deleted: "" });
+  trips.push({ id: "demo-other-3", start: "2024-10-05", end: "", title: "", status: "other", kind: "hike", place: "",
+    going: "d-ash,d-birch", others: "", stayed: "", bonus: "owls-head-mountain-2781,pitchoff-mountain-3505", created_by: "d-ash", deleted: "" });
+  notes.push({ id: "demo-note-o1", trip: "demo-other-1", person: "d-birch", text: "Loons calling all night. Portage was longer than the map said.", updated_at: "1" });
   // Bonus-list ticks (made up): the demo hiker has done most of the Saranac Lake 6 and a few fire towers.
   /** @type {BonusTick[]} */
   var bonus = ["mckenzie-mountain-3861", "ampersand-mountain-3352", "baker-mountain-2459", "haystack-mountain-2880", "saint-regis-mountain-2880",

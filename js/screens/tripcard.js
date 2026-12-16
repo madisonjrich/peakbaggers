@@ -225,6 +225,7 @@ var TripCard = (function () {
     var s = Data.state, t = Data.state.trips.filter(function (x) { return x.id === tripId; })[0];
     if (!t) return;
     if (U.isPlan(t)) { location.hash = "#planned/" + t.id; return; } // a plan has its own page (js/screens/planned.js)
+    if (U.isOther(t)) { OtherTrips.open(t.id, personId); return; } // canoe, camping...: js/screens/othertrips.js
     var trip = t;
     var who = Trips.whoOn(tripId), key = Trips.keyTrips(personId)[tripId], top = Trips.stockOf(t), ph = top && PHOTOS[top.id];
     var canEdit = !!s.me; // anyone on the crew can fix any saved trip (owner, Dec 14 2026)
@@ -272,5 +273,6 @@ var TripCard = (function () {
     }
   }
 
-  return { open: open };
+  // Pieces the other-trip card (js/screens/othertrips.js) uses too.
+  return { open: open, stayedRow: stayedRow, editStayed: editStayed, editNick: editNick, faces: faces, scoopsRow: scoopsRow, noteBlock: noteBlock, editNote: editNote, row: row };
 })();

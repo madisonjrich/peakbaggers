@@ -13,7 +13,7 @@ interface Person {
   finish?: string; club_number?: string; tips?: string; pic?: string;
 }
 
-/** Shared by both kinds of trip. Every Trips row has every column, so a plan's log columns are just empty. */
+/** Shared by every kind of trip. Every Trips row has every column, so a plan's log columns are just empty. */
 interface TripBase {
   id: Id; start: DateText; end?: DateText; title?: string; deleted?: YesBlank | string;
   created_by?: Id; updated_by?: Id; updated_at?: string;
@@ -34,7 +34,17 @@ interface PlannedTrip extends TripBase {
   /** person ids, comma separated */ going: string;
   doc?: string;
 }
-type Trip = LoggedTrip | PlannedTrip;
+/** A trip that isn't a 46 hike (owner, Dec 15 2026): a canoe, kayak, camping or backpacking trip. No climbs; who went is
+ * in `going`, what kind of trip in `kind` (OTHER_KINDS keys, comma separated), where in `place`. Shown under "Other trips". */
+interface OtherTrip extends TripBase {
+  status: "other";
+  /** OTHER_KINDS keys, comma separated, e.g. "canoe,camp" */ kind?: string;
+  /** where: a lake, a trail, a campground */ place?: string;
+  /** person ids, comma separated */ going?: string;
+  /** bonus-list stops done on it (owner, Dec 15 2026): BonusRules.itemKey keys, comma separated. They tick for everyone who went. */ bonus?: string;
+  plan?: string; doc?: string;
+}
+type Trip = LoggedTrip | PlannedTrip | OtherTrip;
 
 interface Climb { id: Id; trip: Id; person: Id; peak: string; date: DateText; deleted?: YesBlank | string; }
 interface Note { id: Id; trip: Id; person: Id; text?: string; snack?: string; gear?: string; lessons?: string; leave?: string; updated_at?: string; deleted?: YesBlank | string; }
@@ -65,6 +75,7 @@ interface NoteIn { id: Id; person: Id; text?: string; snack?: string; gear?: str
 type Change =
   | { action: "saveTrip"; payload: { trip: Omit<LoggedTrip, "deleted">; climbs: ClimbIn[]; known?: Id[]; note?: NoteIn; force?: boolean } }
   | { action: "savePlan"; payload: { trip: Omit<PlannedTrip, "status" | "deleted"> } }
+  | { action: "saveOther"; payload: { trip: Omit<OtherTrip, "status" | "deleted" | "key" | "keyLabel" | "keyFor" | "trails" | "order" | "cover" | "plan" | "doc">; note?: NoteIn } }
   | { action: "joinTrip"; payload: { trip: Id; climbs: ClimbIn[]; note?: NoteIn } }
   | { action: "deleteTrip"; payload: { id: Id } }
   | { action: "editTrip"; payload: TripEdit }

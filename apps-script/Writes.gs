@@ -20,6 +20,7 @@ function saveTrip(me, p) {
     });
     sameTripOnly(all, climbs, t.id);
     if (old && old.deleted === "Y") throw userError("That trip was deleted.");
+    if (old && old.status === "other") throw userError("That trip isn't a 46 hike."); // canoe, camping... (OtherTrips.gs) have no climbs
     // A planned trip (owner, Dec 9 2026) becomes a real trip here: it has no climbs yet, so whoever is in the
     // new climbs decides, like a new trip, and status goes back to "".
     var wasPlan = !!old && old.status === "plan";
@@ -121,6 +122,7 @@ function joinTrip(me, p) {
   return withLock(function () {
     var roster = readTable("Roster"), trip = readTable("Trips").filter(function (x) { return x.id === p.trip; })[0];
     if (!trip || trip.deleted === "Y") throw userError("That trip is gone.");
+    if (trip.status === "other") throw userError("That trip isn't a 46 hike."); // no climbs on a canoe or camping trip
     var all = readTable("Climbs"), live = all.filter(function (c) { return c.trip === trip.id && c.deleted !== "Y"; });
     climbs.forEach(function (c) { if (!canActFor(me, c.person, roster)) throw userError("You can only add your own climbs.", "forbidden"); });
     sameTripOnly(all, climbs, trip.id);
@@ -182,7 +184,8 @@ function deleteTrip(me, p) {
     var ok = me.role === "owner" || t.created_by === me.id ||
       (cs.length > 0 && cs.every(function (c) { return canActFor(me, c.person, roster); }));
     // A plan has no climbs: its maker or anyone going can delete it.
-    if (t.status === "plan") ok = ok || t.created_by === me.id || String(t.going || "").split(",").some(function (id) { return canActFor(me, id, roster); });
+    // An other trip (canoe, camping...) has no climbs either: the same goes (OtherTrips.gs).
+    if (t.status === "plan" || t.status === "other") ok = ok || t.created_by === me.id || String(t.going || "").split(",").some(function (id) { return canActFor(me, id, roster); });
     if (!ok) throw userError("Only the person who logged this trip can delete it.", "forbidden");
     upsert("Trips", { id: t.id, deleted: "Y", updated_by: me.id, updated_at: nowIso() });
     upsertMany("Climbs", cs.map(function (c) { return { id: c.id, deleted: "Y" }; })); // one sheet write, not one per climb
