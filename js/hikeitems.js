@@ -116,7 +116,7 @@ var HikeItems = (function () {
     idea("sizzle", "Mr. Sizzle's hat", "head", 7750, "Only Mr. Sizzle knows where it's been.", true),
     idea("rockband", "Rock Band guitar", "hands", 8000, "Five coloured buttons, no strings. Expert mode on the switchbacks."),
     idea("fitsource", "Fit Source shirt", "body", 8500, "The gym shirt, on a mountain. The mountain is the gym now. It says Fit Source on it."),
-    idea("pillows", "Pack big enough for pillows", "back", 9000, "Three pillows on top. Sleep is part of the plan."),
+    idea("pillows", "Pillow pack", "back", 9000, "Three pillows on top. Sleep is part of the plan."),
     idea("slick", "Slicked-back hair", "head", 9750, "A whole tub of gel. Not one hair moves on the summit of Marcy."),
     idea("fedora", "Cool fedora and dice", "head", 10250, "Fedora with a flap hanging down the back, and two dice in your pocket."),
     idea("complex", "Really complicated shirt", "body", 10500, "Normal shape, complicated pattern: lots of different coloured lines in a maze."),

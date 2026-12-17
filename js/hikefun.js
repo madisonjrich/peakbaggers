@@ -228,7 +228,7 @@ var HikeFun = (function () {
   // ---- friends ----
   /** on your shoulder: the chipmunk or the parrot @param {CanvasRenderingContext2D} g @param {string[]} wear @param {number[]} neck @param {number} step */
   function shoulder(g, wear, neck, step) {
-    var x = neck[0] - 9, y = neck[1] + 3, bob = step % 2 ? -0.6 : 0.6; // on top of the pack's shoulder strap, behind the head
+    var x = neck[0] - 15, y = neck[1] + 3, bob = step % 2 ? -0.6 : 0.6; // on the pack's shoulder strap, far enough back that the photo head doesn't hide it (owner, Dec 17 2026)
     g.save(); g.lineJoin = "round";
     if (has(wear, "chipmunk")) {
       g.beginPath(); g.ellipse(x - 1, y - 4 + bob, 4.5, 3.2, -0.2, 0, Math.PI * 2); paint(g, "#9a6a3a", 1);
@@ -256,12 +256,17 @@ var HikeFun = (function () {
     g.save(); g.translate(p[0], p[1]); g.rotate(Math.atan2(q[1] - p[1], q[0] - p[0]));
     g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = INK;
     var s = step % 2 ? 3 : -3;
-    if (who === "loki") { // a little grey cat, tail up
+    if (who === "loki") { // a little black and white cat, tail up (owner, Dec 17 2026: "Make Loki black and white"): black
+      // coat, white chest, white muzzle, white paws
+      var K = "#1d1d1d";
       g.lineWidth = 1.6; g.beginPath(); g.moveTo(-6, -6); g.lineTo(-6 + s * 0.6, 0); g.moveTo(5, -6); g.lineTo(5 - s * 0.6, 0); g.stroke();
-      g.beginPath(); g.ellipse(0, -8, 8, 4, 0, 0, Math.PI * 2); paint(g, "#6b6e75", 1.2);
-      g.beginPath(); g.arc(9, -12, 3.6, 0, Math.PI * 2); paint(g, "#6b6e75", 1.2);
-      g.fillStyle = "#6b6e75"; g.beginPath(); g.moveTo(7, -15); g.lineTo(7.5, -19); g.lineTo(9.5, -15.5); g.moveTo(10, -15.5); g.lineTo(12, -18.5); g.lineTo(12, -14); g.fill(); g.stroke();
-      g.strokeStyle = "#6b6e75"; g.lineWidth = 2; g.beginPath(); g.moveTo(-7, -9); g.quadraticCurveTo(-14, -12, -12, -20); g.stroke();
+      g.fillStyle = PAPER; [[-6 + s * 0.6, 0], [5 - s * 0.6, 0]].forEach(function (f) { g.beginPath(); g.arc(f[0], f[1] - 0.6, 1.4, 0, Math.PI * 2); g.fill(); g.lineWidth = 0.6; g.stroke(); }); // white paws
+      g.beginPath(); g.ellipse(0, -8, 8, 4, 0, 0, Math.PI * 2); paint(g, K, 1.2);
+      g.beginPath(); g.ellipse(5.5, -7, 2.6, 2.8, 0, 0, Math.PI * 2); g.fillStyle = PAPER; g.fill(); // white chest
+      g.beginPath(); g.arc(9, -12, 3.6, 0, Math.PI * 2); paint(g, K, 1.2);
+      g.fillStyle = K; g.beginPath(); g.moveTo(7, -15); g.lineTo(7.5, -19); g.lineTo(9.5, -15.5); g.moveTo(10, -15.5); g.lineTo(12, -18.5); g.lineTo(12, -14); g.fill(); g.stroke();
+      g.fillStyle = PAPER; g.beginPath(); g.ellipse(10.8, -10.6, 1.9, 1.4, 0, 0, Math.PI * 2); g.fill(); // white muzzle
+      g.strokeStyle = K; g.lineWidth = 2; g.beginPath(); g.moveTo(-7, -9); g.quadraticCurveTo(-14, -12, -12, -20); g.stroke();
     } else if (who === "llama") { // white llama with two bags, long neck
       g.lineWidth = 2.2; g.beginPath(); g.moveTo(-10, -18); g.lineTo(-10 + s, 0); g.moveTo(-5, -18); g.lineTo(-5 - s, 0); g.moveTo(7, -18); g.lineTo(7 - s, 0); g.moveTo(11, -18); g.lineTo(11 + s, 0); g.stroke();
       g.beginPath(); g.ellipse(0, -21, 14, 6, 0, 0, Math.PI * 2); paint(g, "#f4efe2", 1.6);

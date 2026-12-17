@@ -99,10 +99,15 @@ var HikeNew = (function () {
   function back(g, wear, neck, step) {
     var x = neck[0], y = neck[1];
     g.save(); g.lineJoin = "round"; g.lineCap = "round";
-    if (has(wear, "yogamat")) { // rolled up, standing up the side of the pack
-      g.beginPath(); g.roundRect(x - 30, y - 10, 7, 30, 3); paint(g, "#8B4FB0");
-      g.beginPath(); g.ellipse(x - 26.5, y - 10, 3.5, 1.6, 0, 0, Math.PI * 2); paint(g, "#b98ad6", 0.8);
-      g.strokeStyle = INK; g.lineWidth = 0.6; g.beginPath(); g.arc(x - 26.5, y - 10, 1.2, 0, Math.PI * 1.6); g.stroke(); // the roll
+    if (has(wear, "yogamat")) { // rolled up, standing up the side of the pack; bigger, with the spiral end showing on top
+      // (owner, Dec 17 2026: "slightly bigger so the rolled-up nature of it is more obvious")
+      var cx = x - 15, top = y - 6, r = 5.5;
+      g.beginPath(); g.rect(cx - r, top, 2 * r, 36); paint(g, "#8B4FB0", 1); // the roll
+      g.strokeStyle = "#5e2f7d"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(cx - r, top + 10); g.lineTo(cx + r, top + 10); g.moveTo(cx - r, top + 26); g.lineTo(cx + r, top + 26); g.stroke(); // two straps
+      g.beginPath(); g.ellipse(cx, top, r, 3, 0, 0, Math.PI * 2); paint(g, "#c9a3e3", 1); // the end
+      g.strokeStyle = "#5e2f7d"; g.lineWidth = 0.8; g.beginPath(); // a spiral on the end
+      for (var k = 0; k <= 30; k++) { var a = k * 0.6, rr = 0.4 + k * (r - 1) / 30; var px = cx + Math.cos(a) * rr, py = top + Math.sin(a) * rr * 0.5; if (k) g.lineTo(px, py); else g.moveTo(px, py); }
+      g.stroke();
     }
     if (has(wear, "pillows")) { // three pillows stacked on top of the pack, wobbling
       var w = step % 2 ? 1 : -1;
