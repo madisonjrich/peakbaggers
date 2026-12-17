@@ -140,7 +140,14 @@ var HikeFun = (function () {
     g.save();
     pts.forEach(function (f) {
       var x = f[0], y = f[1];
-      if (has(wear, "clown")) { g.beginPath(); g.ellipse(x + 9, y - 2, 15, 4, 0, 0, Math.PI * 2); paint(g, "#D21219"); }
+      if (has(wear, "clown")) { // proper clown shoes (owner, Dec 17 2026: "clown shoes don't look like clown shoes"): very long,
+        // a huge round bulb of a toe, a thick white sole, yellow laces
+        g.beginPath(); g.moveTo(x - 5, y + 1.5); g.lineTo(x + 24, y + 1.5); g.quadraticCurveTo(x + 27, y + 1.5, x + 27, y - 1); g.lineTo(x - 5, y - 1); g.closePath(); paint(g, PAPER, 1); // the sole
+        g.beginPath(); g.moveTo(x - 5, y - 1); g.lineTo(x - 5, y - 6); g.quadraticCurveTo(x + 2, y - 8, x + 9, y - 6); // heel and ankle
+        g.quadraticCurveTo(x + 13, y - 12, x + 20, y - 12); g.quadraticCurveTo(x + 28, y - 11, x + 27, y - 4); g.quadraticCurveTo(x + 26, y - 1, x + 22, y - 1); g.closePath(); paint(g, "#D21219", 1.1); // the big bulb toe
+        g.strokeStyle = GOLD; g.lineWidth = 1.1; g.beginPath(); g.moveTo(x + 3, y - 7); g.lineTo(x + 7, y - 5); g.moveTo(x + 4, y - 4.5); g.lineTo(x + 8, y - 7.5); g.stroke(); // laces
+        g.fillStyle = "rgba(255,255,255,.6)"; g.beginPath(); g.ellipse(x + 21, y - 9, 2.4, 1.2, -0.3, 0, Math.PI * 2); g.fill(); // shine
+      }
       else if (has(wear, "tux")) { // shiny black dress shoes, pointed toe, a low heel (owner, Dec 17 2026: "dress shoes, not rounded feet")
         g.beginPath(); g.moveTo(x - 4, y + 1); g.lineTo(x - 4, y - 3); g.lineTo(x + 1, y - 4); g.quadraticCurveTo(x + 6, y - 3.5, x + 11, y - 0.5); g.lineTo(x + 11, y + 1); g.closePath(); paint(g, "#111", 1);
         g.fillStyle = "rgba(255,255,255,.75)"; g.fillRect(x + 4, y - 2.6, 3, 0.9); // the shine
@@ -155,15 +162,7 @@ var HikeFun = (function () {
   function back(g, wear, neck, step) {
     var x = neck[0], y = neck[1];
     g.save(); g.lineJoin = "round"; g.lineCap = "round";
-    if (has(wear, "chair")) { // a folded camp chair strapped on
-      g.beginPath(); g.roundRect(x - 26, y - 4, 7, 26, 2); paint(g, "#3A9FD8");
-      g.strokeStyle = "#5b5f66"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - 27, y - 6); g.lineTo(x - 18, y + 24); g.moveTo(x - 18, y - 6); g.lineTo(x - 27, y + 24); g.stroke();
-    }
-    if (has(wear, "hammock")) { // rolled up on top of the pack, a loose end swinging
-      g.beginPath(); g.roundRect(x - 22, y - 6, 18, 6, 3); paint(g, "#047A3B");
-      g.strokeStyle = "#047A3B"; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 22, y - 3); g.quadraticCurveTo(x - 30, y + 2 + (step % 2 ? 3 : -1), x - 28, y + 10); g.stroke();
-    }
-    if (has(wear, "jetpack")) { // two tanks and little flames (looks only)
+    if (has(wear, "jetpack")) { // two tanks and little flames
       g.beginPath(); g.roundRect(x - 27, y, 6, 20, 3); paint(g, "#9aa0a8"); g.beginPath(); g.roundRect(x - 22, y, 6, 20, 3); paint(g, "#9aa0a8");
       var fl = 5 + Math.sin(now() * 20) * 2;
       g.fillStyle = "#F07F1A"; [-24, -19].forEach(function (dx) { g.beginPath(); g.moveTo(x + dx - 2.5, y + 20); g.lineTo(x + dx, y + 20 + fl); g.lineTo(x + dx + 2.5, y + 20); g.closePath(); g.fill(); });

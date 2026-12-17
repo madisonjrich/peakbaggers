@@ -69,13 +69,11 @@ var HikeItems = (function () {
     { id: "partyshark", name: "Shark in a party hat", cat: "friends", by: "steps", need: 1250, what: "Also from the notebook. Swims along behind you, on dry land." }, // owner, Dec 15 2026; unlock = Claude's call
     { id: "loki", name: "Little Loki", cat: "friends", by: "steps", need: 4000, what: "A little cat that follows you up the trail." },
     { id: "rock", name: "Big rock", cat: "hands", by: "steps", need: 4250, what: "Carried out in front of you instead of a pole. No reason." },
-    { id: "chair", name: "Camp chair", cat: "back", by: "steps", need: 4750, what: "Folded on your pack, for the summit." },
     { id: "cape", name: "Cape", cat: "body", by: "steps", need: 5000, what: "Red, flowing behind you. Heroic." },
     { id: "flops", name: "Flip-flops", cat: "feet", by: "steps", need: 5500, what: "Not recommended for the 46. Flip, flop." },
     { id: "chipmunk", name: "Chipmunk on your shoulder", cat: "friends", by: "steps", need: 6000, what: "It came for the trail mix and stayed." },
     { id: "cowboy", name: "Cowboy hat", cat: "head", by: "steps", need: 6250, what: "Yeehaw, but in the Adirondacks." },
     { id: "cone", name: "Stewart's ice cream cone", cat: "hands", by: "steps", need: 6500, what: "Two scoops. It doesn't melt. It's a simulator." },
-    { id: "hammock", name: "Hammock", cat: "back", by: "steps", need: 6750, what: "Rolled up on your pack. It swings a little." },
     { id: "blade", name: "Shardblade", cat: "hands", by: "vpeaks", need: 1, what: "A comically large sword. Earned on your first simulator summit." },
     { id: "kilt", name: "Kilt", cat: "body", by: "vpeaks", need: 3, what: "Green tartan. Swishes." },
     { id: "viking", name: "Viking helmet", cat: "head", by: "vpeaks", need: 5, what: "Two horns. Very historically wrong." },
@@ -84,7 +82,7 @@ var HikeItems = (function () {
     { id: "map", name: "Paper map", cat: "hands", by: "vpeaks", need: 11, what: "Held open in front of you. Never folds back the same way." },
     { id: "canoe", name: "Canoe carried over your head", cat: "head", by: "vpeaks", need: 13, what: "For the next carry. There is no next carry." },
     { id: "tutu", name: "Tutu", cat: "body", by: "vpeaks", need: 15, what: "Pink and bouncy." },
-    { id: "jetpack", name: "Jetpack (looks only)", cat: "back", by: "vpeaks", need: 17, what: "Little flames. Doesn't do anything. Sorry." },
+    { id: "jetpack", name: "Jetpack", cat: "back", by: "vpeaks", need: 17, what: "Little flames. Doesn't do anything. Sorry." },
     { id: "pirate", name: "Pirate hat", cat: "head", by: "vpeaks", need: 19, what: "Arr." },
     { id: "clown", name: "Clown shoes", cat: "feet", by: "vpeaks", need: 21, what: "Very long. Very red." },
     { id: "llama", name: "Pack llama", cat: "friends", by: "vpeaks", need: 24, what: "A llama walks behind you, carrying your stuff." },
@@ -118,7 +116,6 @@ var HikeItems = (function () {
     idea("sizzle", "Mr. Sizzle's hat", "head", 7750, "Only Mr. Sizzle knows where it's been.", true),
     idea("rockband", "Rock Band guitar", "hands", 8000, "Five coloured buttons, no strings. Expert mode on the switchbacks."),
     idea("fitsource", "Fit Source shirt", "body", 8500, "The gym shirt, on a mountain. The mountain is the gym now. It says Fit Source on it."),
-    idea("sandals", "Minimalist sandals", "feet", 8750, "Other hikers tell you how jealous they are when you pass them. But they also fall off."),
     idea("pillows", "Pack big enough for pillows", "back", 9000, "Three pillows on top. Sleep is part of the plan."),
     idea("slick", "Slicked-back hair", "head", 9750, "A whole tub of gel. Not one hair moves on the summit of Marcy."),
     idea("fedora", "Cool fedora and dice", "head", 10250, "Fedora with a flap hanging down the back, and two dice in your pocket."),
@@ -204,7 +201,7 @@ var HikeItems = (function () {
   );
   // Approved by the owner on the unlock list page (Dec 16 2026, ticked OK): out of drafts and into the game for everyone.
   // Mr. Sizzle's hat is approved too but waits for its drawing (owner sent a picture to copy), so it stays a draft.
-  var APPROVED = ["fitsource", "sandals", "pillows", "fedora", "sleeve", "pikachu", "bucatini", "sevens", "scooter", "dirtbike", "atv", "boat", "jet"];
+  var APPROVED = ["fitsource", "pillows", "fedora", "sleeve", "pikachu", "bucatini", "sevens", "scooter", "dirtbike", "atv", "boat", "jet"];
   /** @param {{ id: string, draft?: boolean }} k */
   function approve(k) { if (APPROVED.indexOf(k.id) >= 0) k.draft = false; }
   GEAR.forEach(approve); POWERS.forEach(approve);

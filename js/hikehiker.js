@@ -60,14 +60,13 @@ var HikeHiker = (function () {
     if (me) HikeExtras.feet(g, legs.map(function (lg) { return lg[1]; }), !!me.bigfoot); // Bigfoot feet
     if (me) HikeWear.feet(g, legs.map(function (lg) { return lg[1]; }), gear, step); // snowshoes, microspikes, flip-flops
     if (me) HikeFun.feet(g, legs.map(function (lg) { return lg[1]; }), gear); // clown shoes, golden boots, tuxedo dress shoes
-    if (me) HikeNew.feet(g, legs.map(function (lg) { return lg[1]; }), gear, step); // minimalist sandals (they fall off)
     if (me && me.shoes) HikeRides.shoes(g, me.shoes, legs.map(function (lg) { return lg[1]; }), performance.now(), !!me.fire); // skates, rocket shoes: on the feet
     if (me && !me.sit && !bike) HikeKit.feet(g, legs.map(function (lg) { return lg[1]; }), gear); // fins, skis
     if (gear.indexOf("blade") >= 0) HikeKit.blade(g, neck); // the Shardblade, on the back behind the pack
     if (gear.indexOf("cape") >= 0) HikeWear.cape(g, hip, neck, step); // behind the pack
     packStep = step; pack(g, neck, me ? me.pack : "day", me ? me.gear : [], me ? me.colour : PAPER); g.lineWidth = 3.2;
     g.beginPath(); g.moveTo(hip[0], hip[1]); g.lineTo(neck[0], neck[1]); HikeWear.limb(g, trousers); // body
-    HikeFun.back(g, gear, neck, step); // camp chair, hammock, jetpack, bubble machine (on the pack)
+    HikeFun.back(g, gear, neck, step); // jetpack, bubble machine (on the pack)
     HikeNew.back(g, gear, neck, step); // yoga mat, pillows
     HikeFun.body(g, gear, hip, neck, step); // kilt, tutu, tuxedo
     HikeNew.body(g, gear, hip, neck, step); // Fit Source shirt, really complicated shirt, TC Tugger's, dice in the fedora pocket

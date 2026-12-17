@@ -200,23 +200,6 @@ var HikeNew = (function () {
     g.restore();
   }
 
-  // ---- feet ----
-  // Minimalist sandals (owner: "other hikers are jealous, but they fall off"): every 40 steps one comes off and is
-  // left lying on the trail behind you for a few steps, then it's back on (Claude's numbers).
-  /** @param {CanvasRenderingContext2D} g @param {number[][]} pts @param {string[]} wear @param {number} step */
-  function feet(g, pts, wear, step) {
-    if (!has(wear, "sandals")) return;
-    var off = step % 40 < 6, lost = step % 2; // which foot loses it
-    g.save(); g.lineCap = "round";
-    pts.forEach(function (f, i) {
-      if (off && i === lost) return;
-      g.strokeStyle = "#8a5a2b"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(f[0] - 4, f[1] + 1); g.lineTo(f[0] + 7, f[1] + 1); g.stroke();
-      g.strokeStyle = INK; g.lineWidth = 0.8; g.beginPath(); g.moveTo(f[0] + 1, f[1] + 1); g.lineTo(f[0] - 1, f[1] - 3); g.stroke();
-    });
-    if (off) { var x = -16 - (step % 40) * 5; g.strokeStyle = "#8a5a2b"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - 5, 1); g.lineTo(x + 5, 1); g.stroke(); }
-    g.restore();
-  }
-
   // ---- friends behind you ----
   /** Rex (owner, Dec 16 2026: "The ghost of a bearded dragon"): a see-through lizard with a spiky beard, floating
    * and bobbing behind you. Hector and Edna (owner: "One black cat, one black cat with white on the chest. The black
@@ -249,5 +232,5 @@ var HikeNew = (function () {
     });
   }
 
-  return { has: has, sleeve: sleeve, legs: legs, tent: tent, head: head, body: body, back: back, held: held, mine: mine, hands: hands, feet: feet, follow: follow };
+  return { has: has, sleeve: sleeve, legs: legs, tent: tent, head: head, body: body, back: back, held: held, mine: mine, hands: hands, follow: follow };
 })();
