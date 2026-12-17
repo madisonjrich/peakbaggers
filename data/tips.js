@@ -1,10 +1,12 @@
 // Trail tips, shown on the Crew page mixed in with the fun facts (owner, Dec 10 2026). The first 12 come from the
 // crew's own trip doc (names and trip details left out); the rest were pasted in by the owner on Dec 11 2026.
-// Each tip says who gave it with a letter, never a name (this repo is public): by "A" or "B" is shown as
-// "Tip from " + the trail name of the crew member whose Roster `tips` cell holds that letter on the private sheet
-// (an old "Y" counts as "A"). by "" (the owner's bonus tips) shows TIPS_LABEL. With nobody marked for a letter,
-// those tips show TIPS_LABEL too. kind "reminder" reads "Reminder from" instead of "Tip from" (owner, Dec 16 2026).
+// Each tip says who gave it with a letter, never a real name (this repo is public): by "A" is shown as "Sparky tip",
+// by "B" as "Buzz tip" (TIP_NAMES below). by "" (the owner's bonus tips) shows TIPS_LABEL.
 var TIPS_LABEL = "Trail tip";
+// Who each letter is, by trail name (owner, Dec 17 2026: the tips must say "Sparky tip" and "Buzz tip" whatever the
+// sheet's Roster `tips` cells say). Trail names only, never real names. Kind "reminder" reads "Sparky reminder".
+/** @type {Record<string, string>} */
+var TIP_NAMES = { A: "Sparky", B: "Buzz" };
 var WS = "ADK Winter School";
 var WS_SRC = "https://www.winterschool.org/_files/ugd/954d1e_de6867afcac94d7b8b1068583dc47f98.pdf";
 var WS_NAME = "ADK Winter Mountaineering School handbook (2016)";

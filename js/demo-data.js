@@ -73,6 +73,13 @@ var DEMO_DATA = (function () {
     going: "d-ash,d-fern", others: "", stayed: "", created_by: "d-fern", deleted: "" });
   trips.push({ id: "demo-other-3", start: "2024-10-05", end: "", title: "", status: "other", kind: "hike", place: "",
     going: "d-ash,d-birch", others: "", stayed: "", bonus: "owls-head-mountain-2781,pitchoff-mountain-3505", created_by: "d-ash", deleted: "" });
+  // Linked trips and a fire tower on a 46 weekend (owner, Dec 17 2026). Made up: Return of the Dix took in
+  // Vanderwhacker's fire tower on the drive home, and the same crew paddled the next day (linked on both rows).
+  var dix = trips.filter(function (t) { return t.title === "Return of the Dix"; })[0];
+  dix.bonus = "vanderwhacker-mountain-3389";
+  dix.links = "demo-other-4";
+  trips.push({ id: "demo-other-4", start: "2025-09-21", end: "", title: "Recovery Paddle", status: "other", kind: "kayak", place: "Lake Durant",
+    going: "d-ash,d-cedar,d-fern", others: "", stayed: "", links: dix.id, created_by: "d-cedar", deleted: "" });
   notes.push({ id: "demo-note-o1", trip: "demo-other-1", person: "d-birch", text: "Loons calling all night. Portage was longer than the map said.", updated_at: "1" });
   // Bonus-list ticks (made up): the demo hiker has done most of the Saranac Lake 6 and a few fire towers.
   /** @type {BonusTick[]} */

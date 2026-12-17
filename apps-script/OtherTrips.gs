@@ -7,7 +7,7 @@
 
 var OTHER_KINDS = ["canoe", "kayak", "camp", "backpack", "hike", "other"]; // same keys as js/util.js OTHER_KINDS
 
-// payload: { trip: { id, start, end, title, kind, place, going, others, stayed, bonus }, note?: { id, person, text } }
+// payload: { trip: { id, start, end, title, kind, place, going, others, stayed, bonus, links? }, note?: { id, person, text } }
 function saveOther(me, p) {
   var t = p.trip || {};
   if (!isId(t.id)) throw userError("Bad trip id.");
@@ -16,10 +16,7 @@ function saveOther(me, p) {
   var going = uniq(String(t.going || "").split(",").filter(Boolean));
   var kind = uniq(String(t.kind || "").split(",").filter(function (k) { return OTHER_KINDS.indexOf(k) >= 0; }));
   if (!going.length || going.length > 50) throw userError("Pick who went.");
-  // Bonus-list stops done on the trip (owner, Dec 15 2026): the app's bonus keys (Bonus.gs), at most 100. They tick
-  // those lists for everyone who went; nothing is written to the Bonus tab, so taking one off the trip unticks it.
-  var bonus = uniq(String(t.bonus || "").split(",").filter(function (k) { return /^[a-z0-9-]{3,80}$/.test(k); }));
-  if (bonus.length > 100) throw userError("Too many bonus peaks on one trip.");
+  var bonus = cleanBonus(t.bonus); // bonus-list stops done on the trip (TripEdits.gs)
   return withLock(function () {
     var roster = readTable("Roster"), old = readTable("Trips").filter(function (x) { return x.id === t.id; })[0];
     if (going.some(function (id) { return roster.every(function (r) { return r.id !== id; }); })) throw userError("Bad hiker.");
@@ -29,8 +26,9 @@ function saveOther(me, p) {
     if (!ok) throw userError("A new trip has to include you.", "forbidden");
     var now = nowIso();
     upsert("Trips", { id: t.id, start: t.start || "", end: t.end || "", title: text(t.title, 120).trim(), kind: kind.join(","),
-      place: text(t.place, 200).trim(), going: going.join(","), bonus: bonus.join(","), others: text(t.others, 500).trim(), stayed: cleanStayed(t.stayed),
+      place: text(t.place, 200).trim(), going: going.join(","), bonus: bonus, others: text(t.others, 500).trim(), stayed: cleanStayed(t.stayed),
       status: "other", created_by: old ? old.created_by : me.id, updated_by: me.id, updated_at: now, deleted: "" });
+    if (t.links !== undefined) setLinks(t.id, t.links); // linked trips, both sides (TripEdits.gs, Dec 17 2026)
     noteWithTrip(me, p.note, t.id, roster, now);
     return { ok: true, updated_at: now };
   });

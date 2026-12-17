@@ -15,7 +15,7 @@ var Bonus = (function () {
   /** @param {Person} person */
   function hasFor(person) {
     var has = BonusRules.ticked(Data.state.bonus || [], person.id, Rules.personStats(Data.state, person.id).done);
-    Object.keys(OtherTrips.bonusFor(person.id)).forEach(function (k) { has[k] = true; }); // done on an other trip (Dec 15 2026)
+    Object.keys(OtherTrips.bonusFor(person.id)).forEach(function (k) { has[k] = true; }); // done on a trip (other trips Dec 15, 46 hikes Dec 17 2026)
     return has;
   }
   /** @param {number} done @param {number} goal */
@@ -176,7 +176,7 @@ var Bonus = (function () {
     if (trip) {
       var tr = trip;
       return h("button", { type: "button", class: "pick-row bonus-peak on", "aria-label": pk[0] + ", done on a trip: open its card",
-        onclick: function () { OtherTrips.open(tr.id); } }, rowKids(l, pk, tr.start ? U.niceDate(tr.start) : ""));
+        onclick: function () { TripCard.open(tr.id); } }, rowKids(l, pk, tr.start ? U.niceDate(tr.start) : ""));
     }
     if (App.canActFor(person.id)) return tickButton(person, l, pk, k, on, recount);
     // Someone else's list: read-only. A peak with a date, note or photos opens them, read-only.

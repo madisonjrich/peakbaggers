@@ -196,6 +196,10 @@ var Photos = (function () {
   // bonusKey: a bonus-list peak photo (peakId and tripId are ignored).
   /** @param {Id} personId @param {string} peakId @param {Blob} file @param {Id} [tripId] @param {string} [bonusKey] @returns {Promise<PhotoRec>} */
   function save(personId, peakId, file, tripId, bonusKey) {
+    return Busy.wrap(saveNow(personId, peakId, file, tripId, bonusKey)); // the busy bar covers shrinking too
+  }
+  /** @param {Id} personId @param {string} peakId @param {Blob} file @param {Id} [tripId] @param {string} [bonusKey] @returns {Promise<PhotoRec>} */
+  function saveNow(personId, peakId, file, tripId, bonusKey) {
     return (peakId === "head" && !tripId && !bonusKey ? shrinkHead(file) : shrink(file)).then(function (blob) {
       if (Data.demo) {
         var stamp = Date.now() + "-" + Math.random().toString(36).slice(2, 7);
@@ -216,20 +220,34 @@ var Photos = (function () {
     });
   }
 
-  // Several trip photos at once (the phone's picker allows choosing many). Resolves when all are done.
-  /** @param {Id} personId @param {Id} tripId @param {FileList | Blob[]} files @returns {Promise<unknown>} */
-  function saveTrip(personId, tripId, files) {
-    /** @type {Promise<unknown>} */ var p = Promise.resolve();
-    Array.prototype.forEach.call(files, /** @param {Blob} f */ function (f) { p = p.then(function () { return save(personId, "", f, tripId); }); });
-    return p;
+  // Several photos (the phone's picker allows choosing many), sent 3 at a time to save waiting (owner, Dec 17 2026:
+  // "make it faster"). Because they overlap, they can land on the sheet in a slightly different order than picked.
+  // onStep(done, total) is called after each one. Resolves when all are done; rejects with the first problem
+  // (photos already sent stay sent).
+  /** @param {Blob[]} list @param {(f: Blob) => Promise<unknown>} one @param {(done: number, total: number) => void} [onStep] @returns {Promise<unknown>} */
+  function several(list, one, onStep) {
+    var next = 0, done = 0, total = list.length;
+    /** @returns {Promise<unknown>} */
+    function lane() {
+      if (next >= total) return Promise.resolve();
+      var f = list[next++];
+      return one(f).then(function () { done++; if (onStep) onStep(done, total); return lane(); });
+    }
+    var lanes = [];
+    for (var i = 0; i < Math.min(3, total); i++) lanes.push(lane());
+    return Promise.all(lanes);
   }
 
-  // Several bonus-peak photos at once, one after another.
-  /** @param {Id} personId @param {string} key @param {FileList | Blob[]} files @returns {Promise<unknown>} */
-  function saveBonus(personId, key, files) {
-    /** @type {Promise<unknown>} */ var p = Promise.resolve();
-    Array.prototype.forEach.call(files, /** @param {Blob} f */ function (f) { p = p.then(function () { return save(personId, "", f, undefined, key); }); });
-    return p;
+  // Trip photos.
+  /** @param {Id} personId @param {Id} tripId @param {FileList | Blob[]} files @param {(done: number, total: number) => void} [onStep] @returns {Promise<unknown>} */
+  function saveTrip(personId, tripId, files, onStep) {
+    return several(Array.prototype.slice.call(files), function (f) { return save(personId, "", f, tripId); }, onStep);
+  }
+
+  // Bonus-peak photos.
+  /** @param {Id} personId @param {string} key @param {FileList | Blob[]} files @param {(done: number, total: number) => void} [onStep] @returns {Promise<unknown>} */
+  function saveBonus(personId, key, files, onStep) {
+    return several(Array.prototype.slice.call(files), function (f) { return save(personId, "", f, undefined, key); }, onStep);
   }
 
   // remove(personId, peakId), or remove(record) for a trip or bonus-peak photo.

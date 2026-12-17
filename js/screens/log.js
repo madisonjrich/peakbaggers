@@ -10,7 +10,7 @@ var Log = (function () {
    * @typedef {{ me: Id, at: number, tripId: Id, newIds: Record<string, Id>, sel: Sel, dateText?: string, date?: DateText,
    *   fuzzy?: boolean, fuzzyText?: string, endText?: string, days?: Record<string, DateText>, others?: string, snack?: string, gear?: string, lessons?: string, leave?: string,
    *   stayed?: string, nick?: string, note?: string, starOn?: boolean, starLabel?: string, keyFor?: Id[] | null,
-   *   trails?: string[] | null }} Draft */
+   *   trails?: string[] | null, bonus?: string[], links?: Id[] }} Draft */
 
   /** @param {string[]} args @returns {View} */
   function view(args) {
@@ -59,7 +59,7 @@ var Log = (function () {
       dateRead.textContent = v === null ? "Can't read that date. Try 9/12/2026, Aug 2012 or 2012." : v === "" ? "Saves with no date"
         : "Saves as " + U.niceDate(v) + (p === "month" ? " (month only)" : p === "year" ? " (year only)" : "");
     }
-    dateIn.addEventListener("input", function () { readDate(); drawDays(); });
+    dateIn.addEventListener("input", function () { readDate(); drawDays(); linkPick.redraw(); });
     // The last day (owner, Dec 14 2026): a trip runs from the hike in to the hike out, and every day of it counts as
     // the trip's dates. Blank = a one-day trip.
     var endIn = h("input", { type: "text", id: "end", autocomplete: "off", maxlength: "40", placeholder: "Same day",
@@ -82,7 +82,17 @@ var Log = (function () {
       endRead.textContent = v === null ? "Can't read that date." : !v ? "" : a && v < a ? "The last day is before the first day."
         : Rules.precisionOf(v) !== "day" || !a || Rules.precisionOf(a) !== "day" ? "Both days need a day, month and year." : "Last day " + U.niceDate(v);
     }
-    endIn.addEventListener("input", function () { readEnd(); drawDays(); });
+    endIn.addEventListener("input", function () { readEnd(); drawDays(); linkPick.redraw(); });
+
+    // Bonus-list peaks and linked trips (owner, Dec 17 2026: "On some of the High Peaks trips in that same weekend, we
+    // also did a fire tower"). Pickers in js/triplinks.js. Bonus peaks tick their lists for everyone on the trip;
+    // a linked trip (an other trip, or another hike) shows on both cards. Suggests saved trips near the dates.
+    var bonusPick = TripLinks.bonusPicker(draft ? (d.bonus || []) : old ? TripLinks.split(old.bonus) : []);
+    var oldLinks = old ? TripLinks.linkedIds(old.id) : [];
+    var linkPick = TripLinks.linkPicker(tripId, draft ? (d.links || []) : oldLinks, function () {
+      var a = Rules.parseDate(dateIn.value), b = endIn.value.trim() ? Rules.parseDate(endIn.value) : "";
+      return { start: a || "", end: b || "" };
+    });
     // Which day each peak was hiked (multi-day trips). dayOf[peakId] = date.
     /** @type {Record<string, DateText>} */ var dayOf = draft ? d.days || {} : {};
     if (!draft) oldClimbs.forEach(function (c) { if (!dayOf[c.peak] || c.date < dayOf[c.peak]) dayOf[c.peak] = c.date; });
@@ -280,18 +290,27 @@ var Log = (function () {
       /** @type {PayloadOf<"saveTrip">} */
       var payload = { trip: { id: tripId, start: date, end: endParsed && endParsed > date ? endParsed : "", title: nick.value.trim(), stayed: stayedText(), others: others.value.trim(),
         key: starOn ? "Y" : "", keyLabel: starOn ? starLabel.value.trim() : "", keyFor: starOn ? forList().join(",") : "",
-        trails: trailPick ? TrailUse.join(trailPick) : "", status: "" }, climbs: climbs,
+        trails: trailPick ? TrailUse.join(trailPick) : "", status: "", bonus: bonusPick.get().join(",") }, climbs: climbs,
         known: oldClimbs.map(function (c) { return c.id; }) };
+      var links = linkPick.get();
+      if (!TripLinks.same(links, oldLinks)) payload.trip.links = links.join(","); // sent only when changed: the server writes both sides
       if (anyNote() || myOldNote) payload.note = noteOf(myOldNote ? myOldNote.id : U.newId());
-      var label = btn.textContent; saving = true; btn.disabled = true; btn.textContent = "Saving...";
+      saving = true; btn.disabled = true; btn.textContent = "Saving...";
       if (!old) dropDraft(); // from here the trip is in the phone's outbox, so the draft isn't needed
-      Data.send("saveTrip", payload).then(function (r) {
-        if (r && r.ok === false) { btn.textContent = label; return; } // App shows what went wrong (or offers to join a duplicate); stays off so it can't be sent twice
-        // replace (not a new step) so BACK from the passport doesn't land on this form again
-        var who = sel.people.indexOf(s.me) >= 0 ? s.me : (sel.people.filter(App.canActFor)[0] || sel.people[0]);
-        location.replace("#person/" + who);
-        setTimeout(function () { // after the passport screen has drawn
-          App.sheet("Saved", h("div", null, h("p", null, Data.pending().length ? "Saved on this phone. It sends when you have signal." : "Trip saved."),
+      // The trip is already safe in the phone's outbox, so go straight to the hiker's page instead of waiting for
+      // the server (owner, Dec 17 2026: "make it faster"). The busy bar shows while it sends; the "Saved" note comes
+      // when the server answers. If the server says no (or finds a duplicate), App shows that instead, as before.
+      // replace (not a new step) so BACK from the passport doesn't land on this form again
+      var who = sel.people.indexOf(s.me) >= 0 ? s.me : (sel.people.filter(App.canActFor)[0] || sel.people[0]);
+      var sent = Data.send("saveTrip", payload);
+      location.replace("#person/" + who);
+      sent.then(function (r) {
+        if (r && r.ok === false) return;
+        setTimeout(function () { // after the hiker's page has drawn
+          var text = Data.pending().length ? "Saved on this phone. It sends when you have signal." : "Trip saved.";
+          // Moved on to another screen (or a panel) while it sent: a short note instead of a panel in the way.
+          if (location.hash !== "#person/" + who || document.querySelector(".veil")) return App.toast(text);
+          App.sheet("Saved", h("div", null, h("p", null, text),
             h("a", { class: "btn wide mt", href: "#scoops/" + tripId }, "Stewart's on the way home? Rate it")));
         }, 60);
       });
@@ -316,9 +335,11 @@ var Log = (function () {
       if (old || saving) return;
       var blank = !sel.peaks.length && sel.people.length === 1 && sel.people[0] === s.me && !Object.keys(sel.skip).length &&
         dateIn.value === TODAY_TEXT && !others.value.trim() && !nick.value.trim() &&
-        !stayedText() && !endIn.value.trim() && !anyNote() && !starOn && !starLabel.value.trim() && keyFor === null && trailPick === null;
+        !stayedText() && !endIn.value.trim() && !anyNote() && !starOn && !starLabel.value.trim() && keyFor === null && trailPick === null &&
+        !bonusPick.get().length && !linkPick.get().length;
       if (blank) dropDraft(); else put({ me: s.me, at: Date.now(), tripId: tripId, newIds: newIds, sel: sel, dateText: dateIn.value,
-        others: others.value, snack: snack.value, gear: gear.value, lessons: lessons.value, leave: leave.value, stayed: stayedText(), endText: endIn.value, days: dayOf, nick: nick.value, note: note.value, starOn: starOn, starLabel: starLabel.value, keyFor: keyFor, trails: trailPick });
+        others: others.value, snack: snack.value, gear: gear.value, lessons: lessons.value, leave: leave.value, stayed: stayedText(), endText: endIn.value, days: dayOf, nick: nick.value, note: note.value, starOn: starOn, starLabel: starLabel.value, keyFor: keyFor, trails: trailPick,
+        bonus: bonusPick.get(), links: linkPick.get() });
       startOver.classList.toggle("hidden", blank);
     }
     var startOver = h("button", { type: "button", class: "btn light wide mt" + (draft ? "" : " hidden"), onclick: /** @param {MouseEvent} e */ function (e) {
@@ -345,7 +366,9 @@ var Log = (function () {
       step(4, "Who went"), peopleBox,
       h("label", { for: "others" }, "Others who went"), others,
       grid, daysBox,
-      step(5, "Trip details"),
+      step(5, "Bonus list peaks"), bonusPick.el,
+      step(6, "Linked trips"), linkPick.el,
+      step(7, "Trip details"),
       nightsBox, siteList,
       h("label", { for: "snack" }, "Favorite snack"), snack,
       h("label", { for: "gear" }, "Favorite gear"), gear,
