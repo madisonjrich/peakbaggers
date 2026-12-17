@@ -123,7 +123,8 @@ var Hike = (function () {
     /** @param {"L" | "R"} f @param {string} label */
     function foot(f, label) {
       // plain Left / Right buttons (owner, Dec 12 2026: footprints and boots tried, then "just the buttons for steps")
-      var b = h("button", { type: "button", class: "hike-foot no-swipe", "data-foot": f, "aria-label": label + " foot" }, label);
+      var b = h("button", { type: "button", class: "hike-foot no-swipe", "data-foot": f, "aria-label": label + " foot" },
+        h("span", { class: "hike-fill", "aria-hidden": "true" }), h("span", { class: "hike-lbl" }, label)); // fill = a walking Peak Power-up's recharge bar
       b.addEventListener("pointerdown", function (e) { e.preventDefault(); tapFoot(parts, f); });
       b.addEventListener("keydown", function (e) { if (e.key === " " || e.key === "Enter") { e.preventDefault(); tapFoot(parts, f); } });
       return b;
@@ -207,14 +208,14 @@ var Hike = (function () {
     var a = HikeSim.at(p.r, p.game.steps), up = a.leg === "up";
     p.steps.textContent = n(p.game.steps);
     p.time.textContent = up ? HikeSim.dur(a.toSummit) + " to the top" : HikeSim.dur(a.toCar) + " to the car";
+    HikePowers.buttons(p); // first: the buttons can change how tall the picture is
     var now = performance.now(), m = HikePowers.mode(p);
     HikeDraw.scene(p.scene, p.r, p.game.steps, p.party ? (now - p.party) / 1000 : -1,
-      { big: m.big, carry: p.carry ? p.carry.kind : m.deckCarry, frac: p.carry ? p.carry.frac : m.deckCarry ? m.trick : 0, float: p.float ? (now - p.float) / 1000 : -1, popped: !!p.game.popped,
+      { big: m.big || m.pre === "bigfoot", pre: m.pre, carry: p.carry ? p.carry.kind : m.deckCarry, frac: p.carry ? p.carry.frac : m.deckCarry ? m.trick : 0, float: p.float ? (now - p.float) / 1000 : -1, popped: !!p.game.popped,
         pose: p.game.taps || 0, hop: p.hop ? (now - p.hop) / 1000 : -1, ms: now, meet: HikeMeet.now(p), gone: p.gone || [],
-        chase: m.chase, pedal: m.pedal, ski: m.ski, scoot: m.scoot, look: m.deckLook || m.look, uni: m.uni, finale: p.fin ? (now - p.fin) / 1000 : -1,
+        chase: m.chase, pedal: m.pedal >= 0 ? m.pedal : m.pre === "bike" || m.pre === "uni" ? 0 : -1, ski: m.ski, scoot: m.scoot, look: m.deckLook || m.look || (m.pre === "pogo" ? "pogo" : ""), uni: m.uni || m.pre === "uni", finale: p.fin ? (now - p.fin) / 1000 : -1,
         tween: p.slowAt && now - p.slowAt < SLOW_MS ? (now - p.slowAt) / SLOW_MS : -1, wheelie: m.wheelie,
         spin: m.deckLook ? m.trick : p.spinAt && now - p.spinAt < SPIN_MS ? (now - p.spinAt) / SPIN_MS : -1 });
-    HikePowers.buttons(p);
   }
 
   // A tap on a foot button: a step only if it's the other foot from last time.
@@ -231,6 +232,7 @@ var Hike = (function () {
       draw(p); return;
     }
     if (HikeGear.look().pack === "balloon" && !p.game.popped) { HikePowers.floatAway(p); return; } // first step with the balloon pack
+    HikePowers.walkStart(p); // a walking Peak Power-up picked and charged: this tap starts it (owner, Dec 17 2026)
     var boosting = HikePowers.live(p.game) ? p.game.boostId : "";
     if (boosting === "ninja") { // two Spin buttons, either one, each a clean flip from upright to upright (owner, Dec 17 2026)
       if (p.spinAt && performance.now() - p.spinAt < SPIN_MS) return;
@@ -428,7 +430,14 @@ var Hike = (function () {
     });
   }
 
-  HikePowers.bind({ draw: draw, move: move, tap: tap, save: save, finish: function (p) { home(p); } });
+  // The first hop, boing, spin or stride that comes with pressing the action button (js/hikepowers.js goPress)
+  /** @param {Parts} p @param {string} id */
+  function first(p, id) {
+    if (id === "bunny" || id === "pogo") tapHop(p);
+    else tapFoot(p, p.game.foot === "L" ? "R" : "L"); // Ninja: a spin; Speed walker: the first stride, then the feet go on their own
+  }
+
+  HikePowers.bind({ draw: draw, move: move, tap: tap, save: save, finish: function (p) { home(p); }, first: first });
 
   return { view: view, badge: badge };
 })();

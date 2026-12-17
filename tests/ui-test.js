@@ -548,13 +548,16 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     { // every Peak Power-up lasts 5 s then recharges 5 s, switches too (owner, Dec 17 2026)
       const tiny = page.locator(".hike-power", { hasText: "Tiny mode" });
       await tiny.click(); await page.waitForTimeout(300);
-      const sel = !(await page.evaluate(() => HikeGear.on("tiny"))) && await tiny.evaluate(el => el.classList.contains("sel")) &&
-        await page.locator(".hike-go").innerText() === "Shrink";
-      ok(sel, "Peak Power-ups: a small button only selects it; the go button above Left/Right shows its word (owner, Dec 17 2026)");
-      await page.locator(".hike-go").click(); await page.waitForTimeout(300);
-      const on1 = await page.evaluate(() => HikeGear.on("tiny")) && await tiny.evaluate(el => el.classList.contains("run")) && await page.locator(".hike-go").isDisabled();
+      const sel = !(await page.evaluate(() => HikeGear.on("tiny"))) && await tiny.evaluate(el => el.classList.contains("sel") && getComputedStyle(el).backgroundColor === "rgb(0, 0, 0)") &&
+        await page.locator(".hike-go").isHidden() && await page.locator(".hike-feet.pw-ready").count() === 1 &&
+        await page.locator(".hike-foot").first().evaluate(el => getComputedStyle(el).backgroundColor === "rgb(0, 0, 0)");
+      ok(sel, "Peak Power-ups: a small button only selects it (black); a walking one keeps Left / Right, black while charged (owner, Dec 17 2026)");
+      const foot = await page.evaluate(() => JSON.parse(localStorage.getItem(HikeGear.mine("pb-hike"))).foot);
+      await page.locator(foot === "L" ? ".hike-foot[data-foot=R]" : ".hike-foot[data-foot=L]").dispatchEvent("pointerdown"); await page.waitForTimeout(300);
+      const on1 = await page.evaluate(() => HikeGear.on("tiny")) && await tiny.evaluate(el => el.classList.contains("run")) && await page.locator(".hike-feet.pw-ready").count() === 0;
       await page.waitForTimeout(5200);
-      const off = !(await page.evaluate(() => HikeGear.on("tiny"))) && await page.locator(".hike-power.rest", { hasText: "Tiny mode" }).count() === 1;
+      const off = !(await page.evaluate(() => HikeGear.on("tiny"))) && await page.locator(".hike-power.rest", { hasText: "Tiny mode" }).count() === 1 &&
+        await page.locator(".hike-feet.pw-rest .hike-foot .hike-fill.sweep").count() === 2; // the recharge bar sweeps across both
       ok(on1 && off && await page.evaluate(() => HikeItems.POWERS.every(k => k.secs === 5 && (!k.ride || k.ride.secs === 5)) && HikeHeli.S === 5),
         "Peak Power-ups: all last 5 s then recharge, Tiny mode (a switch) included, rides and Helicopter too");
     }
@@ -592,7 +595,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       // boards and skates (owner, Dec 17 2026): the go button gets you on, then Kickflip / Coast / Pump; the 5 s start with the first push
       const steps = () => page.evaluate(() => JSON.parse(localStorage.getItem(HikeGear.mine("pb-hike"))).steps);
       await page.locator(".hike-power", { hasText: /^Skateboard$/ }).click(); await page.waitForTimeout(150);
-      const hopOn = await page.locator(".hike-go").innerText(); await page.locator(".hike-go").click(); await page.waitForTimeout(200);
+      const hopOn = await page.locator(".hike-go").isHidden() ? "Hop on" : "go showing"; // picking it puts you on it (owner, Dec 17 2026)
       const armed = await page.locator(".hike-feet.decking.deck-board").count() === 1 && await page.locator(".hike-deck-trick").innerText() === "Kickflip" &&
         await page.locator(".hike-deck-coast").isVisible() && await page.locator(".hike-deck-push").innerText() === "Pump" && !(await page.locator(".hike-foot").first().isVisible()) &&
         await page.locator(".hike-power.run", { hasText: "Skateboard" }).count() === 0;
@@ -601,10 +604,20 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       const pumped = await steps() - b0, running = await page.locator(".hike-power.run", { hasText: "Skateboard" }).count() === 1;
       await page.waitForTimeout(5300);
       ok(hopOn === "Hop on" && armed && pumped === 15 && running && await page.locator(".hike-feet.decking").count() === 0 && await page.locator(".hike-power.rest", { hasText: "Skateboard" }).count() === 1,
-        "Skateboard: Hop on, then Kickflip / Coast / Pump; its 5 s start with the first pump; off and recharging after (owner, Dec 17 2026) " + pumped);
+        "Skateboard: picking it puts you on it, Kickflip / Coast / Pump in place of Left / Right; its 5 s start with the first pump; off and recharging after (owner, Dec 17 2026) " + pumped);
       await page.locator(".hike-power", { hasText: /^Bike$/ }).click(); await page.waitForTimeout(150); await page.locator(".hike-go").click(); await page.waitForTimeout(200);
       ok(await page.locator(".hike-go").innerText() === "Wheelie" && !(await page.locator(".hike-go").isDisabled()) && await page.locator(".hike-feet.pedalling").count() === 1,
         "Bike: the go button is Wheelie while you pedal (owner, Dec 17 2026)");
+      await page.waitForTimeout(5300);
+      await page.locator(".hike-power", { hasText: /^Bunny hop$/ }).click(); await page.waitForTimeout(200);
+      const ears = await page.locator(".hike-feet.act-single").count() === 1 && !(await page.locator(".hike-foot").first().isVisible()) &&
+        await page.locator(".hike-go").innerText() === "Hop" && await page.locator(".hike-go").evaluate(el => getComputedStyle(el).backgroundColor === "rgb(0, 0, 0)") &&
+        await page.locator(".hike-go").evaluate(el => Math.abs(el.getBoundingClientRect().height - 72) < 3) && !(await page.evaluate(() => HikeGear.on("bunny")));
+      const h0 = await steps(); await page.locator(".hike-go").click(); await page.waitForTimeout(600); await page.locator(".hike-go").click(); await page.waitForTimeout(600);
+      ok(ears && await steps() - h0 === 4 && await page.evaluate(() => HikeGear.on("bunny")),
+        "Bunny hop picked: a black Hop button where Left / Right were; pressing it starts the 5 s and hops (owner, Dec 17 2026)");
+      await page.locator(".hike-power", { hasText: /^Bunny hop$/ }).click(); await page.waitForTimeout(200);
+      ok(await page.locator(".hike-foot").first().isVisible(), "a picked Peak Power-up tapped again is put away: Left / Right are back");
       await page.waitForTimeout(5300);
       await page.evaluate(n => { const k = HikeGear.mine("pb-hike"), g = JSON.parse(localStorage.getItem(k)); g.steps = n; g.wait = {}; localStorage.setItem(k, JSON.stringify(g)); }, s0); // back to where it was
     }
@@ -616,12 +629,14 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await page.goto(base + "#hike/pick"); await page.waitForTimeout(200);
     ok(await page.locator(".hike-route").first().evaluate(el => el.classList.contains("going") && /^5 \/ 11,600/.test(el.querySelector(".hike-taps").textContent) && !!el.querySelector(".hike-bar i")),
       "hike list: the hike in progress is on top with its progress (owner, Dec 11 2026)");
+    ok(await page.evaluate(() => { const b = document.querySelector(".hike-board").getBoundingClientRect(); return b.height <= innerHeight / 3 + 1 && getComputedStyle(document.querySelector(".hike-board")).backgroundColor === "rgb(0, 0, 0)"; }) &&
+      /^1ST$/.test(await page.locator(".hike-board-at").first().innerText()), "leaderboard: an arcade high-score panel, black, at most a third of the screen (owner, Dec 17 2026)");
     ok(await page.locator(".hike-board li").count() === await page.evaluate(() => App.hikers().length) &&
       await page.evaluate(() => { const b = document.querySelector(".hike-board"), s = document.querySelector(".hike-start"); return !!b && !!s && !!(b.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING) && s.textContent === "Select a hike to begin."; }),
       "hike list: leaderboard with every hiker, above 'Select a hike to begin.' (owner, Dec 17 2026)");
     await page.locator(".hike-route.going").click(); await page.waitForTimeout(200);
     ok((await page.locator(".hike-count b").innerText()) === "5", "hike list: tapping the hike in progress carries on where it was");
-    await page.evaluate(() => { const k = HikeGear.mine("pb-hike"), g = JSON.parse(localStorage.getItem(k)); g.steps = 11599; localStorage.setItem(k, JSON.stringify(g)); });
+    await page.evaluate(() => { const k = HikeGear.mine("pb-hike"), g = JSON.parse(localStorage.getItem(k)); g.steps = 11599; g.foot = "L"; g.sel = undefined; localStorage.setItem(k, JSON.stringify(g)); });
     await page.reload(); await page.waitForTimeout(300);
     await page.locator(".hike-foot[data-foot='R']").dispatchEvent("pointerdown"); await page.waitForTimeout(5000); // the drive home plays first (owner, Dec 12 2026)
     ok(await page.locator(".sheet", { hasText: "Back at the car" }).count() === 1, "hike: last step = drive home, then back at the car");

@@ -28,7 +28,7 @@ var HikeDraw = (function () {
    * a bunny hop (-1 = none), ms = a clock, meet = a slap or wave going on (js/hikemeet.js), gone = bears that gave you
    * a ride, pedal = the bike's crank angle (-1 = not biking), chase = the Angry bear is after you, ski = holding Ski,
    * finale = seconds into driving off at the end (-1 = not yet).
-   * @typedef {{ big: boolean, carry: string, frac: number, float: number, popped: boolean, pose: number, hop: number, ms: number, meet?: { kind: string, i: number, choice: string, t: number } | null, gone?: number[], pedal?: number, chase?: boolean, ski?: boolean, scoot?: boolean, look?: string, uni?: boolean, finale?: number, tween?: number, spin?: number, wheelie?: boolean }} Mode */
+   * @typedef {{ big: boolean, carry: string, frac: number, float: number, popped: boolean, pose: number, hop: number, ms: number, meet?: { kind: string, i: number, choice: string, t: number } | null, gone?: number[], pedal?: number, chase?: boolean, ski?: boolean, scoot?: boolean, look?: string, uni?: boolean, finale?: number, tween?: number, spin?: number, wheelie?: boolean, pre?: string }} Mode */
   /** @param {HTMLCanvasElement} c @param {HikeRoute} r @param {number} step @param {number} [party] @param {Mode} [mode] */
   function scene(c, r, step, party, mode) {
     var t = party === undefined || party < 0 || party >= HikeParty.S ? -1 : party;
@@ -82,7 +82,7 @@ var HikeDraw = (function () {
     HikeHiker.balloons(fl >= 0 ? (HikeBalloon.popped(fl) ? "air" : "up") : md.popped ? "drag" : "up");
     var you = HikeGear.me();
     /** @type {Me} */ var me = { head: HikeGear.head(function () { scene(c, r, step, party, mode); }), pack: HikeGear.look().pack, colour: HikeGear.packColour(),
-      gear: HikeItems.GEAR.filter(function (k) { return HikeGear.wearing(k.id); }).map(function (k) { return k.id; }), big: md.big, bunny: HikeGear.on("bunny"),
+      gear: HikeItems.GEAR.filter(function (k) { return HikeGear.wearing(k.id); }).map(function (k) { return k.id; }), big: md.big, bunny: HikeGear.on("bunny") || md.pre === "bunny", // picked: the ears show already (owner, Dec 17 2026)
       bigfoot: md.big, wx: wx, flies: HikeGear.wearing("flies"), name: you ? you.trail || you.name : "You", from: HikeGear.checkFrom(),
       pedal: md.pedal !== undefined && md.pedal >= 0 ? md.pedal : undefined, sit: md.carry === "moose" || md.carry === "stranger" || md.carry === "bear" || md.carry === "car" || md.carry === "slide" };
     if (md.carry === "slide") me.slide = true;
@@ -114,9 +114,10 @@ var HikeDraw = (function () {
         HikeHiker.hiker(gg, 0, o.pose === undefined ? md.pose : o.pose, !!o.cheer, Object.assign({}, me, { wx: undefined }, o.me || {}));
       });
       else {
-        var look = md.look || "", size = HikeGear.on("tiny") ? 0.4 : HikeGear.on("giant") ? 2.4 : md.big ? 1.4 : 1, moon = HikeGear.on("moonwalk");
+        var look = md.look || "", size = HikeGear.on("tiny") || md.pre === "tiny" ? 0.4 : HikeGear.on("giant") || md.pre === "giant" ? 2.4 : md.big ? 1.4 : 1, moon = HikeGear.on("moonwalk") || md.pre === "moonwalk"; // picked: the look shows already (owner, Dec 17 2026)
         g.save(); g.rotate(-Math.atan(VERT * gr / 100)); g.scale(size * HikePseudo.spin(t), size); // Tiny mode, Giant mode: shrunk or grown from the boots; Bigfoot 1.4x taller (owner, Dec 17 2026)
-        g.translate(0, -HikeRides.lift(look, md.ms) - HikeNewRides.lift(look, md.ms)); HikeRides.under(g, look, md.ms, HikeRides.lift(look, md.ms)); // pogo stick, skates, rocket flames, tailwind
+        var still = md.pre === "pogo" && look === "pogo", up0 = still ? 0 : HikeRides.lift(look, md.ms); // picked, not going: standing on the pogo stick, still
+        g.translate(0, -up0 - HikeNewRides.lift(look, md.ms)); HikeRides.under(g, look, md.ms, up0); // pogo stick, skates, rocket flames, tailwind
         g.translate(0, -24); g.rotate(HikeRides.spin(look, md.ms, md.spin)); g.translate(0, 24); // Ninja flips round the hips; Speed walker's hips
         if (moon) g.scale(-1, 1); // Moonwalk: facing back, still going forward
         if (md.wheelie) { g.translate(-15, 0); g.rotate(-0.4); g.translate(15, 0); } // Bike: a wheelie, up on the back wheel (owner, Dec 17 2026)
