@@ -4,7 +4,7 @@
 //    every 400 steps, but these can be slightly random", then "something every 150 steps is too much, spread it out"). They walk toward you at your pace, so each passes you once. As one reaches you, buttons pop up over the picture: Slap and Wave for the first one of a
 //    hike, then one from a pool in turn and Wave (owner, Dec 13 and 16 2026; the lists and animations are in js/hikechat.js). A slap knocks them back a
 //    step, and then you get told off (owner: "that is very bad trail etiquette"). Only while you're walking.
-//  - Animals (js/hikeart.js, about one every 500 steps): every one asks (owner, Dec 16 2026). The bear's "Ask for a
+//  - Animals (js/hikeart.js, about one every 800 steps, give or take, never within about 120 steps of a hiker): every one asks (owner, Dec 16 2026). The bear's "Ask for a
 //    ride" gallops you 250 steps over 7 seconds; "Feed it" gets a telling-off.
 // Taps do nothing while a question is up: the step buttons grey out and the choices sit at the top, away from them. Who you've met is kept on screen only (a reload asks again).
 var HikeMeet = (function () {
@@ -13,11 +13,13 @@ var HikeMeet = (function () {
   var GAP = 600 * 5280 / HikeSim.STEPS_PER_MILE, SPAN = 2 * GAP; // hikers about every 600 steps (owner: 400 was too busy); SPAN = ft between their starts
   var NEAR = 40; // a passer stops this many feet ahead of you while you choose
 
-  /** Where hiker i starts coming down (ft along the trail), or -1 if that stretch has nobody. @param {number} i */
-  function passer(i) {
-    var meet = (i + 0.5 + (HikeArt.noise(i + 0.15) - 0.5) * 0.6) * GAP; // where you'd meet (ft)
-    return i < 0 || meet < 150 ? -1 : 2 * meet + NEAR;
+  /** Where you'd meet hiker i (ft along the trail), or -1 if that stretch has nobody. @param {number} i */
+  function meetAt(i) {
+    var meet = (i + 0.5 + (HikeArt.noise(i + 0.15) - 0.5) * 0.6) * GAP;
+    return i < 0 || meet < 150 ? -1 : meet;
   }
+  /** Where hiker i starts coming down (ft along the trail), or -1 if that stretch has nobody. @param {number} i */
+  function passer(i) { var m = meetAt(i); return m < 0 ? -1 : 2 * m + NEAR; }
 
   // The hikers coming down, drawn facing you, a little smaller (further off the trail). meet = the one you're
   // slapping or waving at, t seconds in.
@@ -82,7 +84,9 @@ var HikeMeet = (function () {
   // After each move: does anyone stop you? from / to = steps before and after.
   /** @param {Parts} p @param {number} from @param {number} to */
   function check(p, from, to) {
-    if (p.meet || HikePowers.busy(p) || to <= from || to >= p.r.steps) return; // only while you're walking (owner, Dec 12 2026)
+    // owner, Dec 17 2026: "not interactions with either when using a peak powerup": nobody stops you while one is
+    // going (switches like Tiny mode and Moonwalk included); whoever you pass then just walks on by
+    if (p.meet || HikePowers.using(p) || to <= from || to >= p.r.steps) return; // only while you're walking (owner, Dec 12 2026)
     /** @type {Record<string, boolean>} */ var met = p.met = p.met || {};
     var a = ftAt(p, from), b = ftAt(p, to);
     for (var i = Math.floor(2 * a / SPAN) - 1; i <= 2 * b / SPAN + 1; i++) {
@@ -177,5 +181,5 @@ var HikeMeet = (function () {
     return ft < 0 ? -1 : Math.ceil(ft / end * p.r.steps);
   }
 
-  return { stand: stand, passers: passers, check: check, now: now, next: next, ACT_S: ACT_S, bounce: bounce, notes: notes };
+  return { meetAt: meetAt, GAP: GAP, stand: stand, passers: passers, check: check, now: now, next: next, ACT_S: ACT_S, bounce: bounce, notes: notes };
 })();

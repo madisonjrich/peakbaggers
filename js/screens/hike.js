@@ -124,7 +124,7 @@ var Hike = (function () {
     function foot(f, label) {
       // plain Left / Right buttons (owner, Dec 12 2026: footprints and boots tried, then "just the buttons for steps")
       var b = h("button", { type: "button", class: "hike-foot no-swipe", "data-foot": f, "aria-label": label + " foot" },
-        h("span", { class: "hike-fill", "aria-hidden": "true" }), h("span", { class: "hike-lbl" }, label)); // fill = a walking Peak Power-up's recharge bar
+        h("span", { class: "hike-lbl" }, label));
       b.addEventListener("pointerdown", function (e) { e.preventDefault(); tapFoot(parts, f); });
       b.addEventListener("keydown", function (e) { if (e.key === " " || e.key === "Enter") { e.preventDefault(); tapFoot(parts, f); } });
       return b;

@@ -297,17 +297,14 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 .hike-route .hike-badge.patches.many .hike-patch { width: 32px; height: 32px; align-self: center; }
 .hike-route .hike-badge.patches.many .hike-patch + .hike-patch { margin-left: -20px; }
 /* The action button takes the place of Left / Right (owner, Dec 17 2026): same spot, same size. Fully charged = black
-   with white text; recharging = its grey loading bar; going = its black bar running out. */
+   with white text. Its loading bar shows only on the small Peak Power-up button (owner, Dec 17 2026). */
 #app .hike-feet.act-single .hike-foot, #app .hike-feet.act-single .hike-hop { display: none; }
 #app .hike-feet.act-single .hike-go { min-height: 72px; font-size: 24px; }
 #app .hike-go.ready:not(:disabled) { background: #000; color: #fff; border-color: #000; }
 #app .hike-go.ready:active:not(:disabled) { scale: .97; }
 /* A walking Peak Power-up picked (Moonwalk, Tiny, Giant, Slow mode, Bigfoot, Ninja, Speed walker; owner, Dec 17 2026):
-   Left and Right stay its buttons. Charged and waiting: both black. Recharging: a black bar sweeps across both, left to right. */
+   Left and Right stay its buttons, both black while charged and waiting. The recharge bar shows only on the small
+   Peak Power-up button ("keep the loading bar within just the peak power selection button", owner, Dec 17 2026). */
 #app .hike-foot { position: relative; overflow: hidden; isolation: isolate; }
 #app .hike-foot .hike-lbl { position: relative; }
 #app .hike-feet.pw-ready .hike-foot { background: #000; color: #fff; }
-#app .hike-feet.pw-rest .hike-foot { color: #fff; }
-#app .hike-feet.pw-rest .hike-foot .hike-lbl { mix-blend-mode: difference; }
-.hike-foot .hike-fill.sweep { background: #000; animation: hike-load linear both; }
-#app .hike-feet.pw-rest .hike-foot.next { background: #fff; }

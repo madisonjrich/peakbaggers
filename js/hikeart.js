@@ -141,19 +141,40 @@ var HikeArt = (function () {
   // 150 steps is too much, spread it out a bit more": one animal in every 500-step stretch, somewhere along it, so two
   // in a row are about 170 to 830 steps apart (500 = Claude's pick).
   // Demo / developer "Animals everywhere" (js/hikedemo.js): three times as many.
-  function zooFt() { return 500 * 5280 / HikeSim.STEPS_PER_MILE / (HikeDemo.zoo() ? 3 : 1); }
+  // owner, Dec 17 2026: "The animals are way too often" (1,500 tried), then "I had animals everywhere turned on ... let's
+  // hit with every 800 steps", "Plus or minus with some randomness": one in every 800-step stretch, somewhere along it,
+  // so two in a row are about 270 to 1,330 steps apart, 800 on average.
+  function zooFt() { return 800 * 5280 / HikeSim.STEPS_PER_MILE / (HikeDemo.zoo() ? 3 : 1); }
   /** @param {number} i */
   function hasAnimal(i) { return i >= 0; }
   /** Where the animal of stretch i stands (ft) and which it is, or null. @param {number} i @returns {{ i: number, at: number, kind: string } | null} */
   function spot(i) {
-    var z = zooFt(), at = i * z + z * (0.17 + noise(i + 0.23) * 0.66);
+    var at = place(i);
+    if (Math.abs(at - place(i - 1)) < 150 * 5280 / HikeSim.STEPS_PER_MILE) return null; // both moved to the same spot by apart(): just the one
     return hasAnimal(i) ? { i: i, at: at, kind: ["deer", "chipmunk", "birds", "moose", "bear"][Math.floor(noise(i + 0.37) * 5)] } : null;
+  }
+  // owner, Dec 17 2026: "make sure passing hikers and animals don't happen too close to each other". An animal that
+  // would stand within 150 steps of where you meet a hiker coming down moves to halfway between that hiker and the
+  // next one (or the one before), so the two are always at least about 120 steps apart (hikers are never closer than
+  // 240 steps to each other; js/hikemeet.js). 150 is Claude's number.
+  /** where animal i stands (ft) @param {number} i */
+  function place(i) { var z = zooFt(); return apart(i * z + z * (0.17 + noise(i + 0.23) * 0.66)); }
+  /** @param {number} at ft */
+  function apart(at) {
+    var G = HikeMeet.GAP, MIN = 150 * 5280 / HikeSim.STEPS_PER_MILE, j = Math.floor(at / G);
+    for (var i = j - 1; i <= j + 1; i++) {
+      var m = HikeMeet.meetAt(i);
+      if (m < 0 || Math.abs(at - m) >= MIN) continue;
+      var o = HikeMeet.meetAt(at >= m ? i + 1 : i - 1);
+      return o < 0 ? (at >= m || m < 2 * MIN ? m + MIN : m - MIN) : (m + o) / 2;
+    }
+    return at;
   }
   /** gone = bears that gave you a ride (they don't stay by the trail); sea = sea creatures instead; meet = the animal
    * you're doing something with (js/hikechat.js moves it), t seconds in.
    * @param {CanvasRenderingContext2D} g @param {XY} xy @param {number} px @param {number} a @param {number} b @param {number} end @param {{ gone: number[], sea: boolean, meet?: { kind: string, i: number, choice: string, t: number } | null, here?: number }} opts */
   function animals(g, xy, px, a, b, end, opts) {
-    for (var i = Math.floor(a / zooFt()); i <= b / zooFt(); i++) {
+    for (var i = Math.floor(a / zooFt()) - 1; i <= b / zooFt() + 1; i++) { // ±1: an animal moved off a hiker (apart) can leave its stretch
       var s = spot(i);
       if (!s || s.at < 0 || s.at > end) continue;
       var p = xy(s.at), kind = HikeChat.KINDS.indexOf(s.kind), k = px * 1.5, m = opts.meet && opts.meet.i === i && opts.meet.kind === s.kind ? opts.meet : null;
@@ -182,7 +203,7 @@ var HikeArt = (function () {
   /** @param {number} a @param {number} b @returns {{ i: number, at: number, kind: string }[]} */
   function critters(a, b) {
     var out = [];
-    for (var i = Math.floor(a / zooFt()); i <= b / zooFt(); i++) { var s = spot(i); if (s && s.at >= a && s.at <= b) out.push(s); }
+    for (var i = Math.floor(a / zooFt()) - 1; i <= b / zooFt() + 1; i++) { var s = spot(i); if (s && s.at >= a && s.at <= b) out.push(s); }
     return out;
   }
   /** just the bears @param {number} a @param {number} b */

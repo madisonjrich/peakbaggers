@@ -55,6 +55,9 @@ var HikePowers = (function () {
   /** You're doing something other than walking: a boost, a ride, holding, pedalling or skiing (owner, Dec 12 2026:
    * "Only interact with the other hiker or animals when you are walking"). @param {Parts} p */
   function busy(p) { return live(p.game) || !!p.carry || !!p.pedal || !!p.ski || !!p.float || !!p.deck; }
+  /** Any Peak Power-up going, switches (Tiny mode, Moonwalk, Bunny hop...) included: no hiker or animal stops you then
+   * (owner, Dec 17 2026). @param {Parts} p */
+  function using(p) { return busy(p) || HikeItems.POWERS.some(function (k) { return k.kind === "switch" && HikeGear.on(k.id); }); }
   /** Held in place: under an avalanche (you dig your way out) or a hiker or bear is asking you something. No Peak Power-up
    * or Ski starts then (review, Dec 13 2026: the car, moose, bike, hop and skis used to carry you off still buried,
    * and a ride could leave the question hanging). @param {Parts} p */
@@ -126,22 +129,10 @@ var HikePowers = (function () {
       var nextPedal = p.pedal ? (p.pedal.side === "L" ? "R" : "L") : "";
       p.feet.querySelectorAll("[data-pedal]").forEach(function (b) { b.classList.toggle("next", b.getAttribute("data-pedal") === nextPedal); });
       p.feet.classList.toggle("skis", HikeGear.wearing("skis") && style === "walk" && !p.pedal);
-      // a walking one picked: Left and Right go black when it's charged and waiting; while it recharges a black bar
-      // sweeps across both, from the left edge of Left to the right edge of Right (owner, Dec 17 2026)
-      var pw = sel && walkType(sel) ? sel.id + ":" + ph0 : "";
+      // a walking one picked: Left and Right go black when it's charged and waiting (owner, Dec 17 2026). The loading
+      // bar stays on the small Peak Power-up button only (owner, Dec 17 2026: "keep the loading bar within just the peak
+      // power selection button").
       p.feet.classList.toggle("pw-ready", !!sel && walkType(sel) && ph0 === "");
-      if (p.feet.dataset.pw !== pw) {
-        p.feet.dataset.pw = pw;
-        var left = sel && ph0 === "rest" ? (wait[sel.id] || 0) - now : 0, half = WAIT_MS / 2, done0 = WAIT_MS - left;
-        p.feet.querySelectorAll(".hike-foot").forEach(function (b, i) {
-          var f = /** @type {HTMLElement | null} */ (b.querySelector(".hike-fill")); if (!f) return;
-          f.className = "hike-fill"; f.style.animationDuration = ""; f.style.animationDelay = "";
-          if (!left) return;
-          void f.offsetWidth; // restart the animation
-          f.classList.add("sweep"); f.style.animationDuration = half + "ms"; f.style.animationDelay = (i * half - done0) + "ms";
-        });
-      }
-      p.feet.classList.toggle("pw-rest", !!sel && walkType(sel) && ph0 === "rest");
     }
     if (!p.powers) return;
     var box = p.powers, blocked = !!p.carry || !!p.float || !!p.pedal || (!!p.deck && !!p.deck.end) || held(p);
@@ -168,13 +159,12 @@ var HikePowers = (function () {
     var wheel = style === "pedal" && !!p.pedal && p.pedal.look === "bike"; // biking: Wheelie, above the pedals
     go.hidden = !sel || !(style === "single" || wheel);
     if (go.hidden || !sel) return;
-    var hold0 = sel.kind === "hold", hop = (sel.id === "bunny" || sel.id === "pogo") && ph0 === "run", gofill = h("span", { class: "hike-fill", "aria-hidden": "true" });
+    var hold0 = sel.kind === "hold", hop = (sel.id === "bunny" || sel.id === "pogo") && ph0 === "run";
     U.clear(go);
-    go.append(gofill, h("span", { class: "hike-lbl" }, wheel ? "Wheelie" : ph0 === "run" && !hold0 && !hop ? sel.name : act(sel)));
+    go.append(h("span", { class: "hike-lbl" }, wheel ? "Wheelie" : ph0 === "run" && !hold0 && !hop ? sel.name : act(sel)));
     go.className = "hike-go no-swipe" + (ph0 ? " " + ph0 : " ready") + (hold0 || wheel ? " hold" : "") + (wheel ? " extra" : "");
     go.dataset.id = sel.id;
     /** @type {HTMLButtonElement} */ (go).disabled = !wheel && !hop && (ph0 === "rest" || (ph0 === "run" && !hold0) || (blocked && !isOn(sel)));
-    if (!wheel) paintBar(p, sel, gofill, ph0, now);
   }
   /** A Left / Right tap with a walking one picked and charged: it starts, and the tap is its first step (js/screens/hike.js).
    * @param {Parts} p */
@@ -490,5 +480,5 @@ var HikePowers = (function () {
   var kit = { stopOthers: function (/** @type {Game} */ g) { stopSwitch(g); stopBoost(g); }, begin: begin, rest: rest, glide: glide,
     tap: function (/** @type {Parts} */ p, /** @type {number} */ k) { C().tap(p, k); }, save: function (/** @type {Parts} */ p) { C().save(p.game); } };
 
-  return { walkStart: walkStart, kit: kit, bind: bind, goPress: goPress, room: room, capCheck: capCheck, halt: halt, held: held, buttons: buttons, floatAway: floatAway, hop: hop, live: live, busy: busy, ride: carry, redraw: redraw, ski: ski, pedalOnce: pedalOnce, mode: mode };
+  return { walkStart: walkStart, kit: kit, bind: bind, goPress: goPress, room: room, capCheck: capCheck, halt: halt, held: held, buttons: buttons, floatAway: floatAway, hop: hop, live: live, busy: busy, using: using, ride: carry, redraw: redraw, ski: ski, pedalOnce: pedalOnce, mode: mode };
 })();
