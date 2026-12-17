@@ -3,25 +3,24 @@
 // top", "Change customize to pick your hiker", "the customize button moves to the bottom right of the game screen").
 // A panel three quarters of the screen tall that slides up over the game or the hike list; pull it down by the bar at
 // the top (or tap above it) to close. Backpack, pack colour, up to 3 accessories, up to 3 Peak Power-ups (owner), the
-// suggestion boxes, the demo switches (demo only) and developer mode (the owner, or demo; js/hikedev.js).
+// suggestion boxes and the demo switches (demo only). Developer mode is its own on/off button on the game (js/hikedev.js).
 // Your choices are kept by js/hikegear.js; the explanation of each Peak Power-up lives here, not in the game (owner).
 var HikeSheet = (function () {
   "use strict";
   var h = U.h;
-  /** done = called after it closes (to redraw); play = the demo shows, only when opened from a hike; dev = the
-   * Developer mode panel instead (owner, Dec 16 2026: its own button on the game screen, across from Customize)
+  /** done = called after it closes (to redraw); play = the demo shows, only when opened from a hike.
    * Customize's submenus (owner, Dec 16 2026: "Add submenus within the Customize option for accessories and peak
    * power-ups"): sub = "" (the main page), "gear" (Accessories) or "powers" (Peak Power-ups).
-   * @typedef {{ done?: () => void, play?: (kind: string) => void, dev?: boolean, sub?: string }} SheetOpts */
+   * @typedef {{ done?: () => void, play?: (kind: string) => void, sub?: string }} SheetOpts */
 
   /** @param {SheetOpts} [opts] */
   function open(opts) {
     var o = opts || {}, host = document.getElementById("app") || document.body;
     var body = h("div", { class: "hike-sheet-body" });
-    var grab = h("div", { class: "hike-sheet-grab no-swipe" }, h("span", { class: "hike-sheet-bar", "aria-hidden": "true" }), h("h2", null, o.dev ? "Developer mode" : "Customize"),
+    var grab = h("div", { class: "hike-sheet-grab no-swipe" }, h("span", { class: "hike-sheet-bar", "aria-hidden": "true" }), h("h2", null, "Customize"),
       h("button", { type: "button", class: "hike-sheet-x", "aria-label": "Close", onclick: function () { close(); } }, App.icon("close")));
     var panel = h("div", { class: "hike-sheet" }, grab, body);
-    var veil = h("div", { class: "hike-veil no-swipe", role: "dialog", "aria-modal": "true", "aria-label": o.dev ? "Developer mode" : "Customize" }, panel);
+    var veil = h("div", { class: "hike-veil no-swipe", role: "dialog", "aria-modal": "true", "aria-label": "Customize" }, panel);
     veil.addEventListener("click", function (e) { if (e.target === veil) close(); });
     host.appendChild(veil);
     requestAnimationFrame(function () { veil.classList.add("in"); });
@@ -39,7 +38,7 @@ var HikeSheet = (function () {
     function release(e) { if (y0 < 0) return; var dy = e.clientY - y0; y0 = -1; panel.style.transition = ""; if (dy > 90) close(); else panel.style.transform = ""; }
     grab.addEventListener("pointerup", release); grab.addEventListener("pointercancel", release);
     var show = o.play;
-    fill(body, { dev: o.dev, sub: "", play: show ? function (kind) { close(); setTimeout(function () { if (show) show(kind); }, 260); } : undefined });
+    fill(body, { sub: "", play: show ? function (kind) { close(); setTimeout(function () { if (show) show(kind); }, 260); } : undefined });
     return close;
   }
 
@@ -50,7 +49,6 @@ var HikeSheet = (function () {
     U.clear(body);
     // redraws wait a moment, so a box losing focus as the old rows go can't start a second redraw mid-way
     var l = HikeGear.look(), col = HikeGear.packColour(l), redo = function () { setTimeout(function () { if (body.isConnected) fill(body, o); }, 0); };
-    if (o.dev) { body.append(HikeDev.box(redo, true)); body.scrollTop = top; return; } // Developer mode on its own
     var full = h("p", { class: "gear-said", "aria-live": "polite" });
     // Backpacks: compact tiles with pictures, only the ones unlocked (owner, Dec 12 2026: "Don't show the pack until
     // it is unlocked"); each shown in its own colour.
@@ -78,15 +76,14 @@ var HikeSheet = (function () {
         var worn = l.gear.indexOf(k.id) >= 0;
         return h("button", { type: "button", class: "gear-chip" + (worn ? " on" : ""), "aria-pressed": String(worn), title: k.what,
           onclick: function () {
-            // owner, Dec 16 2026: sunglasses one crew member can't use; who is set in developer mode (private sheet only). Wording is Claude's.
+            // owner, Dec 16 2026: sunglasses one crew member can't use; who is set on the private sheet (SimConfig tab). Wording is Claude's.
             if (k.id === "shades" && !worn && HikeGear.noShades()) { full.textContent = "Sunglasses don't work for you. Nobody knows why."; return; }
             HikeGear.toggle("gear", k.id); redo();
           } }, k.name, k.draft ? h("small", { class: "gear-new" }, "New") : null);
       })));
     });
-    // Every unlock and what it takes, at the very bottom of each part (owner, Dec 16 2026: "Put the unlock list for
-    // each inside of each submenu. Show the unlock lists at the very bottom"): packs and colours on the main page,
-    // accessories in Accessories, Peak Power-ups in Peak Power-ups.
+    // Every unlock and what it takes, at the very bottom of Accessories (owner, Dec 16 2026: "Show the unlock lists at
+    // the very bottom"): accessories, packs and colours. Peak Power-ups have none since Dec 17 2026 (each row says it).
     /** @typedef {{ name: string, kind: string, by: UnlockBy, need: number }} Unlock */
     var ORDER = { steps: 0, vpeaks: 1, peaks: 2 };
     var you = n(HikeGear.total()) + " steps · " + HikeGear.vpeaks() + " virtual peaks · " + HikeGear.peaks() + " real peaks";
@@ -127,10 +124,17 @@ var HikeSheet = (function () {
         h("b", null, title), h("span", null, note), h("i", { "aria-hidden": "true" }, "›"));
     }
     var worn = l.gear.filter(function (id) { return offer.some(function (k) { return k.id === id && HikeGear.unlocked(k); }); }).length;
-    var openGear = offer.filter(HikeGear.unlocked).length, powers = HikeGear.powers();
+    var powers = HikeGear.powers();
+    // "N of M unlocked" on each button (owner, Dec 17 2026). Accessories counts what's inside it: the accessories, the
+    // packs and the pack colours (Claude's reading). Peak Power-ups: winter ones only count in winter, like the list.
+    var gearOpen = offer.filter(HikeGear.unlocked).length + HikeItems.PACKS.filter(HikeGear.packOpen).length + HikeItems.COLOURS.filter(HikeGear.colourOpen).length;
+    var gearAll = offer.length + HikeItems.PACKS.length + HikeItems.COLOURS.length;
+    var powersOpen = powers.filter(HikeGear.unlocked).length;
     if (o.sub === "gear") {
-      body.append.apply(body, head("Accessories", worn + " worn · " + openGear + " of " + offer.length + " unlocked"));
-      body.append(h("div", { class: "gear-cats" }, cats.some(Boolean) ? cats : h("p", { class: "gear-none" }, "Nothing unlocked yet.")),
+      // Backpack and pack colour live inside Accessories (owner, Dec 17 2026)
+      body.append.apply(body, head("Accessories", worn + " worn · " + gearOpen + " of " + gearAll + " unlocked"));
+      body.append(h("h3", { class: "gear-title" }, "Backpack"), packs, h("h3", { class: "gear-title" }, "Pack colour"), colours,
+        h("div", { class: "gear-cats" }, cats.some(Boolean) ? cats : h("p", { class: "gear-none" }, "No accessories unlocked yet.")),
         suggest("accessory", "Suggest an accessory"));
       // packs and colours are mixed in with the accessories (owner, Dec 16 2026), so they're on this list too
       body.append.apply(body, unlocks(offer.map(function (k) {
@@ -138,20 +142,15 @@ var HikeSheet = (function () {
         return /** @type {Unlock} */ ({ name: k.name, kind: (k.winter ? "Winter · " : "") + (c ? c[1] : ""), by: k.by, need: k.need });
       }).concat(packUnlocks())));
     } else if (o.sub === "powers") {
+      // no unlock list here: each row already says what unlocks it (owner, Dec 17 2026)
       body.append.apply(body, head("Peak Power-ups", HikeGear.picks().length + " of 3 picked"));
       body.append(h("div", { class: "gear-list" }, powers.map(row)), suggest("cheat", "Suggest a Peak Power-up"));
-      body.append.apply(body, unlocks(powers.map(function (k) { return { name: k.name, kind: k.winter ? "Winter" : "", by: k.by, need: k.need }; })));
     } else {
-      var pc = packUnlocks();
-      body.append(
-        h("h3", { class: "gear-title" }, "Backpack"), packs,
-        h("h3", { class: "gear-title" }, "Pack colour"), colours,
-        h("div", { class: "gear-menus" },
-          menu("gear", "Accessories", worn + " worn · " + openGear + " unlocked"),
-          menu("powers", "Peak Power-ups", HikeGear.picks().length + " of 3 picked")));
+      body.append(h("div", { class: "gear-menus pair" },
+        menu("gear", "Accessories", gearOpen + " of " + gearAll + " unlocked"),
+        menu("powers", "Peak Power-ups", powersOpen + " of " + powers.length + " unlocked")));
       var d = demoBox(redo, o);
       if (d) body.append(d);
-      body.append.apply(body, unlocks(pc)); // at the very bottom
     }
     body.insertBefore(full, body.firstChild);
     body.scrollTop = top;

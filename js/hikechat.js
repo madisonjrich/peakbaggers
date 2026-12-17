@@ -34,7 +34,7 @@ var HikeChat = (function () {
   ];
   /** @type {Record<string, Chat[]>} */ var ANIMALS = {
     deer: [
-      { id: "apple", label: "Feed an apple", secs: 2.4, you: "reach", them: "near", say: [{ who: "them", text: "Crunch.", at: 0.8 }] },
+      { id: "apple", label: "Feed an apple", secs: 2.4, you: "reach", them: "near", say: [{ who: "them", text: "Crunch.", at: 0.8 }], fx: "apple" }, // then a scolding (owner, Dec 17 2026)
       { id: "stare", label: "Staring contest", secs: 2.6, say: [{ who: "you", text: "You blinked first.", at: 1.6 }] },
       { id: "race", label: "Race", secs: 2.4, you: "run", them: "dash", say: [{ who: "you", text: "It waited for you.", at: 1.6 }] },
       { id: "tiptoe", label: "Tiptoe past", secs: 2.4, you: "tiptoe" }],
@@ -137,7 +137,7 @@ var HikeChat = (function () {
       case "climb": return [-Math.min(1, t) * 40, -Math.sin(Math.PI * Math.min(1, t)) * 30]; // hops at you, then sits on your hat (fx "hat-munk")
       case "circle": return [Math.cos(t * 5) * 30 - 20, Math.sin(t * 5) * 8 - 4];
       case "charge": return [-Math.min(1, t / 0.6) * 40, 0];
-      case "leave": return [t * t * 30, 0];
+      case "leave": return [t * t * 140, 0]; // off the edge of the screen (owner, Dec 17 2026: the bear leaves off-screen)
       default: return [0, 0];
     }
   }
@@ -153,6 +153,12 @@ var HikeChat = (function () {
       g.fillStyle = n ? "#6b6b6b" : "#c9a46a"; g.strokeStyle = INK; g.lineWidth = 1.2; g.beginPath(); g.ellipse(x, y, 8, 2.2, 0, 0, Math.PI * 2); g.fill(); g.stroke(); g.fillRect(x - 4.5, y - 6, 9, 5);
     });
     if (c.fx === "notes") HikeMeet.notes(g, mid[0], mid[1], t);
+    if (c.fx === "apple" && t < 0.9) { // a red apple held out, then the bite (owner, Dec 17 2026)
+      var ax = me[0] + 14 + Math.min(1, t / 0.5) * (at[0] - me[0] - 30), ay = me[1] - 30;
+      g.fillStyle = "#D21219"; g.strokeStyle = INK; g.lineWidth = 1.2; g.beginPath(); g.arc(ax, ay, 5, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.strokeStyle = "#5b3a1c"; g.beginPath(); g.moveTo(ax, ay - 5); g.lineTo(ax + 1, ay - 8); g.stroke();
+      g.fillStyle = "#047A3B"; g.beginPath(); g.ellipse(ax + 3, ay - 7, 2.4, 1.2, -0.4, 0, Math.PI * 2); g.fill();
+    }
     if (c.fx === "confetti" && t > 0.7) for (j = 0; j < 24; j++) { var a = j * 0.9, d = (t - 0.7) * 70; g.fillStyle = cols[j % 5]; g.globalAlpha = Math.max(0, 1 - (t - 0.7) / 1.2); g.fillRect(mid[0] + Math.cos(a) * d, mid[1] - 34 + Math.sin(a) * d + (t - 0.7) * 20, 3, 2); }
     if (c.fx === "clap" && t > 1.3 && t < 1.9) star(g, mid[0], mid[1] - 46);
     if (c.fx === "hearts") for (j = 0; j < 3; j++) { var f = (t / 1.6 + j / 3) % 1; g.globalAlpha = 1 - f; heart(g, mid[0] - 8 + j * 8, mid[1] - 60 - f * 30); }

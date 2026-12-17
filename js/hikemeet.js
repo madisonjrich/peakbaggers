@@ -4,7 +4,7 @@
 //    every 400 steps, but these can be slightly random", then "something every 150 steps is too much, spread it out"). They walk toward you at your pace, so each passes you once. As one reaches you, buttons pop up over the picture: Slap and Wave for the first one of a
 //    hike, then one from a pool in turn and Wave (owner, Dec 13 and 16 2026; the lists and animations are in js/hikechat.js). A slap knocks them back a
 //    step, and then you get told off (owner: "that is very bad trail etiquette"). Only while you're walking.
-//  - Animals (js/hikeart.js, about one every 500 steps): every one asks (owner, Dec 16 2026). The bear's "Ask for a
+//  - Animals (js/hikeart.js, about one every 800 steps, give or take, never within about 120 steps of a hiker): every one asks (owner, Dec 16 2026). The bear's "Ask for a
 //    ride" gallops you 250 steps over 7 seconds; "Feed it" gets a telling-off.
 // Taps do nothing while a question is up: the step buttons grey out and the choices sit at the top, away from them. Who you've met is kept on screen only (a reload asks again).
 var HikeMeet = (function () {
@@ -13,11 +13,13 @@ var HikeMeet = (function () {
   var GAP = 600 * 5280 / HikeSim.STEPS_PER_MILE, SPAN = 2 * GAP; // hikers about every 600 steps (owner: 400 was too busy); SPAN = ft between their starts
   var NEAR = 40; // a passer stops this many feet ahead of you while you choose
 
-  /** Where hiker i starts coming down (ft along the trail), or -1 if that stretch has nobody. @param {number} i */
-  function passer(i) {
-    var meet = (i + 0.5 + (HikeArt.noise(i + 0.15) - 0.5) * 0.6) * GAP; // where you'd meet (ft)
-    return i < 0 || meet < 150 ? -1 : 2 * meet + NEAR;
+  /** Where you'd meet hiker i (ft along the trail), or -1 if that stretch has nobody. @param {number} i */
+  function meetAt(i) {
+    var meet = (i + 0.5 + (HikeArt.noise(i + 0.15) - 0.5) * 0.6) * GAP;
+    return i < 0 || meet < 150 ? -1 : meet;
   }
+  /** Where hiker i starts coming down (ft along the trail), or -1 if that stretch has nobody. @param {number} i */
+  function passer(i) { var m = meetAt(i); return m < 0 ? -1 : 2 * m + NEAR; }
 
   // The hikers coming down, drawn facing you, a little smaller (further off the trail). meet = the one you're
   // slapping or waving at, t seconds in.
@@ -29,13 +31,14 @@ var HikeMeet = (function () {
       if (meet && meet.kind === "passer" && meet.i === i) at = stand(i, v.ftNow);
       if (start < 0 || at < 0 || at > end || Math.abs(at - v.ftNow) > VIEW || Math.abs(at - v.ftNow) < 4) continue;
       var p = v.xy(at), gr = (HikeSim.groundAt(v.r, (at + 10) / 5280) - HikeSim.groundAt(v.r, (at - 10) / 5280)) / 20 * 100;
+      var w = HikeWorld.passer(i, at); if (w.gone) continue; // eaten by the T. rex, or up on the mule (js/hikeworld.js)
       var mine = meet && meet.kind === "passer" && meet.i === i ? meet : null, g = v.g;
       var c = mine ? HikeChat.find("passer", mine.choice) : undefined, o = c && c.them && mine ? HikeChat.them(c.them, mine.t) : {};
       if (!mine && at - v.ftNow < 70) { // Tuxedo: they bow as they pass; Crown: they wave first (js/hikepseudo.js)
         var gt = HikePseudo.greet();
         if (gt.bow || gt.wave) { o = gt.bow ? { bow: gt.bow } : { wave: true }; mine = { kind: "passer", i: i, choice: "", t: 0.25 + (performance.now() / 1000) % 1.6 }; }
       }
-      g.save(); g.translate(p[0], p[1]); g.scale(-0.9, 0.9); g.translate(o.dx || 0, -(o.lift || 0));
+      g.save(); g.translate(p[0], p[1]); g.scale(-0.9, 0.9); g.translate(o.dx || 0, -(o.lift || 0) - w.lift);
       if (mine && c && c.them === "knocked") { // knocked back after the hand lands (0.55 s), then straightens up
         var k = mine.t < 0.55 ? 0 : mine.t < 0.75 ? (mine.t - 0.55) / 0.2 : Math.max(0, 1 - (mine.t - 0.75) / 0.85);
         g.rotate(-0.45 * k);
@@ -44,6 +47,7 @@ var HikeMeet = (function () {
       if (o.bow) { g.translate(0, -24); g.rotate(o.bow); g.translate(0, 24); } // bowing from the hips
       var arm = mine && o.wave && mine.t > 0.25 ? { kind: "wave", t: mine.t - 0.25 } : mine && o.arm ? { kind: o.arm, t: mine.t } : undefined;
       HikeHiker.hiker(g, o.cheer || o.bow ? 0 : -gr, o.pose !== undefined ? o.pose : step + i, !!o.cheer, undefined, arm);
+      w.over(g); // golf club and ball, inner tube, chomp
       g.restore();
     }
   }
@@ -80,7 +84,9 @@ var HikeMeet = (function () {
   // After each move: does anyone stop you? from / to = steps before and after.
   /** @param {Parts} p @param {number} from @param {number} to */
   function check(p, from, to) {
-    if (p.meet || HikePowers.busy(p) || to <= from || to >= p.r.steps) return; // only while you're walking (owner, Dec 12 2026)
+    // owner, Dec 17 2026: "not interactions with either when using a peak powerup": nobody stops you while one is
+    // going (switches like Tiny mode and Moonwalk included); whoever you pass then just walks on by
+    if (p.meet || HikePowers.using(p) || to <= from || to >= p.r.steps) return; // only while you're walking (owner, Dec 12 2026)
     /** @type {Record<string, boolean>} */ var met = p.met = p.met || {};
     var a = ftAt(p, from), b = ftAt(p, to);
     for (var i = Math.floor(2 * a / SPAN) - 1; i <= 2 * b / SPAN + 1; i++) {
@@ -120,7 +126,11 @@ var HikeMeet = (function () {
       p.meet.choice = c.id; p.meet.t0 = performance.now(); HikePseudo.heard(c.label); // the parrot repeats it
       (function frame() {
         if (!p.scene.isConnected || !p.meet) return;
-        if (performance.now() - p.meet.t0 >= c.secs * 1000) { p.meet = undefined; HikePowers.redraw(p); if (c.id === "slap") scold(); return; }
+        if (performance.now() - p.meet.t0 >= c.secs * 1000) {
+          p.meet = undefined;
+          if (c.id === "big" && m.kind === "bear") p.gone = (p.gone || []).concat(m.i); // it doesn't come back (owner, Dec 17 2026)
+          HikePowers.redraw(p); if (c.id === "slap") scold(); if (c.id === "apple") wild(); return;
+        }
         HikePowers.redraw(p); requestAnimationFrame(frame);
       })();
     }
@@ -128,6 +138,12 @@ var HikeMeet = (function () {
     function scold() {
       var close = HikeSheet.pop("Really?", h("div", null,
         h("p", null, "You slapped a hiker coming down the trail. That is very bad trail etiquette. Uphill hikers have the right of way, and nobody has the right to slap."),
+        h("button", { type: "button", class: "btn wide", onclick: function () { close(); } }, "Sorry")));
+    }
+    // Feeding a deer an apple (owner, Dec 17 2026: "a pop-up scolding them to not feed the wildlife"). Wording is Claude's.
+    function wild() {
+      var close = HikeSheet.pop("Don't feed the wildlife", h("div", null,
+        h("p", null, "Wild animals that get fed by people stop finding their own food and start hanging around trails and roads. Even an apple. Enjoy the deer from a distance."),
         h("button", { type: "button", class: "btn wide", onclick: function () { close(); } }, "Sorry")));
     }
     // Feeding a bear: same idea (owner approved, Dec 13 2026)
@@ -165,5 +181,5 @@ var HikeMeet = (function () {
     return ft < 0 ? -1 : Math.ceil(ft / end * p.r.steps);
   }
 
-  return { stand: stand, passers: passers, check: check, now: now, next: next, ACT_S: ACT_S, bounce: bounce, notes: notes };
+  return { meetAt: meetAt, GAP: GAP, stand: stand, passers: passers, check: check, now: now, next: next, ACT_S: ACT_S, bounce: bounce, notes: notes };
 })();

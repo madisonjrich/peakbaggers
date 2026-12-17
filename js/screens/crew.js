@@ -149,15 +149,20 @@ var Crew = (function () {
     if (typeof x === "string") return { text: x, tip: true, by: "A" };
     return { text: x.text, tip: true, by: x.section ? "section:" + x.section : x.by || "", kind: x.kind, section: x.section, src: x.src, srcName: x.srcName };
   }
-  // "Tip from <trail name>" ("Reminder from" for kind "reminder") for the crew member whose Roster `tips` cell holds the tip's letter (an old "Y" = "A"),
-  // else the plain label. Names stay on the private sheet (owner, Dec 10 2026).
+  // "Sparky tip" / "Buzz tip" ("Sparky reminder" for kind "reminder"), from the letter's trail name in TIP_NAMES
+  // (data/tips.js; owner, Dec 17 2026). A letter not listed there falls back to the crew member whose Roster `tips`
+  // cell holds it (an old "Y" = "A"), then to the plain label. Real names stay on the private sheet (owner, Dec 10 2026).
   /** @param {string | undefined} letter @param {string} [kind] */
   function tipsLabel(letter, kind) {
     if (!letter) return TIPS_LABEL;
-    var by = Data.state.people.filter(function (p) {
-      var v = String(p.tips || "").trim().toUpperCase(); return v === letter || (letter === "A" && v === "Y");
-    })[0];
-    return by ? (kind === "reminder" ? "Reminder from " : "Tip from ") + (by.trail || by.name) : TIPS_LABEL;
+    var name = TIP_NAMES[letter];
+    if (!name) {
+      var by = Data.state.people.filter(function (p) {
+        var v = String(p.tips || "").trim().toUpperCase(); return v === letter || (letter === "A" && v === "Y");
+      })[0];
+      name = by ? by.trail || by.name : "";
+    }
+    return name ? name + (kind === "reminder" ? " reminder" : " tip") : TIPS_LABEL;
   }
   // "Wikipedia: Esther Mountain" from a Wikipedia link; otherwise the site and the page, e.g. "adk46er.org: winter hiking".
   /** @param {string} url @returns {string} */

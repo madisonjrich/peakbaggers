@@ -50,7 +50,23 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
   display: flex; align-items: center; justify-content: center; color: #000; }
 #app .hike-x svg { width: 26px; height: 26px; }
 #app .hike-x:active { opacity: .5; }
-.hike-pick .hike-start { margin: 0 0 12px; font-size: 16px; color: #000; } /* "Pick a hike to begin." under the tagline */
+.hike-pick .hike-start { margin: 0 0 12px; font-size: 16px; color: #000; } /* "Select a hike to begin." */
+/* Leaderboard above it (owner, Dec 17 2026; js/hikeboard.js): same hairlines as the hike list, your own row in bold */
+/* Leaderboard as an arcade high-score screen (owner, Dec 17 2026): black panel, double white frame, blocky capitals,
+   at most a third of the screen tall (a bigger crew scrolls inside it). */
+.hike-board { margin: 0 0 18px; max-height: 33vh; max-height: 33dvh; display: flex; flex-direction: column; box-sizing: border-box;
+  background: #000; color: #fff; border-radius: 14px; padding: 10px 12px 11px; box-shadow: inset 0 0 0 2px #000, inset 0 0 0 4px #fff, inset 0 0 0 6px #000, inset 0 0 0 7px #fff;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; text-transform: uppercase; letter-spacing: .08em; }
+#app .hike-board h2 { flex: none; margin: 2px 0 4px; text-align: center; font: 800 17px/1.1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .22em; color: #fff; }
+.hike-board-head, .hike-board li { display: grid; grid-template-columns: 3.4em minmax(0, 1fr) auto 3.2em; gap: 8px; align-items: baseline; }
+.hike-board-head { flex: none; padding: 0 6px 4px; font-size: 10px; color: #fff; opacity: .7; border-bottom: 2px dotted #fff; }
+.hike-board-head span:nth-child(n+3) { text-align: right; }
+.hike-board ol { list-style: none; margin: 4px 0 0; padding: 0; overflow-y: auto; min-height: 0; }
+.hike-board li { min-height: 24px; padding: 2px 6px; box-sizing: border-box; font-size: 13px; }
+.hike-board b { font-weight: 700; overflow-wrap: anywhere; }
+.hike-board li span { font-variant-numeric: tabular-nums; text-align: right; }
+.hike-board .hike-board-at { text-align: left; font-weight: 700; }
+.hike-board li.me { background: #fff; color: #000; border-radius: 4px; }
 /* "Your hiker" (js/hikegear.js, owner Dec 11 2026): same black-on-white look as the list. */
 .hike-pick .hike-start { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
 .hike-pick .hike-start p { margin: 0; font-size: 16px; color: #000; }
@@ -154,6 +170,7 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
   background: rgba(255, 255, 255, .92); color: #000; font: inherit; font-size: 13px; }
 #app .hike-pick-btn:active, #app .hike-dev-btn:active { opacity: .6; }
 #app .hike-dev-btn { right: auto; left: 12px; } /* across from Customize (owner, Dec 16 2026) */
+#app .hike-dev-btn.on { background: #000; color: #fff; } /* on/off switch (owner, Dec 17 2026) */
 /* The "Pick your hiker" panel: three quarters of the screen, pulled down by the bar at the top to close. */
 .hike-veil { position: fixed; inset: 0; z-index: 1000; background: rgba(0, 0, 0, 0); transition: background .22s; }
 .hike-veil.in { background: rgba(0, 0, 0, .35); }
@@ -181,25 +198,6 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 .gear-tile small { font-size: 11px; color: #6b6b6b; }
 #app .gear-select { min-height: 36px; padding: 0 6px; border: 1.5px solid #000; border-radius: 8px; background: #fff; color: #000; font: inherit; font-size: 15px; }
 .gear-shows { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-/* Developer mode */
-.gear-dev { margin: 20px 0 8px; font-size: 14px; color: #000; }
-.gear-dev h4 { margin: 16px 0 6px; font-size: 15px; font-weight: 500; }
-.gear-dev p { margin: 4px 0; color: #6b6b6b; }
-.gear-dev-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid #e4e4e4; }
-.gear-dev-list li { display: grid; grid-template-columns: 32px 1fr auto 64px; gap: 6px; align-items: center; min-height: 48px; border-bottom: 1px solid #e4e4e4; background: #fff; }
-.gear-dev-list li.dragging { background: #f0f0f0; }
-/* Dec 16 2026: each row's tagline (edit in place) and, for a new idea, "In the game" sit on a second line */
-.gear-dev-more { grid-column: 2 / -1; padding-bottom: 8px; min-width: 0; }
-#app .gear-tag { display: block; width: 100%; box-sizing: border-box; margin: 0; padding: 6px 8px; border: 1px solid #c8c8c8; border-radius: 8px; background: #fff; color: #000; font: inherit; font-size: 14px; line-height: 1.3; resize: vertical; }
-.gear-dev-new { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.gear-dev-new em { font-style: normal; font-size: 13px; color: #6b6b6b; }
-.gear-new { margin-left: 6px; padding: 1px 6px; border-radius: 8px; background: #000; color: #fff; font-size: 11px; vertical-align: 1px; }
-.gear-dev-list li.gear-dev-none { display: block; padding: 12px 0; color: #6b6b6b; }
-.dev-show { margin: 10px 0 4px; }
-.gear-dev-list b { font-weight: 400; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gear-grip { display: flex; align-items: center; justify-content: center; height: 44px; font-size: 22px; touch-action: none; cursor: grab; }
-#app .gear-need { width: 64px; margin: 0; }
-.gear-dev .gear-enter { margin-top: 14px; }
 
 /* Round 7 (owner, Dec 12 2026): accessories in categories as on/off chips, then the list of every unlock. */
 .gear-cats { display: flex; flex-direction: column; gap: 10px; }
@@ -246,9 +244,67 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 .hike-powers.all::-webkit-scrollbar, .hike-dev-row::-webkit-scrollbar { display: none; }
 /* Customize's submenus (owner, Dec 16 2026): a row per submenu on the main page, a back button inside */
 .gear-menus { display: flex; flex-direction: column; margin-top: 20px; border-top: 1px solid #e4e4e4; }
+/* Customize's main page (owner, Dec 17 2026): two buttons side by side, Accessories left, Peak Power-ups right */
+.gear-menus.pair { flex-direction: row; gap: 10px; border-top: 0; margin-top: 12px; }
+#app .gear-menus.pair .gear-menu { flex: 1 1 0; min-width: 0; grid-template-columns: minmax(0, 1fr) 16px; grid-template-rows: auto auto; gap: 4px 6px; min-height: 84px;
+  padding: 12px; border: 1.5px solid #000; border-radius: 14px; text-align: left; }
+.gear-menus.pair .gear-menu b { grid-column: 1; overflow-wrap: anywhere; }
+.gear-menus.pair .gear-menu span { grid-column: 1; grid-row: 2; }
+.gear-menus.pair .gear-menu i { grid-column: 2; grid-row: 1 / span 2; }
 #app .gear-menu { display: grid; grid-template-columns: minmax(0, 1fr) auto 16px; align-items: center; gap: 10px; min-height: 56px; padding: 0 2px; border: 0;
   border-bottom: 1px solid #e4e4e4; background: none; color: #000; font: inherit; text-align: left; cursor: pointer; }
 .gear-menu b { font-size: 17px; font-weight: 500; }
 .gear-menu span { font-size: 13px; color: #6b6b6b; }
 .gear-menu i { font-style: normal; font-size: 22px; color: #6b6b6b; }
 #app .gear-back { min-height: 44px; padding: 0; border: 0; background: none; color: #000; font: inherit; font-size: 15px; cursor: pointer; }
+
+/* Peak Power-ups, pick then go (owner, Dec 17 2026): the small buttons only select (the selected one has a thick ring);
+   its action button (in place of Left / Right) starts it, with the same 5 s bars. */
+#app .hike-power.sel { background: #000; color: #fff; font-weight: 600; } /* picked (owner, Dec 17 2026: "black button with white text to indicate a selected peak power") */
+#app .hike-power.sel .hike-fill.drain { background: #fff; }
+#app .hike-power.sel .hike-fill.load { background: #5a5a5a; }
+#app .hike-power.sel.rest { border-color: #000; }
+#app .hike-go { grid-column: 1 / -1; position: relative; overflow: hidden; isolation: isolate; min-height: 48px; border: 1.5px solid #000; border-radius: 16px;
+  background: #fff; color: #000; font: 500 18px var(--sign-font); clip-path: inset(0 round 16px); touch-action: manipulation;
+  -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+#app .hike-go[hidden] { display: none; }
+#app .hike-go.hold { touch-action: none; -webkit-touch-callout: none; }
+#app .hike-go:active:not(:disabled) { background: #000; color: #fff; }
+#app .hike-go.run, #app .hike-go.rest { color: #fff; }
+#app .hike-go.run .hike-lbl, #app .hike-go.rest .hike-lbl { mix-blend-mode: difference; }
+#app .hike-go.rest { border-color: #9a9a9a; }
+#app .hike-go:disabled:not(.run):not(.rest) { border-color: #dcdcdc; color: #9a9a9a; }
+/* Boards, skates and the scooter (owner, Dec 17 2026; js/hikedeck.js): Trick on top, Coast under it, then Pump / Push
+   (boards, scooter) or Left and Right (skates). The go button steps aside while you're on. */
+#app .hike-deck { display: none; grid-column: 1 / -1; min-height: 48px; border: 1.5px solid #000; border-radius: 16px; background: #fff; color: #000;
+  font: 500 18px var(--sign-font); touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+#app .hike-deck:active { background: #000; color: #fff; }
+#app .hike-deck-push { min-height: 72px; background: #000; color: #fff; font-size: 24px; }
+#app .hike-deck-push:active { scale: .97; }
+.hike-feet.decking { grid-template-columns: 1fr 1fr; }
+#app .hike-feet.decking .hike-go, #app .hike-feet.decking .hike-hop, #app .hike-feet.decking .hike-ski, #app .hike-feet.decking .hike-pedal { display: none; }
+#app .hike-feet.decking .hike-deck-trick, #app .hike-feet.deck-skate .hike-deck-coast, #app .hike-feet.deck-board .hike-deck-coast,
+#app .hike-feet.deck-board .hike-deck-push, #app .hike-feet.deck-scooter .hike-deck-push { display: block; }
+#app .hike-feet.deck-board .hike-foot, #app .hike-feet.deck-scooter .hike-foot { display: none; }
+#app .hike-feet.deck-skate .hike-foot { display: block; }
+/* Finished sim hikes: the route's real peak patches, colours inverted (owner, Dec 17 2026), overlapping a little. */
+.hike-patch { filter: invert(1); width: 40px; height: 40px; object-fit: contain; }
+.hike-route .hike-badge.patches { display: flex; width: auto; height: 40px; }
+.hike-route .hike-badge.patches .hike-patch + .hike-patch { margin-left: -12px; }
+.hike-done-patches { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 12px; }
+.hike-done-patches:empty { display: none; }
+.hike-done-patches .hike-patch { width: 72px; height: 72px; }
+.hike-route .hike-badge.patches.many .hike-patch { width: 32px; height: 32px; align-self: center; }
+.hike-route .hike-badge.patches.many .hike-patch + .hike-patch { margin-left: -20px; }
+/* The action button takes the place of Left / Right (owner, Dec 17 2026): same spot, same size. Fully charged = black
+   with white text. Its loading bar shows only on the small Peak Power-up button (owner, Dec 17 2026). */
+#app .hike-feet.act-single .hike-foot, #app .hike-feet.act-single .hike-hop { display: none; }
+#app .hike-feet.act-single .hike-go { min-height: 72px; font-size: 24px; }
+#app .hike-go.ready:not(:disabled) { background: #000; color: #fff; border-color: #000; }
+#app .hike-go.ready:active:not(:disabled) { scale: .97; }
+/* A walking Peak Power-up picked (Moonwalk, Tiny, Giant, Slow mode, Bigfoot, Ninja, Speed walker; owner, Dec 17 2026):
+   Left and Right stay its buttons, both black while charged and waiting. The recharge bar shows only on the small
+   Peak Power-up button ("keep the loading bar within just the peak power selection button", owner, Dec 17 2026). */
+#app .hike-foot { position: relative; overflow: hidden; isolation: isolate; }
+#app .hike-foot .hike-lbl { position: relative; }
+#app .hike-feet.pw-ready .hike-foot { background: #000; color: #fff; }
