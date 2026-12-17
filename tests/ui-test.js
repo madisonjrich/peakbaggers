@@ -648,8 +648,8 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await page.goto(base + "#hike/pick"); await page.waitForTimeout(200);
     ok(await page.locator(".hike-route").first().evaluate(el => el.classList.contains("going") && /^5 \/ 11,600/.test(el.querySelector(".hike-taps").textContent) && !!el.querySelector(".hike-bar i")),
       "hike list: the hike in progress is on top with its progress (owner, Dec 11 2026)");
-    ok(await page.evaluate(() => { const b = document.querySelector(".hike-board").getBoundingClientRect(); return b.height <= innerHeight / 3 + 1 && getComputedStyle(document.querySelector(".hike-board")).backgroundColor === "rgb(0, 0, 0)"; }) &&
-      /^1ST$/.test(await page.locator(".hike-board-at").first().innerText()), "leaderboard: an arcade high-score panel, black, at most a third of the screen (owner, Dec 17 2026)");
+    ok(await page.evaluate(() => { const b = document.querySelector(".hike-board").getBoundingClientRect(); return b.height <= innerHeight / 3 + 1 && getComputedStyle(document.querySelector(".hike-board")).backgroundColor === "rgb(255, 255, 255)"; }) &&
+      /^1ST$/.test(await page.locator(".hike-board-at").first().innerText()), "leaderboard: an arcade high-score panel, white (inverted, owner Dec 17 2026), at most a third of the screen (owner, Dec 17 2026)");
     ok(await page.locator(".hike-board li").count() === await page.evaluate(() => App.hikers().length) &&
       await page.evaluate(() => { const b = document.querySelector(".hike-board"), s = document.querySelector(".hike-start"); return !!b && !!s && !!(b.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING) && s.textContent === "Select a hike to begin."; }),
       "hike list: leaderboard with every hiker, above 'Select a hike to begin.' (owner, Dec 17 2026)");
