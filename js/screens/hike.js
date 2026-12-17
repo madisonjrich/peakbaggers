@@ -20,10 +20,10 @@
  * (Moose friend, Car, Ski); pedal = the Bike going (until end, pedal turns, steps a pedal); ski = holding Ski;
  * fin = when the drive home began (performance.now() ms), 0 = not yet. meet = a hiker or bear stopping you (js/hikemeet.js): which,
  * what you chose, when it began; met = who you've already met; gone = bears that gave you a ride. All kept on screen only.
- * @typedef {{ game: Game, r: SimRoute, scene: HTMLCanvasElement, steps: HTMLElement, time: HTMLElement, party: number, carry?: { kind: string, id: string, frac: number, end: number }, float?: number, hop?: number, holding?: boolean, pedal?: { end: number, turn: number, mult: number, side?: "L" | "R", look?: string, id?: string }, ski?: boolean, fin?: number, powers?: HTMLElement, feet?: HTMLElement, go?: HTMLButtonElement, meet?: { kind: string, i: number, choice: string, t0: number }, met?: Record<string, boolean>, passed?: boolean, gone?: number[], owed?: number, slowAt?: number }} Parts */
+ * @typedef {{ game: Game, r: SimRoute, scene: HTMLCanvasElement, steps: HTMLElement, time: HTMLElement, party: number, carry?: { kind: string, id: string, frac: number, end: number }, float?: number, hop?: number, holding?: boolean, pedal?: { end: number, turn: number, mult: number, side?: "L" | "R", look?: string, id?: string, at?: number, owed?: number, wheelie?: boolean }, ski?: boolean, fin?: number, powers?: HTMLElement, feet?: HTMLElement, go?: HTMLButtonElement, meet?: { kind: string, i: number, choice: string, t0: number }, met?: Record<string, boolean>, passed?: boolean, gone?: number[], owed?: number, slowAt?: number, spinAt?: number, auto?: number, deck?: Deck }} Parts */
 var Hike = (function () {
   "use strict";
-  var h = U.h, KEY = "pb-hike", IDLE_MS = 10000, SLOW_MS = 700; // Slow mode: each step takes 0.7 s (owner, Dec 17 2026)
+  var h = U.h, KEY = "pb-hike", IDLE_MS = 10000, SLOW_MS = 700, SPIN_MS = 450, AUTO_MS = 400; // Slow mode: each step takes 0.7 s (owner, Dec 17 2026)
   // Under the title on the list of hikes (owner, Dec 11 2026: option 4 of Claude's drafts of the owner's own line).
   var TAGLINE = "Hiking, but with your thumbs. Real routes, real waypoints, real summit-level determination.";
 
@@ -141,7 +141,7 @@ var Hike = (function () {
     goBtn.addEventListener("pointerdown", function (e) { if (goBtn.classList.contains("hold")) { e.preventDefault(); HikePowers.goPress(parts, true); } });
     goBtn.addEventListener("click", function () { HikePowers.goPress(parts, false); });
     parts.go = goBtn;
-    var feet = h("div", { class: "hike-feet" }, goBtn, foot("L", "Left"), foot("R", "Right"), hopBtn, pedalBtn("L"), pedalBtn("R"), skiBtn);
+    var feet = h("div", { class: "hike-feet" }, goBtn, ...HikeDeck.controls(parts), foot("L", "Left"), foot("R", "Right"), hopBtn, pedalBtn("L"), pedalBtn("R"), skiBtn);
     parts.feet = feet;
     var powers = h("div", { class: "hike-powers" });
     parts.powers = powers;
@@ -204,22 +204,36 @@ var Hike = (function () {
     p.time.textContent = up ? HikeSim.dur(a.toSummit) + " to the top" : HikeSim.dur(a.toCar) + " to the car";
     var now = performance.now(), m = HikePowers.mode(p);
     HikeDraw.scene(p.scene, p.r, p.game.steps, p.party ? (now - p.party) / 1000 : -1,
-      { big: m.big, carry: p.carry ? p.carry.kind : "", frac: p.carry ? p.carry.frac : 0, float: p.float ? (now - p.float) / 1000 : -1, popped: !!p.game.popped,
+      { big: m.big, carry: p.carry ? p.carry.kind : m.deckCarry, frac: p.carry ? p.carry.frac : m.deckCarry ? m.trick : 0, float: p.float ? (now - p.float) / 1000 : -1, popped: !!p.game.popped,
         pose: p.game.taps || 0, hop: p.hop ? (now - p.hop) / 1000 : -1, ms: now, meet: HikeMeet.now(p), gone: p.gone || [],
-        chase: m.chase, pedal: m.pedal, ski: m.ski, scoot: m.scoot, look: m.look, uni: m.uni, finale: p.fin ? (now - p.fin) / 1000 : -1,
-        tween: p.slowAt && now - p.slowAt < SLOW_MS ? (now - p.slowAt) / SLOW_MS : -1 });
+        chase: m.chase, pedal: m.pedal, ski: m.ski, scoot: m.scoot, look: m.deckLook || m.look, uni: m.uni, finale: p.fin ? (now - p.fin) / 1000 : -1,
+        tween: p.slowAt && now - p.slowAt < SLOW_MS ? (now - p.slowAt) / SLOW_MS : -1, wheelie: m.wheelie,
+        spin: m.deckLook ? m.trick : p.spinAt && now - p.spinAt < SPIN_MS ? (now - p.spinAt) / SPIN_MS : -1 });
     HikePowers.buttons(p);
   }
 
   // A tap on a foot button: a step only if it's the other foot from last time.
   /** @param {Parts} p @param {"L" | "R"} f */
   function tapFoot(p, f) {
+    if (p.carry && p.carry.kind === "gravity") { // Gravity off: Left / Right only kick your legs (owner, Dec 17 2026)
+      if (p.game.foot !== f) { p.game.foot = f; p.game.taps = (p.game.taps || 0) + 1; draw(p); }
+      return;
+    }
+    if (p.deck) { HikeDeck.push(p, f); return; } // on skates: Left and Right are skating strides (js/hikedeck.js)
     if (p.carry || p.float || p.meet || p.pedal || p.ski || p.fin) return; // carried, up in the air, stopped, biking, skiing, driving home
     if (HikeDisaster.stuck()) { // under an avalanche: every tap digs (js/hikedisaster.js)
       if (HikeDisaster.dig()) p.game.taps = (p.game.taps || 0) + 1; // digging out isn't a step toward unlocks
       draw(p); return;
     }
     if (HikeGear.look().pack === "balloon" && !p.game.popped) { HikePowers.floatAway(p); return; } // first step with the balloon pack
+    var boosting = HikePowers.live(p.game) ? p.game.boostId : "";
+    if (boosting === "ninja") { // two Spin buttons, either one, each a clean flip from upright to upright (owner, Dec 17 2026)
+      if (p.spinAt && performance.now() - p.spinAt < SPIN_MS) return;
+      var s0 = p.spinAt = performance.now();
+      (function frame() { if (!p.scene.isConnected) return; draw(p); if (performance.now() - s0 < SPIN_MS) requestAnimationFrame(frame); })();
+      step(p); return;
+    }
+    if (boosting === "speed" && p.auto) return; // Speed walker: the feet are already going on their own
     if (p.game.foot === f) return; // same foot again: you're hopping, not walking
     // Slow mode (owner, Dec 17 2026: "actually slow down the animation, and don't switch the left-right buttons as
     // fast"): a step takes 0.7 s, the legs move through it slowly, and a tap before it's done does nothing
@@ -229,6 +243,20 @@ var Hike = (function () {
     if (slow) { p.slowAt = t0; (function frame() { if (!p.scene.isConnected) return; draw(p); if (performance.now() - t0 < SLOW_MS) requestAnimationFrame(frame); })(); }
     step(p);
     HikeDisaster.maybe(p); // an avalanche can catch you while you walk
+    if (boosting === "speed" && !p.auto) autoWalk(p);
+  }
+  // Speed walker (owner, Dec 17 2026: "after the first tap they flash back and forth on their own for 5 s"): Left and
+  // Right take turns by themselves every 0.4 s (slower than 3 flashes a second) until it ends or has its 50 steps.
+  // Those strides aren't your taps, so they don't count toward unlocks.
+  /** @param {Parts} p */
+  function autoWalk(p) {
+    p.auto = window.setInterval(function () {
+      if (!p.scene.isConnected || !HikePowers.live(p.game) || p.game.boostId !== "speed" || HikePowers.room(p) <= 0 || p.meet || p.carry) {
+        clearInterval(p.auto); p.auto = undefined; if (p.scene.isConnected) draw(p); return;
+      }
+      p.game.foot = p.game.foot === "L" ? "R" : "L";
+      step(p, 1);
+    }, AUTO_MS);
   }
   // A tap on Hop (Bunny hop on): one springy hop, one step.
   /** @param {Parts} p */

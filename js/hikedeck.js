@@ -1,0 +1,104 @@
+// @ts-check
+// HIKING SIMULATOR: BOARDS, SKATES AND THE SCOOTER, with real controls (owner's Excel notes, Dec 17 2026):
+//  - Rollerblades / Ice skates: "Left/Right skate buttons, Coast above, Trick above that (jump 360). Look like skating.
+//    5 s starts on first action."
+//  - Skateboard / Snowboard: "Pump, Coast, Kickflip; 5 s starts on first action; Coast goes downhill (maybe backwards)."
+//  - Scooter: "Push; Trick button jumps and spins the scooter round under you."
+// The go button gets you on ("Hop on", "Lace up"); then the buttons are the board's until its 5 s are up (they start
+// with your first push, coast or trick). Not started within 8 s: you step off again (Claude's call). Still 50 steps at
+// most a use. Each push or stride: the Power-up's mult steps; a trick: 3 steps; Coast: hold it, and you roll with the
+// slope, at most 10 steps a second, backwards uphill (Claude's numbers).
+/** @typedef {{ id: string, look: string, mult: number, end: number, armed: number, trickAt?: number, coast?: boolean, side?: "L" | "R", owed?: number }} Deck */
+var HikeDeck = (function () {
+  "use strict";
+  var TRICK_MS = 600, ARM_MS = 8000;
+  /** which set of controls @param {string} look @returns {"skate" | "board" | "scooter"} */
+  function style(look) { return look === "blades" || look === "skates" ? "skate" : look === "scooter" ? "scooter" : "board"; }
+  /** the push button's word @param {string} look */
+  function pushWord(look) { return look === "scooter" ? "Push" : "Pump"; }
+  /** the trick button's word @param {string} look */
+  function trickWord(look) { return style(look) === "board" ? "Kickflip" : "Trick"; }
+
+  /** Get on (the go button). Nothing runs yet. @param {Parts} p @param {Power} k */
+  function arm(p, k) {
+    if (p.deck) return;
+    var d = p.deck = { id: k.id, look: k.look || "skate", mult: k.mult, end: 0, armed: Date.now() };
+    (function wait() { // not started in time: off again, no recharge
+      if (p.deck !== d || d.end) return;
+      if (!p.scene.isConnected || Date.now() - d.armed > ARM_MS) { p.deck = undefined; if (p.scene.isConnected) HikePowers.redraw(p); return; }
+      setTimeout(wait, 250);
+    })();
+    HikePowers.redraw(p);
+  }
+  /** the first push, coast or trick starts its 5 s @param {Parts} p @param {Deck} d */
+  function start(p, d) {
+    if (d.end) return;
+    var kit = HikePowers.kit;
+    kit.stopOthers(p.game); kit.begin(p.game, d.id);
+    d.end = Date.now() + HikeItems.S * 1000; kit.rest(p.game, d.id, d.end);
+    (function tick() {
+      if (p.deck !== d) return;
+      if (!p.scene.isConnected || Date.now() >= d.end) { p.deck = undefined; kit.save(p); if (p.scene.isConnected) HikePowers.redraw(p); return; }
+      setTimeout(tick, 100);
+    })();
+  }
+  /** a push or a skating stride @param {Parts} p @param {"L" | "R"} [side] */
+  function push(p, side) {
+    var d = p.deck;
+    if (!d || HikePowers.held(p) || busyTrick(d)) return;
+    if (side) { if (d.side === side) return; d.side = side; } // skates: Left and Right take turns, like walking
+    start(p, d);
+    HikePowers.kit.tap(p, d.mult);
+  }
+  /** Coast: held @param {Parts} p */
+  function coast(p) {
+    var d0 = p.deck;
+    if (!d0 || HikePowers.held(p) || d0.coast || style(d0.look) === "scooter") return;
+    var d = d0; start(p, d); d.coast = true;
+    window.addEventListener("pointerup", function () { d.coast = false; }, { once: true });
+    window.addEventListener("pointercancel", function () { d.coast = false; }, { once: true });
+    HikePowers.kit.glide(p, function () { return Math.max(-10, Math.min(10, -HikeSim.at(p.r, p.game.steps).grade * 1.5)); },
+      function () { return p.deck === d && !!d.coast; }, function () { p.deck = undefined; HikePowers.kit.save(p); HikePowers.redraw(p); });
+  }
+  /** a trick: a jump and a spin (skates), a kickflip (boards), the scooter spun round under you @param {Parts} p */
+  function trick(p) {
+    var d = p.deck;
+    if (!d || HikePowers.held(p) || busyTrick(d)) return;
+    start(p, d);
+    var t0 = d.trickAt = performance.now();
+    (function frame() { if (!p.scene.isConnected || p.deck !== d) return; HikePowers.redraw(p); if (performance.now() - t0 < TRICK_MS) requestAnimationFrame(frame); })();
+    HikePowers.kit.tap(p, 3);
+  }
+  /** @param {Deck} d */
+  function busyTrick(d) { return !!d.trickAt && performance.now() - d.trickAt < TRICK_MS; }
+  /** 0..1 through a trick, or -1 @param {Parts} p */
+  function trickAt(p) { var d = p.deck; return d && d.trickAt && performance.now() - d.trickAt < TRICK_MS ? (performance.now() - d.trickAt) / TRICK_MS : -1; }
+
+  /** The controls (js/screens/hike.js puts them in the feet box): Trick, Coast and Push, each shown by CSS for its style.
+   * @param {Parts} p @returns {HTMLElement[]} */
+  function controls(p) {
+    var h = U.h;
+    var tr = h("button", { type: "button", class: "hike-deck hike-deck-trick no-swipe" }, "Trick");
+    tr.addEventListener("pointerdown", function (e) { e.preventDefault(); trick(p); });
+    var co = h("button", { type: "button", class: "hike-deck hike-deck-coast no-swipe" }, "Coast");
+    co.addEventListener("pointerdown", function (e) { e.preventDefault(); coast(p); });
+    var pu = h("button", { type: "button", class: "hike-deck hike-deck-push no-swipe" }, "Pump");
+    pu.addEventListener("pointerdown", function (e) { e.preventDefault(); push(p); });
+    return [tr, co, pu];
+  }
+  /** the feet box's look while on a board @param {Parts} p */
+  function paint(p) {
+    var f0 = p.feet, d = p.deck;
+    if (!f0) return;
+    var f = f0;
+    var st = d ? style(d.look) : "";
+    f.classList.toggle("decking", !!d);
+    ["skate", "board", "scooter"].forEach(function (s) { f.classList.toggle("deck-" + s, st === s); });
+    if (!d) return;
+    var pu = f.querySelector(".hike-deck-push"), tr = f.querySelector(".hike-deck-trick");
+    if (pu && pu.textContent !== pushWord(d.look)) pu.textContent = pushWord(d.look);
+    if (tr && tr.textContent !== trickWord(d.look)) tr.textContent = trickWord(d.look);
+  }
+
+  return { arm: arm, push: push, coast: coast, trick: trick, trickAt: trickAt, controls: controls, paint: paint, style: style };
+})();

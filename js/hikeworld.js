@@ -21,6 +21,7 @@ var HikeWorld = (function () {
   /** @type {{ at: number, t: number } | null} */ var parade = null;
   /** @type {{ at: number, t: number } | null} */ var thicket = null;
   /** @type {{ what: string, i: number }[]} */ var stack = [];
+  /** @type {{ at: number, to: number } | null} */ var mow = null;
   // which Peak Power-up hits what, and how near (ft along the trail: + = ahead of you)
   /** @type {Record<string, Record<string, [number, number]>>} */
   var REACH = {
@@ -33,7 +34,9 @@ var HikeWorld = (function () {
   /** Each frame, from the scene: what's running (md.carry or a look) and where you are.
    * @param {unknown} r the route @param {string} carry @param {number} ftNow */
   function frame(r, carry, ftNow) {
-    if (r !== route) { route = r; hits = {}; parade = null; thicket = null; stack = []; }
+    if (r !== route) { route = r; hits = {}; parade = null; thicket = null; stack = []; mow = null; }
+    if (carry === "mower" && was !== "mower") mow = { at: ftNow, to: ftNow + 30 };
+    if (carry === "mower" && mow) mow.to = Math.max(mow.to, ftNow + 30); // the mower is about 30 ft ahead of your boots as drawn
     if (carry === "parade" && was !== "parade") parade = { at: ftNow, t: now() };
     if (carry === "bushwhack" && was !== "bushwhack") thicket = { at: ftNow, t: now() };
     if (carry === "mule" && was !== "mule") stack = [];
@@ -205,5 +208,18 @@ var HikeWorld = (function () {
     g.restore();
   }
 
-  return { frame: frame, tree: tree, brush: brush, passer: passer, animal: animal, riders: riders, crowd: crowd, waves: waves, tube: tube };
+  // Lawn mower (owner, Dec 17 2026: "Tall grass in front gets chopped"): tall grass along the trail ahead of the mower,
+  // cut short behind it; the cut stretch stays for the hike.
+  /** @param {SceneView} v */
+  function grass(v) {
+    if (!mow) return;
+    var g = v.g; g.save(); g.strokeStyle = "#047A3B"; g.lineWidth = 1.2; g.lineCap = "round"; g.beginPath();
+    for (var at = Math.ceil(Math.max(mow.at - 20, v.ftNow - 340) / 3) * 3; at <= Math.min(mow.at + 260, v.ftNow + 340); at += 3) {
+      var p = v.xy(at), tall = at > mow.to ? 9 + HikeArt.noise(at) * 5 : 2.5, lean = HikeArt.noise(at + 0.5) * 4 - 2;
+      g.moveTo(p[0], p[1]); g.lineTo(p[0] + lean, p[1] - tall); g.moveTo(p[0] + 1.2, p[1]); g.lineTo(p[0] + 1.2 - lean, p[1] - tall * 0.8);
+    }
+    g.stroke(); g.restore();
+  }
+
+  return { grass: grass, frame: frame, tree: tree, brush: brush, passer: passer, animal: animal, riders: riders, crowd: crowd, waves: waves, tube: tube };
 })();

@@ -28,7 +28,7 @@ var HikeDraw = (function () {
    * a bunny hop (-1 = none), ms = a clock, meet = a slap or wave going on (js/hikemeet.js), gone = bears that gave you
    * a ride, pedal = the bike's crank angle (-1 = not biking), chase = the Angry bear is after you, ski = holding Ski,
    * finale = seconds into driving off at the end (-1 = not yet).
-   * @typedef {{ big: boolean, carry: string, frac: number, float: number, popped: boolean, pose: number, hop: number, ms: number, meet?: { kind: string, i: number, choice: string, t: number } | null, gone?: number[], pedal?: number, chase?: boolean, ski?: boolean, scoot?: boolean, look?: string, uni?: boolean, finale?: number, tween?: number }} Mode */
+   * @typedef {{ big: boolean, carry: string, frac: number, float: number, popped: boolean, pose: number, hop: number, ms: number, meet?: { kind: string, i: number, choice: string, t: number } | null, gone?: number[], pedal?: number, chase?: boolean, ski?: boolean, scoot?: boolean, look?: string, uni?: boolean, finale?: number, tween?: number, spin?: number, wheelie?: boolean }} Mode */
   /** @param {HTMLCanvasElement} c @param {HikeRoute} r @param {number} step @param {number} [party] @param {Mode} [mode] */
   function scene(c, r, step, party, mode) {
     var t = party === undefined || party < 0 || party >= HikeParty.S ? -1 : party;
@@ -62,7 +62,7 @@ var HikeDraw = (function () {
     HikeWorld.frame(r, md.carry || md.look || "", ftNow); // what the world does about a running Peak Power-up (js/hikeworld.js)
     HikeArt.lakes(g, xy, px, from, to, r.spots);
     if (near) {
-      dots(v, from, to); trees(v, from, to); HikeWorld.brush(v);
+      dots(v, from, to); trees(v, from, to); HikeWorld.brush(v); HikeWorld.grass(v);
       HikeArt.rocks(g, xy, px, from, to, end);
       HikeArt.animals(g, xy, px, from, to, end, { gone: md.gone || [], sea: sea, meet: md.meet, here: ftNow });
       HikeArt.signs(g, xy, px, from, to, end);
@@ -95,6 +95,7 @@ var HikeDraw = (function () {
     var mt = md.meet || null, chat = mt ? HikeChat.find(mt.kind, mt.choice) : undefined, yo = chat && chat.you && mt ? HikeChat.you(chat.you, mt.t) : {}, gr = here.grade;
     var act = mt && yo.arm ? { kind: yo.arm, t: mt.t } : undefined;
     lift += yo.lift || 0;
+    if ((md.look === "blades" || md.look === "skates") && md.spin !== undefined && md.spin >= 0) lift += Math.sin(Math.PI * md.spin) * 34; // a jumping 360 on skates
     if (fin >= 0) HikeCar.finale(g, fin, md.ms, [hx, hy], function (gg, sit, pose) { HikeHiker.hiker(gg, 0, pose, false, Object.assign({}, me, { sit: sit, wx: undefined, pedal: undefined, ski: false })); });
     else if (!heli) {
       g.save(); g.translate(hx, hy - lift);
@@ -116,8 +117,9 @@ var HikeDraw = (function () {
         var look = md.look || "", size = HikeGear.on("tiny") ? 0.4 : HikeGear.on("giant") ? 2.4 : md.big ? 1.4 : 1, moon = HikeGear.on("moonwalk");
         g.save(); g.rotate(-Math.atan(VERT * gr / 100)); g.scale(size * HikePseudo.spin(t), size); // Tiny mode, Giant mode: shrunk or grown from the boots; Bigfoot 1.4x taller (owner, Dec 17 2026)
         g.translate(0, -HikeRides.lift(look, md.ms) - HikeNewRides.lift(look, md.ms)); HikeRides.under(g, look, md.ms, HikeRides.lift(look, md.ms)); // pogo stick, skates, rocket flames, tailwind
-        g.translate(0, -24); g.rotate(HikeRides.spin(look, md.ms)); g.translate(0, 24); // Ninja flips round the hips; Speed walker's hips
+        g.translate(0, -24); g.rotate(HikeRides.spin(look, md.ms, md.spin)); g.translate(0, 24); // Ninja flips round the hips; Speed walker's hips
         if (moon) g.scale(-1, 1); // Moonwalk: facing back, still going forward
+        if (md.wheelie) { g.translate(-15, 0); g.rotate(-0.4); g.translate(15, 0); } // Bike: a wheelie, up on the back wheel (owner, Dec 17 2026)
         if (me.pedal !== undefined) { if (md.uni) HikeRides.unicycle(g, me.pedal); else HikeKit.bike(g, me.pedal, me.colour); }
         g.translate(yo.dx || 0, 0); if (yo.bow) { g.translate(0, -24); g.rotate(yo.bow); g.translate(0, 24); } // backing away, bowing from the hips
         var running = md.carry === "run" || md.carry === "rush"; // Angry bear, Gummy worm rush: you run on your own (owner, Dec 17 2026)

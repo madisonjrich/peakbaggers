@@ -572,7 +572,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       // every ride starts and ends on the ground (owner, Dec 17 2026): where you're drawn at the very start and end
       const air = await page.evaluate(() => {
         const g = document.createElement("canvas").getContext("2d"), bad = [];
-        ["zip", "bushwhack", "jump", "cannon", "glider", "tramp", "hotair", "teleport", "gravity", "eagle", "warp", "dragon", "ufo"].forEach(kind => {
+        ["zip", "bushwhack", "jump", "cannon", "rocket", "glider", "tramp", "hotair", "teleport", "gravity", "eagle", "warp", "dragon", "ufo"].forEach(kind => {
           [0, 1].forEach(f => { let y = 0; g.setTransform(1, 0, 0, 1, 0, 0); HikeRides.draw(g, kind, f, 0, 0, 0, (c) => { y = Math.min(y, c.getTransform().f); });
             if (y < (kind === "dragon" ? -30 : kind === "tramp" ? -12 : -6)) bad.push(kind + "@" + f + ":" + Math.round(y)); });
         });
@@ -589,6 +589,23 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
         return !golf.gone && kept !== null && HikeWorld.passer(77, 1050).lift === 0 && ride && !HikeWorld.animal(80, 3010, 1).gone && far.lift === 0;
       });
       ok(world, "Peak Power-ups: the world reacts (golf swing, T. rex, mule stack), kept for the hike, reset on a new one (owner, Dec 17 2026)");
+      // boards and skates (owner, Dec 17 2026): the go button gets you on, then Kickflip / Coast / Pump; the 5 s start with the first push
+      const steps = () => page.evaluate(() => JSON.parse(localStorage.getItem(HikeGear.mine("pb-hike"))).steps);
+      await page.locator(".hike-power", { hasText: /^Skateboard$/ }).click(); await page.waitForTimeout(150);
+      const hopOn = await page.locator(".hike-go").innerText(); await page.locator(".hike-go").click(); await page.waitForTimeout(200);
+      const armed = await page.locator(".hike-feet.decking.deck-board").count() === 1 && await page.locator(".hike-deck-trick").innerText() === "Kickflip" &&
+        await page.locator(".hike-deck-coast").isVisible() && await page.locator(".hike-deck-push").innerText() === "Pump" && !(await page.locator(".hike-foot").first().isVisible()) &&
+        await page.locator(".hike-power.run", { hasText: "Skateboard" }).count() === 0;
+      const b0 = await steps();
+      for (let i = 0; i < 3; i++) { await page.locator(".hike-deck-push").dispatchEvent("pointerdown"); await page.waitForTimeout(60); }
+      const pumped = await steps() - b0, running = await page.locator(".hike-power.run", { hasText: "Skateboard" }).count() === 1;
+      await page.waitForTimeout(5300);
+      ok(hopOn === "Hop on" && armed && pumped === 15 && running && await page.locator(".hike-feet.decking").count() === 0 && await page.locator(".hike-power.rest", { hasText: "Skateboard" }).count() === 1,
+        "Skateboard: Hop on, then Kickflip / Coast / Pump; its 5 s start with the first pump; off and recharging after (owner, Dec 17 2026) " + pumped);
+      await page.locator(".hike-power", { hasText: /^Bike$/ }).click(); await page.waitForTimeout(150); await page.locator(".hike-go").click(); await page.waitForTimeout(200);
+      ok(await page.locator(".hike-go").innerText() === "Wheelie" && !(await page.locator(".hike-go").isDisabled()) && await page.locator(".hike-feet.pedalling").count() === 1,
+        "Bike: the go button is Wheelie while you pedal (owner, Dec 17 2026)");
+      await page.waitForTimeout(5300);
       await page.evaluate(n => { const k = HikeGear.mine("pb-hike"), g = JSON.parse(localStorage.getItem(k)); g.steps = n; g.wait = {}; localStorage.setItem(k, JSON.stringify(g)); }, s0); // back to where it was
     }
     ok(await page.evaluate(() => HikeItems.GEAR.filter(k => k.draft && !k.winter).every(k => HikeItems.offered(k) && HikeGear.unlocked(k))), "developer mode on: new ideas (drafts) open too");

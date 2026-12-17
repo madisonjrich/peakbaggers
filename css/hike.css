@@ -264,3 +264,16 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 #app .hike-go.run .hike-lbl, #app .hike-go.rest .hike-lbl { mix-blend-mode: difference; }
 #app .hike-go.rest { border-color: #9a9a9a; }
 #app .hike-go:disabled:not(.run):not(.rest) { border-color: #dcdcdc; color: #9a9a9a; }
+/* Boards, skates and the scooter (owner, Dec 17 2026; js/hikedeck.js): Trick on top, Coast under it, then Pump / Push
+   (boards, scooter) or Left and Right (skates). The go button steps aside while you're on. */
+#app .hike-deck { display: none; grid-column: 1 / -1; min-height: 48px; border: 1.5px solid #000; border-radius: 16px; background: #fff; color: #000;
+  font: 500 18px var(--sign-font); touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+#app .hike-deck:active { background: #000; color: #fff; }
+#app .hike-deck-push { min-height: 72px; background: #000; color: #fff; font-size: 24px; }
+#app .hike-deck-push:active { scale: .97; }
+.hike-feet.decking { grid-template-columns: 1fr 1fr; }
+#app .hike-feet.decking .hike-go, #app .hike-feet.decking .hike-hop, #app .hike-feet.decking .hike-ski, #app .hike-feet.decking .hike-pedal { display: none; }
+#app .hike-feet.decking .hike-deck-trick, #app .hike-feet.deck-skate .hike-deck-coast, #app .hike-feet.deck-board .hike-deck-coast,
+#app .hike-feet.deck-board .hike-deck-push, #app .hike-feet.deck-scooter .hike-deck-push { display: block; }
+#app .hike-feet.deck-board .hike-foot, #app .hike-feet.deck-scooter .hike-foot { display: none; }
+#app .hike-feet.deck-skate .hike-foot { display: block; }

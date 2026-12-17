@@ -21,19 +21,19 @@
 // The game (js/screens/hike.js) hands over its draw / move / tap / save / finish with bind().
 var HikePowers = (function () {
   "use strict";
-  var h = U.h, WAIT_MS = HikeItems.S * 1000, SLIDE_GRADE = 10, CAP = 50;
+  var h = U.h, WAIT_MS = HikeItems.S * 1000, SLIDE_GRADE = 10, CAP = 50, PEDAL_MS = 300; // PEDAL_MS = a half turn of the cranks
   // The go button's word for each Peak Power-up (owner's, Dec 17 2026: Pedal, Hop, Get a ride, Light the fuse, Hit the
   // gas, Take off, Gallop, Mow, Launch, Jump, Spin, Boing, Push, Eat gummy worms; the rest Claude's).
   /** @type {Record<string, string>} */
   var ACT = { bunny: "Hop", bigfoot: "Stomp", moonwalk: "Moonwalk",
     tiny: "Shrink", angry: "Run!", giant: "Grow", magic: "Get a ride",
-    sloth: "Slow down", pogo: "Boing", bike: "Pedal", zip: "Zip", skate: "Skate", bushwhack: "Bushwhack", blades: "Skate",
+    sloth: "Slow down", pogo: "Boing", bike: "Pedal", zip: "Zip", skate: "Hop on", bushwhack: "Bushwhack", blades: "Lace up",
     moosey: "Gallop", jump: "Jump", speed: "Speed walk", sugar: "Eat gummy worms", ninja: "Spin", cannon: "Light the fuse", glider: "Take off",
     horse: "Gallop", tramp: "Jump", hotair: "Fire the burner", car: "Hit the gas", uni: "Pedal", rocket: "Launch",
     goat: "Climb", teleport: "Teleport", gravity: "Float", mule: "Giddy up", trex: "Stomp along", mower: "Mow",
     golf: "Drive", parade: "Wave", eagle: "Fly", warp: "Warp", dragon: "Fly", ufo: "Beam me up", fever: "Go for the top",
-    board: "Ride", skates: "Skate", slide: "Sit down", sled2: "Hit the throttle",
-    scooter: "Push", dirtbike: "Rev it", atv: "Hit the throttle", boat: "Full throttle", jet: "Launch",
+    board: "Strap in", skates: "Lace up", slide: "Sit down", sled2: "Hit the throttle",
+    scooter: "Hop on", dirtbike: "Rev it", atv: "Hit the throttle", boat: "Full throttle", jet: "Launch",
     calves: "Calf raises", heli: "Call the helicopter" };
   /** @param {Power} k */
   function act(k) { return ACT[k.id] || (k.kind === "hold" ? "Hold to go" : "Go"); }
@@ -53,7 +53,7 @@ var HikePowers = (function () {
   function live(game) { return !!(game.boostEnd && game.boostEnd > Date.now()); }
   /** You're doing something other than walking: a boost, a ride, holding, pedalling or skiing (owner, Dec 12 2026:
    * "Only interact with the other hiker or animals when you are walking"). @param {Parts} p */
-  function busy(p) { return live(p.game) || !!p.carry || !!p.pedal || !!p.ski || !!p.float; }
+  function busy(p) { return live(p.game) || !!p.carry || !!p.pedal || !!p.ski || !!p.float || !!p.deck; }
   /** Held in place: under an avalanche (you dig your way out) or a hiker or bear is asking you something. No Peak Power-up
    * or Ski starts then (review, Dec 13 2026: the car, moose, bike, hop and skis used to carry you off still buried,
    * and a ride could leave the question hanging). @param {Parts} p */
@@ -63,13 +63,14 @@ var HikePowers = (function () {
   /** @param {Parts} p */
   function buttons(p) {
     endSwitch(p);
+    HikeDeck.paint(p); // on a board or skates: their own buttons (js/hikedeck.js)
     var game = p.game, bunny = HikeGear.on("bunny");
     if (p.feet) {
       var next = game.foot === "L" ? "R" : game.foot === "R" ? "L" : "";
       var dig = HikeDisaster.stuck(); // under an avalanche the step buttons dig (js/hikedisaster.js)
       p.feet.querySelectorAll("[data-foot]").forEach(function (b) {
         b.classList.toggle("next", !dig && !!next && b.getAttribute("data-foot") === next);
-        var say = dig ? "Dig" : b.getAttribute("data-foot") === "L" ? "Left" : "Right";
+        var say = dig ? "Dig" : live(game) && game.boostId === "ninja" ? "Spin" : b.getAttribute("data-foot") === "L" ? "Left" : "Right"; // Ninja: two Spin buttons (owner, Dec 17 2026)
         if (b.textContent !== say) b.textContent = say;
       });
       var pogo = live(game) && game.boostId === "pogo";
@@ -85,11 +86,11 @@ var HikePowers = (function () {
     var box = p.powers, run = live(game), wait = game.wait || {}, now = Date.now();
     var mine = HikeGear.powers().filter(function (k) { return HikeGear.ready(k); }); // unlocked and picked
     /** @param {Power} k */
-    function isOn(k) { return k.kind === "switch" ? HikeGear.on(k.id) : (run && game.boostId === k.id) || (!!p.carry && p.carry.id === k.id) || (!!p.pedal && k.kind === "pedal"); }
+    function isOn(k) { return k.kind === "switch" ? HikeGear.on(k.id) : (run && game.boostId === k.id) || (!!p.carry && p.carry.id === k.id) || (!!p.pedal && k.kind === "pedal") || (!!p.deck && p.deck.id === k.id && p.deck.end > 0); }
     /** "run" = going, "rest" = recharging, "" = ready @param {Power} k */
     function phase(k) { return isOn(k) ? "run" : (wait[k.id] || 0) > now ? "rest" : ""; }
-    var sel = selected(p, mine), blocked = !!p.carry || !!p.float || !!p.pedal || held(p);
-    var want = mine.map(function (k) { return k.id + (isOn(k) ? "+" : "") + phase(k); }).join(",") + (p.carry || p.float || p.pedal ? ",busy" : "") + (held(p) ? ",held" : "") + ",sel=" + (sel ? sel.id : "");
+    var sel = selected(p, mine), blocked = !!p.carry || !!p.float || !!p.pedal || !!p.deck || held(p);
+    var want = mine.map(function (k) { return k.id + (isOn(k) ? "+" : "") + phase(k); }).join(",") + (p.carry || p.float || p.pedal ? ",busy" : "") + (held(p) ? ",held" : "") + (p.deck ? ",deck" + (p.deck.end ? "on" : "") : "") + ",sel=" + (sel ? sel.id : "");
     if (box.dataset.want === want) return; // nothing changed: leave the buttons alone (the bars move by CSS)
     box.dataset.want = want;
     var x = box.scrollLeft; // the test row (Developer mode) keeps its place as the buttons are rebuilt
@@ -112,10 +113,11 @@ var HikePowers = (function () {
     if (!sel) return;
     var ph0 = phase(sel), hold0 = sel.kind === "hold", gofill = h("span", { class: "hike-fill", "aria-hidden": "true" });
     U.clear(go);
-    go.append(gofill, h("span", { class: "hike-lbl" }, ph0 === "run" && !hold0 ? sel.name : act(sel)));
-    go.className = "hike-go no-swipe" + (ph0 ? " " + ph0 : "") + (hold0 ? " hold" : "");
+    var wheel = !!p.pedal && p.pedal.look === "bike" && p.pedal.id === sel.id; // biking: the go button is Wheelie
+    go.append(gofill, h("span", { class: "hike-lbl" }, wheel ? "Wheelie" : ph0 === "run" && !hold0 ? sel.name : act(sel)));
+    go.className = "hike-go no-swipe" + (ph0 ? " " + ph0 : "") + (hold0 || wheel ? " hold" : "");
     go.dataset.id = sel.id;
-    /** @type {HTMLButtonElement} */ (go).disabled = ph0 === "rest" || (ph0 === "run" && !hold0) || (blocked && !isOn(sel));
+    /** @type {HTMLButtonElement} */ (go).disabled = !wheel && (ph0 === "rest" || (ph0 === "run" && !hold0) || (blocked && !isOn(sel)));
     paintBar(p, sel, gofill, ph0, now);
   }
   /** a button's loading bar for its phase @param {Parts} p @param {Power} k @param {HTMLElement} fill @param {string} ph @param {number} now */
@@ -126,12 +128,19 @@ var HikePowers = (function () {
   }
   /** what the go button does when pressed (hold ones) or tapped (the rest) @param {Parts} p @param {boolean} down pointerdown */
   function goPress(p, down) {
+    if (p.pedal && p.pedal.look === "bike") { // the go button is Wheelie while you bike: hold it (owner, Dec 17 2026)
+      var pd = p.pedal;
+      if (down && !pd.wheelie) { pd.wheelie = true; var c = C();
+        window.addEventListener("pointerup", function () { pd.wheelie = false; c.draw(p); }, { once: true });
+        (function frame() { if (!p.scene.isConnected || !pd.wheelie || p.pedal !== pd) return; c.draw(p); requestAnimationFrame(frame); })(); }
+      return;
+    }
     var id = p.go && p.go.dataset.id, k = HikeGear.powers().filter(function (x) { return x.id === id; })[0];
     if (!k || (k.kind === "hold") !== down) return;
     if (down) press(p, k); else use(p, k);
   }
   /** when k's run ends (ms) @param {Parts} p @param {Power} k */
-  function endOf(p, k) { return k.kind === "switch" ? p.game.swEnd || 0 : p.carry && p.carry.id === k.id ? p.carry.end : p.pedal ? p.pedal.end : p.game.boostEnd || 0; }
+  function endOf(p, k) { return k.kind === "switch" ? p.game.swEnd || 0 : p.deck && p.deck.id === k.id ? p.deck.end : p.carry && p.carry.id === k.id ? p.carry.end : p.pedal ? p.pedal.end : p.game.boostEnd || 0; }
   // A switch's 5 seconds are up (checked 4 times a second by the game, and on opening it): it goes off.
   /** @param {Parts} p */
   function endSwitch(p) {
@@ -162,6 +171,8 @@ var HikePowers = (function () {
     var game = p.game, c = C();
     if (held(p)) return; // buried or being asked
     if ((game.wait && (game.wait[k.id] || 0) > Date.now())) return; // still recharging
+    if (p.deck && !p.deck.end) p.deck = undefined; // got on a board but didn't go: off again
+    if (k.kind === "deck") { HikeDeck.arm(p, k); return; } // boards, skates, the scooter (js/hikedeck.js)
     if (k.kind === "switch") { // on for 5 seconds, then off and recharging (owner, Dec 17 2026)
       if (HikeGear.on(k.id)) return;
       stopBoost(game); stopSwitch(game);
@@ -201,7 +212,7 @@ var HikePowers = (function () {
   function active(p) {
     var g = p.game, id = g.puId;
     if (!id) return false;
-    return (live(g) && g.boostId === id) || (!!p.carry && p.carry.id === id) || (!!p.pedal && p.pedal.id === id) || (g.swId === id && HikeGear.on(id));
+    return (live(g) && g.boostId === id) || (!!p.carry && p.carry.id === id) || (!!p.pedal && p.pedal.id === id) || (g.swId === id && HikeGear.on(id)) || (!!p.deck && p.deck.id === id && p.deck.end > 0);
   }
   /** steps it can still move you (Infinity when none is going) @param {Parts} p */
   function room(p) { return active(p) ? Math.max(0, CAP - (p.game.steps - (p.game.puFrom || 0))) : Infinity; }
@@ -220,6 +231,7 @@ var HikePowers = (function () {
     if (p.carry) { rest(p.game, p.carry.id, now); p.carry = undefined; }
     if (p.pedal) { rest(p.game, p.pedal.id || "bike", now); p.pedal = undefined; }
     if (p.ski) p.ski = false;
+    if (p.deck) { if (p.deck.end) rest(p.game, p.deck.id, now); p.deck = undefined; }
     p.holding = false;
     C().save(p.game);
   }
@@ -341,16 +353,33 @@ var HikePowers = (function () {
     (function tick() {
       if (!p.pedal || p.pedal.end !== end) { c.draw(p); return; } // stopped at a summit (halt)
       if (!p.scene.isConnected) { p.pedal = undefined; rest(p.game, k.id, end); c.save(p.game); return; } // left: the recharge still runs
-      if (Date.now() < end) { setTimeout(tick, 100); return; }
+      if (Date.now() < end) { coast(p); setTimeout(tick, 100); return; }
       p.pedal = undefined; rest(p.game, k.id, end); c.save(p.game); c.draw(p);
     })();
+  }
+  // Bike: stop pedalling and you coast with the slope (owner, Dec 17 2026: "coast back or forward by the slope when not
+  // pedalling"), checked every 0.1 s. Claude's numbers: after 0.4 s without a pedal, 1.2 steps a second per % of grade
+  // downhill (at most 12), backwards uphill (at most 6).
+  /** @param {Parts} p */
+  function coast(p) {
+    var pd = p.pedal;
+    if (!pd || pd.look !== "bike" || performance.now() - (pd.at || 0) < 400) return;
+    var gr = HikeSim.at(p.r, p.game.steps).grade;
+    pd.owed = (pd.owed || 0) + Math.max(-6, Math.min(12, -gr * 1.2)) * 0.1;
+    var k = pd.owed > 0 ? Math.floor(pd.owed) : Math.ceil(pd.owed);
+    if (!k) { C().draw(p); return; }
+    pd.owed -= k; if (k > 0) k = Math.min(k, room(p));
+    if (k) C().move(p, k);
+    capCheck(p);
   }
   /** one push on a pedal; the same pedal twice in a row does nothing (like the feet) @param {Parts} p @param {"L" | "R"} side */
   function pedalOnce(p, side) {
     if (!p.pedal || held(p) || p.pedal.side === side) return;
     p.pedal.side = side;
     p.pedal.turn += 1;
-    C().tap(p, p.pedal.mult);
+    var t0 = p.pedal.at = performance.now(), c = C(); // the legs go round with the cranks, smoothly (owner, Dec 17 2026: "Legs pedal")
+    (function frame() { if (!p.scene.isConnected || !p.pedal) return; c.draw(p); if (performance.now() - t0 < PEDAL_MS) requestAnimationFrame(frame); })();
+    c.tap(p, p.pedal.mult);
   }
 
   // Balloon pack (js/hikeballoon.js): float up, zoom out, a bird pops the balloons, back down. No steps change.
@@ -380,12 +409,17 @@ var HikePowers = (function () {
   /** what the side view draws for the Peak Power-ups going on @param {Parts} p */
   function mode(p) {
     var game = p.game, run = live(game);
-    return { big: run && game.boostId === "bigfoot", chase: !!p.carry && p.carry.kind === "run", pedal: p.pedal ? p.pedal.turn * Math.PI : -1, ski: !!p.ski, scoot: !!p.carry && p.carry.kind === "slide" && !sliding(p),
+    var d = p.deck, dst = d ? HikeDeck.style(d.look) : "";
+    return { deckCarry: d && dst !== "skate" ? d.look : "", trick: HikeDeck.trickAt(p), deckLook: d && dst === "skate" ? d.look : "", big: run && game.boostId === "bigfoot", chase: !!p.carry && p.carry.kind === "run", pedal: p.pedal ? (p.pedal.turn - 1 + (p.pedal.at ? Math.min(1, (performance.now() - p.pedal.at) / PEDAL_MS) : 1)) * Math.PI : -1, wheelie: !!p.pedal && !!p.pedal.wheelie, ski: !!p.ski, scoot: !!p.carry && p.carry.kind === "slide" && !sliding(p),
       look: run && game.boostId ? (HikeItems.POWERS.filter(function (k) { return k.id === game.boostId; })[0] || { look: "" }).look || "" : "", uni: !!p.pedal && p.pedal.look === "uni" };
   }
 
   /** redraw the picture (js/hikemeet.js) @param {Parts} p */
   function redraw(p) { C().draw(p); }
 
-  return { bind: bind, goPress: goPress, room: room, capCheck: capCheck, halt: halt, held: held, buttons: buttons, floatAway: floatAway, hop: hop, live: live, busy: busy, ride: carry, redraw: redraw, ski: ski, pedalOnce: pedalOnce, mode: mode };
+  // what js/hikedeck.js needs from here
+  var kit = { stopOthers: function (/** @type {Game} */ g) { stopSwitch(g); stopBoost(g); }, begin: begin, rest: rest, glide: glide,
+    tap: function (/** @type {Parts} */ p, /** @type {number} */ k) { C().tap(p, k); }, save: function (/** @type {Parts} */ p) { C().save(p.game); } };
+
+  return { kit: kit, bind: bind, goPress: goPress, room: room, capCheck: capCheck, halt: halt, held: held, buttons: buttons, floatAway: floatAway, hop: hop, live: live, busy: busy, ride: carry, redraw: redraw, ski: ski, pedalOnce: pedalOnce, mode: mode };
 })();

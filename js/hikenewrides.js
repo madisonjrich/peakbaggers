@@ -2,7 +2,7 @@
 // HIKING SIMULATOR: THE NEW PEAK POWER-UPS (owner's list, Dec 16 2026), drawn. Drafts in js/hikeitems.js until the owner
 // puts them in the game. Rides you hold, each faster than the last (owner: "Rides that ramp up in speed, each with a
 // funny quirk"): scooter (rings its bell), dirt bike (a cloud of smoke), ATV (a ranger's light flashing behind you,
-// slowly), boat (a powerboat; js/hikeworld.js turns the trail into waves), jet plane (flames, and a wobble). Say something: a speech bubble. Calf workout:
+// slowly), boat (a powerboat; js/hikeworld.js turns the trail into waves), jet plane (taxi, a 1 s hop into the air, land). Say something: a speech bubble. Calf workout:
 // calf raises in place and calves like bowling balls (owner's line). Drawn around (0, 0) = your boots on the trail.
 // Shapes, colours and the lines the hiker says are Claude's.
 var HikeNewRides = (function () {
@@ -24,9 +24,13 @@ var HikeNewRides = (function () {
     g.save(); g.rotate(-Math.atan(VERT * grade / 100)); g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = INK;
     var jig = Math.sin(ms / 45) * 0.8;
     if (kind === "scooter") { // standing on a kick scooter, a little bell ringing now and then
+      // frac = 0..1 through a Trick (js/hikedeck.js), else -1: you jump and the scooter spins round under you (a tailwhip)
+      var tk = frac > 0 && frac < 1 ? frac : -1, jmp = tk >= 0 ? Math.sin(Math.PI * tk) * 28 : 0;
+      g.translate(0, -jmp); g.save(); if (tk >= 0) { g.translate(0, 4); g.scale(Math.cos(tk * Math.PI * 2), 1); g.translate(0, -4); }
       g.beginPath(); g.rect(-12, -6, 24, 3); paint(g, "#3A9FD8", 1.2);
       wheel(g, -10, -2.5, 2.5, ms); wheel(g, 12, -2.5, 2.5, ms);
       g.lineWidth = 2; g.beginPath(); g.moveTo(12, -5); g.lineTo(16, -38); g.moveTo(12, -38); g.lineTo(20, -38); g.stroke();
+      g.restore();
       if (Math.floor(ms / 700) % 3 === 0) { g.lineWidth = 1; g.beginPath(); g.arc(22, -42, 4, -0.8, 0.8); g.arc(22, -42, 7, -0.8, 0.8); g.stroke(); } // ring ring
       g.translate(0, -6); me(g, { pose: 0, me: { ski: true } });
     } else if (kind === "dirtbike") { // a dirt bike, smoke puffing out behind
@@ -53,8 +57,12 @@ var HikeNewRides = (function () {
       g.beginPath(); g.moveTo(8, -16); g.lineTo(14, -26); g.lineTo(18, -16); g.closePath(); g.fillStyle = "rgba(159, 211, 240, .8)"; g.fill(); g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke(); // windshield
       g.beginPath(); g.roundRect(-36, -22, 9, 12, 2); paint(g, "#2a2a2a", 1.2); g.lineWidth = 1.6; g.beginPath(); g.moveTo(-32, -10); g.lineTo(-32, 0); g.stroke(); // outboard motor
       g.translate(-6, -16); me(g, { pose: 0, me: { sit: true } });
-    } else { // the jet: you sit on top of it, flames out the back, a little wobble
-      g.rotate(Math.sin(ms / 120) * 0.03);
+    } else { // the jet: you sit on top of it, flames out the back. Owner, Dec 17 2026: "Launch so you're not just on the
+      // ground. Super fast, about 1 second launch to land": taxi up the trail, a 1 s hop into the air, land and roll
+      var air = frac > 0.4 && frac < 0.6 ? (frac - 0.4) / 0.2 : -1;
+      if (air >= 0) { g.translate(0, -Math.sin(Math.PI * air) * 110); g.rotate(-Math.cos(Math.PI * air) * 0.35); }
+      else g.rotate(Math.sin(ms / 120) * 0.03);
+      if (air < 0) { g.fillStyle = INK; [-22, 14].forEach(function (x) { g.beginPath(); g.arc(x, -4, 3.5, 0, Math.PI * 2); g.fill(); }); g.strokeStyle = INK; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-22, -8); g.lineTo(-22, -4); g.moveTo(14, -8); g.lineTo(14, -4); g.stroke(); } // wheels down on the trail
       g.beginPath(); g.moveTo(-36, -14); g.lineTo(26, -16); g.quadraticCurveTo(38, -12, 26, -8); g.lineTo(-34, -8); g.closePath(); paint(g, "#c9ccd1", 1.4);
       g.beginPath(); g.moveTo(-4, -12); g.lineTo(-16, 2); g.lineTo(-8, 2); g.lineTo(6, -10); g.closePath(); paint(g, "#9aa0a8", 1.2); // wing
       g.beginPath(); g.moveTo(-34, -14); g.lineTo(-38, -26); g.lineTo(-30, -26); g.lineTo(-26, -14); g.closePath(); paint(g, "#D21219", 1.2); // tail
