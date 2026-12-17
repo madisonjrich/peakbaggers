@@ -114,7 +114,7 @@ var HikeNew = (function () {
   }
 
   // ---- in your hands (instead of the pole) ----
-  var HELD = ["rockband", "chaos", "pikachu", "tommy", "bucatini", "meatballs", "sevens", "sleeve"];
+  var HELD = ["rockband", "chaos", "pikachu", "tommy", "bucatini", "sevens", "sleeve"];
   /** which new hand-held thing, if any @param {string[]} wear */
   function held(wear) { return HELD.filter(function (id) { return has(wear, id); })[0] || ""; }
   /** @param {string} id */
@@ -178,22 +178,19 @@ var HikeNew = (function () {
       for (var c = 0; c < 5; c++) { var f = (t * 2.2 + c / 5) % 1; g.globalAlpha = f > 0.85 ? (1 - f) / 0.15 : 1; g.beginPath(); g.roundRect(gx + 25 + f * 70, gy - 0.9, 4, 1.8, 0.9); paint(g, "#c9a046", 0.5); }
       g.globalAlpha = 1;
       if ((t * 12) % 1 < 0.5) { g.fillStyle = GOLD; g.beginPath(); g.moveTo(gx + 23, gy - 2.5); g.lineTo(gx + 28, gy); g.lineTo(gx + 23, gy + 2.5); g.closePath(); g.fill(); } // flash
-    } else if (id === "bucatini") { // a fork held up, one very long noodle hanging off it, swaying
-      g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 8, sy - 4); g.lineTo(sx + 11, sy - 14); arm(g);
-      g.lineWidth = 1.2; g.strokeStyle = "#8a8d94"; g.beginPath(); g.moveTo(sx + 11, sy - 12); g.lineTo(sx + 13, sy - 26); [-1.5, 0, 1.5].forEach(function (d) { g.moveTo(sx + 13 + d, sy - 26); g.lineTo(sx + 13 + d, sy - 31); }); g.stroke();
-      g.strokeStyle = "#e8c36a"; g.lineWidth = 2; g.beginPath(); g.moveTo(sx + 13, sy - 28);
-      for (var n = 1; n <= 12; n++) { var yy = sy - 28 + n * 6; g.lineTo(sx + 14 + Math.sin(n * 0.9 + t * 2) * (2 + n * 0.5), Math.min(yy, -2)); } g.stroke();
-    } else if (id === "meatballs") { // a bowl held out in front, three meatballs (no meat)
-      g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 13, sy + 5); arm(g);
-      var mx = sx + 18, my = sy + 4;
-      [[-4, -2], [0, -4], [4, -2]].forEach(function (d) { g.beginPath(); g.arc(mx + d[0], my + d[1], 2.6, 0, Math.PI * 2); paint(g, "#7b4a2a", 0.8); });
-      g.beginPath(); g.moveTo(mx - 8, my - 1); g.quadraticCurveTo(mx, my + 9, mx + 8, my - 1); g.closePath(); paint(g, PAPER, 1);
+    } else if (id === "bucatini") { // arm down at your side, holding one very long noodle that dangles and wiggles along
+      // behind you (owner, Dec 17 2026: "The bucatini wiggle looks good, but keep your arms at your side, hold on to it, and have it dangle behind you")
+      var nx = sx - 3, ny = sy + 15;
+      g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx - 2, sy + 8); g.lineTo(nx, ny); arm(g);
+      g.strokeStyle = "#e8c36a"; g.lineWidth = 2; g.beginPath(); g.moveTo(nx, ny);
+      for (var n = 1; n <= 14; n++) g.lineTo(nx - n * 2.6, Math.min(ny + n * 2.8 + Math.sin(n * 0.9 + t * 4) * (1 + n * 0.3), -1.5)); // trailing behind, never through the ground
+      g.stroke();
     } else if (id === "sevens") { // a latte held out in front, with 7s on the side of the cup (owner, Dec 16 2026)
       g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 8, sy + 7); g.lineTo(sx + 13, sy + 2); arm(g);
       var lx = sx + 15, ly = sy - 4;
       g.beginPath(); g.moveTo(lx - 4.5, ly - 7); g.lineTo(lx + 4.5, ly - 7); g.lineTo(lx + 3.4, ly + 5); g.lineTo(lx - 3.4, ly + 5); g.closePath(); paint(g, PAPER, 1); // the cup
       g.beginPath(); g.ellipse(lx, ly - 7, 4.5, 1.3, 0, 0, Math.PI * 2); paint(g, "#c49a6c", 0.8); // the latte
-      g.fillStyle = "#D21219"; g.font = "700 5px Roboto, sans-serif"; g.textAlign = "center"; g.fillText("77", lx, ly + 2);
+      g.fillStyle = "#D21219"; g.font = "700 5px Roboto, sans-serif"; g.textAlign = "center"; g.fillText("7S", lx, ly + 2); // "7S", not 77 (owner, Dec 17 2026)
       g.strokeStyle = "rgba(140,140,140,.7)"; g.lineWidth = 0.8; var st = Math.sin(t * 3) * 1.5; g.beginPath(); g.moveTo(lx - 1, ly - 9); g.quadraticCurveTo(lx - 3 + st, ly - 13, lx - 1, ly - 17); g.stroke(); // steam
     } else if (id === "sleeve") { // a long sleeve over the near (left) arm, right down past the hand (owner, Dec 16 2026)
       g.strokeStyle = "#5b6b8a"; g.lineWidth = 6; g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 6, sy + 9); g.lineTo(sx + 13, sy + 11); g.stroke();
