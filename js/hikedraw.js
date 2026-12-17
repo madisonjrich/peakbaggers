@@ -28,7 +28,7 @@ var HikeDraw = (function () {
    * a bunny hop (-1 = none), ms = a clock, meet = a slap or wave going on (js/hikemeet.js), gone = bears that gave you
    * a ride, pedal = the bike's crank angle (-1 = not biking), chase = the Angry bear is after you, ski = holding Ski,
    * finale = seconds into driving off at the end (-1 = not yet).
-   * @typedef {{ big: boolean, carry: string, frac: number, float: number, popped: boolean, pose: number, hop: number, ms: number, meet?: { kind: string, i: number, choice: string, t: number } | null, gone?: number[], pedal?: number, chase?: boolean, ski?: boolean, scoot?: boolean, look?: string, uni?: boolean, finale?: number, tween?: number, spin?: number, wheelie?: boolean, pre?: string }} Mode */
+   * @typedef {{ big: boolean, carry: string, frac: number, float: number, popped: boolean, pose: number, hop: number, ms: number, meet?: { kind: string, i: number, choice: string, t: number } | null, gone?: number[], pedal?: number, chase?: boolean, ski?: boolean, scoot?: boolean, look?: string, uni?: boolean, finale?: number, tween?: number, spin?: number, wheelie?: boolean, pre?: string, low?: number, fall?: number }} Mode */
   /** @param {HTMLCanvasElement} c @param {HikeRoute} r @param {number} step @param {number} [party] @param {Mode} [mode] */
   function scene(c, r, step, party, mode) {
     var t = party === undefined || party < 0 || party >= HikeParty.S ? -1 : party;
@@ -40,7 +40,7 @@ var HikeDraw = (function () {
     // Keep the trail ahead and behind in the frame: the hiker sits lower on the way up, higher on the way down,
     // going by the average slope across the view (smooth, so the picture doesn't jump at a bend).
     var slope = (HikeSim.groundAt(r, (ftNow + VIEW_FT / 2) / 5280) - HikeSim.groundAt(r, (ftNow - VIEW_FT / 2) / 5280)) / VIEW_FT * VERT;
-    var hy = h * (0.6 + 0.2 * Math.max(-1, Math.min(1, slope)));
+    var hy = (h - (md.low || 0)) * (0.6 + 0.2 * Math.max(-1, Math.min(1, slope))); // low = extra buttons over the bottom of the picture
     // The Helicopter climbs until almost the whole mountain shows (owner, Dec 12 2026): zoom out to fit the route,
     // and stretch the heights so the profile still reads at that size.
     var far = heli ? HikeHeli.far(md.frac) : 0, zFit = Math.min(0.34, 0.95 * w / (end * px));
@@ -74,7 +74,7 @@ var HikeDraw = (function () {
     HikeWorld.waves(v, from, to, md.ms); // Boat: the trail turns into waves
     if (cold && near && HikeGear.wearing("shoes")) HikeWear.prints(g, xy, ftNow, px); // snowshoe prints
     if (md.big) HikeExtras.prints(g, xy, ftNow, px); // Bigfoot's footprints
-    if (near) { HikeMeet.passers(v, step, end, md.meet || null); HikeWorld.crowd(v); } // Parade: the crowd
+    if (near) { HikeMeet.passers(v, step, end, md.meet || null); HikeWorld.crowd(v); HikeWorld.ranger(v); } // Parade: the crowd
     if (near && !heli && fin < 0) HikePseudo.trail(g, xy, ftNow, hx, hy, md.ms, step, HikeWeather.wet(wx)); // bubbles, gold prints, bills, honks (js/hikepseudo.js)
     HikeArt.flags(g, xy, r.peaks, here.mi, t < 0 ? 1 : Math.min(1, t * 2));
     if (md.chase) HikeCar.chaser(g, xy(ftNow - 62), md.ms, xy(ftNow - 59)); // the Angry bear, right behind you
@@ -89,6 +89,7 @@ var HikeDraw = (function () {
     if (near && !heli && fin < 0) { HikeFun.follow(g, xy, ftNow, me.gear, md.pose); HikeNew.follow(g, xy, ftNow, me.gear); } // Little Loki, the llama, the baby moose walking behind; Rex the ghost
     if (md.ski) me.ski = true;
     if (md.tween !== undefined && md.tween >= 0) me.tween = md.tween; // Slow mode: the legs part way through a step
+    if (md.look === "blades" || md.look === "skates") me.shoes = md.look; // on the feet, wherever the legs go (owner, Dec 17 2026)
     if (md.look === "pogo") me.pogo = true; // feet together on the pegs, knees still (owner, Dec 17 2026)
     var lift = fl >= 0 ? HikeBalloon.rise(fl) : t >= 0 ? HikeParty.hop(t) : md.hop >= 0 && md.hop < 0.5 ? Math.sin(Math.PI * md.hop / 0.5) * 34 : 0; // a springy bunny hop (owner: "more spring")
     // Meeting someone (js/hikemeet.js, js/hikechat.js): what you do, t seconds in
@@ -96,7 +97,7 @@ var HikeDraw = (function () {
     var act = mt && yo.arm ? { kind: yo.arm, t: mt.t } : undefined;
     lift += yo.lift || 0;
     if ((md.look === "blades" || md.look === "skates") && md.spin !== undefined && md.spin >= 0) lift += Math.sin(Math.PI * md.spin) * 34; // a jumping 360 on skates
-    if (fin >= 0) HikeCar.finale(g, fin, md.ms, [hx, hy], function (gg, sit, pose) { HikeHiker.hiker(gg, 0, pose, false, Object.assign({}, me, { sit: sit, wx: undefined, pedal: undefined, ski: false })); });
+    if (fin >= 0) HikeCar.finale(g, fin, md.ms, [hx, hy], function (gg, sit, pose) { HikeHiker.hiker(gg, 0, pose, false, Object.assign({}, me, { sit: sit, drive: sit, wx: undefined, pedal: undefined, ski: false, shoes: undefined })); });
     else if (!heli) {
       g.save(); g.translate(hx, hy - lift);
       if (me.sit && md.carry !== "car") { // carried: the Moose friend, the Friendly stranger or a bear underneath, or a butt slide
@@ -106,7 +107,7 @@ var HikeDraw = (function () {
         var seat = HikeExtras.under(g, md.carry === "slide" && md.scoot ? "scoot" : md.carry, md.ms, function (gg) { HikeHiker.hiker(gg, 0, step); });
         g.translate(seat[0], seat[1]);
       }
-      if (md.carry === "car") HikeCar.drive(g, md.ms, here.grade, function (gg) { HikeHiker.hiker(gg, 0, md.pose, false, me); });
+      if (md.carry === "car") HikeCar.drive(g, md.ms, here.grade, function (gg) { HikeHiker.hiker(gg, 0, md.pose, false, Object.assign({}, me, { drive: true, shoes: undefined })); });
       else if (HikeNewRides.has(md.carry)) HikeNewRides.draw(g, md.carry, md.ms, here.grade, md.frac, function (gg, o) { // scooter, dirt bike, ATV, boat, jet (js/hikenewrides.js)
         HikeHiker.hiker(gg, 0, o.pose === undefined ? md.pose : o.pose, !!o.cheer, Object.assign({}, me, { wx: undefined }, o.me || {}));
       });
@@ -120,6 +121,11 @@ var HikeDraw = (function () {
         g.translate(0, -up0 - HikeNewRides.lift(look, md.ms)); HikeRides.under(g, look, md.ms, up0); // pogo stick, skates, rocket flames, tailwind
         g.translate(0, -24); g.rotate(HikeRides.spin(look, md.ms, md.spin)); g.translate(0, 24); // Ninja flips round the hips; Speed walker's hips
         if (moon) g.scale(-1, 1); // Moonwalk: facing back, still going forward
+        if (md.fall !== undefined && md.fall >= 0) { // off the unicycle: it rolls on ahead, you tip forward onto the trail and lie there a moment
+          var fk = Math.min(1, md.fall / 0.45), fk2 = fk * fk;
+          g.save(); g.translate(20 + md.fall * 34, 0); HikeRides.unicycle(g, md.fall * 9); g.restore();
+          g.translate(14, 0); g.rotate(fk2 * 1.45); g.translate(-14, 0);
+        }
         if (md.wheelie) { g.translate(-15, 0); g.rotate(-0.4); g.translate(15, 0); } // Bike: a wheelie, up on the back wheel (owner, Dec 17 2026)
         if (me.pedal !== undefined) { if (md.uni) HikeRides.unicycle(g, me.pedal); else HikeKit.bike(g, me.pedal, me.colour); }
         g.translate(yo.dx || 0, 0); if (yo.bow) { g.translate(0, -24); g.rotate(yo.bow); g.translate(0, 24); } // backing away, bowing from the hips

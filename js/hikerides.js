@@ -127,16 +127,11 @@ var HikeRides = (function () {
       y = arc(fly, 190); g.translate(0, -y); g.rotate(-0.5 + fly); me(g, { cheer: true, pose: 1 }); return;
     }
     if (kind === "jump") { y = arc(f, 130); g.translate(0, -y); me(g, { cheer: true, pose: 1 }); return; }
-    if (kind === "rocket") { // Rocket shoes (owner, Dec 17 2026: "Shoes tied on. Launch. Straight up, spin, crash back down.")
+    if (kind === "rocket") { // Rocket shoes (owner, Dec 17 2026: "Shoes tied on. Launch. Straight up, spin", then "Get rid of the crash landing": you land on your feet)
       var up1 = f < 0.12 ? 0 : f < 0.55 ? (f - 0.12) / 0.43 : f < 0.72 ? 1 : f < 0.86 ? 1 - (f - 0.72) / 0.14 : 0;
       y = 110 * (f < 0.55 ? up1 * (2 - up1) : up1 * up1); g.rotate(tilt);
-      if (f >= 0.86) { // crashed: flat on your back for a moment, a dust puff, then up again
-        var lie = f < 0.95 ? 1 : (1 - f) / 0.05;
-        if (f < 0.93) { g.fillStyle = "rgba(170, 150, 120, " + (0.6 * (0.93 - f) / 0.07) + ")"; g.beginPath(); g.ellipse(0, -4, 30 + (f - 0.86) * 300, 8, 0, 0, Math.PI * 2); g.fill(); }
-        g.translate(-10 * lie, 0); g.rotate(-1.45 * lie); g.translate(0, -2 * lie); rocketShoes(g, ms, false); me(g, { pose: 0 }); return;
-      }
       g.translate(0, -y); if (f > 0.5 && f < 0.75) { g.translate(0, -30); g.rotate((f - 0.5) / 0.25 * Math.PI * 4); g.translate(0, 30); } // two spins at the top
-      rocketShoes(g, ms, f < 0.72 && f > 0.04); me(g, { pose: 1, cheer: f > 0.12 && f < 0.5 }); return;
+      me(g, { pose: 1, cheer: f > 0.12 && f < 0.5, me: { shoes: "rocket", fire: f < 0.72 && f > 0.04 } }); return; // the shoes go on the feet (js/hikehiker.js)
     }
     if (kind === "glider") { // hanging under a triangle wing
       y = arc(Math.min(1, f * 1.6), 70) * (f > 0.6 ? 1 - (f - 0.6) / 0.4 : 1);
@@ -199,14 +194,31 @@ var HikeRides = (function () {
       g.fillStyle = "#F07F1A"; g.beginPath(); g.moveTo(52, -38); g.lineTo(70 + Math.sin(ms / 80) * 4, -42); g.lineTo(70 + Math.sin(ms / 90) * 4, -32); g.closePath(); g.fill(); // a little fire
       g.translate(-4, -24); me(g, { pose: 0, me: { sit: true } }); return;
     }
-    // ufo: beamed up, carried, beamed down
-    var up = f < 0.3 ? f / 0.3 : f > 0.7 ? (1 - f) / 0.3 : 1;
-    g.save(); g.translate(0, -150);
-    g.fillStyle = "rgba(248, 186, 15, .25)"; g.beginPath(); g.moveTo(-10, 6); g.lineTo(10, 6); g.lineTo(34, 150 + 34 * Math.tan(tilt)); g.lineTo(-34, 150 - 34 * Math.tan(tilt)); g.closePath(); g.fill(); // the beam stops on the trail, whatever the slope
+    // ufo: beamed up, carried, beamed down; then a little alien pops out of the dome and waves before the UFO flies
+    // off (owner, Dec 17 2026: "UFO needs a little alien that pops out after it sets you back down and waves before
+    // the UFO flies off"). Timing is Claude's: up by 0.25, down by 0.65, the alien 0.65 to 0.88, gone by 1.
+    var up = f < 0.25 ? f / 0.25 : f > 0.45 ? Math.max(0, (0.65 - f) / 0.2) : 1;
+    var pop = f < 0.65 ? 0 : f < 0.7 ? (f - 0.65) / 0.05 : f < 0.83 ? 1 : f < 0.88 ? (0.88 - f) / 0.05 : 0; // the alien, in and out
+    var off = f < 0.88 ? 0 : (f - 0.88) / 0.12; // flying away, up and to the right
+    g.save(); g.translate(off * off * 260, -150 - off * 120);
+    if (f < 0.65) { g.fillStyle = "rgba(248, 186, 15, .25)"; g.beginPath(); g.moveTo(-10, 6); g.lineTo(10, 6); g.lineTo(34, 150 + 34 * Math.tan(tilt)); g.lineTo(-34, 150 - 34 * Math.tan(tilt)); g.closePath(); g.fill(); } // the beam stops on the trail, whatever the slope
+    if (pop > 0) alien(g, pop, ms);
     g.beginPath(); g.ellipse(0, 0, 40, 9, 0, 0, Math.PI * 2); paint(g, "#9aa0a8", 1.8);
     g.beginPath(); g.ellipse(0, -6, 16, 12, 0, Math.PI, 0); paint(g, "#cfe6f5", 1.4);
     g.restore();
-    g.translate(0, -up * 130); g.rotate(Math.sin(ms / 300) * 0.3 * up); me(g, { cheer: true, pose: 0 });
+    g.translate(0, -up * 130); g.rotate(Math.sin(ms / 300) * 0.3 * up); me(g, { cheer: up > 0, pose: 0 });
+  }
+  // The little green alien, up out of the UFO's dome (pop 0..1) and waving.
+  /** @param {CanvasRenderingContext2D} g @param {number} pop @param {number} ms */
+  function alien(g, pop, ms) {
+    g.save(); g.translate(0, -10 - pop * 16); g.lineCap = "round";
+    var wave = Math.sin(ms / 110) * 0.6;
+    g.strokeStyle = INK; g.lineWidth = 1.6; g.beginPath(); g.moveTo(5, 2); g.lineTo(13, -6); g.lineTo(13 + Math.sin(wave) * 6, -13); g.stroke(); // a waving arm
+    g.beginPath(); g.moveTo(-4, -9); g.lineTo(-8, -17); g.moveTo(4, -9); g.lineTo(8, -17); g.stroke(); // antennae
+    g.fillStyle = "#6cc04a"; [[-8, -17], [8, -17]].forEach(function (q) { g.beginPath(); g.arc(q[0], q[1], 2, 0, Math.PI * 2); g.fill(); });
+    g.beginPath(); g.ellipse(0, -1, 8, 9, 0, 0, Math.PI * 2); paint(g, "#6cc04a", 1.4); // head
+    g.fillStyle = INK; [[-3.5, -2], [3.5, -2]].forEach(function (q) { g.beginPath(); g.ellipse(q[0], q[1], 2.2, 3.2, 0, 0, Math.PI * 2); g.fill(); }); // big eyes
+    g.restore();
   }
 
   // What the speed boosts and the size switches look like, drawn on top of the hiker-frame (before or after you).
@@ -222,12 +234,6 @@ var HikeRides = (function () {
   function under(g, look, ms, up) {
     g.save(); g.lineCap = "round"; g.strokeStyle = INK;
     if (look === "pogo") { g.lineWidth = 2; g.beginPath(); g.moveTo(4, -26); g.lineTo(4, up); g.stroke(); g.beginPath(); g.moveTo(-4, -8); g.lineTo(12, -8); g.stroke(); g.lineWidth = 1.2; g.beginPath(); for (var i = 0; i < 4; i++) { g.moveTo(1, -4 + i * 2.4); g.lineTo(7, -3 + i * 2.4); } g.stroke(); }
-    if (look === "blades" || look === "skates") { // under each foot, drawn at the boots
-      g.lineWidth = 1.4; [[-8, 0], [12, 0]].forEach(function (p) {
-        if (look === "blades") { g.fillStyle = "#D21219"; g.fillRect(p[0] - 6, p[1] + 1, 14, 2.4); g.fillStyle = INK; [-4, 0, 4].forEach(function (d) { g.beginPath(); g.arc(p[0] + 1 + d, p[1] + 5, 1.8, 0, Math.PI * 2); g.fill(); }); }
-        else { g.strokeStyle = "#5b5f66"; g.beginPath(); g.moveTo(p[0] - 6, p[1] + 4); g.lineTo(p[0] + 9, p[1] + 4); g.quadraticCurveTo(p[0] + 11, p[1] + 3, p[0] + 10, p[1] + 1); g.stroke(); }
-      });
-    }
     if (look === "tailwind") { g.strokeStyle = "#8a8d94"; g.lineWidth = 1.2; g.beginPath(); for (var j = 0; j < 7; j++) { var t = (ms / 400 + j / 7) % 1, x = -90 + t * 80, y = -60 + j * 9; g.moveTo(x, y); g.lineTo(x + 26, y); } g.stroke(); }
     g.restore();
   }
@@ -243,15 +249,23 @@ var HikeRides = (function () {
     g.restore();
   }
 
-  // Rocket shoes with the laces tied on, flames out of the heels while they're going.
-  /** @param {CanvasRenderingContext2D} g @param {number} ms @param {boolean} fire */
-  function rocketShoes(g, ms, fire) {
+  // Shoes drawn on the hiker's own feet wherever the legs are (owner, Dec 17 2026: "Keep all the shoe items on the
+  // feet"): rocket shoes with the laces tied on (flames out of the heels while going), rollerblades, ice skates.
+  /** @param {CanvasRenderingContext2D} g @param {string} kind @param {number[][]} feet the boots, back and front @param {number} ms @param {boolean} fire */
+  function shoes(g, kind, feet, ms, fire) {
     g.save(); g.lineCap = "round";
-    [[-8, 0], [12, 0]].forEach(function (p) {
-      g.beginPath(); g.roundRect(p[0] - 5, p[1] - 4, 13, 6, 2); paint(g, "#D21219", 1.2);
-      g.strokeStyle = PAPER; g.lineWidth = 1; g.beginPath(); g.moveTo(p[0] - 1, p[1] - 4); g.lineTo(p[0] + 3, p[1] - 1); g.moveTo(p[0] + 3, p[1] - 4); g.lineTo(p[0] - 1, p[1] - 1); g.stroke(); // laces
-      g.fillStyle = "#5b5f66"; g.fillRect(p[0] - 7, p[1] - 3, 3, 4); // the rocket on the heel
-      if (fire) { var l = 12 + Math.sin(ms / 40 + p[0]) * 3; g.fillStyle = "#F07F1A"; g.beginPath(); g.moveTo(p[0] - 7, p[1] + 1); g.lineTo(p[0] - 5.5, p[1] + l); g.lineTo(p[0] - 4, p[1] + 1); g.closePath(); g.fill(); }
+    feet.forEach(function (p) {
+      if (kind === "rocket") {
+        g.beginPath(); g.roundRect(p[0] - 5, p[1] - 4, 13, 6, 2); paint(g, "#D21219", 1.2);
+        g.strokeStyle = PAPER; g.lineWidth = 1; g.beginPath(); g.moveTo(p[0] - 1, p[1] - 4); g.lineTo(p[0] + 3, p[1] - 1); g.moveTo(p[0] + 3, p[1] - 4); g.lineTo(p[0] - 1, p[1] - 1); g.stroke(); // laces
+        g.fillStyle = "#5b5f66"; g.fillRect(p[0] - 7, p[1] - 3, 3, 4); // the rocket on the heel
+        if (fire) { var l = 12 + Math.sin(ms / 40 + p[0]) * 3; g.fillStyle = "#F07F1A"; g.beginPath(); g.moveTo(p[0] - 7, p[1] + 1); g.lineTo(p[0] - 5.5, p[1] + l); g.lineTo(p[0] - 4, p[1] + 1); g.closePath(); g.fill(); }
+      } else if (kind === "blades") {
+        g.fillStyle = "#D21219"; g.fillRect(p[0] - 6, p[1] - 1, 14, 2.4); g.fillStyle = INK;
+        [-4, 0, 4].forEach(function (d) { g.beginPath(); g.arc(p[0] + 1 + d, p[1] + 3, 1.8, 0, Math.PI * 2); g.fill(); });
+      } else if (kind === "skates") {
+        g.strokeStyle = "#5b5f66"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(p[0] - 6, p[1] + 3); g.lineTo(p[0] + 9, p[1] + 3); g.quadraticCurveTo(p[0] + 11, p[1] + 2, p[0] + 10, p[1]); g.stroke();
+      }
     });
     g.restore();
   }
@@ -281,5 +295,5 @@ var HikeRides = (function () {
     g.restore();
   }
 
-  return { worms: worms, has: has, draw: draw, lift: lift, spin: spin, under: under, unicycle: unicycle };
+  return { shoes: shoes, worms: worms, has: has, draw: draw, lift: lift, spin: spin, under: under, unicycle: unicycle };
 })();

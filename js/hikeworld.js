@@ -18,7 +18,8 @@ var HikeWorld = (function () {
   /** @type {Record<string, { kind: string, t: number }>} */ var hits = {};
   /** @type {unknown} */ var route = null;
   var kind = "", here = 0, was = "", boatEnd = -1e9;
-  /** @type {{ at: number, t: number } | null} */ var parade = null;
+  /** @type {{ at: number, t: number, end?: number } | null} */ var parade = null;
+  /** ATV: the ranger's spot on the trail (ft), when the ATV started, when you ran him over @type {{ at: number, t: number, hitT?: number } | null} */ var rngr = null; var LEAVE_S = 2.2;
   /** @type {{ at: number, t: number } | null} */ var thicket = null;
   /** @type {{ what: string, i: number }[]} */ var stack = [];
   /** @type {{ at: number, to: number } | null} */ var mow = null;
@@ -34,10 +35,13 @@ var HikeWorld = (function () {
   /** Each frame, from the scene: what's running (md.carry or a look) and where you are.
    * @param {unknown} r the route @param {string} carry @param {number} ftNow */
   function frame(r, carry, ftNow) {
-    if (r !== route) { route = r; hits = {}; parade = null; thicket = null; stack = []; mow = null; }
+    if (r !== route) { route = r; hits = {}; parade = null; rngr = null; thicket = null; stack = []; mow = null; }
     if (carry === "mower" && was !== "mower") mow = { at: ftNow, to: ftNow + 30 };
     if (carry === "mower" && mow) mow.to = Math.max(mow.to, ftNow + 30); // the mower is about 30 ft ahead of your boots as drawn
     if (carry === "parade" && was !== "parade") parade = { at: ftNow, t: now() };
+    if (carry === "atv" && was !== "atv") rngr = { at: ftNow + 150, t: now() }; // he'll stand 150 ft up the trail (Claude's number)
+    if (rngr && !rngr.hitT && ftNow + 14 >= rngr.at) rngr.hitT = now(); // the ATV's front reaches him
+    if (was === "parade" && carry !== "parade" && parade) parade.end = now(); // over: they run off to the left
     if (carry === "bushwhack" && was !== "bushwhack") thicket = { at: ftNow, t: now() };
     if (carry === "mule" && was !== "mule") stack = [];
     if (was === "boat" && carry !== "boat") boatEnd = now();
@@ -103,7 +107,7 @@ var HikeWorld = (function () {
     if (!thicket) return;
     for (var k = 0; k < 10; k++) {
       var at = thicket.at + 14 + k * 13, p = v.xy(at), tall = (26 + HikeArt.noise(k + 3.1) * 18) * v.px, h = hit("tree", 9000 + k, at);
-      if (Math.abs(at - v.ftNow) > 340) continue;
+      if (Math.abs(at - v.ftNow) > 600) continue;
       if (h) fallen(v.g, p, tall, tall * 0.28, now() - h.t);
       else { v.g.save(); v.g.translate(p[0], p[1]); v.g.lineWidth = 1.5; v.g.lineCap = "round"; spruce(v.g, tall, tall * 0.28, INK, 3); v.g.restore(); }
     }
@@ -179,14 +183,42 @@ var HikeWorld = (function () {
    * @param {SceneView} v */
   function crowd(v) {
     if (!parade) return;
-    var t = now() - parade.t;
+    var t = now() - parade.t, te = parade.end ? now() - parade.end : -1;
+    if (te > LEAVE_S) { parade = null; return; } // all gone
     for (var k = 0; k < 6; k++) {
-      var at = parade.at + 30 + k * 22; if (Math.abs(at - v.ftNow) > 340) continue;
-      var p = v.xy(at), in1 = Math.max(0, Math.min(1, (t - k * 0.18) / 0.9)), run = in1 < 1, g = v.g;
-      g.save(); g.translate(p[0] + (1 - in1) * (1 - in1) * 320, p[1]); g.scale(-0.85, 0.85);
+      var at = parade.at + 30 + k * 22; if (Math.abs(at - v.ftNow) > 600) continue;
+      // owner, Dec 17 2026: "make sure the hikers exit off to the left of the screen after they're done"
+      var out = te < 0 ? 0 : Math.max(0, Math.min(1, (te - k * 0.12) / 1.4));
+      var in1 = Math.max(0, Math.min(1, (t - k * 0.18) / 0.9)), run = in1 < 1 || out > 0, g = v.g;
+      var p = v.xy(at + (1 - in1) * (1 - in1) * 240 - out * out * 420); // in from the right and off to the left ALONG the trail (owner: the profile is solid ground)
+      g.save(); g.translate(p[0], p[1]); g.scale(-0.85, 0.85);
       HikeHiker.hiker(g, 0, run ? Math.floor(t * 12) + k : k, false, undefined, run ? undefined : { kind: "wave", t: 0.3 + ((t + k * 0.3) % 1.2) });
       g.restore();
     }
+  }
+
+  /** ATV (owner, Dec 17 2026: "run over the park ranger and make sure the park ranger actually follows the trail when
+   * they come on screen"): he runs down the trail from the right, stops and yells, and the ATV runs him over: flat on
+   * the trail with stars, then he's left behind. @param {SceneView} v */
+  function ranger(v) {
+    if (!rngr) return;
+    var t = now() - rngr.t, in1 = Math.min(1, t / 1.1), at = rngr.at + (1 - in1) * 140; // running in along the trail
+    if (Math.abs(at - v.ftNow) > 360) { if (rngr.hitT) rngr = null; return; }
+    var p = v.xy(at), q = v.xy(at + 4), ang = Math.atan2(q[1] - p[1], q[0] - p[0]), g = v.g, run = in1 < 1, flat = !!rngr.hitT;
+    var leg = run ? Math.sin(t * 30) * 6 : 0;
+    g.save(); g.translate(p[0], p[1]); g.rotate(ang); g.strokeStyle = INK; g.lineCap = "round";
+    if (flat) { g.translate(0, -2); g.rotate(Math.PI / 2); g.scale(1, 0.55); } // run over: flat on his back on the trail
+    g.lineWidth = 3; g.beginPath(); g.moveTo(0, -24); g.lineTo(-3 + leg, 0); g.moveTo(0, -24); g.lineTo(3 - leg, 0); g.stroke(); // legs
+    g.strokeStyle = "#047A3B"; g.lineWidth = 5; g.beginPath(); g.moveTo(0, -24); g.lineTo(0, -44); g.stroke(); // green shirt
+    g.strokeStyle = INK; g.lineWidth = 2.6; g.beginPath(); g.moveTo(0, -40); g.lineTo(run || flat ? -8 : -12, run || flat ? -30 : -50); g.stroke(); // an arm, pointing when stopped
+    g.beginPath(); g.arc(0, -51, 6, 0, Math.PI * 2); g.fillStyle = "#ffffff"; g.fill(); g.lineWidth = 1.6; g.stroke();
+    g.fillStyle = "#8a6a3a"; g.fillRect(-9, -58, 18, 2.4); g.beginPath(); g.moveTo(-4, -58); g.lineTo(-2, -63); g.lineTo(2, -63); g.lineTo(4, -58); g.closePath(); g.fill(); // flat hat
+    g.restore();
+    if (flat) { // stars over him
+      g.save(); g.strokeStyle = INK; g.lineWidth = 1.4; var st = now() * 3;
+      for (var i = 0; i < 3; i++) { var a = st + i * 2.1, sx = p[0] + Math.cos(a) * 14, sy = p[1] - 14 + Math.sin(a) * 4; g.beginPath(); g.moveTo(sx - 3, sy); g.lineTo(sx + 3, sy); g.moveTo(sx, sy - 3); g.lineTo(sx, sy + 3); g.stroke(); }
+      g.restore();
+    } else if (!run) HikeChat.bubble(g, p[0] + 10, p[1] - 86, ["Off the trail!", "No ATVs up here!", "That's a ticket!"][Math.floor(t * 1.2) % 3]);
   }
 
   /** Boat: the trail line turns into blue waves while you're on it, fading back to trail over half a second after.
@@ -221,5 +253,7 @@ var HikeWorld = (function () {
     g.stroke(); g.restore();
   }
 
-  return { grass: grass, frame: frame, tree: tree, brush: brush, passer: passer, animal: animal, riders: riders, crowd: crowd, waves: waves, tube: tube };
+  /** the parade crowd is still running off (the game keeps redrawing till they're gone) */
+  function leaving() { return !!parade && !!parade.end && now() - parade.end <= LEAVE_S; }
+  return { ranger: ranger, leaving: leaving, grass: grass, frame: frame, tree: tree, brush: brush, passer: passer, animal: animal, riders: riders, crowd: crowd, waves: waves, tube: tube };
 })();

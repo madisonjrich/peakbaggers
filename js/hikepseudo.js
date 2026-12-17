@@ -8,15 +8,15 @@
 //   Kilt: bagpipe notes at every summit.            Viking helmet: birds scatter as you come; "SKÅL!" at summits.
 //   Boombox: notes all the time; every hiker offers Dance party (js/hikechat.js).
 //   Parrot: repeats your last choice in a bubble (js/hikemeet.js tells it).
-//   Giant paper map: every 1,000 steps you stop for 2 seconds to check it (js/screens/hike.js step()).
+//   Paper map: every 1,000 steps you stop for 2 seconds to check it (js/screens/hike.js step()).
 //   Canoe: rain bounces off it.                     Tutu: every summit party is a pirouette.
 //   Jetpack: sputters at every summit, nothing happens.   Pirate hat: lakes are the ocean, with a ship.
 //   Clown shoes: a honk every 50 steps.             Pack llama: animals don't stop you (it spits) (js/hikemeet.js).
 //   Wizard hat: animals are frogs (js/hikeart.js, js/hikechat.js).   Disco ball: slow coloured spots, no flashing.
 //   Tuxedo: passing hikers bow to you.  Crown: passing hikers wave first (js/hikemeet.js passers()).
-//   Bubble machine: bubbles behind you.  Golden boots: gold footprints.  Unicorn horn: any weather is a rainbow
+//   Bubble machine: bubbles behind you.  Golden boots: gold footprints.  (Unicorn horn deleted, owner Dec 17 2026)
 //   (js/hikeweather.js).  Trophy: a podium and a speech at every summit.  Baby moose: moose bow as you pass and don't
-//   stop you.  Superhero suit: avalanches don't bury you (js/hikedisaster.js).  Million dollar check: bills drift behind.
+//   stop you.  (Superhero suit deleted, owner Dec 17 2026.)  Million dollar check: bills drift behind.
 // Timings, sizes and words are Claude's calls.
 var HikePseudo = (function () {
   "use strict";
@@ -29,7 +29,7 @@ var HikePseudo = (function () {
   /** the parrot heard you pick something @param {string} text */
   function heard(text) { said = { text: text + "!", at: now() }; }
 
-  /** Giant paper map: true while you've stopped to check it (taps do nothing). Every 1,000 steps on this hike.
+  /** Paper map: true while you've stopped to check it (taps do nothing). Every 1,000 steps on this hike.
    * @param {number} steps where you are */
   function mapStop(steps) {
     if (!on("map")) return false;

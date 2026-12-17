@@ -178,6 +178,8 @@ ok(call("saveSimConfig", { config: { tags: { yogamat: "x".repeat(161) } } }, t1)
 // Dec 17 2026: simulator lines from the private SimLines tab (quotes from a show, never in the public code)
 W.ctx.upsert("SimLines", { kind: "car", text: "  A line  " }, "text"); W.ctx.upsert("SimLines", { kind: "nope", text: "x" }, "text"); W.ctx.upsert("SimLines", { kind: "zip", text: "" }, "text");
 ok((l => l.length === 1 && l[0].kind === "car" && l[0].text === "A line")(call("readAll", {}, t3).data.simlines), "simulator lines: only car / zip / zipat rows with words, trimmed");
+W.ctx.upsert("SimLines", { kind: "name", text: "pillows: A test name" }, "text");
+ok(call("readAll", {}, t3).data.simlines.some(l => l.kind === "name" && l.text === "pillows: A test name"), "simulator lines: kind name rows (an item's private display name) come through (owner, Dec 17 2026)");
 ok(call("saveSimConfig", { config: { tags: { "<b>": "x" } } }, t1).ok === false, "taglines are keyed by plain item ids");
 ok(call("saveSimConfig", { config: { birds: ["not an id!"] } }, t1).ok === false, "bird experts are Roster ids");
 // Bonus-list ticks (owner, Dec 11 2026): one row per person + peak, untick keeps the row, only for yourself

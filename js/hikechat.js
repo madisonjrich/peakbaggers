@@ -25,7 +25,7 @@ var HikeChat = (function () {
     { id: "far", label: "How much farther?", secs: 2.4, say: [{ who: "them", text: "Just 10 more minutes!", at: 0.3 }, { who: "you", text: "(It isn't.)", at: 1.5 }] },
     { id: "mix", label: "Share trail mix", secs: 2.2, you: "reach", them: "reach", say: [{ who: "you", text: "They took all the M&Ms.", at: 0.9 }] },
     { id: "hats", label: "Trade hats", secs: 2, you: "reach", them: "reach", say: [{ who: "them", text: "Nice hat.", at: 0.8 }], fx: "hat" },
-    { id: "selfie", label: "Take a selfie", secs: 2.2, you: "reach", say: [{ who: "you", text: "Say cheese!", at: 0.2 }], fx: "photo" },
+    { id: "selfie", label: "Take a selfie", secs: 3.4, you: "reach", say: [{ who: "you", text: "Say cheese!", at: 0.2 }], fx: "photo" },
     { id: "duet", label: "Sing a duet", secs: 3, you: "sway", them: "sway", fx: "notes" },
     { id: "joke", label: "Tell a bad joke", secs: 3.6, say: [{ who: "you", text: "Why did the hiker bring a ladder?", at: 0.1 }, { who: "you", text: "To take it to the next level.", at: 1.3 }, { who: "them", text: "Ugh.", at: 2.4 }, { who: "them", text: "(chirp, chirp)", at: 3 }] },
     { id: "race", label: "Race them", secs: 2.4, you: "run", them: "race", say: [{ who: "you", text: "Never mind.", at: 1.7 }] },
@@ -55,7 +55,7 @@ var HikeChat = (function () {
       { id: "ride", label: "Ask for a ride", secs: 0 },
       { id: "big", label: "Make yourself big", secs: 2.4, you: "cheer", them: "leave" },
       { id: "back", label: "Back away slowly", secs: 2.4, you: "back", say: [{ who: "you", text: "Good call.", at: 1.4 }] },
-      { id: "feed", label: "Feed it", secs: 0 }]
+      { id: "feed", label: "Feed it", secs: 2.6, you: "reach", them: "near", say: [{ who: "them", text: "Chomp.", at: 0.9 }], fx: "sandwich" }] // the feeding plays, then the telling-off (owner, Dec 17 2026: "should still have an animation for feeding it before you scold")
   };
   var KINDS = ["deer", "chipmunk", "birds", "moose", "bear"];
   /** @param {number} n */
@@ -159,14 +159,37 @@ var HikeChat = (function () {
       g.strokeStyle = "#5b3a1c"; g.beginPath(); g.moveTo(ax, ay - 5); g.lineTo(ax + 1, ay - 8); g.stroke();
       g.fillStyle = "#047A3B"; g.beginPath(); g.ellipse(ax + 3, ay - 7, 2.4, 1.2, -0.4, 0, Math.PI * 2); g.fill();
     }
+    if (c.fx === "sandwich" && t < 0.95) { // a sandwich held out to the bear, then gone in one bite (owner, Dec 17 2026)
+      var sx = me[0] + 14 + Math.min(1, t / 0.55) * (at[0] + 26 - me[0] - 14), sy = me[1] - 34; // to its nose
+      g.strokeStyle = INK; g.lineWidth = 1.1;
+      g.fillStyle = "#d9a85b"; g.beginPath(); g.roundRect(sx - 8, sy - 6, 16, 4, 2); g.fill(); g.stroke(); // bread
+      g.fillStyle = "#047A3B"; g.fillRect(sx - 8, sy - 2, 16, 2); // lettuce
+      g.fillStyle = "#D21219"; g.fillRect(sx - 7, sy, 14, 1.5); // tomato
+      g.fillStyle = "#d9a85b"; g.beginPath(); g.roundRect(sx - 8, sy + 1.5, 16, 4, 2); g.fill(); g.stroke();
+    }
+    if (c.fx === "sandwich" && t >= 0.95 && t < 1.6) for (j = 0; j < 6; j++) { // crumbs falling
+      g.fillStyle = "#d9a85b"; g.fillRect(at[0] + 20 + j * 3, me[1] - 30 + (t - 0.95) * 40 * (1 + (j % 3) * 0.3), 2, 2);
+    }
     if (c.fx === "confetti" && t > 0.7) for (j = 0; j < 24; j++) { var a = j * 0.9, d = (t - 0.7) * 70; g.fillStyle = cols[j % 5]; g.globalAlpha = Math.max(0, 1 - (t - 0.7) / 1.2); g.fillRect(mid[0] + Math.cos(a) * d, mid[1] - 34 + Math.sin(a) * d + (t - 0.7) * 20, 3, 2); }
     if (c.fx === "clap" && t > 1.3 && t < 1.9) star(g, mid[0], mid[1] - 46);
     if (c.fx === "hearts") for (j = 0; j < 3; j++) { var f = (t / 1.6 + j / 3) % 1; g.globalAlpha = 1 - f; heart(g, mid[0] - 8 + j * 8, mid[1] - 60 - f * 30); }
     if (c.fx === "blush") { g.fillStyle = "rgba(240, 120, 150, .6)"; g.beginPath(); g.arc(at[0] - 4, at[1] - 48, 3, 0, Math.PI * 2); g.fill(); }
-    if (c.fx === "photo" && t > 0.9) { // one soft flash (it fades; no strobe), then the photo
+    if (c.fx === "photo" && t > 0.9) { // one soft flash (it fades; no strobe), then the selfie Polaroid, big and kept on
+      // screen till the end (owner, Dec 17 2026: "Show the selfie Polaroid when you take a Polaroid with hiker interaction")
       g.globalAlpha = Math.max(0, 1 - (t - 0.9) / 0.4) * 0.7; g.fillStyle = PAPER; g.fillRect(-2000, -2000, 6000, 6000); g.globalAlpha = 1;
-      g.fillStyle = PAPER; g.strokeStyle = INK; g.lineWidth = 1.4; g.save(); g.translate(mid[0], mid[1] - 90); g.rotate(-0.08); g.beginPath(); g.rect(-20, -18, 40, 40); g.fill(); g.stroke();
-      g.fillStyle = "#cfe6f5"; g.fillRect(-16, -14, 32, 26); g.fillStyle = INK; g.beginPath(); g.arc(-6, 2, 3, 0, Math.PI * 2); g.arc(6, 2, 3, 0, Math.PI * 2); g.fill(); g.restore();
+      var drop = Math.min(1, (t - 0.9) / 0.35), py = Math.max(44, mid[1] - 110) - (1 - drop) * 20;
+      g.save(); g.translate(mid[0], py); g.rotate(-0.08); g.globalAlpha = drop;
+      g.fillStyle = PAPER; g.strokeStyle = INK; g.lineWidth = 1.4; g.beginPath(); g.rect(-30, -30, 60, 70); g.fill(); g.stroke(); // the white frame, wide at the bottom
+      g.fillStyle = "#cfe6f5"; g.fillRect(-25, -25, 50, 48); // sky
+      g.fillStyle = "#b9d9a5"; g.fillRect(-25, 13, 50, 10); // a bit of green hill
+      g.strokeStyle = INK; g.lineWidth = 1.2;
+      [[-10, 4], [10, 2]].forEach(function (f) { // the two of you, heads together, smiling
+        g.fillStyle = PAPER; g.beginPath(); g.arc(f[0], f[1], 7, 0, Math.PI * 2); g.fill(); g.stroke();
+        g.fillStyle = INK; g.beginPath(); g.arc(f[0] - 2.4, f[1] - 1.5, 0.9, 0, Math.PI * 2); g.arc(f[0] + 2.4, f[1] - 1.5, 0.9, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(f[0], f[1] + 1, 3, 0.2, Math.PI - 0.2); g.stroke();
+        g.beginPath(); g.moveTo(f[0], f[1] + 7); g.lineTo(f[0], 23); g.stroke();
+      });
+      g.restore();
     }
     if (c.fx === "rps") { var signs = ["Rock", "Paper", "Scissors"], k = Math.min(2, Math.floor(t / 0.6)); bubble(g, mid[0], mid[1] - 70, t < 1.8 ? signs[k] + "..." : ["You win!", "They win.", "A tie."][Math.floor(noise(i + 3.3) * 3)]); }
     if (c.fx === "flock") for (j = 0; j < 9; j++) { var q = Math.min(1, t / 1.2), bx = me[0] + (noise(i + j) - 0.5) * 60, by = me[1] - 20 - noise(i + j + 9) * 60; g.strokeStyle = INK; g.lineWidth = 1.4; g.beginPath(); var x0 = bx + (1 - q) * 160, y0 = by - (1 - q) * 120; g.moveTo(x0 - 5, y0 - 3); g.lineTo(x0, y0); g.lineTo(x0 + 5, y0 - 3); g.stroke(); }
