@@ -43,29 +43,19 @@ var HikeNew = (function () {
       g.beginPath(); g.arc(hx, hy, rad + 1, Math.PI * 1.08, Math.PI * 1.92); g.quadraticCurveTo(hx, top + rad * 0.55, hx - (rad + 1) * Math.cos(Math.PI * 0.08), hy - (rad + 1) * Math.sin(Math.PI * 0.08)); paint(g, "#2a1a0e");
       g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 0.8; g.beginPath(); [-0.45, 0, 0.45].forEach(function (s) { g.moveTo(hx + s * rad, top + rad * 0.45); g.quadraticCurveTo(hx + s * rad * 0.8, top + 1, hx + s * rad * 0.5, top - 0.4); }); g.stroke();
     }
-    if (has(wear, "mafiawig")) { // black slicked-back-hair wig (owner, Dec 16 2026): a big glossy black helmet of hair, combed straight back
-      g.beginPath(); g.arc(hx, hy, rad + 2.4, Math.PI * 1.02, Math.PI * 1.98); g.quadraticCurveTo(hx, top + rad * 0.7, hx - (rad + 2.4), hy - 1); paint(g, "#0d0d0d");
-      [-1, 1].forEach(function (s2) { g.beginPath(); g.ellipse(hx + s2 * (rad + 1.2), hy + 2, 2, 5, 0, 0, Math.PI * 2); g.fillStyle = "#0d0d0d"; g.fill(); }); // sides
-      g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 0.8; g.beginPath(); [-0.5, -0.15, 0.2, 0.55].forEach(function (s2) { g.moveTo(hx + s2 * rad, top + rad * 0.6); g.quadraticCurveTo(hx + s2 * rad * 0.8, top, hx + s2 * rad * 0.45, top - 1.6); }); g.stroke();
-    }
-    if (has(wear, "sabres")) { // a ball cap facing you: blue crown, gold band and button, the brim seen from the front
+    if (has(wear, "sabres")) { // a ball cap worn forward: blue crown, gold band and button, the brim sticking out ahead
+      // (owner, Dec 17 2026: "Make Saber's hat a forward-facing baseball hat")
+      var by = top + rad * 0.72;
       g.beginPath(); g.arc(hx, top + rad * 0.75, rad + 0.8, Math.PI, 0); g.closePath(); paint(g, NAVY);
       g.beginPath(); g.rect(hx - rad - 0.8, top + rad * 0.62, 2 * rad + 1.6, 2.4); paint(g, GOLD, 0.8);
-      g.beginPath(); g.ellipse(hx, top + rad * 0.75 + 2.6, rad * 0.95, 2.6, 0, 0, Math.PI); paint(g, NAVY); // brim, curving down at you
+      g.beginPath(); g.moveTo(hx + rad * 0.4, by - 0.5); g.quadraticCurveTo(hx + rad + 8, by - 2.5, hx + rad + 12, by + 2); g.quadraticCurveTo(hx + rad + 4, by + 2.4, hx + rad * 0.4, by + 2.2); g.closePath(); paint(g, NAVY); // brim, out in front
       g.fillStyle = GOLD; g.beginPath(); g.arc(hx, top - 0.4, 1.4, 0, Math.PI * 2); g.fill();
     }
     if (has(wear, "fedora")) { // grey fedora, black band, a flap hanging down the back of the neck (dice are in the pocket: body())
-      g.beginPath(); g.moveTo(hx - rad - 2, top + 3); g.lineTo(hx - rad - 3, hy + rad * 0.9); g.lineTo(hx + rad + 3, hy + rad * 0.9); g.lineTo(hx + rad + 2, top + 3); g.closePath(); paint(g, "#5a5d63", 1); // the flap, behind the head
+      g.beginPath(); g.moveTo(hx - rad - 2, top + 3); g.lineTo(hx - rad - 4, hy + rad * 0.9); g.lineTo(hx - rad * 0.35, hy + rad * 0.9); g.lineTo(hx - rad * 0.2, top + 3); g.closePath(); paint(g, "#5a5d63", 1); // the flap, down the back of the head only, off the face (owner, Dec 17 2026: "The fedora flap needs to be on the back. Right now, it covers the face")
       g.beginPath(); g.ellipse(hx, top + 3, rad + 7, 2.6, 0, 0, Math.PI * 2); paint(g, "#6b6e75");
       g.beginPath(); g.moveTo(hx - rad + 1, top + 3); g.lineTo(hx - rad + 2.5, top - 7); g.quadraticCurveTo(hx, top - 3, hx + rad - 2.5, top - 7); g.lineTo(hx + rad - 1, top + 3); g.closePath(); paint(g, "#6b6e75");
       g.fillStyle = INK; g.fillRect(hx - rad + 1.3, top - 0.5, 2 * rad - 2.6, 2.5);
-    }
-    if (has(wear, "bugtent")) { // pink bug net over the whole head, down to the shoulders, a little crown on top
-      g.beginPath(); g.moveTo(hx - rad - 5, hy + rad + 4); g.quadraticCurveTo(hx - rad - 5, top - 6, hx, top - 6); g.quadraticCurveTo(hx + rad + 5, top - 6, hx + rad + 5, hy + rad + 4); g.closePath();
-      g.fillStyle = "rgba(240, 120, 190, .32)"; g.fill(); g.strokeStyle = "#c2408a"; g.lineWidth = 1.2; g.stroke();
-      g.save(); g.clip(); g.strokeStyle = "rgba(194, 64, 138, .45)"; g.lineWidth = 0.5; g.beginPath();
-      for (var k = -30; k <= 30; k += 3) { g.moveTo(hx + k, top - 8); g.lineTo(hx + k + 20, hy + rad + 6); g.moveTo(hx + k, top - 8); g.lineTo(hx + k - 20, hy + rad + 6); } g.stroke(); g.restore();
-      g.beginPath(); g.moveTo(hx - 4, top - 5); g.lineTo(hx - 4, top - 10); g.lineTo(hx - 2, top - 7.5); g.lineTo(hx, top - 11); g.lineTo(hx + 2, top - 7.5); g.lineTo(hx + 4, top - 10); g.lineTo(hx + 4, top - 5); g.closePath(); paint(g, GOLD, 0.8);
     }
     g.restore();
   }
@@ -134,37 +124,60 @@ var HikeNew = (function () {
   function hands(g, id, neck, stride, arm) {
     var sx = neck[0] + 1, sy = neck[1] + 5, t = now();
     g.save(); g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = INK; g.lineWidth = 3.2;
-    if (id === "rockband") { // a plastic guitar across the body, five coloured buttons on the neck
-      g.save(); g.translate(sx - 2, sy + 14); g.rotate(-0.55);
+    if (id === "rockband") { // a plastic guitar across the body, five coloured buttons on the neck; bigger, with the white
+      // strum bar ("trigger flap") on the body (owner, Dec 17 2026: "Make the rock band guitar bigger and add the little white trigger flap")
+      g.save(); g.translate(sx - 2, sy + 14); g.rotate(-0.55); g.scale(1.6, 1.6);
       g.beginPath(); g.moveTo(-10, -5); g.quadraticCurveTo(-14, 0, -10, 6); g.quadraticCurveTo(-3, 9, 2, 4); g.lineTo(2, -3); g.quadraticCurveTo(-3, -9, -10, -5); paint(g, "#D21219", 1.2);
       g.beginPath(); g.rect(2, -1.6, 22, 3.2); paint(g, "#1d1d1d", 1);
       ["#047A3B", "#D21219", GOLD, "#3A9FD8", "#F07F1A"].forEach(function (c, i) { g.fillStyle = c; g.fillRect(15 + i * 1.8, -1.2, 1.4, 2.4); });
+      g.beginPath(); g.roundRect(-6.5, -1.6 + Math.sin(t * 9) * 0.4, 4.5, 3.2, 0.8); paint(g, PAPER, 0.6); // the strum bar, flicking
       g.restore();
-      g.lineWidth = 3.2; g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 10, sy + 2); g.lineTo(sx + 14, sy + 4); arm(g);
+      g.lineWidth = 3.2; g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 14, sy - 1); g.lineTo(sx + 21, sy - 1); arm(g); // fret hand up the neck
+      g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx - 2, sy + 11); g.lineTo(sx - 6, sy + 17); arm(g); // strumming hand on the bar
     } else if (id === "chaos") { // arms out, two blades swinging on chains, glowing orange
       g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 12, sy + 2); arm(g);
-      [0, 1].forEach(function (i) {
-        var a = t * 5 + i * Math.PI, bx = sx + 22 + Math.cos(a) * 12, by = sy + 4 + Math.sin(a) * 10;
+      [0, 1].forEach(function (i) { // bigger, real swords: pommel, grip, crossguard, a long curved blade pointing out
+        // (owner, Dec 17 2026: "Make Blaze of Chaos bigger and more sword-like")
+        var a = t * 5 + i * Math.PI, bx = sx + 24 + Math.cos(a) * 14, by = sy + 2 + Math.sin(a) * 12;
         g.strokeStyle = "#5b5f66"; g.lineWidth = 1; g.setLineDash([1.6, 1.2]); g.beginPath(); g.moveTo(sx + 12, sy + 2); g.lineTo(bx, by); g.stroke(); g.setLineDash([]);
-        g.save(); g.translate(bx, by); g.rotate(a + Math.PI / 2);
-        g.beginPath(); g.moveTo(0, -8); g.quadraticCurveTo(4, -2, 0, 6); g.quadraticCurveTo(-2, 0, 0, -8); g.shadowColor = "#F07F1A"; g.shadowBlur = 6; paint(g, "#c9ccd1", 1); g.restore();
+        g.save(); g.translate(bx, by); g.rotate(a); g.strokeStyle = INK;
+        g.beginPath(); g.arc(0, 0, 1.6, 0, Math.PI * 2); paint(g, "#5b5f66", 0.8); // pommel
+        g.beginPath(); g.rect(1.5, -1.2, 5, 2.4); paint(g, "#5b3a1c", 0.8); // grip
+        g.beginPath(); g.rect(6.5, -4.5, 2, 9); paint(g, "#8a8d94", 0.8); // crossguard
+        g.shadowColor = "#F07F1A"; g.shadowBlur = 7;
+        g.beginPath(); g.moveTo(8.5, -2.4); g.quadraticCurveTo(20, -4.5, 32, -1); g.lineTo(34, 0.5); g.quadraticCurveTo(20, 1, 8.5, 2.4); g.closePath(); paint(g, "#c9ccd1", 1); // blade, curving to a point
+        g.shadowBlur = 0; g.strokeStyle = "#F07F1A"; g.lineWidth = 0.8; g.beginPath(); g.moveTo(10, -0.6); g.quadraticCurveTo(20, -2, 30, -0.4); g.stroke(); // glowing edge
+        g.restore();
       });
     } else if (id === "pikachu") { // both hands, the card held up high in its plastic case (no picture copied)
-      g.beginPath(); g.moveTo(sx - 9, sy - 26); g.lineTo(sx, sy - 2); g.lineTo(sx + 11, sy - 26); arm(g);
-      var cx = sx + 1, cy = sy - 44;
-      g.beginPath(); g.roundRect(cx - 9, cy - 4, 18, 22, 1.5); g.fillStyle = "rgba(220, 235, 245, .7)"; g.fill(); g.lineWidth = 1; g.stroke(); // the case
-      g.beginPath(); g.rect(cx - 6.5, cy - 1, 13, 17); paint(g, GOLD, 0.8);
-      g.beginPath(); g.rect(cx - 5, cy + 1, 10, 7); paint(g, "#fbf6e9", 0.6);
-      g.fillStyle = "rgba(255,255,255,.9)"; var sp = (t * 1.5) % 1; g.beginPath(); g.arc(cx - 6 + sp * 14, cy - 2 + sp * 20, 1.2, 0, Math.PI * 2); g.fill(); // a glint
-    } else if (id === "tommy") { // held out in front; confetti comes out of the barrel
+      g.beginPath(); g.moveTo(sx - 11, sy - 32); g.lineTo(sx, sy - 2); g.lineTo(sx + 13, sy - 32); arm(g);
+      // bigger, with a made-up yellow critter in the picture (owner, Dec 17 2026: "Make the Pikachu card bigger with a
+      // copyright-safe imitation"): a round yellow body, two plain pointed ears and a lightning bolt beside it. On
+      // purpose none of the character's own marks (no red cheeks, no black ear tips, no zigzag tail).
+      var cx = sx + 1, cy = sy - 58;
+      g.beginPath(); g.roundRect(cx - 13, cy - 5, 26, 33, 2); g.fillStyle = "rgba(220, 235, 245, .7)"; g.fill(); g.lineWidth = 1; g.stroke(); // the case
+      g.beginPath(); g.rect(cx - 10, cy - 1.5, 20, 26); paint(g, GOLD, 0.8);
+      g.beginPath(); g.rect(cx - 8, cy + 1, 16, 12); paint(g, "#fbf6e9", 0.6); // the picture
+      g.save(); g.beginPath(); g.rect(cx - 8, cy + 1, 16, 12); g.clip(); g.lineWidth = 0.6;
+      [-1, 1].forEach(function (k) { g.beginPath(); g.moveTo(cx - 1 + k * 2, cy + 7); g.lineTo(cx - 1 + k * 4.5, cy + 2); g.lineTo(cx - 1 + k * 4.2, cy + 7.5); g.closePath(); paint(g, "#ffd84a", 0.6); }); // ears
+      g.beginPath(); g.ellipse(cx - 1, cy + 10, 4.2, 3.6, 0, 0, Math.PI * 2); paint(g, "#ffd84a", 0.6); // body
+      g.fillStyle = INK; g.fillRect(cx - 2.6, cy + 8.6, 0.9, 0.9); g.fillRect(cx + 0.6, cy + 8.6, 0.9, 0.9); // eyes
+      g.beginPath(); g.moveTo(cx + 6, cy + 2); g.lineTo(cx + 4, cy + 6.5); g.lineTo(cx + 5.6, cy + 6.5); g.lineTo(cx + 4.2, cy + 11); g.lineTo(cx + 7.4, cy + 5.4); g.lineTo(cx + 5.8, cy + 5.4); g.closePath(); paint(g, GOLD, 0.5); // a lightning bolt
+      g.restore();
+      g.fillStyle = "#5b3a1c"; g.fillRect(cx - 7, cy + 16, 14, 1.2); g.fillRect(cx - 7, cy + 19, 10, 1.2); // the text lines
+      g.fillStyle = "rgba(255,255,255,.9)"; var sp = (t * 1.5) % 1; g.beginPath(); g.arc(cx - 9 + sp * 20, cy - 3 + sp * 30, 1.4, 0, Math.PI * 2); g.fill(); // a glint
+    } else if (id === "tommy") { // held out in front; bullets come out of the barrel
       g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 8, sy + 8); g.lineTo(sx + 13, sy + 6); arm(g);
       var gx = sx + 6, gy = sy + 4;
       g.beginPath(); g.moveTo(gx - 8, gy + 1); g.lineTo(gx - 1, gy - 1); g.lineTo(gx - 1, gy + 3); g.lineTo(gx - 7, gy + 5); g.closePath(); paint(g, "#8a5a2b", 1); // stock
       g.beginPath(); g.rect(gx - 1, gy - 2, 16, 4); paint(g, "#2a2a2a", 1);
       g.beginPath(); g.rect(gx + 15, gy - 1, 8, 2); paint(g, "#2a2a2a", 0.8);
       g.beginPath(); g.arc(gx + 6, gy + 5, 4, 0, Math.PI * 2); paint(g, "#2a2a2a", 1); // the drum
-      for (var c = 0; c < 6; c++) { var f = (t * 1.3 + c / 6) % 1; g.fillStyle = ["#D21219", GOLD, "#3A9FD8", "#047A3B", "#8B4FB0", "#F07F1A"][c]; g.globalAlpha = 1 - f; g.fillRect(gx + 24 + f * 26, gy - 2 + Math.sin(c * 7 + f * 6) * 6 * f, 2, 2); }
+      // bullets flying straight out of the barrel, a little muzzle flash (owner, Dec 17 2026: "should have bullets that
+      // shoot straight out of it, not wavy colored dots")
+      for (var c = 0; c < 5; c++) { var f = (t * 2.2 + c / 5) % 1; g.globalAlpha = f > 0.85 ? (1 - f) / 0.15 : 1; g.beginPath(); g.roundRect(gx + 25 + f * 70, gy - 0.9, 4, 1.8, 0.9); paint(g, "#c9a046", 0.5); }
       g.globalAlpha = 1;
+      if ((t * 12) % 1 < 0.5) { g.fillStyle = GOLD; g.beginPath(); g.moveTo(gx + 23, gy - 2.5); g.lineTo(gx + 28, gy); g.lineTo(gx + 23, gy + 2.5); g.closePath(); g.fill(); } // flash
     } else if (id === "bucatini") { // a fork held up, one very long noodle hanging off it, swaying
       g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 8, sy - 4); g.lineTo(sx + 11, sy - 14); arm(g);
       g.lineWidth = 1.2; g.strokeStyle = "#8a8d94"; g.beginPath(); g.moveTo(sx + 11, sy - 12); g.lineTo(sx + 13, sy - 26); [-1.5, 0, 1.5].forEach(function (d) { g.moveTo(sx + 13 + d, sy - 26); g.lineTo(sx + 13 + d, sy - 31); }); g.stroke();

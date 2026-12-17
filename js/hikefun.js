@@ -21,10 +21,12 @@ var HikeFun = (function () {
       g.beginPath(); g.ellipse(hx, top + 3, rad + 9, 2.6, 0, 0, Math.PI * 2); paint(g, BROWN);
       g.beginPath(); g.moveTo(hx - rad + 1, top + 3); g.lineTo(hx - rad + 2, top - 7); g.quadraticCurveTo(hx, top - 4, hx + rad - 2, top - 7); g.lineTo(hx + rad - 1, top + 3); g.closePath(); paint(g, BROWN);
     }
-    if (has(wear, "viking")) {
+    if (has(wear, "viking")) { // sits higher, so the band is above the eyes (owner, Dec 17 2026: "Helmet needs to sit a little higher")
+      hy -= rad * 0.4;
       g.beginPath(); g.arc(hx, hy, rad + 1.5, Math.PI, 0); g.closePath(); paint(g, "#9aa0a8");
       g.fillStyle = "#9aa0a8"; g.fillRect(hx - rad - 1.5, hy - 2, 2 * rad + 3, 3); g.strokeRect(hx - rad - 1.5, hy - 2, 2 * rad + 3, 3);
       [-1, 1].forEach(function (s) { g.beginPath(); g.moveTo(hx + s * rad * 0.8, hy - rad * 0.6); g.quadraticCurveTo(hx + s * (rad + 10), hy - rad, hx + s * (rad + 7), hy - rad - 12); g.quadraticCurveTo(hx + s * (rad + 4), hy - rad - 2, hx + s * rad * 0.4, hy - rad * 0.9); g.closePath(); paint(g, "#f4efe2"); });
+      hy += rad * 0.4;
     }
     if (has(wear, "pirate")) {
       g.beginPath(); g.moveTo(hx - rad - 6, top + 4); g.quadraticCurveTo(hx, top - 14, hx + rad + 6, top + 4); g.quadraticCurveTo(hx, top - 1, hx - rad - 6, top + 4); paint(g, "#111");
@@ -35,22 +37,28 @@ var HikeFun = (function () {
       g.beginPath(); g.ellipse(hx, top + 3, rad + 5, 2, 0, 0, Math.PI * 2); paint(g, "#3F4AA8");
       g.fillStyle = "#F8BA0F"; [[0, -0.9], [2, -1.9], [-1.5, -1.5]].forEach(function (s) { star(g, hx + s[0] * rad * 0.5, top + s[1] * rad, 1.8); });
     }
-    if (has(wear, "unicorn")) {
-      var L = rad * 2.2, W = rad * 0.45;
-      g.save(); g.translate(hx + rad * 0.5, hy - rad * 0.8); g.rotate(0.5);
-      g.beginPath(); g.moveTo(-W, 0); g.lineTo(0, -L); g.lineTo(W, 0); g.closePath(); paint(g, PAPER);
-      var cols = ["#D21219", "#F8BA0F", "#047A3B", "#3A9FD8"];
-      g.save(); g.clip(); for (var i = 0; i < 4; i++) { g.strokeStyle = cols[i]; g.lineWidth = L / 9; g.beginPath(); g.moveTo(-W, -L * (0.1 + i * 0.2)); g.lineTo(W, -L * (0.2 + i * 0.2)); g.stroke(); } g.restore();
-      g.beginPath(); g.moveTo(-W, 0); g.lineTo(0, -L); g.lineTo(W, 0); g.closePath(); g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke();
-      g.restore();
+    if (has(wear, "disco")) { // floating over your head, spinning, coloured sparkles going round it; always moving, not
+      // only on steps (owner, Dec 17 2026: "Disco ball should spin and float above you, with the sparkling lights spinning around. Not triggered by steps")
+      var t = now(), dx = hx - 4, dy = top - 17 + Math.sin(t * 2) * 2, R = 8, spin = (t * 1.6) % 1, cs = ["#D21219", "#F8BA0F", "#047A3B", "#3A9FD8", "#8B4FB0"];
+      for (var o = 0; o < 10; o++) { var a2 = t * 1.4 + o * Math.PI / 5; if (Math.sin(a2) < 0) { g.fillStyle = cs[o % 5]; g.globalAlpha = 0.7; g.beginPath(); g.arc(dx + Math.cos(a2) * 19, dy + Math.sin(a2) * 5, 1.6, 0, Math.PI * 2); g.fill(); } } // the lights behind it
+      g.globalAlpha = 1; g.beginPath(); g.arc(dx, dy, R, 0, Math.PI * 2); paint(g, "#cfd3da");
+      g.save(); g.beginPath(); g.arc(dx, dy, R, 0, Math.PI * 2); g.clip(); g.strokeStyle = "#8a8d94"; g.lineWidth = 0.7; g.beginPath();
+      for (var q = -R; q <= R; q += 3) { g.moveTo(dx - R, dy + q); g.lineTo(dx + R, dy + q); } // rows of mirror tiles
+      for (var c2 = 0; c2 < 6; c2++) { var u = ((c2 + spin) / 6) * Math.PI, mx2 = dx - Math.cos(u) * R; g.moveTo(mx2, dy - R); g.lineTo(mx2, dy + R); } // columns turning past
+      g.stroke(); g.fillStyle = "#ffffff"; var gl = dx - Math.cos(spin * Math.PI) * R * 0.6; g.fillRect(gl - 1.2, dy - 4, 2.4, 2.4); g.restore(); // a glint going round
+      for (o = 0; o < 10; o++) { a2 = t * 1.4 + o * Math.PI / 5; if (Math.sin(a2) >= 0) { g.fillStyle = cs[o % 5]; g.globalAlpha = 0.85; g.beginPath(); g.arc(dx + Math.cos(a2) * 19, dy + Math.sin(a2) * 5, 1.9, 0, Math.PI * 2); g.fill(); } } // and in front
+      g.globalAlpha = 1;
     }
     if (has(wear, "crown")) {
       g.beginPath(); g.moveTo(hx - rad + 1, top + 3); g.lineTo(hx - rad + 1, top - 5); g.lineTo(hx - rad * 0.5, top - 1); g.lineTo(hx, top - 7); g.lineTo(hx + rad * 0.5, top - 1); g.lineTo(hx + rad - 1, top - 5); g.lineTo(hx + rad - 1, top + 3); g.closePath(); paint(g, GOLD);
       g.fillStyle = "#D21219"; g.beginPath(); g.arc(hx, top, 1.3, 0, Math.PI * 2); g.fill();
     }
-    if (has(wear, "canoe")) { // upside down on your head, as on a carry
-      g.beginPath(); g.moveTo(hx - 52, top - 2); g.quadraticCurveTo(hx - 40, top - 12, hx, top - 12); g.quadraticCurveTo(hx + 40, top - 12, hx + 52, top - 2); g.lineTo(hx - 52, top - 2); paint(g, "#D21219", 1.5);
-      g.strokeStyle = "#8a1010"; g.beginPath(); g.moveTo(hx - 46, top - 5); g.lineTo(hx + 46, top - 5); g.stroke(); // gunwale
+    if (has(wear, "canoe")) { // upside down on your head, as on a carry: deeper, tipped back (front end up), held up by
+      // both hands (js/hikehiker.js) (owner, Dec 17 2026: "put the hands up to carry it. Make it a slightly deeper canoe and tipped back slightly")
+      g.save(); g.translate(hx, top); g.rotate(-0.12);
+      g.beginPath(); g.moveTo(-54, 0); g.quadraticCurveTo(-44, -19, 0, -19); g.quadraticCurveTo(44, -19, 54, 0); g.lineTo(-54, 0); paint(g, "#D21219", 1.5);
+      g.strokeStyle = "#8a1010"; g.beginPath(); g.moveTo(-48, -4); g.lineTo(48, -4); g.stroke(); // gunwale
+      g.restore();
     }
     g.restore();
   }
@@ -73,10 +81,6 @@ var HikeFun = (function () {
     if (has(wear, "clava")) { // dark wool all over, a slot for the eyes
       g.beginPath(); g.arc(hx, hy, rad + 1, 0, Math.PI * 2); g.rect(hx - rad * 0.2, hy - rad * 0.45, rad * 1.3, rad * 0.4);
       g.fillStyle = "#2b2b33"; g.fill("evenodd");
-    }
-    if (has(wear, "stache")) {
-      var x = hx + rad * 0.55, y = hy + rad * 0.25;
-      g.fillStyle = "#3a2410"; g.beginPath(); g.moveTo(x - 4, y); g.quadraticCurveTo(x - 1, y - 3, x + 1, y - 0.5); g.quadraticCurveTo(x + 4, y - 3, x + 7, y + 1); g.quadraticCurveTo(x + 3, y + 1, x + 1, y + 0.6); g.quadraticCurveTo(x - 1, y + 2, x - 4, y); g.fill();
     }
     g.restore();
   }
@@ -154,43 +158,46 @@ var HikeFun = (function () {
   }
 
   // ---- in your hands (instead of the pole) ----
-  var HELD = ["poles", "cone", "boombox", "map", "disco", "trophy"];
+  var HELD = ["cone", "boombox", "map", "trophy"]; // the disco ball floats now (head())
   /** which hand-held item, if any @param {string[]} wear */
   function held(wear) { return HELD.filter(function (id) { return has(wear, id); })[0] || ""; }
   /** Arms and the thing in them. stroke(col) strokes an arm path in the sleeve colour. @param {CanvasRenderingContext2D} g @param {string} id @param {number[]} neck @param {number} stride @param {(g: CanvasRenderingContext2D) => void} arm */
   function hands(g, id, neck, stride, arm) {
     var sx = neck[0] + 1, sy = neck[1] + 5;
     g.save(); g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = INK; g.lineWidth = 3.2;
-    if (id === "poles") { // a pole in each hand, swinging opposite ways
-      [stride, -stride].forEach(function (s) {
-        var hx = sx + 3 - s * 6, hy = sy + 11;
-        g.lineWidth = 3.2; g.beginPath(); g.moveTo(sx, sy); g.lineTo(hx, hy); arm(g);
-        g.lineWidth = 1.4; g.beginPath(); g.moveTo(hx, hy - 2); g.lineTo(hx + 5 - s * 4, 1); g.stroke();
-      });
-    } else if (id === "trophy") { // both hands, held overhead
-      g.beginPath(); g.moveTo(sx - 9, sy - 26); g.lineTo(sx, sy - 2); g.lineTo(sx + 11, sy - 26); arm(g);
-      var tx = sx + 1, ty = sy - 30;
+    if (id === "trophy") { // both arms straight out, the trophy held in front like the big rock (owner, Dec 17 2026: "Hold the trophy out in front like the rock")
+      g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 13, sy + 5); arm(g);
+      var tx = sx + 21, ty = sy + 4;
       g.beginPath(); g.moveTo(tx - 9, ty - 16); g.lineTo(tx + 9, ty - 16); g.quadraticCurveTo(tx + 8, ty - 4, tx + 2, ty - 2); g.lineTo(tx + 2, ty + 2); g.lineTo(tx - 2, ty + 2); g.lineTo(tx - 2, ty - 2); g.quadraticCurveTo(tx - 8, ty - 4, tx - 9, ty - 16); g.closePath(); paint(g, GOLD);
       g.beginPath(); g.rect(tx - 5, ty + 2, 10, 4); paint(g, "#5b3a1c");
-    } else if (id === "disco") { // one arm up, the ball on a stick, sparkles turning slowly
-      g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 8, sy - 12); g.lineTo(sx + 12, sy - 26); arm(g);
-      g.lineWidth = 1.4; g.beginPath(); g.moveTo(sx + 12, sy - 22); g.lineTo(sx + 14, sy - 46); g.stroke();
-      g.beginPath(); g.arc(sx + 14, sy - 52, 7, 0, Math.PI * 2); paint(g, "#cfd3da");
-      g.save(); g.clip(); g.strokeStyle = "#8a8d94"; g.lineWidth = 0.7; g.beginPath(); for (var k = -7; k <= 7; k += 2.8) { g.moveTo(sx + 7, sy - 52 + k); g.lineTo(sx + 21, sy - 52 + k); g.moveTo(sx + 14 + k + (now() * 3) % 2.8, sy - 59); g.lineTo(sx + 14 + k + (now() * 3) % 2.8, sy - 45); } g.stroke(); g.restore();
     } else if (id === "boombox") { // up on the shoulder, notes coming out
-      g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 9, sy - 2); g.lineTo(sx + 6, sy - 10); arm(g);
-      var bx = sx - 4, by = sy - 22;
-      g.beginPath(); g.roundRect(bx, by, 20, 11, 2); paint(g, "#5b5f66");
-      g.fillStyle = "#1d1d1d"; g.beginPath(); g.arc(bx + 5, by + 6, 3, 0, Math.PI * 2); g.arc(bx + 15, by + 6, 3, 0, Math.PI * 2); g.fill();
-      g.fillStyle = INK; for (var n = 0; n < 2; n++) { var f = (now() * 0.7 + n / 2) % 1; g.globalAlpha = 1 - f; g.beginPath(); g.ellipse(bx + 24 + f * 12, by - f * 22, 2, 1.5, -0.4, 0, Math.PI * 2); g.fill(); g.fillRect(bx + 25.4 + f * 12, by - 8 - f * 22, 1, 8); }
+      g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 12, sy - 1); g.lineTo(sx + 17, sy - 9); arm(g);
+      var bx = sx + 11, by = sy - 26; // bigger, and beside the head so the face doesn't hide it (owner, Dec 17 2026: "Make boombox bigger")
+      g.beginPath(); g.moveTo(bx + 6, by); g.lineTo(bx + 9, by - 5); g.lineTo(bx + 25, by - 5); g.lineTo(bx + 28, by); g.lineWidth = 1.6; g.stroke(); g.lineWidth = 3.2; // handle
+      g.beginPath(); g.roundRect(bx, by, 34, 18, 3); paint(g, "#5b5f66");
+      g.fillStyle = "#1d1d1d"; g.beginPath(); g.arc(bx + 8, by + 10, 5.5, 0, Math.PI * 2); g.arc(bx + 26, by + 10, 5.5, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#cfd3da"; g.fillRect(bx + 14, by + 3, 6, 4); // the tape deck
+      g.fillStyle = INK; for (var n = 0; n < 2; n++) { var f = (now() * 0.7 + n / 2) % 1; g.globalAlpha = 1 - f; g.beginPath(); g.ellipse(bx + 38 + f * 12, by - f * 22, 2, 1.5, -0.4, 0, Math.PI * 2); g.fill(); g.fillRect(bx + 25.4 + f * 12, by - 8 - f * 22, 1, 8); }
       g.globalAlpha = 1;
     } else { // map or cone: both arms out in front, the thing at the hands
       g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 13, sy + 5); arm(g);
       var hx2 = sx + 15, hy2 = sy + 4;
-      if (id === "map") { // a huge map held open, folds showing
-        g.beginPath(); g.rect(hx2 - 2, hy2 - 30, 26, 34); paint(g, "#f3ead2");
-        g.strokeStyle = "#b9ab88"; g.lineWidth = 0.8; g.beginPath(); g.moveTo(hx2 + 6.6, hy2 - 30); g.lineTo(hx2 + 6.6, hy2 + 4); g.moveTo(hx2 + 15.3, hy2 - 30); g.lineTo(hx2 + 15.3, hy2 + 4); g.moveTo(hx2 - 2, hy2 - 13); g.lineTo(hx2 + 24, hy2 - 13); g.stroke();
-        g.strokeStyle = "#047A3B"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(hx2 + 2, hy2 - 4); g.quadraticCurveTo(hx2 + 10, hy2 - 24, hx2 + 20, hy2 - 22); g.stroke(); // a trail on it
+      if (id === "map") { // a paper map held open (owner, Dec 17 2026: "The paper map looks like a graph. Make it look like a
+        // map. You make it slightly bigger"): fold panels, a green forest patch, a blue lake, brown contour rings round a
+        // peak, a red dashed trail. Look is Claude's.
+        var mx = hx2 - 3, my = hy2 - 38, mw = 32, mh = 42;
+        g.beginPath(); g.rect(mx, my, mw, mh); paint(g, "#f3ead2");
+        g.save(); g.beginPath(); g.rect(mx, my, mw, mh); g.clip();
+        g.fillStyle = "#cfe3b8"; g.beginPath(); g.ellipse(mx + 7, my + 32, 10, 8, 0.3, 0, Math.PI * 2); g.fill(); // forest
+        g.fillStyle = "#9fcbe6"; g.beginPath(); g.ellipse(mx + 25, my + 33, 6, 4, -0.4, 0, Math.PI * 2); g.fill(); // lake
+        g.strokeStyle = "#a0703c"; g.lineWidth = 0.8; // contour rings round the peak
+        [11, 8, 5].forEach(function (r, i) { g.beginPath(); g.ellipse(mx + 19 - i * 0.6, my + 13 + i * 0.4, r * 1.15, r * 0.8, -0.2, 0, Math.PI * 2); g.stroke(); });
+        g.fillStyle = "#a0703c"; g.beginPath(); g.moveTo(mx + 18, my + 10); g.lineTo(mx + 15.5, my + 15); g.lineTo(mx + 20.5, my + 15); g.closePath(); g.fill(); // the summit
+        g.strokeStyle = "#D21219"; g.lineWidth = 1.2; g.setLineDash([2, 1.6]); g.beginPath(); g.moveTo(mx + 4, my + 40); g.bezierCurveTo(mx + 10, my + 28, mx + 9, my + 22, mx + 17, my + 14); g.stroke(); g.setLineDash([]); // the trail
+        g.strokeStyle = "rgba(120,100,60,.45)"; g.lineWidth = 0.8; g.beginPath(); // the folds
+        g.moveTo(mx + mw / 3, my); g.lineTo(mx + mw / 3, my + mh); g.moveTo(mx + mw * 2 / 3, my); g.lineTo(mx + mw * 2 / 3, my + mh); g.moveTo(mx, my + mh / 2); g.lineTo(mx + mw, my + mh / 2); g.stroke();
+        g.restore();
+        g.strokeStyle = INK; g.lineWidth = 1.2; g.beginPath(); g.rect(mx, my, mw, mh); g.stroke();
       } else { // a Stewart's cone, two scoops
         g.beginPath(); g.moveTo(hx2 - 3, hy2 - 4); g.lineTo(hx2 + 3, hy2 - 4); g.lineTo(hx2, hy2 + 6); g.closePath(); paint(g, "#d9a55b");
         g.beginPath(); g.arc(hx2, hy2 - 7, 4, 0, Math.PI * 2); paint(g, "#f6e7c8"); g.beginPath(); g.arc(hx2, hy2 - 13, 4, 0, Math.PI * 2); paint(g, "#7b4a2a");

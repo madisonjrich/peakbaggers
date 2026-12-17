@@ -10,8 +10,8 @@ var HikeDemo = (function () {
   var WX = "pb-demo-wx", ZOO = "pb-demo-zoo", PLAY = "pb-demo-play";
   // The weather menu: plain kinds, winter kinds, the absurd ones (js/hikedisaster.js), and the rainbow on its own.
   var KINDS = [["", "Comes and goes"], ["none", "None"], ["rain", "Rain"], ["storm", "Thunderstorm"], ["wind", "Wind"], ["fog", "Fog"],
-    ["sun", "Sun"], ["rainbow", "Rainbow"], ["blizzard", "Blizzard"], ["thundersnow", "Thundersnow"], ["hurricane", "Hurricane"],
-    ["sharknado", "Sharknado"], ["avalanche", "Avalanche"], ["earthquake", "Earthquake"], ["mudslide", "Mudslide"]];
+    ["sun", "Sun"], ["rainbow", "Rainbow"], ["blizzard", "Blizzard"], ["hurricane", "Hurricane"],
+    ["sharknado", "Sharknado"], ["avalanche", "Avalanche"], ["earthquake", "Earthquake"]];
   var SHOWS = [["party", "Summit party"], ["car", "Back to the car"], ["hiker", "Passing hiker"], ["bear", "Bear"]];
   /** @param {string} k */
   function get(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }

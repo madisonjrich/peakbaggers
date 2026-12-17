@@ -107,7 +107,10 @@ var HikeGear = (function () {
     return HikeItems.codes().filter(function (k) { return !k.winter && HikeItems.offered(k); }).map(function (k) {
       var w = cold ? HikeItems.POWERS.filter(function (x) { return x.swap === k.id; })[0] : undefined;
       return w ? Object.assign({}, w, { by: k.by, need: k.need }) : k;
-    });
+    }).map(function (k, i) { return { k: k, i: i }; }).sort(function (a, b) { // 1 real peak, then 2, then 3... (owner, Dec 17 2026: "Make sure the peak power-ups show in the right order")
+      var o = { steps: 0, vpeaks: 1, peaks: 2 };
+      return o[a.k.by] - o[b.k.by] || a.k.need - b.k.need || a.i - b.i;
+    }).map(function (x) { return x.k; });
   }
   /** The accessories offered right now. In winter a winter one stands in the place of its summer one, with the summer
    * one's unlock (as developer mode may have changed it). */
@@ -116,7 +119,10 @@ var HikeGear = (function () {
     return list.filter(function (k) { return !k.winter && HikeItems.offered(k); }).map(function (k) {
       var w = cold ? HikeItems.GEAR.filter(function (x) { return x.swap === k.id; })[0] : undefined;
       return w ? Object.assign({}, w, { by: k.by, need: k.need }) : k;
-    });
+    }).map(function (k, i) { return { k: k, i: i }; }).sort(function (a, b) { // 1 real peak, then 2, then 3... (owner, Dec 17 2026: "Make sure the peak power-ups show in the right order")
+      var o = { steps: 0, vpeaks: 1, peaks: 2 };
+      return o[a.k.by] - o[b.k.by] || a.k.need - b.k.need || a.i - b.i;
+    }).map(function (x) { return x.k; });
   }
   // What's open right now, as "kind:name" (owner, Dec 13 2026: "add a little note on screen when new accessory is
   // unlocked"). Packs and colours count too. Nothing when "Unlock everything" is on (demo).
@@ -154,7 +160,7 @@ var HikeGear = (function () {
     else if (which === "gear") {
       var cat = catOf(id);
       l.gear = list.filter(function (x) { return catOf(x) !== cat; }).concat([id]);
-    } else if (picks().length >= MAX) return false;
+    } else if (picks().length >= MAX) l[which] = picks().slice(1).concat([id]); // full: the new one goes in and the first one picked drops out (owner, Dec 17 2026)
     else l[which] = picks().concat([id]); // hidden ones (winter codes out of season, locked ones) are let go
     keep(l); return true;
   }
@@ -171,7 +177,7 @@ var HikeGear = (function () {
   /** whose name goes on the million dollar check as the payer (developer mode; owner Dec 12 2026) */
   function checkFrom() {
     var id = Data.state.simconfig && Data.state.simconfig.checkFrom, p = Data.state.people.filter(function (x) { return x.id === id; })[0];
-    return p ? p.name : "The Management";
+    return p ? p.name : "Sparky"; // was "The Management" (owner, Dec 17 2026: "Replace the management with Sparky")
   }
   /** this hiker's bike pedal is broken (developer mode; owner Dec 12 2026) */
   /** the signed-in hiker can't use sunglasses (owner, Dec 16 2026; who it is is set in developer mode, on the private sheet) */

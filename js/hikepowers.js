@@ -20,7 +20,7 @@
 // The game (js/screens/hike.js) hands over its draw / move / tap / save / finish with bind().
 var HikePowers = (function () {
   "use strict";
-  var h = U.h, WAIT_MS = HikeItems.WAIT * 1000, SLIDE_GRADE = 10, CAP = 100, PEDAL_MS = 300, WHEELIE_TURNS = 4;
+  var h = U.h, WAIT_MS = HikeItems.WAIT * 1000, SLIDE_GRADE = 10, CAP = 100, PEDAL_MS = 300, WHEELIE_TURNS = 4, FALL_MS = 1400; // FALL_MS = falling off the unicycle (Claude's timing)
   // owner, Dec 17 2026: "Rethink the 50-step limit. I'm just trying to make these not too overpowered. But stuff like
   // giant mode, it should still last 5 seconds. Maybe we'll just make the recharge longer, like a 10-second recharge."
   // Tapping ones (Giant, Bigfoot, Bunny hop, boards...) have no step limit and run their whole 5 s; rides and
@@ -34,7 +34,7 @@ var HikePowers = (function () {
     moosey: "Gallop", jump: "Jump", speed: "Speed walk", sugar: "Eat gummy worms", ninja: "Spin", cannon: "Light the fuse", glider: "Take off",
     horse: "Gallop", tramp: "Jump", hotair: "Fire the burner", car: "Hit the gas", uni: "Pedal", rocket: "Launch",
     goat: "Climb", teleport: "Teleport", gravity: "Float", mule: "Giddy up", trex: "Stomp along", mower: "Mow",
-    golf: "Drive", parade: "Wave", eagle: "Fly", warp: "Warp", dragon: "Fly", ufo: "Beam me up", fever: "Go for the top",
+    golf: "Drive", parade: "Wave", eagle: "Fly", warp: "Warp", dragon: "Fly", ufo: "Beam me up",
     board: "Strap in", skates: "Lace up", slide: "Sit down", sled2: "Hit the throttle",
     scooter: "Hop on", dirtbike: "Rev it", atv: "Hit the throttle", boat: "Full throttle", jet: "Launch",
     calves: "Calf raises", heli: "Call the helicopter" };
@@ -119,10 +119,10 @@ var HikePowers = (function () {
       var next = game.foot === "L" ? "R" : game.foot === "R" ? "L" : "";
       var dig = HikeDisaster.stuck(); // under an avalanche the step buttons dig (js/hikedisaster.js)
       var sel0 = selected(p, HikeGear.powers().filter(function (k) { return HikeGear.ready(k); }));
-      var ninja = live(game) && game.boostId === "ninja", kick = !!p.carry && p.carry.kind === "gravity";
+      var ninja = live(game) && game.boostId === "ninja"; // Gravity off: still Left / Right (owner, Dec 17 2026: "Don't say kick")
       p.feet.querySelectorAll("[data-foot]").forEach(function (b) {
         b.classList.toggle("next", !dig && !!next && b.getAttribute("data-foot") === next);
-        var say = dig ? "Dig" : ninja || (!!sel && sel.id === "ninja" && ph0 === "") ? "Spin" : kick ? "Kick" : b.getAttribute("data-foot") === "L" ? "Left" : "Right"; // Ninja: two Spin buttons (owner, Dec 17 2026)
+        var say = dig ? "Dig" : ninja || (!!sel && sel.id === "ninja" && ph0 === "") ? "Spin" : b.getAttribute("data-foot") === "L" ? "Left" : "Right"; // Ninja: two Spin buttons (owner, Dec 17 2026)
         var lbl = b.querySelector(".hike-lbl") || b;
         if (lbl.textContent !== say) lbl.textContent = say;
       });
@@ -136,6 +136,10 @@ var HikePowers = (function () {
       // bar stays on the small Peak Power-up button only (owner, Dec 17 2026: "keep the loading bar within just the peak
       // power selection button").
       p.feet.classList.toggle("pw-ready", !!sel && walkType(sel) && ph0 === "");
+      // Extra buttons (Trick / Coast, Wheelie) sit in one row over the bottom of the picture, where Customize and
+      // Developer mode are (hidden meanwhile), so the picture never changes size (owner, Dec 17 2026: "When you add
+      // more buttons, like for rollerblade, don't squish the hiker flat").
+      p.feet.classList.toggle("extras", !!p.deck || (style === "pedal" && !!sel && (sel.look || "bike") === "bike"));
     }
     if (!p.powers) return;
     var box = p.powers, blocked = !!p.carry || !!p.float || !!p.pedal || (!!p.deck && !!p.deck.end) || held(p);
@@ -167,7 +171,9 @@ var HikePowers = (function () {
     if (go.hidden || !sel) return;
     var hold0 = sel.kind === "hold", hop = (sel.id === "bunny" || sel.id === "pogo") && ph0 === "run";
     U.clear(go);
-    go.append(h("span", { class: "hike-lbl" }, wheel ? "Wheelie" : act(sel))); // keeps its word while going (owner, Dec 17 2026: "Keep it as run")
+    var gofill = h("span", { class: "hike-fill", "aria-hidden": "true" }); // its loading bar too (owner, Dec 17 2026: "Let's try putting the loading bar back on the action button")
+    go.append(gofill, h("span", { class: "hike-lbl" }, wheel ? "Wheelie" : act(sel)));
+    if (!wheel) paintBar(p, sel, gofill, ph0, now); // keeps its word while going (owner, Dec 17 2026: "Keep it as run")
     go.className = "hike-go no-swipe" + (wheel ? (wheelOk ? " ready" : "") : ph0 ? " " + ph0 : " ready") + (hold0 || wheel ? " hold" : "") + (wheel ? " extra" : "");
     go.dataset.id = sel.id;
     /** @type {HTMLButtonElement} */ (go).disabled = wheel ? !wheelOk : !hop && (ph0 === "rest" || (ph0 === "run" && !hold0) || (blocked && !isOn(sel)));
@@ -419,6 +425,10 @@ var HikePowers = (function () {
       if (!p.scene.isConnected) { p.pedal = undefined; rest(p.game, k.id, end); c.save(p.game); return; } // left: the recharge still runs
       if (Date.now() < end) { coast(p); setTimeout(tick, 100); return; }
       p.pedal = undefined; rest(p.game, k.id, end); c.save(p.game); c.draw(p);
+      if (k.look === "uni") { // owner, Dec 17 2026: "Fall off the unicycle at the end of the power-up"
+        var t0 = p.fallAt = performance.now();
+        (function frame() { if (!p.scene.isConnected || p.fallAt !== t0) return; if (performance.now() - t0 > FALL_MS) { p.fallAt = undefined; c.draw(p); return; } c.draw(p); requestAnimationFrame(frame); })();
+      }
     })();
   }
   // Bike: stop pedalling and you coast with the slope (owner, Dec 17 2026: "coast back or forward by the slope when not
@@ -481,7 +491,8 @@ var HikePowers = (function () {
     var d = p.deck, dst = d ? HikeDeck.style(d.look) : "";
     // picked but not going yet: its look shows already (owner, Dec 17 2026: "When a peak power is selected, startup the
     // graphic/skin/items (bunny ears). Wait until the action button is selected to trigger the animation")
-    var pre = !busy(p) && !HikeGear.look().on.length && game.sel && HikeGear.powers().some(function (k) { return k.id === game.sel && HikeGear.ready(k); }) ? game.sel : "";
+    var pre = !busy(p) && !HikeGear.look().on.length && game.sel && HikeGear.powers().some(function (k) { return k.id === game.sel && HikeGear.ready(k); }) &&
+      !(game.sel === "uni" && (p.fallAt || ((game.wait || {}).uni || 0) > Date.now())) ? game.sel : ""; // you fell off: no unicycle under you till it's charged again
     return { pre: pre, deckCarry: d && dst !== "skate" ? d.look : "", trick: HikeDeck.trickAt(p), deckLook: d && dst === "skate" ? d.look : "", big: run && game.boostId === "bigfoot", chase: !!p.carry && p.carry.kind === "run", pedal: p.pedal ? (p.pedal.turn - 1 + (p.pedal.at ? Math.min(1, (performance.now() - p.pedal.at) / PEDAL_MS) : 1)) * Math.PI : -1, wheelie: !!p.pedal && !!p.pedal.wheelie, ski: !!p.ski, scoot: !!p.carry && p.carry.kind === "slide" && !sliding(p),
       look: run && game.boostId ? (HikeItems.POWERS.filter(function (k) { return k.id === game.boostId; })[0] || { look: "" }).look || "" : "", uni: !!p.pedal && p.pedal.look === "uni" };
   }

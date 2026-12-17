@@ -47,6 +47,9 @@ var HikeSheet = (function () {
   function fill(body, o) {
     var top = body.scrollTop;
     U.clear(body);
+    // the main page (the two buttons) is only as tall as it needs, tucked at the bottom; a submenu opens it to 3/4
+    // (owner, Dec 17 2026: "Keep the two customize options small until one is selected. Keep the screen tucked at the bottom")
+    if (body.parentElement) body.parentElement.classList.toggle("short", !o.sub);
     // redraws wait a moment, so a box losing focus as the old rows go can't start a second redraw mid-way
     var l = HikeGear.look(), col = HikeGear.packColour(l), redo = function () { setTimeout(function () { if (body.isConnected) fill(body, o); }, 0); };
     var full = h("p", { class: "gear-said", "aria-live": "polite" });
@@ -100,8 +103,7 @@ var HikeSheet = (function () {
       var ok = HikeGear.unlocked(k), picked = ok && l.pick.indexOf(k.id) >= 0;
       return h("button", { type: "button", class: "gear-row" + (ok ? "" : " locked") + (picked ? " on" : ""), disabled: !ok, "aria-pressed": String(picked),
         onclick: function () {
-          if (!HikeGear.toggle("pick", k.id)) { full.textContent = "You can pick 3 Peak Power-ups at a time. Drop one first."; return; }
-          redo();
+          HikeGear.toggle("pick", k.id); redo(); // a 4th pick drops the first one (owner, Dec 17 2026)
         } },
         h("b", null, k.name, k.draft ? h("small", { class: "gear-new" }, "New") : null, h("small", { class: "gear-at" }, (k.winter ? "Winter · " : "") + HikeGear.rule(k))), h("span", null, k.what),
         ok ? null : h("em", null, n(HikeGear.have(k)) + " so far"));
@@ -143,7 +145,7 @@ var HikeSheet = (function () {
       }).concat(packUnlocks())));
     } else if (o.sub === "powers") {
       // no unlock list here: each row already says what unlocks it (owner, Dec 17 2026)
-      body.append.apply(body, head("Peak Power-ups", HikeGear.picks().length + " of 3 picked"));
+      body.append.apply(body, head("Peak Power-ups", "Select any three · " + HikeGear.picks().length + " of 3 picked"));
       body.append(h("div", { class: "gear-list" }, powers.map(row)), suggest("cheat", "Suggest a Peak Power-up"));
     } else {
       body.append(h("div", { class: "gear-menus pair" },

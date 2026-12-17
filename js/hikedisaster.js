@@ -2,24 +2,51 @@
 // HIKING SIMULATOR: ABSURD WEATHER (owner, Dec 12 2026: "Add some absurd weather too like hurricane, sharknado,
 // avalanche, earthquake, mudslide"). js/hikeweather.js picks where they happen; this file draws them. Looks only,
 // except the avalanche, which you have to dig out of. All drawings are Claude's calls.
-//  - hurricane: sideways rain, gale streaks, the umbrella blown inside out, a cow tumbling past now and then.
+//  - hurricane: a dark funnel, sideways rain, gale streaks, the umbrella blown inside out, a cow tumbling past.
 //  - sharknado: a grey funnel on the horizon with sharks circling in it, and a shark flying past.
 //  - avalanche: once per stretch, a wall of snow buries you and you dig your way out (taps say Dig).
 //  - earthquake: the picture shakes (a few px, no flashing), the ground cracks, rocks bounce.
-//  - mudslide: brown mud sliding down the trail, over your boots.
+//  (mudslide deleted, owner Dec 17 2026: "Delete mudslide")
 var HikeDisaster = (function () {
   "use strict";
-  var INK = "#000000", PAPER = "#ffffff", GREY = "#8a8d94", MUD = "#7a4a1e";
+  var INK = "#000000", PAPER = "#ffffff", GREY = "#8a8d94";
   /** @param {number} n */
   function noise(n) { return HikeArt.noise(n + 0.271); }
-  var KINDS = ["hurricane", "sharknado", "avalanche", "earthquake", "mudslide"];
+  var KINDS = ["hurricane", "sharknado", "avalanche", "earthquake"]; // mudslide deleted (owner, Dec 17 2026)
 
   /** How much the picture shakes (earthquake), as [dx, dy] px. @param {Wx} wx @param {number} ms @returns {[number, number]} */
   function shake(wx, ms) { return wx.kind === "earthquake" ? [Math.sin(ms / 23) * 3.5 * wx.k, Math.cos(ms / 31) * 2.5 * wx.k] : [0, 0]; }
 
-  // Behind the trail: the shark tornado.
+  // Behind the trail: the hurricane's dark funnel (owner, Dec 17 2026: "Hurricane needs a funnel shape"), on the
+  // left so it doesn't sit on the sharknado's spot: a dark cloud on top, a spinning cone of swirls narrowing to the
+  // ground, dust kicked up at its foot. Look is Claude's call.
+  /** @param {CanvasRenderingContext2D} g @param {number} w @param {number} h @param {number} k @param {number} ms */
+  function funnel(g, w, h, k, ms) {
+    var cx = w * 0.22 + Math.sin(ms / 2300) * w * 0.06, base = h * 0.82, top = h * 0.06, j, f, q;
+    /** the funnel's middle and half-width at height f (0 ground, 1 sky) @param {number} f */
+    function ring(f) { return { x: cx + Math.sin(ms / 260 + f * 5) * 9 * f, y: base - (base - top) * f, r: 4 + Math.pow(f, 1.8) * Math.min(90, w * 0.16) }; }
+    g.save(); g.globalAlpha = k;
+    g.fillStyle = "rgba(90,93,100,0.35)"; g.beginPath(); // the cone, filled faintly
+    for (j = 0; j <= 20; j++) { q = ring(j / 20); g.lineTo(q.x - q.r, q.y); }
+    for (j = 20; j >= 0; j--) { q = ring(j / 20); g.lineTo(q.x + q.r, q.y); }
+    g.closePath(); g.fill();
+    g.strokeStyle = "#5a5d64"; g.lineWidth = 1.6; g.lineCap = "round";
+    for (j = 0; j < 22; j++) { // swirl marks going round
+      f = j / 22; q = ring(f); var a = ms / 180 + j * 1.3, s = Math.sin(a);
+      g.beginPath(); g.ellipse(q.x, q.y, q.r, 2 + q.r * 0.14, 0, s > 0 ? 0.1 : Math.PI + 0.1, (s > 0 ? 0.1 : Math.PI + 0.1) + 2.2); g.stroke();
+    }
+    g.fillStyle = "#4a4d54"; g.beginPath(); // the cloud it hangs from
+    for (j = 0; j < 7; j++) g.arc(cx - 100 + j * 33 + Math.sin(ms / 900 + j) * 4, top + 14 + (j % 2 ? 5 : -3), 22, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = "rgba(110,90,60,0.45)"; // dust at its foot
+    for (j = 0; j < 9; j++) { var da = ms / 150 + j * 0.7; g.beginPath(); g.arc(cx + Math.cos(da) * (10 + j * 3), base - 4 - Math.abs(Math.sin(da)) * 8, 3 + (j % 3), 0, Math.PI * 2); g.fill(); }
+    g.restore();
+  }
+
+  // Behind the trail: the shark tornado; the hurricane's funnel.
   /** @param {CanvasRenderingContext2D} g @param {number} w @param {number} h @param {Wx} wx @param {number} ms */
   function back(g, w, h, wx, ms) {
+    if (wx.kind === "hurricane" && wx.k) funnel(g, w, h, wx.k, ms);
     if (wx.kind !== "sharknado" || !wx.k) return;
     var cx = w * 0.72 + Math.sin(ms / 2600) * w * 0.12, base = h * 0.8, top = 0, j;
     g.save(); g.globalAlpha = wx.k; g.strokeStyle = GREY; g.lineWidth = 1.5;
@@ -60,13 +87,16 @@ var HikeDisaster = (function () {
       g.strokeStyle = INK; g.lineWidth = 1.8; g.beginPath(); g.moveTo(me[0] - 34, me[1] + 2);
       for (i = 1; i <= 8; i++) g.lineTo(me[0] - 34 + i * 10, me[1] + 2 + (i % 2 ? 6 : 1) * k + Math.sin(ms / 50 + i) * 1.5);
       g.stroke();
+      // the word, so it's clear what's going on (owner, Dec 17 2026: "it is not obvious what's happening, so put a
+      // little text that says earthquake"); shaking with the picture, top middle
+      g.save(); g.globalAlpha = k; g.font = "700 15px Roboto, system-ui, sans-serif"; g.textAlign = "center"; g.fillStyle = INK;
+      g.fillText("Earthquake", w / 2 + Math.sin(ms / 40) * 2, 26); g.restore();
       g.fillStyle = PAPER; g.lineWidth = 1.4;
       for (i = 0; i < 4; i++) {
         var rx = me[0] - 70 + i * 48, hop = Math.abs(Math.sin(ms / 140 + i * 1.7)) * 14 * k, ry = v.xy(v.ftNow + (rx - me[0]) / v.px)[1] - hop;
         g.beginPath(); g.moveTo(rx - 6, ry); g.lineTo(rx - 4, ry - 5); g.lineTo(rx + 3, ry - 6); g.lineTo(rx + 6, ry); g.closePath(); g.fill(); g.stroke();
       }
     }
-    if (wx.kind === "mudslide") mud(g, k, ms, v);
     g.restore();
   }
 
@@ -134,22 +164,6 @@ var HikeDisaster = (function () {
       g.fillStyle = PAPER; g.strokeStyle = "#9da0a7"; g.lineWidth = 1.2;
       g.beginPath(); g.arc(me[0] + (i % 2 ? 1 : -1) * (20 + q * 30), me[1] - tall + q * tall, 3, 0, Math.PI * 2); g.fill(); g.stroke();
     }
-  }
-
-  // Mud sliding down the trail (downhill = the lower side), thick over your boots.
-  /** @param {CanvasRenderingContext2D} g @param {number} k @param {number} ms @param {SceneView} v */
-  function mud(g, k, ms, v) {
-    var down = HikeSim.groundAt(v.r, (v.ftNow + 60) / 5280) > HikeSim.groundAt(v.r, (v.ftNow - 60) / 5280) ? -1 : 1, f, p;
-    g.globalAlpha = k; g.strokeStyle = MUD; g.lineWidth = 10; g.beginPath();
-    for (f = -180; f <= 180; f += 6) { p = v.xy(v.ftNow + f); if (f === -180) g.moveTo(p[0], p[1] - 3); else g.lineTo(p[0], p[1] - 3); }
-    g.stroke();
-    g.fillStyle = MUD;
-    for (var i = 0; i < 14; i++) { // lumps of mud sliding along
-      f = ((noise(i) * 360 + down * ms / 18) % 360 + 360) % 360 - 180; p = v.xy(v.ftNow + f);
-      g.beginPath(); g.ellipse(p[0], p[1] - 7, 5 + noise(i + 1) * 5, 4 + noise(i + 2) * 3, 0, 0, Math.PI * 2); g.fill();
-    }
-    p = v.xy(v.ftNow); g.beginPath(); g.ellipse(p[0] + 3, p[1] - 6, 16, 8, 0, 0, Math.PI * 2); g.fill(); // over your boots
-    g.globalAlpha = 1;
   }
 
   // A shark from the side. s = size, dir = 1 facing right / -1 left, tilt = radians.

@@ -125,15 +125,18 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 .gear-flip input { width: 20px; height: 20px; accent-color: #000; }
 /* Someone stops you (js/hikemeet.js; owner Dec 12 2026, choices Dec 13): the choices sit at the top of the picture, away
    from the Left / Right buttons, which grey out and take no taps until a choice is picked (owner, Dec 16 2026). */
-.hike-ask { position: absolute; left: 8px; right: 8px; top: 8px; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 8px;
+/* The outline hugs what's inside it (owner, Dec 17 2026: "make sure the menu outline scales to fit what's inside it"):
+   as wide as the question or the buttons, centred, never wider than the picture less 8px each side. */
+.hike-ask { position: absolute; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 16px); top: 8px; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 8px;
   box-sizing: border-box; padding: 12px 12px; border: 1.5px solid #000; border-radius: 16px; background: #fff; color: #000; text-align: center; }
 /* "New! Accessory: Bandana" over the top of the picture when something unlocks (owner, Dec 13 2026) */
 .hike-new { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); margin: 0; max-width: calc(100% - 24px); box-sizing: border-box;
   padding: 8px 14px; border-radius: 18px; background: #000; color: #fff; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   pointer-events: none; animation: hike-new-in .25s ease-out; }
 @keyframes hike-new-in { from { opacity: 0; transform: translate(-50%, -6px); } }
-.hike-ask p { margin: 0; font-size: 17px; font-weight: 500; white-space: nowrap; }
-.hike-ask div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } /* up to 3 choices (js/hikechat.js): they wrap onto two rows if long */
+.hike-ask p { margin: 0; font-size: 17px; font-weight: 500; overflow-wrap: anywhere; }
+.hike-ask div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } /* up to 3 choices (js/hikechat.js) */
+.hike-ask div:has(> :nth-child(3)) { flex-direction: column; align-items: stretch; } /* 3 choices stack, so the outline hugs the widest one */
 #app .hike-ask-btn { white-space: nowrap; min-height: 44px; min-width: 96px; padding: 0 14px; border: 1.5px solid #000; border-radius: 22px; background: #fff; color: #000; font: inherit; font-size: 16px; }
 #app .hike-ask-btn:active { opacity: .6; }
 #app .hike-feet.asking button { opacity: .3; pointer-events: none; } /* paused while a question is up (js/hikemeet.js) */
@@ -180,6 +183,7 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 .hike-sheet { position: absolute; left: 0; right: 0; bottom: 0; height: 75dvh; display: flex; flex-direction: column; background: #fff; color: #000;
   border-radius: 18px 18px 0 0; transform: translateY(100%); transition: transform .22s ease-out; color-scheme: light; }
 .hike-veil.in .hike-sheet { transform: translateY(0); }
+.hike-sheet.short { height: auto; max-height: 75dvh; } /* the main page: just tall enough for the two buttons (owner, Dec 17 2026) */
 .hike-sheet-grab { flex: none; position: relative; padding: 8px 16px 6px; touch-action: none; cursor: grab; }
 .hike-sheet-bar { display: block; width: 40px; height: 5px; margin: 0 auto 8px; border-radius: 3px; background: #c8c8c8; }
 #app .hike-sheet-grab h2 { margin: 0; font-size: 20px; font-weight: 500; color: #000; }
@@ -312,3 +316,14 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 #app .hike-foot { position: relative; overflow: hidden; isolation: isolate; }
 #app .hike-foot .hike-lbl { position: relative; }
 #app .hike-feet.pw-ready .hike-foot { background: #000; color: #fff; }
+/* Extra buttons in one row over the bottom of the picture (owner, Dec 17 2026: "don't squish the hiker flat"): the
+   picture keeps its size; Customize and Developer mode step aside while they show (js/hikepowers.js "extras"). */
+#app .hike-feet { position: relative; }
+#app .hike-feet.extras .hike-deck-trick, #app .hike-feet.extras .hike-deck-coast, #app .hike-feet.extras .hike-go.extra {
+  position: absolute; bottom: calc(100% + 10px); min-height: 48px; height: 48px; }
+#app .hike-feet.extras .hike-deck-trick { left: 0; width: calc(50% - 5px); }
+#app .hike-feet.extras .hike-deck-coast { right: 0; width: calc(50% - 5px); }
+#app .hike-feet.extras.deck-scooter .hike-deck-trick { width: 100%; }
+#app .hike-feet.extras .hike-go.extra { left: 0; right: 0; }
+#app .screen.hike:has(.hike-feet.extras) .hike-pick-btn, #app .screen.hike:has(.hike-feet.extras) .hike-dev-btn { visibility: hidden; }
+#app .hike-go.run:active:not(:disabled) { background: #fff; color: #fff; } /* held down (Car, ATV...): its bar stays visible */
