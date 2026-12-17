@@ -277,3 +277,12 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 #app .hike-feet.deck-board .hike-deck-push, #app .hike-feet.deck-scooter .hike-deck-push { display: block; }
 #app .hike-feet.deck-board .hike-foot, #app .hike-feet.deck-scooter .hike-foot { display: none; }
 #app .hike-feet.deck-skate .hike-foot { display: block; }
+/* Finished sim hikes: the route's real peak patches, colours inverted (owner, Dec 17 2026), overlapping a little. */
+.hike-patch { filter: invert(1); width: 40px; height: 40px; object-fit: contain; }
+.hike-route .hike-badge.patches { display: flex; width: auto; height: 40px; }
+.hike-route .hike-badge.patches .hike-patch + .hike-patch { margin-left: -12px; }
+.hike-done-patches { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 12px; }
+.hike-done-patches:empty { display: none; }
+.hike-done-patches .hike-patch { width: 72px; height: 72px; }
+.hike-route .hike-badge.patches.many .hike-patch { width: 32px; height: 32px; align-self: center; }
+.hike-route .hike-badge.patches.many .hike-patch + .hike-patch { margin-left: -20px; }

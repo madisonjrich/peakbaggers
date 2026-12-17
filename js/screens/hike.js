@@ -63,11 +63,16 @@ var Hike = (function () {
     // the simulator hike list"), from your own finishes on the SimHikes tab.
     /** @type {Record<string, boolean>} */ var done = {};
     (Data.state.simhikes || []).forEach(function (x) { if (x.person === Data.state.me) done[x.route] = true; });
+    // owner, Dec 17 2026: "Use the real peak patches for the hiking simulator completion. But run them through an
+    // inverted color filter": the route's own peak patches (from the owner's Drive, js/photos.js), colours inverted,
+    // in place of the Sore Thumbs badge once one loads (none set up or offline: the badge stays).
     /** @param {SimRoute} r */
     function patch(r) {
       if (!done[r.id]) return null;
       var p = Badges.patch(badge(Data.state.me)); p.setAttribute("width", "40"); p.setAttribute("height", "40");
-      return h("span", { class: "hike-badge", title: "Sore Thumbs" }, p);
+      var box = h("span", { class: "hike-badge", title: "Sore Thumbs" }, p);
+      peakPatches(r, box, p);
+      return box;
     }
     var body = h("main", { class: "screen hike-pick" },
       HikeBoard.board(), // owner, Dec 17 2026: a leaderboard above "Select a hike to begin." (js/hikeboard.js)
@@ -401,11 +406,26 @@ var Hike = (function () {
     var first = !badge(Data.state.me).got;
     Data.send("saveSimHike", { hike: { id: game.id || U.newId(), route: r.id, steps: r.steps, date: U.today() } });
     save(null);
-    var close = HikeSheet.pop("Back at the car", h("div", null,
+    var row = h("div", { class: "hike-done-patches" }); peakPatches(r, row, null);
+    var close = HikeSheet.pop("Back at the car", h("div", null, row,
       h("p", null, r.name + ": " + n(r.steps) + " steps, " + HikeSim.dur(HikeSim.at(r, r.steps).hours) + " on the trail, " +
         HikeSim.dur(game.tapMs / 3600000) + " of tapping."),
       first ? h("p", null, "New badge: Sore Thumbs.") : null,
       h("a", { class: "btn wide", href: "#hike/pick", onclick: function () { close(); } }, "Pick another hike")));
+  }
+
+  // The route's peak patches, colours inverted (owner, Dec 17 2026), added to box as each loads; stand-in (the Sore
+  // Thumbs badge) goes once the first one shows. A peak with no patch set up just doesn't show.
+  /** @param {SimRoute} r @param {HTMLElement} box @param {Element | null} stand */
+  function peakPatches(r, box, stand) {
+    if (r.peaks.length > 3) box.classList.add("many"); // a long route: smaller, overlapping more, so the name keeps its room
+    r.peaks.forEach(function (pk) {
+      var img = h("img", { class: "hike-patch", alt: pk.name + " patch", hidden: true });
+      img.onload = function () { img.hidden = false; if (stand) { stand.remove(); stand = null; box.classList.add("patches"); } };
+      img.onerror = function () { img.remove(); };
+      box.appendChild(img);
+      Photos.patch("peak-" + pk.id).then(function (u) { img.src = u; }).catch(function () { img.remove(); });
+    });
   }
 
   HikePowers.bind({ draw: draw, move: move, tap: tap, save: save, finish: function (p) { home(p); } });
