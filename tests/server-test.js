@@ -157,6 +157,9 @@ ok(call("saveSimConfig", { config: { live: ["yogamat"], tags: { yogamat: "  Nama
   (c => c.live[0] === "yogamat" && c.tags.yogamat === "Namaste" && c.noShades[0] === "p3" && c.birds[0] === "p1" && c.rocks[0] === "p2")(call("readAll", {}, t3).data.simconfig),
   "owner saves new ideas in the game, taglines and people lists");
 ok(call("saveSimConfig", { config: { tags: { yogamat: "x".repeat(161) } } }, t1).ok === false, "a tagline is at most 160 characters");
+// Dec 17 2026: simulator lines from the private SimLines tab (quotes from a show, never in the public code)
+W.ctx.upsert("SimLines", { kind: "car", text: "  A line  " }, "text"); W.ctx.upsert("SimLines", { kind: "nope", text: "x" }, "text"); W.ctx.upsert("SimLines", { kind: "zip", text: "" }, "text");
+ok((l => l.length === 1 && l[0].kind === "car" && l[0].text === "A line")(call("readAll", {}, t3).data.simlines), "simulator lines: only car / zip / zipat rows with words, trimmed");
 ok(call("saveSimConfig", { config: { tags: { "<b>": "x" } } }, t1).ok === false, "taglines are keyed by plain item ids");
 ok(call("saveSimConfig", { config: { birds: ["not an id!"] } }, t1).ok === false, "bird experts are Roster ids");
 // Bonus-list ticks (owner, Dec 11 2026): one row per person + peak, untick keeps the row, only for yourself

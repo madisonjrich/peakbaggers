@@ -61,3 +61,12 @@ function readSimConfig() {
   if (!row || !row.value) return null;
   try { return JSON.parse(row.value); } catch (e) { return null; }
 }
+
+// SIMULATOR LINES (owner, Dec 17 2026): quotes from a show for speech bubbles, kept only on this private sheet ("Don't
+// put them in the public"). The owner types them on the SimLines tab, one per row: kind = car (said every third Car
+// ride), zip (said after a zipline landing) or zipat (said to you after that). Only signed-in crew get them.
+function readSimLines() {
+  return readTable("SimLines").filter(function (r) {
+    return ["car", "zip", "zipat"].indexOf(String(r.kind).trim()) >= 0 && String(r.text || "").trim();
+  }).map(function (r) { return { kind: String(r.kind).trim(), text: String(r.text).trim().slice(0, 200) }; });
+}

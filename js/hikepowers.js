@@ -71,7 +71,10 @@ var HikePowers = (function () {
         var say = dig ? "Dig" : b.getAttribute("data-foot") === "L" ? "Left" : "Right";
         if (b.textContent !== say) b.textContent = say;
       });
-      p.feet.classList.toggle("hopping", bunny && !p.pedal); // Bunny hop: one Hop button instead of the two feet (owner)
+      var pogo = live(game) && game.boostId === "pogo";
+      p.feet.classList.toggle("hopping", (bunny || pogo) && !p.pedal); // Bunny hop: one Hop button instead of the two feet (owner); Pogo stick: one Boing button (owner, Dec 17 2026)
+      var hopB = p.feet.querySelector(".hike-hop"), hopSay = pogo ? "Boing" : "Hop";
+      if (hopB && hopB.textContent !== hopSay) hopB.textContent = hopSay;
       p.feet.classList.toggle("pedalling", !!p.pedal); // Bike: Left and Right pedals
       var nextPedal = p.pedal ? (p.pedal.side === "L" ? "R" : "L") : "";
       p.feet.querySelectorAll("[data-pedal]").forEach(function (b) { b.classList.toggle("next", b.getAttribute("data-pedal") === nextPedal); });
@@ -239,6 +242,7 @@ var HikePowers = (function () {
       if (want > p.game.steps) c.move(p, want - p.game.steps); else c.draw(p);
       if (f < 1) { requestAnimationFrame(frame); return; }
       p.carry = undefined; rest(p.game, id, Date.now()); c.save(p.game); c.draw(p);
+      if (id === "zip") HikeLines.zip(function () { if (p.scene.isConnected) c.draw(p); }); // landed: lines from the private sheet
       if (p.game.steps >= p.r.steps) c.finish(p);
     })();
   }
@@ -261,6 +265,7 @@ var HikePowers = (function () {
     if (!p.carry) { // first press: it starts
       if ((p.game.wait && (p.game.wait[k.id] || 0) > Date.now()) || p.float || p.pedal || held(p)) return;
       stopSwitch(p.game); stopBoost(p.game); begin(p.game, k.id);
+      if (k.id === "car") HikeLines.car(function () { c.draw(p); }); // every third Car ride, a line (private sheet only)
       p.carry = { kind: kind, id: k.id, frac: 0, end: Date.now() + k.secs * 1000 };
       var end = p.carry.end;
       (function tick() { // the window closes after k.secs, held or not

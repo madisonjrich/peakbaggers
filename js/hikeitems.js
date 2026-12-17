@@ -60,6 +60,9 @@ var HikeItems = (function () {
     { id: "gaiters", name: "Gaiters", cat: "feet", by: "steps", need: 2500, what: "Keeps the mud out of your boots. Mostly." },
     { id: "poncho", name: "Rain poncho", cat: "body", by: "steps", need: 2750, what: "Bright yellow. Covers you and your pack." },
     { id: "guitar", name: "Lean-to guitar", cat: "back", by: "steps", need: 3000, what: "Someone has to play at the lean-to." },
+    // Black flies: moved from the Peak Power-ups to a face accessory (owner, Dec 17 2026, in the ratings sheet). Unlock
+    // step is Claude's pick (the first free 250-step slot); asked.
+    { id: "flies", name: "Black flies", cat: "face", by: "steps", need: 13500, what: "A cloud of black flies follows your head. Very realistic." },
     { id: "bugnet", name: "Bug net", cat: "face", by: "steps", need: 3500, what: "For black fly season. You look like a beekeeper." },
     { id: "snorkel", name: "Snorkel and fins", cat: "feet", by: "steps", need: 3750, what: "For the wet sections. While you wear them, the animals are sea creatures." },
     { id: "beaver", name: "Beaver", cat: "friends", by: "steps", need: 250, what: "From the notebook on the Dix trip. Waddles along behind you." }, // owner, Dec 15 2026; unlock = Claude's call
@@ -142,19 +145,14 @@ var HikeItems = (function () {
   /** Peak Power-ups, one per real peak logged. kind and numbers per the approved list; look = what's drawn (js/hikerides.js).
    * Winter ones (swap) take their summer one's place Dec 21 to Mar 21. @type {Power[]} */
   var POWERS = [
-    { id: "flies", name: "Black flies", by: "peaks", need: 1, kind: "switch", what: "A cloud of black flies follows your head. Very realistic.", secs: S, mult: 1, cheat: false },
     { id: "bunny", name: "Bunny hop", by: "peaks", need: 2, kind: "switch", what: "Floppy bunny ears, and one Hop button: every hop is 2 steps.", secs: S, mult: 2, cheat: false },
     { id: "bigfoot", name: "Bigfoot", by: "peaks", need: 3, kind: "boost", what: "Big hairy feet and giant strides that leave footprints: every tap counts as 4 steps.", secs: S, mult: 4, cheat: false },
-    { id: "mix", name: "Trail mix", by: "peaks", need: 4, kind: "boost", what: "A handful of trail mix: every tap counts as 2 steps.", secs: S, mult: 2, cheat: false },
-    { id: "wind", name: "Second wind", by: "peaks", need: 5, kind: "boost", what: "Every tap counts as 2 steps.", secs: S, mult: 2, cheat: false },
     { id: "moonwalk", name: "Moonwalk", by: "peaks", need: 6, kind: "switch", what: "You walk backwards and still go forwards.", secs: S, mult: 1, cheat: false },
     { id: "tiny", name: "Tiny mode", by: "peaks", need: 7, kind: "switch", what: "You're very small. Every tap is a quarter of a step.", secs: S, mult: 0.25, cheat: false },
     { id: "angry", name: "Angry bear", by: "peaks", need: 8, kind: "boost", what: "An angry bear chases you. Every tap counts as 3 steps. Run.", secs: S, mult: 3, cheat: false, look: "bear" },
-    { id: "giant", name: "Giant mode", by: "peaks", need: 9, kind: "switch", what: "You're very big. The trees come up to your knees.", secs: S, mult: 1, cheat: false },
+    { id: "giant", name: "Giant mode", by: "peaks", need: 9, kind: "switch", what: "You're very big. The trees come up to your knees, and every step is 10 steps.", secs: S, mult: 10, cheat: false },
     { id: "magic", name: "Friendly stranger", by: "peaks", need: 10, kind: "ride", what: "A friendly stranger gives you a piggyback ride 50 steps up the trail.", secs: S, mult: 1, cheat: false, ride: { kind: "stranger", steps: 500, secs: S } },
-    { id: "coffee", name: "Coffee", by: "peaks", need: 11, kind: "boost", what: "A cup of camp coffee: every tap counts as 3 steps.", secs: S, mult: 3, cheat: false },
-    { id: "tailwind", name: "Tailwind", by: "peaks", need: 12, kind: "boost", what: "The wind pushes you along: every tap counts as 2 steps.", secs: S, mult: 2, cheat: false, look: "tailwind" },
-    { id: "sloth", name: "Sloth mode", by: "peaks", need: 13, kind: "switch", what: "Very slow legs. Every tap is half a step.", secs: S, mult: 0.5, cheat: false },
+    { id: "sloth", name: "Slow mode", by: "peaks", need: 13, kind: "switch", what: "Very slow legs. Every tap is half a step.", secs: S, mult: 0.5, cheat: false },
     { id: "pogo", name: "Pogo stick", by: "peaks", need: 14, kind: "boost", what: "Boing, boing: every tap counts as 3 steps.", secs: S, mult: 3, cheat: false, look: "pogo" },
     { id: "bike", name: "Bike", by: "peaks", need: 15, kind: "pedal", what: "Pedal it: every pedal is 3 steps. Faster than walking.", secs: S, mult: 3, cheat: false, look: "bike" },
     { id: "zip", name: "Zipline", by: "peaks", need: 16, kind: "ride", what: "A cable appears. You zip 50 steps along it.", secs: S, mult: 1, cheat: false, ride: { kind: "zip", steps: 150, secs: S } },
@@ -187,8 +185,6 @@ var HikeItems = (function () {
     { id: "dragon", name: "Dragon", by: "peaks", need: 43, kind: "ride", what: "A dragon flies you 50 steps.", secs: S, mult: 1, cheat: false, ride: { kind: "dragon", steps: 400, secs: S } },
     { id: "ufo", name: "UFO", by: "peaks", need: 44, kind: "ride", what: "Beamed up and set down 50 steps ahead.", secs: S, mult: 1, cheat: false, ride: { kind: "ufo", steps: 300, secs: S } },
     { id: "fever", name: "Summit fever", by: "peaks", need: 45, kind: "boost", what: "Every tap counts as 5 steps.", secs: S, mult: 5, cheat: false },
-    { id: "trench", name: "Broken trail", by: "peaks", need: 4, kind: "boost", winter: true, swap: "mix", what: "Someone broke trail ahead of you: every tap counts as 2 steps.", secs: S, mult: 2, cheat: false },
-    { id: "cocoa", name: "Hot cocoa", by: "peaks", need: 11, kind: "boost", winter: true, swap: "coffee", what: "A thermos of hot cocoa: every tap counts as 3 steps.", secs: S, mult: 3, cheat: false },
     { id: "board", name: "Snowboard", by: "peaks", need: 17, kind: "hold", winter: true, swap: "skate", what: "Hold the button to ride. Fast downhill.", secs: S, mult: 1, cheat: false, rate: 60, look: "board" },
     { id: "skates", name: "Ice skates", by: "peaks", need: 19, kind: "boost", winter: true, swap: "blades", what: "Every tap counts as 3 steps.", secs: S, mult: 3, cheat: false, look: "skates" },
     { id: "slide", name: "Butt slide", by: "peaks", need: 26, kind: "hold", winter: true, swap: "glider", what: "Hold the button and sit down. On steep downhills you slide, fast. Anywhere else you scoot along on your bottom.", secs: S, mult: 1, cheat: false, look: "slide" },
@@ -207,7 +203,6 @@ var HikeItems = (function () {
     newPower({ id: "atv", name: "ATV", need: 24, kind: "hold", rate: 140, look: "atv", what: "Hold the button. Not allowed on any of these trails. A ranger is on the way." }),
     newPower({ id: "boat", name: "Boat", need: 30, kind: "hold", rate: 170, look: "boat", what: "Hold the button and row. On dry land. Somehow it works." }),
     newPower({ id: "jet", name: "Jet plane", need: 40, kind: "hold", rate: 300, look: "jet", what: "Hold the button. It needs a runway, so it uses the trail." }),
-    newPower({ id: "say", name: "Say something", need: 3, kind: "boost", look: "say", what: "Shout something to the other hikers. They don't answer." }),
     newPower({ id: "calves", name: "Calf workout", need: 6, kind: "boost", mult: 0, look: "calves", what: "Calf raises on the trail: your taps go nowhere. \"Now my calves will look like bowling balls.\"" })
   );
   // Approved by the owner on the unlock list page (Dec 16 2026, ticked OK): out of drafts and into the game for everyone.

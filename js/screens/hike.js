@@ -227,11 +227,13 @@ var Hike = (function () {
   // A tap on Hop (Bunny hop on): one springy hop, one step.
   /** @param {Parts} p */
   function tapHop(p) {
-    if (p.carry || p.float || p.meet || p.pedal || p.fin || !HikeGear.on("bunny")) return;
+    var pogo = HikePowers.live(p.game) && p.game.boostId === "pogo"; // the Boing button (owner, Dec 17 2026)
+    if (p.carry || p.float || p.meet || p.pedal || p.fin || (!HikeGear.on("bunny") && !pogo)) return;
     if (HikeDisaster.stuck()) { // buried: a hop digs, like a step (review, Dec 13 2026)
       if (HikeDisaster.dig()) p.game.taps = (p.game.taps || 0) + 1; // digging out isn't a step toward unlocks
       draw(p); return;
     }
+    if (pogo) { step(p); HikeDisaster.maybe(p); return; } // a boing: one step, times the pogo's 3
     HikePowers.hop(p);
     step(p, 2); // a hop goes further (owner, Dec 13 2026: "Hop button makes you go further")
     HikeDisaster.maybe(p); // an avalanche can catch you hopping too
@@ -279,7 +281,7 @@ var Hike = (function () {
     // rides and holds don't
     if (HikePseudo.mapStop(p.game.steps)) { draw(p); setTimeout(function () { draw(p); }, 2100); return; } // the Giant paper map: stopped to check it (js/hikepseudo.js)
     if (!base && p.game.steps < p.r.steps) unlockNote(p, HikeGear.news(HikeGear.addStep));
-    var game = p.game, now = Date.now(), slow = HikeGear.on("tiny") ? 0.25 : HikeGear.on("sloth") ? 0.5 : 1;
+    var game = p.game, now = Date.now(), slow = HikeGear.on("tiny") ? 0.25 : HikeGear.on("sloth") ? 0.5 : HikeGear.on("giant") ? 10 : 1; // Giant: 10 steps a step (owner, Dec 17 2026)
     if (HikeGear.wearing("tent")) slow = 0; // the Tent look (new idea, Dec 16 2026): tents don't hike
     // a boost of 0 (the Calf workout: calf raises in place) really is 0, not "no boost"
     tap(p, (base || 1) * (game.boostEnd && game.boostEnd > now ? (typeof game.boost === "number" ? game.boost : 1) : 1) * slow);

@@ -1,0 +1,47 @@
+// @ts-check
+// HIKING SIMULATOR: LINES IN SPEECH BUBBLES (owner, Dec 17 2026). The words come only from the private sheet's
+// SimLines tab (Data.state.simlines; apps-script/SimConfig.gs readSimLines), never from this public code: they're
+// quotes from a show. kind "car": every third Car ride you say the next line, in order. "zip": after a zipline
+// landing you say the next line, then a bubble from off to the side says the next "zipat" line to you.
+// Which line is next, and how many Car rides, are kept on this phone per hiker.
+var HikeLines = (function () {
+  "use strict";
+  /** @type {{ text: string, who: string, until: number } | null} */ var now = null;
+
+  /** the lines of one kind @param {string} kind */
+  function lines(kind) { return (Data.state.simlines || []).filter(function (x) { return x.kind === kind; }).map(function (x) { return x.text; }); }
+  /** the next line of a kind, in turn @param {string} kind */
+  function next(kind) {
+    var all = lines(kind);
+    if (!all.length) return "";
+    var k = HikeGear.mine("pb-sim-line-" + kind), i = +(localStorage.getItem(k) || 0) || 0;
+    localStorage.setItem(k, String((i + 1) % all.length));
+    return all[i % all.length];
+  }
+  /** show a bubble for secs; redraw() is called when it goes @param {string} text @param {string} who "you" or "them" @param {number} secs @param {() => void} redraw */
+  function say(text, who, secs, redraw) {
+    if (!text) return;
+    now = { text: text, who: who, until: performance.now() + secs * 1000 };
+    redraw();
+    setTimeout(redraw, secs * 1000 + 30);
+  }
+  /** a Car ride started: every third one gets a line @param {() => void} redraw */
+  function car(redraw) {
+    var k = HikeGear.mine("pb-sim-car-uses"), n = (+(localStorage.getItem(k) || 0) || 0) + 1;
+    localStorage.setItem(k, String(n));
+    if (n % 3 === 0) say(next("car"), "you", 4.5, redraw);
+  }
+  /** landed off the zipline @param {() => void} redraw */
+  function zip(redraw) {
+    var mine = next("zip"), theirs = next("zipat");
+    say(mine, "you", 3, redraw);
+    if (theirs) setTimeout(function () { say(theirs, "them", 3, redraw); }, mine ? 3100 : 0);
+  }
+  /** drawn over the picture: you = the hiker's head on screen @param {CanvasRenderingContext2D} g @param {number} hx @param {number} hy @param {number} w canvas width */
+  function draw(g, hx, hy, w) {
+    if (!now || performance.now() > now.until) { now = null; return; }
+    if (now.who === "you") HikeChat.bubble(g, Math.max(120, Math.min(w - 120, hx + 30)), hy - 90, now.text);
+    else HikeChat.bubble(g, Math.max(120, Math.min(w - 120, hx + 110)), hy - 130, now.text);
+  }
+  return { car: car, zip: zip, draw: draw };
+})();

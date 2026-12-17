@@ -14,7 +14,8 @@ var TABS = {
   SimHikes: ["id", "person", "route", "steps", "date", "updated_at"], // Hiking Simulator finishes (apps-script/SimHikes.gs)
   Bonus:    ["id", "person", "peak", "on", "updated_at", "date", "note"], // bonus-list ticks (apps-script/Bonus.gs); date added Dec 12 2026, note Dec 15 2026
   Suggestions: ["id", "person", "kind", "text", "updated_at"], // simulator suggestions, for the owner only (apps-script/Suggestions.gs)
-  SimConfig: ["key", "value", "person", "updated_at"] // simulator developer-mode settings, owner only (apps-script/SimConfig.gs)
+  SimConfig: ["key", "value", "person", "updated_at"], // simulator developer-mode settings, owner only (apps-script/SimConfig.gs)
+  SimLines: ["kind", "text"] // simulator speech-bubble lines the owner types in (car, zip, zipat); private, never in the public code (owner, Dec 17 2026)
 };
 
 function tab(name) {
@@ -91,6 +92,6 @@ function readAll(me) {
     me: me.id, people: publicRoster(),
     trips: strip(readTable("Trips")), climbs: strip(readTable("Climbs")), notes: strip(readTable("Notes")),
     ratings: strip(readTable("Ratings")), flavors: strip(readTable("Flavors")), photos: photoList(), simhikes: strip(readTable("SimHikes")), bonus: strip(readTable("Bonus")),
-    simconfig: readSimConfig(), canDev: me.role === "owner", serverTime: nowIso()
+    simconfig: readSimConfig(), simlines: readSimLines(), canDev: me.role === "owner", serverTime: nowIso()
   } };
 }
