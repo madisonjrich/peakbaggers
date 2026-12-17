@@ -28,7 +28,7 @@ var HikeRides = (function () {
   function draw(g, kind, frac, ms, grade, pose, me) {
     var tilt = -Math.atan(VERT * grade / 100), leg = Math.sin(ms / 60) * 5;
     g.save(); g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = INK;
-    if (MOUNTS.indexOf(kind) >= 0) { g.rotate(tilt); var seat = mount(g, kind, ms, leg); g.translate(seat[0], seat[1]); me(g, { pose: 0, me: { sit: true } }); }
+    if (MOUNTS.indexOf(kind) >= 0) { g.rotate(tilt); var seat = mount(g, kind, ms, leg); g.translate(seat[0], seat[1]); if (kind === "mule") HikeWorld.riders(g, ms); me(g, { pose: 0, me: { sit: true } }); }
     else if (BOARDS.indexOf(kind) >= 0) { // standing on a board, square to the trail
       g.rotate(tilt);
       g.beginPath(); g.moveTo(-14, -3); g.lineTo(18, -3); g.quadraticCurveTo(23, -3, 23, -7); g.lineTo(-17, -7); g.quadraticCurveTo(-18, -3, -14, -3); paint(g, kind === "board" ? "#3A9FD8" : "#8a5a2b", 1.4);
@@ -112,7 +112,7 @@ var HikeRides = (function () {
     if (kind === "bushwhack" || kind === "warp" || kind === "teleport" || kind === "tramp") g.rotate(tilt);
     if (kind === "bushwhack") { // running through the trees: branches and leaves flying round you
       me(g, { pose: Math.floor(ms / 90) });
-      for (i = 0; i < 10; i++) { var u = (ms / 500 + i / 10) % 1; g.save(); g.globalAlpha = 1 - u; g.translate(10 - u * 70, -40 + Math.sin(i * 2.3) * 30 - u * 20); g.rotate(u * 6 + i);
+      for (i = 0; i < 24; i++) { var u = (ms / 500 + i / 24) % 1; // more debris (owner, Dec 17 2026) g.save(); g.globalAlpha = 1 - u; g.translate(10 - u * 70, -40 + Math.sin(i * 2.3) * 30 - u * 20); g.rotate(u * 6 + i);
         g.strokeStyle = i % 2 ? "#5b3a1c" : "#047A3B"; g.lineWidth = i % 2 ? 1.6 : 3; g.beginPath(); g.moveTo(-5, 0); g.lineTo(5, 0); g.stroke(); g.restore(); }
       return;
     }

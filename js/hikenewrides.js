@@ -2,7 +2,7 @@
 // HIKING SIMULATOR: THE NEW PEAK POWER-UPS (owner's list, Dec 16 2026), drawn. Drafts in js/hikeitems.js until the owner
 // puts them in the game. Rides you hold, each faster than the last (owner: "Rides that ramp up in speed, each with a
 // funny quirk"): scooter (rings its bell), dirt bike (a cloud of smoke), ATV (a ranger's light flashing behind you,
-// slowly), boat (rowing on dry land), jet plane (flames, and a wobble). Say something: a speech bubble. Calf workout:
+// slowly), boat (a powerboat; js/hikeworld.js turns the trail into waves), jet plane (flames, and a wobble). Say something: a speech bubble. Calf workout:
 // calf raises in place and calves like bowling balls (owner's line). Drawn around (0, 0) = your boots on the trail.
 // Shapes, colours and the lines the hiker says are Claude's.
 var HikeNewRides = (function () {
@@ -43,12 +43,16 @@ var HikeNewRides = (function () {
       g.lineWidth = 2; g.beginPath(); g.moveTo(10, -20); g.lineTo(13, -30); g.moveTo(9, -30); g.lineTo(17, -30); g.stroke();
       ranger(g, frac); // the coloured light dots are gone (owner, Dec 17 2026); a ranger comes in and yells instead
       g.translate(-3, -21 + jig); me(g, { pose: 0, me: { sit: true } });
-    } else if (kind === "boat") { // a rowboat on dry land, oars going round
-      var row = Math.sin(ms / 160);
-      g.beginPath(); g.moveTo(-24, -14); g.lineTo(24, -14); g.quadraticCurveTo(20, 0, 10, 0); g.lineTo(-14, 0); g.quadraticCurveTo(-22, -2, -24, -14); paint(g, "#8a5a2b", 1.4);
-      g.strokeStyle = "#5b3a1c"; g.lineWidth = 0.8; g.beginPath(); g.moveTo(-21, -8); g.lineTo(21, -8); g.stroke();
-      g.strokeStyle = INK; g.lineWidth = 1.6; g.beginPath(); g.moveTo(4, -26 + row * 3); g.lineTo(18 - row * 6, 2); g.stroke();
-      g.translate(-2, -15); me(g, { pose: 0, me: { sit: true } });
+    } else if (kind === "boat") { // a powerboat, bow up, motor at the back throwing a wake (owner, Dec 17 2026: "Powerboat")
+      g.rotate(-0.06 + Math.sin(ms / 180) * 0.03);
+      for (var d = 0; d < 9; d++) { var q = (ms / 450 + d / 9) % 1; g.globalAlpha = 1 - q; g.fillStyle = d % 2 ? PAPER : "#9fd3f0"; g.strokeStyle = "#3A9FD8"; g.lineWidth = 0.8;
+        g.beginPath(); g.arc(-34 - q * 40, -6 - Math.sin(q * Math.PI) * 16 - (d % 3) * 3, 2 + q * 3, 0, Math.PI * 2); g.fill(); g.stroke(); } // the wake
+      g.globalAlpha = 1;
+      g.beginPath(); g.moveTo(-28, -16); g.lineTo(26, -16); g.quadraticCurveTo(34, -14, 36, -22); g.lineTo(30, -4); g.lineTo(-24, -2); g.closePath(); paint(g, PAPER, 1.6); // hull
+      g.beginPath(); g.moveTo(-26, -9); g.lineTo(31, -11); g.strokeStyle = "#D21219"; g.lineWidth = 3; g.stroke(); // stripe
+      g.beginPath(); g.moveTo(8, -16); g.lineTo(14, -26); g.lineTo(18, -16); g.closePath(); g.fillStyle = "rgba(159, 211, 240, .8)"; g.fill(); g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke(); // windshield
+      g.beginPath(); g.roundRect(-36, -22, 9, 12, 2); paint(g, "#2a2a2a", 1.2); g.lineWidth = 1.6; g.beginPath(); g.moveTo(-32, -10); g.lineTo(-32, 0); g.stroke(); // outboard motor
+      g.translate(-6, -16); me(g, { pose: 0, me: { sit: true } });
     } else { // the jet: you sit on top of it, flames out the back, a little wobble
       g.rotate(Math.sin(ms / 120) * 0.03);
       g.beginPath(); g.moveTo(-36, -14); g.lineTo(26, -16); g.quadraticCurveTo(38, -12, 26, -8); g.lineTo(-34, -8); g.closePath(); paint(g, "#c9ccd1", 1.4);

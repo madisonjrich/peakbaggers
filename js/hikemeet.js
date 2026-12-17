@@ -29,13 +29,14 @@ var HikeMeet = (function () {
       if (meet && meet.kind === "passer" && meet.i === i) at = stand(i, v.ftNow);
       if (start < 0 || at < 0 || at > end || Math.abs(at - v.ftNow) > VIEW || Math.abs(at - v.ftNow) < 4) continue;
       var p = v.xy(at), gr = (HikeSim.groundAt(v.r, (at + 10) / 5280) - HikeSim.groundAt(v.r, (at - 10) / 5280)) / 20 * 100;
+      var w = HikeWorld.passer(i, at); if (w.gone) continue; // eaten by the T. rex, or up on the mule (js/hikeworld.js)
       var mine = meet && meet.kind === "passer" && meet.i === i ? meet : null, g = v.g;
       var c = mine ? HikeChat.find("passer", mine.choice) : undefined, o = c && c.them && mine ? HikeChat.them(c.them, mine.t) : {};
       if (!mine && at - v.ftNow < 70) { // Tuxedo: they bow as they pass; Crown: they wave first (js/hikepseudo.js)
         var gt = HikePseudo.greet();
         if (gt.bow || gt.wave) { o = gt.bow ? { bow: gt.bow } : { wave: true }; mine = { kind: "passer", i: i, choice: "", t: 0.25 + (performance.now() / 1000) % 1.6 }; }
       }
-      g.save(); g.translate(p[0], p[1]); g.scale(-0.9, 0.9); g.translate(o.dx || 0, -(o.lift || 0));
+      g.save(); g.translate(p[0], p[1]); g.scale(-0.9, 0.9); g.translate(o.dx || 0, -(o.lift || 0) - w.lift);
       if (mine && c && c.them === "knocked") { // knocked back after the hand lands (0.55 s), then straightens up
         var k = mine.t < 0.55 ? 0 : mine.t < 0.75 ? (mine.t - 0.55) / 0.2 : Math.max(0, 1 - (mine.t - 0.75) / 0.85);
         g.rotate(-0.45 * k);
@@ -44,6 +45,7 @@ var HikeMeet = (function () {
       if (o.bow) { g.translate(0, -24); g.rotate(o.bow); g.translate(0, 24); } // bowing from the hips
       var arm = mine && o.wave && mine.t > 0.25 ? { kind: "wave", t: mine.t - 0.25 } : mine && o.arm ? { kind: o.arm, t: mine.t } : undefined;
       HikeHiker.hiker(g, o.cheer || o.bow ? 0 : -gr, o.pose !== undefined ? o.pose : step + i, !!o.cheer, undefined, arm);
+      w.over(g); // golf club and ball, inner tube, chomp
       g.restore();
     }
   }

@@ -579,6 +579,16 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
         return bad;
       });
       ok(air.length === 0, "rides: every one starts and ends on the ground " + air.join(" "));
+      // the world reacts (owner's notes, Dec 17 2026): what's running hits things near you, and it stays hit after
+      const world = await page.evaluate(() => {
+        const R = {}; HikeWorld.frame(R, "golf", 1000); const golf = HikeWorld.passer(77, 1050), far = HikeWorld.passer(78, 1300);
+        HikeWorld.frame(R, "", 1000); const kept = HikeWorld.passer(77, 1300);
+        HikeWorld.frame(R, "trex", 2000); HikeWorld.passer(79, 2020);
+        HikeWorld.frame(R, "mule", 3000); const ride = HikeWorld.animal(80, 3010, 1).gone;
+        HikeWorld.frame({}, "", 0); // a new hike: all back
+        return !golf.gone && kept !== null && HikeWorld.passer(77, 1050).lift === 0 && ride && !HikeWorld.animal(80, 3010, 1).gone && far.lift === 0;
+      });
+      ok(world, "Peak Power-ups: the world reacts (golf swing, T. rex, mule stack), kept for the hike, reset on a new one (owner, Dec 17 2026)");
       await page.evaluate(n => { const k = HikeGear.mine("pb-hike"), g = JSON.parse(localStorage.getItem(k)); g.steps = n; g.wait = {}; localStorage.setItem(k, JSON.stringify(g)); }, s0); // back to where it was
     }
     ok(await page.evaluate(() => HikeItems.GEAR.filter(k => k.draft && !k.winter).every(k => HikeItems.offered(k) && HikeGear.unlocked(k))), "developer mode on: new ideas (drafts) open too");

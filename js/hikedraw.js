@@ -59,9 +59,10 @@ var HikeDraw = (function () {
     /** @type {SceneView} */ var v = { g: g, r: r, ftNow: ftNow, px: px, xy: xy };
     var from = Math.max(-200, ftNow - VIEW_FT / z), to = Math.min(end + 200, ftNow + VIEW_FT / z), near = z > 0.15; // tiny things only up close
     var sea = HikeGear.wearing("snorkel");
+    HikeWorld.frame(r, md.carry || md.look || "", ftNow); // what the world does about a running Peak Power-up (js/hikeworld.js)
     HikeArt.lakes(g, xy, px, from, to, r.spots);
     if (near) {
-      dots(v, from, to); trees(v, from, to);
+      dots(v, from, to); trees(v, from, to); HikeWorld.brush(v);
       HikeArt.rocks(g, xy, px, from, to, end);
       HikeArt.animals(g, xy, px, from, to, end, { gone: md.gone || [], sea: sea, meet: md.meet, here: ftNow });
       HikeArt.signs(g, xy, px, from, to, end);
@@ -70,9 +71,10 @@ var HikeDraw = (function () {
     HikePseudo.ships(g, xy, from, to, r.spots, md.ms); // Pirate hat: the ocean (js/hikepseudo.js)
     if (cold && near) HikeWear.snow(g, xy, from, to, ftNow, px); // winter: snow on the ground, packed down behind you
     line(v, from, to, INK, 2 / z, Math.max(4, 0.8 / (px * z))); // 2 px on screen however far out
+    HikeWorld.waves(v, from, to, md.ms); // Boat: the trail turns into waves
     if (cold && near && HikeGear.wearing("shoes")) HikeWear.prints(g, xy, ftNow, px); // snowshoe prints
     if (md.big) HikeExtras.prints(g, xy, ftNow, px); // Bigfoot's footprints
-    if (near) HikeMeet.passers(v, step, end, md.meet || null);
+    if (near) { HikeMeet.passers(v, step, end, md.meet || null); HikeWorld.crowd(v); } // Parade: the crowd
     if (near && !heli && fin < 0) HikePseudo.trail(g, xy, ftNow, hx, hy, md.ms, step, HikeWeather.wet(wx)); // bubbles, gold prints, bills, honks (js/hikepseudo.js)
     HikeArt.flags(g, xy, r.peaks, here.mi, t < 0 ? 1 : Math.min(1, t * 2));
     if (md.chase) HikeCar.chaser(g, xy(ftNow - 62), md.ms, xy(ftNow - 59)); // the Angry bear, right behind you
@@ -166,6 +168,7 @@ var HikeDraw = (function () {
       if (noise(i) > 0.35 || at < 0 || at > v.r.miles * 5280 || HikeSim.groundAt(v.r, at / 5280) > top - 300) continue;
       var p = v.xy(at), tall = (30 + noise(i + 0.7) * 30) * v.px, wide = tall * 0.28;
       if (HikePseudo.felled(g, p, tall, wide, at < v.ftNow - 10)) continue; // the Shardblade cut it in half (js/hikepseudo.js)
+      if (HikeWorld.tree(g, p, tall, wide, i, at)) continue; // knocked over by the Bushwhack, set alight by the Dragon (js/hikeworld.js)
       g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(p[0], p[1] - tall); // trunk
       for (var k = 0; k < 3; k++) { var y = p[1] - tall * (0.25 + k * 0.27), w = wide * (1 - k * 0.28); // three tiers of branches
         g.moveTo(p[0] - w, y + w * 0.6); g.lineTo(p[0], y - w * 0.35); g.lineTo(p[0] + w, y + w * 0.6); }

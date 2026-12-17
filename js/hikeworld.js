@@ -1,0 +1,209 @@
+// @ts-check
+// HIKING SIMULATOR: THE WORLD REACTS TO A PEAK POWER-UP (owner's notes in her Excel sheet, Dec 17 2026; lesson L3,
+// "the world reacts"):
+//  - Dragon: "Light the trees on fire when you pass." Trees under you and just ahead (its breath) burn, smoke, and stay charred.
+//  - Bushwhack shortcut: "Knock over all the trees you pass, more debris." A thicket you crash through, plus any trail
+//    tree you pass, tips over and stays down.
+//  - Golf cart: "Passing hikers hit a golf ball." A hiker coming down swings a club as you near, and the ball flies off.
+//  - Pack mule: "Hikers and animals you pass hop on top and ride with you." They hop up and stack on the mule's back.
+//  - Parade float: "Hikers run in from the right and stand and wave as you pass."
+//  - T. rex: "Eat hikers when you pass them." Lifted up to the jaws, a chomp, gone (cartoon, nothing gory). Whether they
+//    come back is a question for the owner; for now they're gone for the rest of that hike.
+//  - Boat: "Slope turns into blue waves; inner tubes on animals and hikers you pass."
+// What got hit is kept for the hike you're on, on this screen only (a reload puts everything back).
+// Shapes, colours, reach and timings are Claude's.
+var HikeWorld = (function () {
+  "use strict";
+  var INK = "#000000", PAPER = "#ffffff";
+  /** @type {Record<string, { kind: string, t: number }>} */ var hits = {};
+  /** @type {unknown} */ var route = null;
+  var kind = "", here = 0, was = "", boatEnd = -1e9;
+  /** @type {{ at: number, t: number } | null} */ var parade = null;
+  /** @type {{ at: number, t: number } | null} */ var thicket = null;
+  /** @type {{ what: string, i: number }[]} */ var stack = [];
+  // which Peak Power-up hits what, and how near (ft along the trail: + = ahead of you)
+  /** @type {Record<string, Record<string, [number, number]>>} */
+  var REACH = {
+    tree: { dragon: [-20, 90], bushwhack: [-6, 8] },
+    passer: { golf: [0, 75], mule: [-4, 26], trex: [-4, 40], boat: [-10, 40] },
+    animal: { mule: [-4, 20], boat: [-10, 40] }
+  };
+  function now() { return performance.now() / 1000; }
+
+  /** Each frame, from the scene: what's running (md.carry or a look) and where you are.
+   * @param {unknown} r the route @param {string} carry @param {number} ftNow */
+  function frame(r, carry, ftNow) {
+    if (r !== route) { route = r; hits = {}; parade = null; thicket = null; stack = []; }
+    if (carry === "parade" && was !== "parade") parade = { at: ftNow, t: now() };
+    if (carry === "bushwhack" && was !== "bushwhack") thicket = { at: ftNow, t: now() };
+    if (carry === "mule" && was !== "mule") stack = [];
+    if (was === "boat" && carry !== "boat") boatEnd = now();
+    was = kind = carry; here = ftNow;
+  }
+  /** Has this thing been hit (now or before)? Marks it if what's running reaches it.
+   * @param {string} what @param {number} i @param {number} at ft along the trail */
+  function hit(what, i, at) {
+    var key = what + ":" + i, r = REACH[what][kind];
+    if (!hits[key] && r && at - here >= r[0] && at - here <= r[1]) {
+      hits[key] = { kind: kind, t: now() };
+      if (kind === "mule") stack.push({ what: what, i: i });
+    }
+    return hits[key] || null;
+  }
+
+  /** @param {CanvasRenderingContext2D} g @param {number} tall @param {number} wide @param {string} col @param {number} tiers */
+  function spruce(g, tall, wide, col, tiers) {
+    g.strokeStyle = col; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -tall);
+    for (var k = 0; k < tiers; k++) { var y = -tall * (0.25 + k * 0.27), w = wide * (1 - k * 0.28); g.moveTo(-w, y + w * 0.6); g.lineTo(0, y - w * 0.35); g.lineTo(w, y + w * 0.6); }
+    g.stroke();
+  }
+  // Knocked over: a short stump stays, the rest falls forward (the way you're going) and lies there.
+  /** @param {CanvasRenderingContext2D} g @param {[number, number]} p @param {number} tall @param {number} wide @param {number} t seconds since it was hit */
+  function fallen(g, p, tall, wide, t) {
+    var f = Math.min(1, t / 0.5), a = 1.35 * f * f + (f >= 1 ? Math.sin(Math.min(1, (t - 0.5) / 0.3) * Math.PI) * 0.06 : 0), stump = Math.min(6, tall * 0.12);
+    g.save(); g.translate(p[0], p[1]); g.strokeStyle = INK; g.lineWidth = 1.5; g.lineCap = "round"; g.lineJoin = "round";
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -stump); g.moveTo(-2, -stump); g.lineTo(1, -stump - 2); g.lineTo(2, -stump); g.stroke();
+    g.translate(0, -stump); g.rotate(a); spruce(g, tall - stump, wide, INK, 3);
+    g.restore();
+  }
+  // On fire for 3 s (flames flicker, no flashing), smoke for a while, then a charred trunk that stays.
+  /** @param {CanvasRenderingContext2D} g @param {[number, number]} p @param {number} tall @param {number} wide @param {number} t @param {number} seed */
+  function burnt(g, p, tall, wide, t, seed) {
+    g.save(); g.translate(p[0], p[1]); g.lineWidth = 1.5; g.lineCap = "round"; g.lineJoin = "round";
+    spruce(g, tall, wide, t < 1.5 ? INK : "#3b3b3b", t < 2.5 ? 3 : 2);
+    if (t < 3) {
+      var grow = Math.min(1, t / 0.4) * (t > 2.4 ? (3 - t) / 0.6 : 1);
+      for (var k = 0; k < 7; k++) {
+        var y = -tall * (0.15 + 0.12 * k), x = Math.sin(k * 2.1 + seed) * wide * 0.5, s = (5 + (k % 3) * 2) * grow * (0.85 + 0.15 * Math.sin(t * 9 + k));
+        g.beginPath(); g.moveTo(x - s * 0.55, y); g.quadraticCurveTo(x - s * 0.5, y - s * 1.2, x, y - s * 2); g.quadraticCurveTo(x + s * 0.5, y - s * 1.2, x + s * 0.55, y); g.closePath();
+        g.fillStyle = ["#F07F1A", "#F8BA0F", "#D21219"][k % 3]; g.fill();
+      }
+    }
+    if (t > 1.5 && t < 9) { // smoke drifting up and back
+      for (var j = 0; j < 5; j++) { var u = ((t - 1.5) * 0.35 + j / 5) % 1; g.globalAlpha = (1 - u) * 0.4 * Math.min(1, (9 - t) / 2);
+        g.fillStyle = "#8a8f96"; g.beginPath(); g.arc(-u * 16 + Math.sin(j + seed) * 4, -tall - u * 50, 3 + u * 9, 0, Math.PI * 2); g.fill(); }
+    }
+    g.restore();
+  }
+  /** A tree beside the trail (js/hikedraw.js trees()): draws it if a power-up got it. True = drawn here.
+   * @param {CanvasRenderingContext2D} g @param {[number, number]} p @param {number} tall @param {number} wide @param {number} i @param {number} at */
+  function tree(g, p, tall, wide, i, at) {
+    var h = hit("tree", i, at);
+    if (!h) return false;
+    if (h.kind === "bushwhack") fallen(g, p, tall, wide, now() - h.t); else burnt(g, p, tall, wide, now() - h.t, i);
+    return true;
+  }
+  // Bushwhack: the thicket you crash straight through, a tree every 13 ft over the 50 steps (~130 ft); each one goes
+  // over as you reach it. They stay down for the rest of the hike.
+  /** @param {SceneView} v */
+  function brush(v) {
+    if (!thicket) return;
+    for (var k = 0; k < 10; k++) {
+      var at = thicket.at + 14 + k * 13, p = v.xy(at), tall = (26 + HikeArt.noise(k + 3.1) * 18) * v.px, h = hit("tree", 9000 + k, at);
+      if (Math.abs(at - v.ftNow) > 340) continue;
+      if (h) fallen(v.g, p, tall, tall * 0.28, now() - h.t);
+      else { v.g.save(); v.g.translate(p[0], p[1]); v.g.lineWidth = 1.5; v.g.lineCap = "round"; spruce(v.g, tall, tall * 0.28, INK, 3); v.g.restore(); }
+    }
+  }
+
+  /** A hiker coming down (js/hikemeet.js), drawn in their own frame (facing you): what a power-up did to them.
+   * Returns "gone" (eaten, or up on the mule), or "" to draw them as usual; draws the extras (club, tube) itself after.
+   * @param {number} i @param {number} at @returns {{ gone: boolean, lift: number, over: (g: CanvasRenderingContext2D) => void }} */
+  function passer(i, at) {
+    var h = hit("passer", i, at), none = { gone: false, lift: 0, over: function () {} };
+    if (!h) return none;
+    var t = now() - h.t;
+    if (h.kind === "trex") {
+      if (t > 0.7) return { gone: true, lift: 0, over: none.over };
+      return { gone: false, lift: Math.min(1, t / 0.4) * 44, over: function (g) { if (t > 0.25) chomp(g, 0, -60); } };
+    }
+    if (h.kind === "mule") return t > 0.45 ? { gone: true, lift: 0, over: none.over } : { gone: false, lift: Math.sin(Math.min(1, t / 0.45) * Math.PI) * 30, over: none.over };
+    if (h.kind === "boat") return { gone: false, lift: 0, over: function (g) { tube(g, -21, 12) } };
+    return { gone: false, lift: 0, over: function (g) { golf(g, t); } };
+  }
+  /** An animal (js/hikeart.js), in its own frame: true = it's up on the mule now (don't draw it by the trail).
+   * Draws its inner tube after (call over()). @param {number} i @param {number} at @param {number} k its scale */
+  function animal(i, at, k) {
+    var h = hit("animal", i, at);
+    return { gone: !!h && h.kind === "mule", over: function (/** @type {CanvasRenderingContext2D} */ g) { if (h && h.kind === "boat") tube(g, -12 * k, 13 * k); } };
+  }
+  // A red-and-white inner tube round the middle
+  /** @param {CanvasRenderingContext2D} g @param {number} y @param {number} r */
+  function tube(g, y, r) {
+    g.save(); g.lineWidth = 4.5; g.lineCap = "butt";
+    for (var s = 0; s < 6; s++) { g.strokeStyle = s % 2 ? PAPER : "#D21219"; g.beginPath(); g.ellipse(0, y, r, r * 0.35, 0, s * Math.PI / 3, (s + 1) * Math.PI / 3); g.stroke(); }
+    g.strokeStyle = INK; g.lineWidth = 0.8; g.beginPath(); g.ellipse(0, y, r + 2.3, r * 0.35 + 2.3, 0, 0, Math.PI * 2); g.stroke();
+    g.restore();
+  }
+  // A golf swing (club back, through, follow-through) and the ball flying off up the trail behind them. In the
+  // passer's frame, which is flipped to face you, so +x is toward you.
+  /** @param {CanvasRenderingContext2D} g @param {number} t */
+  function golf(g, t) {
+    if (t > 3) return;
+    var a = t < 0.5 ? -2.4 * (t / 0.5) : t < 0.7 ? -2.4 + 4.4 * ((t - 0.5) / 0.2) : 2;
+    g.save(); g.translate(0, -36); g.rotate(a); g.strokeStyle = "#5b5f66"; g.lineWidth = 1.6; g.lineCap = "round";
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 34); g.stroke(); g.fillStyle = INK; g.fillRect(-1, 32, 6, 3); g.restore();
+    var b = Math.max(0, t - 0.62), bx = 6 + b * 160, by = -2 - (b * 220 - b * b * 90);
+    if (t >= 0.62 && by < 0) { g.beginPath(); g.arc(bx, by, 2, 0, Math.PI * 2); g.fillStyle = PAPER; g.fill(); g.strokeStyle = INK; g.lineWidth = 1; g.stroke(); }
+    else if (t < 0.62) { g.beginPath(); g.arc(6, -2, 2, 0, Math.PI * 2); g.fillStyle = PAPER; g.fill(); g.strokeStyle = INK; g.lineWidth = 1; g.stroke(); }
+  }
+  // Big teeth closing (the T. rex's chomp), drawn where the hiker was lifted to.
+  /** @param {CanvasRenderingContext2D} g @param {number} x @param {number} y */
+  function chomp(g, x, y) {
+    g.save(); g.fillStyle = PAPER; g.strokeStyle = INK; g.lineWidth = 1.2;
+    for (var k = -2; k <= 2; k++) {
+      g.beginPath(); g.moveTo(x + k * 6 - 3, y - 10); g.lineTo(x + k * 6, y - 2); g.lineTo(x + k * 6 + 3, y - 10); g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(x + k * 6 - 3, y + 10); g.lineTo(x + k * 6, y + 2); g.lineTo(x + k * 6 + 3, y + 10); g.closePath(); g.fill(); g.stroke();
+    }
+    g.restore();
+  }
+
+  /** Who's riding on the mule with you, stacked on its back behind you. In the mule's frame at your seat.
+   * @param {CanvasRenderingContext2D} g @param {number} ms */
+  function riders(g, ms) {
+    var y = 0;
+    stack.forEach(function (s, n) {
+      g.save(); g.translate(-15 - (n % 2) * 3, y + Math.sin(ms / 140 + n) * 1.2);
+      if (s.what === "animal") {
+        var sp = HikeArt.spot(s.i), kinds = ["deer", "chipmunk", "birds", "moose", "bear"], z = sp ? kinds.indexOf(sp.kind) : 0;
+        g.strokeStyle = INK; g.lineWidth = 1.6; g.lineCap = "round"; g.lineJoin = "round"; HikeArt.zoo[Math.max(0, z)](g, 1.1); y -= z === 3 || z === 4 ? 34 : 22;
+      } else { g.scale(0.85, 0.85); HikeHiker.hiker(g, 0, 0, n % 2 === 1, { head: null, pack: "", colour: "", gear: [], sit: true }); y -= 40; }
+      g.restore();
+    });
+  }
+
+  /** Parade: a row of hikers runs in from the right, stops along the trail ahead, and waves as you go by.
+   * @param {SceneView} v */
+  function crowd(v) {
+    if (!parade) return;
+    var t = now() - parade.t;
+    for (var k = 0; k < 6; k++) {
+      var at = parade.at + 30 + k * 22; if (Math.abs(at - v.ftNow) > 340) continue;
+      var p = v.xy(at), in1 = Math.max(0, Math.min(1, (t - k * 0.18) / 0.9)), run = in1 < 1, g = v.g;
+      g.save(); g.translate(p[0] + (1 - in1) * (1 - in1) * 320, p[1]); g.scale(-0.85, 0.85);
+      HikeHiker.hiker(g, 0, run ? Math.floor(t * 12) + k : k, false, undefined, run ? undefined : { kind: "wave", t: 0.3 + ((t + k * 0.3) % 1.2) });
+      g.restore();
+    }
+  }
+
+  /** Boat: the trail line turns into blue waves while you're on it, fading back to trail over half a second after.
+   * @param {SceneView} v @param {number} a @param {number} b @param {number} ms */
+  function waves(v, a, b, ms) {
+    var f = kind === "boat" ? 1 : Math.max(0, 1 - (now() - boatEnd) / 0.5);
+    if (f <= 0) return;
+    var g = v.g; g.save(); g.globalAlpha = f;
+    var x, p, y;
+    g.beginPath(); // a band of water along the trail, wavy on top
+    for (x = a; x <= b; x += 4) { p = v.xy(x); y = p[1] - 2 + Math.sin(x / 9 - ms / 200) * 2.5; if (x === a) g.moveTo(p[0], y); else g.lineTo(p[0], y); }
+    for (x = b; x >= a; x -= 4) { p = v.xy(x); g.lineTo(p[0], p[1] + 16); }
+    g.closePath(); g.fillStyle = "rgba(58, 159, 216, .35)"; g.fill();
+    g.beginPath();
+    for (x = a; x <= b; x += 4) { p = v.xy(x); y = p[1] - 2 + Math.sin(x / 9 - ms / 200) * 2.5; if (x === a) g.moveTo(p[0], y); else g.lineTo(p[0], y); }
+    g.strokeStyle = "#3A9FD8"; g.lineWidth = 3; g.lineJoin = "round"; g.stroke();
+    g.fillStyle = PAPER; // white caps
+    for (x = Math.ceil(a / 30) * 30; x <= b; x += 30) { p = v.xy(x + ((ms / 40) % 30)); g.beginPath(); g.arc(p[0], p[1] - 4, 1.6, 0, Math.PI * 2); g.fill(); }
+    g.restore();
+  }
+
+  return { frame: frame, tree: tree, brush: brush, passer: passer, animal: animal, riders: riders, crowd: crowd, waves: waves, tube: tube };
+})();

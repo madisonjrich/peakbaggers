@@ -201,7 +201,7 @@ var HikeItems = (function () {
     newPower({ id: "scooter", name: "Scooter", need: 12, kind: "hold", rate: 80, look: "scooter", what: "Hold the button. Kick, kick, glide, and a little bell for every hiker you pass." }),
     newPower({ id: "dirtbike", name: "Dirt bike", need: 18, kind: "hold", rate: 110, look: "dirtbike", what: "Hold the button. Very loud. Every chipmunk in the High Peaks hates you now." }),
     newPower({ id: "atv", name: "ATV", need: 24, kind: "hold", rate: 140, look: "atv", what: "Hold the button. Not allowed on any of these trails. A ranger is on the way." }),
-    newPower({ id: "boat", name: "Boat", need: 30, kind: "hold", rate: 170, look: "boat", what: "Hold the button and row. On dry land. Somehow it works." }),
+    newPower({ id: "boat", name: "Boat", need: 30, kind: "hold", rate: 170, look: "boat", what: "Hold the button: a powerboat, and the trail turns into waves. Hikers and animals you pass get inner tubes." }),
     newPower({ id: "jet", name: "Jet plane", need: 40, kind: "hold", rate: 300, look: "jet", what: "Hold the button. It needs a runway, so it uses the trail." }),
     newPower({ id: "calves", name: "Calf workout", need: 6, kind: "boost", mult: 0, look: "calves", what: "Calf raises on the trail: your taps go nowhere. \"Now my calves will look like bowling balls.\"" })
   );

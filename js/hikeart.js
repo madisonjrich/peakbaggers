@@ -158,6 +158,7 @@ var HikeArt = (function () {
       if (!s || s.at < 0 || s.at > end) continue;
       var p = xy(s.at), kind = HikeChat.KINDS.indexOf(s.kind), k = px * 1.5, m = opts.meet && opts.meet.i === i && opts.meet.kind === s.kind ? opts.meet : null;
       if (kind === 4 && opts.gone.indexOf(i) >= 0) continue;
+      var wd = HikeWorld.animal(i, s.at, px * 1.5); if (wd.gone) continue; // up on the pack mule (js/hikeworld.js)
       var c = m ? HikeChat.find(m.kind, m.choice) : undefined, d = c && c.them ? HikeChat.critter(c.them, m ? m.t : 0) : [0, 0];
       if (c && c.them === "climb" && m && m.t >= 1) continue; // it's on your head now (js/hikechat.js draws it there)
       // square to the trail as drawn, like the hiker (owner, Dec 16 2026: "Make sure all the animals are perpendicular
@@ -173,6 +174,7 @@ var HikeArt = (function () {
       if (kind === 3 && HikePseudo.on("babymoose") && Math.abs(near) < 60) { g.translate(10 * k, 0); g.rotate(0.3 * (1 - Math.abs(near) / 60)); g.translate(-10 * k, 0); }
       if (opts.sea) HikeSea.draw(g, k, kind, i); else if (kind !== 2 && HikePseudo.on("wizard")) HikePseudo.frog(g, k); else [deer, chipmunk, birds, moose, bear][kind](g, k);
       if (c && c.them === "grab" && m && m.t > 0.8) { g.lineWidth = 1.2; g.strokeRect(2 * k, -7 * k, 4 * k, 5 * k); } // the trail mix bag
+      if (kind !== 2) wd.over(g); // Boat: an inner tube
       g.restore();
     }
   }
