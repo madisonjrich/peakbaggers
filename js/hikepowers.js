@@ -2,7 +2,7 @@
 // HIKING SIMULATOR: PEAK POWER-UPS IN THE GAME (owner, Dec 12 2026). The buttons under the step buttons, one per Peak Power-up
 // picked on the "Pick your hiker" panel (up to 3; js/hikegear.js, list in js/hikeitems.js), and what they do:
 //  - Only one on at a time (owner): turning one on turns the others off.
-//  - Every one lasts 5 seconds, then recharges for 5 seconds (owner, Dec 12 2026; since Dec 17 2026 the switches, the
+//  - Every one lasts 7 seconds, then recharges for 7 seconds (HikeItems.S, HikeItems.WAIT; 7 and 7 since Dec 17 2026) (owner, Dec 12 2026; since Dec 17 2026 the switches, the
 //    rides and the Helicopter too: "All peak power-ups last 5 seconds and then take 5 seconds to recharge."). The button is its own loading bar
 //    (owner: "Turn the button into a loading bar"): black running out while it's on, grey filling up while it recharges.
 //  - Boosts: more steps a tap (Bigfoot, Second wind, Angry bear, gummy worms...). Rides: the Friendly stranger's
@@ -10,8 +10,8 @@
 //    a Pedal button takes the place of the step buttons.
 //  - Skis (an accessory, winter): a Ski button you hold down to glide; uphill you slide backwards (owner).
 //  - Step limit (owner, Dec 17 2026; was 50 for all, then "Rethink the 50-step limit"): a ride carries you 100 steps
-//    over its whole 5 s (the Helicopter too); a hold one goes at most 20 steps a second, so holding for the whole 5 s
-//    gets the 100. Tapping ones (boosts, switches, pedals, boards) have no limit and run their whole 5 s. Recharge 10 s.
+//    over its whole 7 s (the Helicopter too); a hold one goes at most 20 steps a second, so holding for the whole 7 s
+//    gets the 100. Tapping ones (boosts, switches, pedals, boards) have no limit and run their whole 7 s. Recharge 7 s.
 //    Every ride starts and ends on the ground (js/hikerides.js env).
 //  - Pick, then go (owner, Dec 17 2026: "small buttons should only select that Power Up, but to start it, there should
 //    be a button above ... like pedal for the bike or hop for the bunny. Or, for Friendly Stranger, a Get a Ride
@@ -23,8 +23,8 @@ var HikePowers = (function () {
   var h = U.h, WAIT_MS = HikeItems.WAIT * 1000, SLIDE_GRADE = 10, CAP = 100, PEDAL_MS = 300, WHEELIE_TURNS = 4, FALL_MS = 1400; // FALL_MS = falling off the unicycle (Claude's timing)
   // owner, Dec 17 2026: "Rethink the 50-step limit. I'm just trying to make these not too overpowered. But stuff like
   // giant mode, it should still last 5 seconds. Maybe we'll just make the recharge longer, like a 10-second recharge."
-  // Tapping ones (Giant, Bigfoot, Bunny hop, boards...) have no step limit and run their whole 5 s; rides and
-  // hold-the-button ones (no tapping) go CAP = 100 steps over their 5 s (100 = Claude's pick); recharge is 10 s. // PEDAL_MS = a half turn of the cranks
+  // Tapping ones (Giant, Bigfoot, Bunny hop, boards...) have no step limit and run their whole 7 s; rides and
+  // hold-the-button ones (no tapping) go CAP = 100 steps over their 7 s (100 = Claude's pick); recharge is 7 s. // PEDAL_MS = a half turn of the cranks
   // The go button's word for each Peak Power-up (owner's, Dec 17 2026: Pedal, Hop, Get a ride, Light the fuse, Hit the
   // gas, Take off, Gallop, Mow, Launch, Jump, Spin, Boing, Push, Eat gummy worms; the rest Claude's).
   /** @type {Record<string, string>} */
@@ -109,7 +109,12 @@ var HikePowers = (function () {
     function isOn(k) { return onNow(p, k); }
     /** "run" = going, "rest" = recharging, "" = ready @param {Power} k */
     function phase(k) { return isOn(k) ? "run" : (wait[k.id] || 0) > now ? "rest" : ""; }
-    var sel = selected(p, mine), ph0 = sel ? phase(sel) : "", style = feetStyle(p, sel, ph0);
+    var sel = /** @type {Power | undefined} */ (selected(p, mine));
+    // Run out: it's put away, Left / Right come back, and it recharges on its small button; tap it again to pick it
+    // (owner, Dec 17 2026: "once the action button is depleted, just bring up the left, right, walk buttons again, and
+    // show the reload on the small peak power up button ... and it has to be reselected").
+    if (sel && phase(sel) === "rest") { game.sel = undefined; sel = undefined; C().save(game); }
+    var ph0 = sel ? phase(sel) : "", style = feetStyle(p, sel, ph0);
     // boards and skates: picking one puts you on it (owner's note: "Turn on with the small button"); its 5 s start with
     // your first push, coast or trick. Picking something else takes you off again if you hadn't started.
     if (p.deck && !p.deck.end && (!sel || sel.id !== p.deck.id)) p.deck = undefined;
@@ -152,11 +157,12 @@ var HikePowers = (function () {
     U.clear(box);
     mine.forEach(function (k) { // small buttons: tap to select, tap again to put it away (owner, Dec 17 2026); selected = black
       var on = isOn(k), ph = phase(k), isSel = !!sel && sel.id === k.id;
+      // the small button shows only the recharge, in black (the run's bar is on the action button; owner, Dec 17 2026)
       var fill = h("span", { class: "hike-fill", "aria-hidden": "true" });
       var b = h("button", { type: "button", class: "hike-power no-swipe" + (on ? " on" : "") + (ph ? " " + ph : "") + (isSel ? " sel" : ""),
         "aria-pressed": String(isSel) }, fill, h("span", { class: "hike-lbl" }, k.name));
+      if (ph === "rest") paintBar(p, k, fill, ph, now);
       b.addEventListener("click", function () { p.game.sel = p.game.sel === k.id ? undefined : k.id; C().save(p.game); C().draw(p); });
-      paintBar(p, k, fill, ph, now);
       box.appendChild(b);
     });
     box.scrollLeft = x;

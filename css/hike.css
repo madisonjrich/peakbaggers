@@ -145,18 +145,19 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
    filling up while they recharge (5 s each). The label flips colour over the bar (difference blend). */
 #app .hike-power { position: relative; overflow: hidden; isolation: isolate; background: #fff; clip-path: inset(0 round 14px); -webkit-mask-image: -webkit-radial-gradient(white, black); }
 /* (round 7, owner: the bar showed square outside the oval on the iPhone: clip-path keeps it inside the rounded ends) */
-/* The bar is itself a pill the shape of the button (owner, Dec 17 2026: "It still looks like a rectangle at the edges.
-   Keep it clean and rounded and the same shape as the button itself"): its width changes, so both ends stay round. */
-.hike-fill { position: absolute; top: 0; bottom: 0; left: 0; width: 0; border-radius: 999px; pointer-events: none; }
-.hike-fill.drain { background: #000; animation: hike-drain linear forwards; }
-.hike-fill.load { background: #cfcfcf; animation: hike-load linear forwards; }
-.hike-fill.drain { top: -2px; bottom: -2px; left: -2px; } /* over the black outline, so no thin white line shows between them */
-@keyframes hike-drain { from { width: calc(100% + 4px); } to { width: 0; } }
+/* The bar sits only on the action button, black both ways, inside its outline and behind its word, with a flat
+   moving edge (owner, Dec 17 2026: "put it only on the action button and both the depletion and reload should just be
+   black. Don't round the right edge; keep it flat but make sure it is layered behind the button"). The button's own
+   rounded clip shapes its left end. The word flips white over the black (difference blend). */
+.hike-fill { position: absolute; top: 0; bottom: 0; left: 0; width: 0; border-radius: 0; background: #000; pointer-events: none; }
+.hike-fill.drain { animation: hike-drain linear forwards; }
+.hike-fill.load { animation: hike-load linear forwards; }
+@keyframes hike-drain { from { width: 100%; } to { width: 0; } }
 @keyframes hike-load { from { width: 0; } to { width: 100%; } }
 .hike-lbl { position: relative; z-index: 1; }
-#app .hike-power.run, #app .hike-power.rest { color: #fff; border-color: #000; }
-#app .hike-power.run .hike-lbl, #app .hike-power.rest .hike-lbl { mix-blend-mode: difference; }
-#app .hike-power.rest { border-color: #9a9a9a; }
+/* Small buttons: the recharge fills black from the left; full black = ready, then tap to pick it again. */
+#app .hike-power.rest { background: #fff; color: #fff; }
+#app .hike-power.rest .hike-lbl { mix-blend-mode: difference; }
 #app .hike-power.hold { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #app .hike-power:disabled:not(.run):not(.rest) { border-color: #dcdcdc; }
 /* Bike: Left and Right pedal buttons that take turns, like the feet (owner, Dec 12 2026: "pedal should have a left
@@ -270,8 +271,6 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 #app .hike-power.sel { background: #000; color: #fff; font-weight: 600; } /* picked (owner, Dec 17 2026: "black button with white text to indicate a selected peak power") */
 /* Going and recharging, picked or not (owner, Dec 17 2026): black when you start, running out from right to left,
    then grey filling back up from left to right. The button behind the bar is white, so only the bar shows. */
-#app .hike-power.run, #app .hike-power.rest, #app .hike-power.sel.run, #app .hike-power.sel.rest { background: #fff; }
-#app .hike-power.sel.rest { border-color: #000; }
 #app .hike-go { grid-column: 1 / -1; position: relative; overflow: hidden; isolation: isolate; min-height: 48px; border: 1.5px solid #000; border-radius: 16px;
   background: #fff; color: #000; font: 500 18px var(--sign-font); clip-path: inset(0 round 16px); touch-action: manipulation;
   -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -280,7 +279,6 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 #app .hike-go:active:not(:disabled) { background: #000; color: #fff; }
 #app .hike-go.run, #app .hike-go.rest { color: #fff; }
 #app .hike-go.run .hike-lbl, #app .hike-go.rest .hike-lbl { mix-blend-mode: difference; }
-#app .hike-go.rest { border-color: #9a9a9a; }
 #app .hike-go:disabled:not(.run):not(.rest) { border-color: #dcdcdc; color: #9a9a9a; }
 /* Boards, skates and the scooter (owner, Dec 17 2026; js/hikedeck.js): Trick on top, Coast under it, then Pump / Push
    (boards, scooter) or Left and Right (skates). The go button steps aside while you're on. */
