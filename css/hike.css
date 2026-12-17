@@ -142,11 +142,14 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
    filling up while they recharge (5 s each). The label flips colour over the bar (difference blend). */
 #app .hike-power { position: relative; overflow: hidden; isolation: isolate; background: #fff; clip-path: inset(0 round 14px); -webkit-mask-image: -webkit-radial-gradient(white, black); }
 /* (round 7, owner: the bar showed square outside the oval on the iPhone: clip-path keeps it inside the rounded ends) */
-.hike-fill { position: absolute; inset: 0; transform-origin: left center; transform: scaleX(0); pointer-events: none; }
+/* The bar is itself a pill the shape of the button (owner, Dec 17 2026: "It still looks like a rectangle at the edges.
+   Keep it clean and rounded and the same shape as the button itself"): its width changes, so both ends stay round. */
+.hike-fill { position: absolute; top: 0; bottom: 0; left: 0; width: 0; border-radius: 999px; pointer-events: none; }
 .hike-fill.drain { background: #000; animation: hike-drain linear forwards; }
 .hike-fill.load { background: #cfcfcf; animation: hike-load linear forwards; }
-@keyframes hike-drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-@keyframes hike-load { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.hike-fill.drain { top: -2px; bottom: -2px; left: -2px; } /* over the black outline, so no thin white line shows between them */
+@keyframes hike-drain { from { width: calc(100% + 4px); } to { width: 0; } }
+@keyframes hike-load { from { width: 0; } to { width: 100%; } }
 .hike-lbl { position: relative; z-index: 1; }
 #app .hike-power.run, #app .hike-power.rest { color: #fff; border-color: #000; }
 #app .hike-power.run .hike-lbl, #app .hike-power.rest .hike-lbl { mix-blend-mode: difference; }
@@ -261,8 +264,9 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 /* Peak Power-ups, pick then go (owner, Dec 17 2026): the small buttons only select (the selected one has a thick ring);
    its action button (in place of Left / Right) starts it, with the same 5 s bars. */
 #app .hike-power.sel { background: #000; color: #fff; font-weight: 600; } /* picked (owner, Dec 17 2026: "black button with white text to indicate a selected peak power") */
-#app .hike-power.sel .hike-fill.drain { background: #fff; }
-#app .hike-power.sel .hike-fill.load { background: #5a5a5a; }
+/* Going and recharging, picked or not (owner, Dec 17 2026): black when you start, running out from right to left,
+   then grey filling back up from left to right. The button behind the bar is white, so only the bar shows. */
+#app .hike-power.run, #app .hike-power.rest, #app .hike-power.sel.run, #app .hike-power.sel.rest { background: #fff; }
 #app .hike-power.sel.rest { border-color: #000; }
 #app .hike-go { grid-column: 1 / -1; position: relative; overflow: hidden; isolation: isolate; min-height: 48px; border: 1.5px solid #000; border-radius: 16px;
   background: #fff; color: #000; font: 500 18px var(--sign-font); clip-path: inset(0 round 16px); touch-action: manipulation;
