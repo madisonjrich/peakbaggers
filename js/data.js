@@ -27,6 +27,18 @@ var Data = (function () {
     for (var i = 0; i < list.length; i++) if (list[i].id === rec.id) { list[i] = Object.assign({}, list[i], rec); return; }
     list.push(Object.assign({}, rec));
   }
+  // Linked trips (owner, Dec 17 2026): the same as the server's setLinks (apps-script/TripEdits.gs). The trip gets
+  // exactly these links, and every other trip gets this trip added or taken off, so the link shows from both sides.
+  /** @param {AppState} s @param {Id} id @param {string} links */
+  function applyLinks(s, id, links) {
+    var want = String(links || "").split(",").filter(function (x) { return x && x !== id; });
+    s.trips.forEach(function (t) {
+      if (t.id === id) { t.links = want.join(","); return; }
+      var l = String(t.links || "").split(",").filter(Boolean), has = l.indexOf(id) >= 0, should = want.indexOf(t.id) >= 0;
+      if (has && !should) t.links = l.filter(function (x) { return x !== id; }).join(",");
+      else if (!has && should) t.links = l.concat([id]).join(",");
+    });
+  }
   // Applies one change to the phone's copy (state), the same way the server will. The switch on c.action tells the
   // type checker which payload shape each branch gets (Change in types/model.d.ts).
   /** @param {AppState} s @param {Change} c @param {Id} me @returns {void} */
@@ -38,6 +50,7 @@ var Data = (function () {
         var keep = p.climbs.map(function (x) { return x.id; }), known = p.known || [];
         s.climbs.forEach(function (x) { if (x.trip === id && known.indexOf(x.id) >= 0 && keep.indexOf(x.id) < 0) x.deleted = "Y"; });
         p.climbs.forEach(function (x) { upsert(s.climbs, Object.assign({ deleted: "" }, x, { trip: id, date: x.date || "" })); });
+        if (p.trip.links !== undefined) applyLinks(s, id, p.trip.links);
         return applyNote(s, p.note, id);
       }
       case "savePlan": { // A planned trip (owner, Dec 9 2026): no climbs, just the plan's peaks and who's going.
@@ -49,6 +62,7 @@ var Data = (function () {
         var ot = c.payload.trip, oprev = s.trips.filter(function (x) { return x.id === ot.id; })[0];
         /** @type {OtherTrip} */ var orec = Object.assign({ created_by: oprev ? oprev.created_by : me, deleted: "" }, ot, { status: /** @type {"other"} */ ("other"), updated_by: me });
         upsert(s.trips, orec);
+        if (ot.links !== undefined) applyLinks(s, ot.id, ot.links);
         return applyNote(s, c.payload.note, ot.id);
       }
       case "joinTrip": { // Join: only adds climbs that aren't there yet. Never changes the trip.
@@ -66,7 +80,10 @@ var Data = (function () {
       }
       case "editTrip": { // a small change from the trip card (owner, Dec 14 2026; apps-script/TripEdits.gs)
         var e = c.payload, et = s.trips.filter(function (x) { return x.id === e.id; })[0];
-        return et ? upsert(s.trips, /** @type {Trip} */ (Object.assign({}, et, e, { updated_by: me }))) : undefined;
+        if (!et) return;
+        upsert(s.trips, /** @type {Trip} */ (Object.assign({}, et, e, { updated_by: me })));
+        if (e.links !== undefined) applyLinks(s, e.id, e.links);
+        return;
       }
       case "savePhotoCaption": { // the note under a trip photo (owner, Dec 14 2026)
         var pc = c.payload;

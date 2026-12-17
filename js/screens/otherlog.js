@@ -1,14 +1,14 @@
 // @ts-check
 // LOG ANOTHER TRIP (owner, Dec 15 2026): a canoe, kayak, camping or backpacking trip, anything that isn't a 46 hike.
 // #other = a new one (from the yellow + menu or the empty Other trips list), #other/ID = edit one.
-// Numbered steps like Log a hike: nickname, kind, when, where, bonus list peaks, who went, then where you stayed and your note.
+// Numbered steps like Log a hike: nickname, kind, when, where, bonus list peaks, who went, linked trips, then where you stayed and your note.
 // Photos are added on the trip card once it's saved (Add photos), the same as a hike.
 // A new trip that isn't saved yet is kept on the phone (pb.otherdraft) for 3 days, like Log a hike's draft.
 var OtherLog = (function () {
   "use strict";
   var h = U.h;
   /** @typedef {{ me: Id, at: number, tripId: Id, noteId: Id, nick: string, kinds: string[], dateText: string, endText: string, place: string,
-   *   people: Id[], others: string, stayed: string[], note: string, bonus?: string[] }} Draft */
+   *   people: Id[], others: string, stayed: string[], note: string, bonus?: string[], links?: Id[] }} Draft */
   var DRAFT = "pb.otherdraft", DRAFT_DAYS = 3;
 
   /** @param {string[]} args @returns {View} */
@@ -67,42 +67,21 @@ var OtherLog = (function () {
     }
     /** @param {DateText} x */
     function nextDay(x) { var t = new Date(x + "T12:00:00"); t.setDate(t.getDate() + 1); return t.toISOString().slice(0, 10); }
-    dateIn.addEventListener("input", function () { readDate(); readEnd(); drawNights(); });
-    endIn.addEventListener("input", function () { readEnd(); drawNights(); });
+    dateIn.addEventListener("input", function () { readDate(); readEnd(); drawNights(); linkPick.redraw(); });
+    endIn.addEventListener("input", function () { readEnd(); drawNights(); linkPick.redraw(); });
 
     var place = h("input", { type: "text", id: "place", maxlength: "200", autocomplete: "off", placeholder: "A lake, a trail, a campground",
       value: d ? d.place : old ? old.place || "" : "" });
 
     // Bonus-list peaks done on the trip (owner, Dec 15 2026): picked from every bonus list's stops (not the 46, which
-    // are logged as hikes). Saving ticks them on those lists for everyone who went (js/screens/bonus.js).
-    /** @type {string[]} */ var bonus = d ? (d.bonus || []).slice() : old ? String(old.bonus || "").split(",").filter(Boolean) : [];
-    var pickedBox = h("div", { class: "chips" }), findIn = h("input", { type: "search", id: "bonusFind", autocomplete: "off", maxlength: "60",
-      placeholder: "Find a peak, fire tower or waterfall" }), hitsBox = h("div", { class: "bonus-found" });
-    function drawBonus() {
-      U.clear(pickedBox);
-      bonus.forEach(function (k) {
-        var st = OtherTrips.stop(k);
-        pickedBox.appendChild(h("button", { type: "button", class: "chip", "aria-pressed": "true", "aria-label": "Remove " + (st ? st.name : k),
-          onclick: function () { toggle(bonus, k); drawBonus(); } }, st ? st.name : k));
-      });
-      U.clear(hitsBox);
-      var q = findIn.value.trim().toLowerCase();
-      if (q.length < 2) return;
-      var hits = OtherTrips.stops().filter(function (st) {
-        return st.name.toLowerCase().indexOf(q) >= 0 || st.lists.some(function (l) { return l.name.toLowerCase().indexOf(q) >= 0; });
-      });
-      hits.slice(0, 12).forEach(function (st) {
-        var on = bonus.indexOf(st.key) >= 0, names = st.lists.map(function (l) { return l.name; });
-        hitsBox.appendChild(h("button", { type: "button", class: "pick-row bonus-peak" + (on ? " on" : ""), "aria-pressed": String(on),
-          onclick: function () { toggle(bonus, st.key); drawBonus(); } },
-          h("span", { class: "pick-text" }, h("span", { class: "pick-name" }, st.name),
-            h("span", { class: "pick-sub" }, names.slice(0, 2).join(", ") + (names.length > 2 ? " and " + (names.length - 2) + " more" : ""))),
-          st.elev ? h("span", { class: "bonus-elev" }, Math.round(st.elev).toLocaleString() + " ft") : null));
-      });
-      if (!hits.length) hitsBox.appendChild(h("p", { class: "small quiet" }, "None found. The 46 go under Log a hike."));
-      else if (hits.length > 12) hitsBox.appendChild(h("p", { class: "small quiet" }, (hits.length - 12) + " more: type more of the name."));
-    }
-    findIn.addEventListener("input", drawBonus);
+    // are logged as hikes). Saving ticks them on those lists for everyone who went (js/screens/bonus.js). Picker: js/triplinks.js.
+    var bonusPick = TripLinks.bonusPicker(d ? (d.bonus || []) : old ? TripLinks.split(old.bonus) : []);
+    // Linked trips (owner, Dec 17 2026): a 46 hike (or another trip) on the same outing. Suggests trips near the dates.
+    var oldLinks = old ? TripLinks.linkedIds(old.id) : [];
+    var linkPick = TripLinks.linkPicker(tripId, d ? (d.links || []) : oldLinks, function () {
+      var a = Rules.parseDate(dateIn.value), b = endIn.value.trim() ? Rules.parseDate(endIn.value) : "";
+      return { start: a || "", end: b || "" };
+    });
 
     /** @type {Id[]} */ var people = d ? d.people.slice() : old ? Trips.whoOn(old.id) : [s.me];
     var peopleBox = h("div", { class: "chips" });
@@ -155,7 +134,9 @@ var OtherLog = (function () {
       /** @type {PayloadOf<"saveOther">} */
       var payload = { trip: { id: tripId, start: date, end: end && end > date ? end : "", title: nick.value.trim(),
         kind: U.OTHER_KINDS.map(function (k) { return k[0]; }).filter(function (k) { return kinds.indexOf(k) >= 0; }).join(","),
-        place: place.value.trim(), going: people.join(","), others: others.value.trim(), stayed: stayedText(), bonus: bonus.join(",") } };
+        place: place.value.trim(), going: people.join(","), others: others.value.trim(), stayed: stayedText(), bonus: bonusPick.get().join(",") } };
+      var links = linkPick.get();
+      if (!TripLinks.same(links, oldLinks)) payload.trip.links = links.join(","); // sent only when changed: the server writes both sides
       // Your note: saved with the trip (Notes tab). Emptying it deletes it.
       // Keep the snack/gear/lessons/leave a hike's note may have, so editing here can't wipe them.
       if (note.value.trim() || myOldNote) payload.note = { id: noteId, person: s.me, text: note.value.trim(),
@@ -180,10 +161,10 @@ var OtherLog = (function () {
     function keepDraft() {
       if (old || saving) return;
       var blank = !nick.value.trim() && !kinds.length && !dateIn.value.trim() && !endIn.value.trim() && !place.value.trim() &&
-        people.length === 1 && people[0] === s.me && !others.value.trim() && !stayedText() && !note.value.trim() && !bonus.length;
+        people.length === 1 && people[0] === s.me && !others.value.trim() && !stayedText() && !note.value.trim() && !bonusPick.get().length && !linkPick.get().length;
       if (blank) dropDraft();
       else put({ me: s.me, at: Date.now(), tripId: tripId, noteId: noteId, nick: nick.value, kinds: kinds, dateText: dateIn.value, endText: endIn.value,
-        place: place.value, people: people, others: others.value, stayed: stayedVals, note: note.value, bonus: bonus });
+        place: place.value, people: people, others: others.value, stayed: stayedVals, note: note.value, bonus: bonusPick.get(), links: linkPick.get() });
       startOver.classList.toggle("hidden", blank);
     }
     var startOver = h("button", { type: "button", class: "btn light wide mt" + (d ? "" : " hidden"), onclick: /** @param {MouseEvent} e */ function (e) {
@@ -191,7 +172,7 @@ var OtherLog = (function () {
       e.stopPropagation(); dropDraft(); App.route();
     } }, "Start over");
 
-    drawKinds(); drawPeople(); drawBonus(); drawNights(); readDate(); readEnd();
+    drawKinds(); drawPeople(); drawNights(); readDate(); readEnd();
     /** @param {number} n @param {string} title */
     function step(n, title) { return h("h2", { class: "plan-step" }, h("span", { class: "step-no" }, String(n)), title); }
     var mainBtn = h("button", { class: "btn wide", onclick: save }, old ? "Save changes" : "Save trip");
@@ -202,10 +183,11 @@ var OtherLog = (function () {
       h("label", { for: "date" }, "First day"), dateIn, dateRead,
       h("label", { for: "end" }, "Last day"), endIn, endRead,
       step(4, "Where"), h("label", { for: "place", class: "sr-only" }, "Where"), place,
-      step(5, "Bonus list peaks"), pickedBox, h("label", { for: "bonusFind", class: "sr-only" }, "Find a bonus list peak"), findIn, hitsBox,
+      step(5, "Bonus list peaks"), bonusPick.el,
       step(6, "Who went"), peopleBox,
       h("label", { for: "others" }, "Others who went"), others,
-      step(7, "Trip details"),
+      step(7, "Linked trips"), linkPick.el,
+      step(8, "Trip details"),
       nightsBox, Log.siteList(),
       h("label", { for: "note" }, "Your note"), note,
       old ? null : startOver,

@@ -21,6 +21,8 @@ interface TripBase {
   key?: YesBlank | string; keyLabel?: string; keyFor?: string;
   /** Hiking order (owner, Dec 14 2026): peak ids, comma separated. Missing peaks go after, in climbing-guide order. */ order?: string;
   /** The trip card's photo: a Photos id (owner, Dec 14 2026). "" = the first trip photo. */ cover?: string;
+  /** bonus-list stops done on it (other trips Dec 15, any trip Dec 17 2026): BonusRules.itemKey keys, comma separated. They tick for everyone who went. */ bonus?: string;
+  /** trips linked to this one, the same outing (owner, Dec 17 2026): trip ids, comma separated, written on both rows. */ links?: string;
 }
 /** A hike that happened: its peaks are its climbs. */
 interface LoggedTrip extends TripBase {
@@ -41,7 +43,6 @@ interface OtherTrip extends TripBase {
   /** OTHER_KINDS keys, comma separated, e.g. "canoe,camp" */ kind?: string;
   /** where: a lake, a trail, a campground */ place?: string;
   /** person ids, comma separated */ going?: string;
-  /** bonus-list stops done on it (owner, Dec 15 2026): BonusRules.itemKey keys, comma separated. They tick for everyone who went. */ bonus?: string;
   plan?: string; doc?: string;
 }
 type Trip = LoggedTrip | PlannedTrip | OtherTrip;
@@ -72,7 +73,7 @@ interface AppState {
 
 // ---- Changes the phone sends (the outbox). `action` says which kind, and fixes the payload's shape. ----
 /** A small change made on the trip card (owner, Dec 14 2026): only the fields sent change. stayed: one line per night. */
-interface TripEdit { id: Id; title?: string; stayed?: string; others?: string; order?: string; cover?: string; }
+interface TripEdit { id: Id; title?: string; stayed?: string; others?: string; order?: string; cover?: string; bonus?: string; links?: string; }
 interface ClimbIn { id: Id; person: Id; peak: string; date?: DateText; }
 interface NoteIn { id: Id; person: Id; text?: string; snack?: string; gear?: string; lessons?: string; leave?: string; }
 type Change =

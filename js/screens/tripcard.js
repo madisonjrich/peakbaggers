@@ -316,11 +316,14 @@ var TripCard = (function () {
     var peaks = row("Peaks", peaksValue(t), "edit-peaks");
     var whoRow = row("Who went", faces(t, who), "edit-who");
     var stayed = stayedRow(t, canEdit), scoops = scoopsRow(t);
+    // Bonus-list peaks done on the same outing, and linked trips (owner, Dec 17 2026; js/triplinks.js).
+    var bonusRow = TripLinks.bonusRow(t, personId || s.me);
+    var linkRow = TripLinks.linkRow(t, function (id) { close(); open(id, personId); });
     var close = App.sheet(t.title ? Trips.nick(t) : Trips.peakNames(t), h("div", null,
       date,
       h("div", { class: "sheet-stats" },
         key ? h("div", { class: "stat-row key-event" }, h("span", null, U.star(true, 16), " Key event"), h("b", null, t.keyLabel || "Milestone")) : null,
-        peaks, whoRow, stayed, scoops,
+        peaks, bonusRow, whoRow, linkRow, stayed, scoops,
         numbers(t, personId, who)),
       notesPart(tripId, personId, who, again),
       TripPhotos.strip(t, viewPhotos),
@@ -346,6 +349,8 @@ var TripCard = (function () {
       U.longPress(peaks, function () { editOrder(trip, again); });
       U.longPress(whoRow, editTrip);
       if (stayed) U.longPress(stayed, function () { editStayed(trip, again); });
+      if (bonusRow) U.longPress(bonusRow, function () { TripLinks.editBonus(trip, again); });
+      if (linkRow) U.longPress(linkRow, function () { TripLinks.editLinks(trip, again); });
       U.longPress(scoops, function () { close(); location.hash = "#scoops/" + tripId; });
     }
   }
