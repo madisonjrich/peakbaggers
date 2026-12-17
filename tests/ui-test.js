@@ -67,7 +67,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
   await page.getByRole("button", { name: "Cliff", exact: true }).click();
   await page.fill("#note", "<img src=x onerror=alert(1)> =1+1");
   // Steps, typed-in people and the snack/gear/lessons boxes (owner, Dec 11 2026)
-  ok(await page.locator(".log h2.plan-step").count() === 5 && await page.locator(".log h2.plan-step").first().innerText().then(t => /Trip nickname/.test(t)) && await page.locator(".log h3.sub", { hasText: /Hike groups|One peak/ }).count() === 0, "log: five numbered steps, nickname first, no group/peak subtitles (owner, Dec 11 2026)");
+  ok(await page.locator(".log h2.plan-step").count() === 7 && await page.locator(".log h2.plan-step").first().innerText().then(t => /Trip nickname/.test(t)) && await page.locator(".log h3.sub", { hasText: /Hike groups|One peak/ }).count() === 0, "log: seven numbered steps (bonus peaks, linked trips Dec 17 2026), nickname first, no group/peak subtitles (owner, Dec 11 2026)");
   ok(await page.locator("#peakFind").count() === 0 && await page.locator(".log .trail-pick").count() === 0 && await page.locator(".log .group-chip", { hasText: /^(Colden|Big Slide|Marshall|Allen)$/ }).count() === 0 &&
     await page.locator(".log .peak-pick .chip:not(.group-chip)", { hasText: /^Colden$/ }).count() === 1, "log: no Find a peak, no Trails taken, one-peak groups only as peak buttons (owner, Dec 11 2026)");
   ok(await page.locator(".log .group-chip", { hasText: "MacIntyre Range" }).evaluate(el => el.style.getPropertyValue("--tint")) === await page.locator(".log .peak-pick .chip:not(.group-chip)", { hasText: /^Wright$/ }).evaluate(el => el.style.getPropertyValue("--tint")), "log: a group and its peaks share one colour");
@@ -450,7 +450,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     // Round 16 (owner, Dec 9 2026): a sourced fun fact replaced the logo; tap for the next one
     const f1 = await page.locator(".crew .fact-text").innerText();
     // The first one is picked at random and may be a crew tip (no source link, owner Dec 10 2026).
-    const isTip = /Tip from|Reminder from|Trail tip/.test(await page.locator(".crew .fact-kicker").innerText());
+    const isTip = / tip$| reminder$|Trail tip/.test(await page.locator(".crew .fact-kicker").innerText());
     ok(f1.length > 10 && (isTip || await page.locator(".crew .fact-src").getAttribute("href")) && await page.locator(".top .log-btn").count() === 0, "crew (start page): fun fact with source up top, no + up top");
     await page.locator(".crew .fact").click();
     ok(await page.locator(".crew .fact-text").innerText() !== f1, "crew: tapping the fact shows another");
@@ -761,7 +761,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await page.goto(base + "#trips"); await page.waitForTimeout(200);
     ok(await page.locator(".trip-switch a").count() === 2 && await page.locator(".trip-tile.other-tile").count() === 0, "trips: High peaks | Other trips switch; other trips stay out of the 46 list");
     await page.locator(".trip-switch a", { hasText: "Other trips" }).click(); await page.waitForTimeout(250);
-    ok(/#trips\/other$/.test(page.url()) && await page.locator(".other-tile").count() === 3, "trips: Other trips lists the demo canoe, kayak and hike trips");
+    ok(/#trips\/other$/.test(page.url()) && await page.locator(".other-tile").count() === 4, "trips: Other trips lists the demo canoe, kayak, hike and paddle trips");
     await page.locator(".other-tile", { hasText: "Loon Lagoon" }).click(); await page.waitForTimeout(250);
     ok(await page.locator(".other-sheet .stat-row", { hasText: "Canoe, Camping" }).count() === 1 && await page.locator(".other-sheet .note", { hasText: "Loons" }).count() === 1 &&
       await page.locator(".other-sheet button", { hasText: "Add photos" }).count() === 1, "other trip card: kind, notes, Add photos");
@@ -769,6 +769,21 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     // Bonus-list peaks on an other trip tick the list for everyone who went, and open the trip
     await page.goto(base + "#person/d-ash/bonus/fire-towers"); await page.waitForTimeout(250);
     ok(await page.locator(".bonus-peak.on", { hasText: "Owls Head Mountain" }).first().textContent().then(t => /Oct 5, 2024/.test(t)), "bonus list: a peak done on an other trip is ticked with the trip's date");
+    // A fire tower on a 46 weekend, and a linked other trip (owner, Dec 17 2026; js/triplinks.js)
+    ok(await page.locator(".bonus-peak.on", { hasText: "Vanderwhacker Mountain" }).first().textContent().then(t => /Sep 20, 2025/.test(t)), "bonus list: a fire tower done on a 46 hike is ticked with the hike's date");
+    await page.locator(".bonus-peak.on", { hasText: "Vanderwhacker Mountain" }).first().click(); await page.waitForTimeout(300);
+    ok(await page.locator(".trip-sheet .stat-row.edit-bonus", { hasText: "Vanderwhacker" }).count() === 1 &&
+      await page.locator(".trip-sheet .stat-row.edit-links", { hasText: "Recovery Paddle" }).count() === 1, "46 trip card: Bonus peaks and Linked trips rows");
+    ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "46 trip card with links: no sideways scroll");
+    await page.locator(".trip-sheet .edit-links button", { hasText: "Recovery Paddle" }).click(); await page.waitForTimeout(400);
+    ok(await page.locator(".other-sheet h2", { hasText: "Recovery Paddle" }).count() === 1 &&
+      await page.locator(".other-sheet .stat-row.edit-links", { hasText: "Return of the Dix" }).count() === 1, "linked trip opens its card, which links back");
+    await page.goto(base + "#log/demo-trip-17"); await page.waitForTimeout(300);
+    ok(await page.locator(".link-pick .pick-row[aria-pressed=true]", { hasText: "Recovery Paddle" }).count() === 1 &&
+      await page.locator(".bonus-pick .chip", { hasText: "Vanderwhacker" }).count() === 1, "Edit trip on a 46 hike: shows its bonus peak and linked trip");
+    await page.locator(".link-pick .pick-row[aria-pressed=true]", { hasText: "Recovery Paddle" }).click();
+    await page.locator(".log .save-bar .btn").click(); await page.waitForTimeout(400);
+    ok(await page.evaluate(() => { const s = Data.state; return s.trips.filter(t => t.id === "demo-trip-17" || t.id === "demo-other-4").every(t => !t.links); }), "unlinking on Edit trip clears both sides");
     await page.goto(base + "#other"); await page.waitForTimeout(200);
     await page.fill("#nick", "Test float"); await page.locator(".other-log .chip", { hasText: "Kayak" }).click(); await page.fill("#date", "6/1/2021");
     await page.locator(".other-log .save-bar .btn").click(); await page.waitForTimeout(400);

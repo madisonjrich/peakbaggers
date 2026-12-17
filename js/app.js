@@ -121,7 +121,11 @@ var App = (function () {
     var n = Data.pending().length;
     unsent.classList.toggle("hidden", !n);
     U.clear(unsent);
-    if (n) { unsent.appendChild(h("b", null, n + " change" + (n > 1 ? "s" : "") + " not sent yet")); unsent.appendChild(h("span", null, "Send now")); }
+    // While the phone is sending, say so calmly (the busy bar runs too); "not sent yet" only once a try has failed or waits.
+    var going = Data.sending;
+    unsent.classList.toggle("sending", going);
+    if (n && going) unsent.appendChild(h("b", null, "Sending " + n + " change" + (n > 1 ? "s" : "") + "..."));
+    else if (n) { unsent.appendChild(h("b", null, n + " change" + (n > 1 ? "s" : "") + " not sent yet")); unsent.appendChild(h("span", null, "Send now")); }
   }
   function sendNow() {
     var btn = unsent;
@@ -181,7 +185,8 @@ var App = (function () {
     root = /** @type {HTMLElement} */ (document.getElementById("app"));
     screens = { trips: Trips.view, crew: Crew.view, person: Person.view, log: Log.view, other: OtherLog.view, plan: Plan.view, planned: Planned.view, tripdoc: TripDoc.view, map: MapScreen.view, scoops: Scoops.view, hike: Hike.view };
     Data.load();
-    Data.onChange(function () { showNotices(); drawUnsent(); });
+    // Notices wait a moment, so a screen change that comes with a save (Log goes straight to the hiker's page) can't close them.
+    Data.onChange(function () { setTimeout(showNotices, 80); drawUnsent(); });
     window.addEventListener("hashchange", route);
     // iPhone slides the whole page up to keep a text box above the keyboard, and doesn't always slide it back
     // (worst when you leave the app with the keyboard open). The app never scrolls as a page, so put it back.

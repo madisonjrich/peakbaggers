@@ -61,15 +61,18 @@ var OtherTrips = (function () {
   function stop(k) { stops(); return stopByKey[k]; }
   /** A trip's bonus stops, in the order saved. @param {Trip} t @returns {Stop[]} */
   function tripStops(t) {
-    return String(/** @type {OtherTrip} */ (t).bonus || "").split(",").map(stop).filter(function (s) { return !!s; }).map(function (s) { return /** @type {Stop} */ (s); });
+    return String(t.bonus || "").split(",").map(stop).filter(function (s) { return !!s; }).map(function (s) { return /** @type {Stop} */ (s); });
   }
   /** "Ampersand Mountain, Baker Mountain" (the trip's name when it has no nickname). @param {Trip} t */
   function stopNames(t) { return tripStops(t).map(function (s) { return s.name; }).join(", "); }
-  // The stops a hiker has done on other trips they went on: key -> the earliest such trip.
-  /** @param {Id} personId @returns {Record<string, OtherTrip>} */
+  // The stops a hiker has done on trips they went on: key -> the earliest such trip. Any saved trip counts: an other
+  // trip, or a 46 hike with a fire tower on the same outing (owner, Dec 17 2026; js/triplinks.js).
+  /** @param {Id} personId @returns {Record<string, Trip>} */
   function bonusFor(personId) {
-    /** @type {Record<string, OtherTrip>} */ var got = {};
-    all(personId).forEach(function (t) {
+    /** @type {Record<string, Trip>} */ var got = {};
+    Data.state.trips.filter(function (t) {
+      return t.bonus && t.deleted !== "Y" && !U.isPlan(t) && Trips.whoOn(t.id).indexOf(personId) >= 0;
+    }).forEach(function (t) {
       String(t.bonus || "").split(",").filter(Boolean).forEach(function (k) {
         var had = got[k];
         if (!had || (t.start && (!had.start || Rules.sortKey(t.start) < Rules.sortKey(had.start)))) got[k] = t;
@@ -200,11 +203,10 @@ var OtherTrips = (function () {
     var kindRow = row("Kind", kinds || h("span", { class: "quiet" }, "Not added"), "edit-kind");
     var placeRow = row("Where", t.place || h("span", { class: "quiet" }, "Not added"), "edit-place");
     var whoRow = row("Who went", TripCard.faces(t, who), "edit-who");
-    // Bonus-list peaks done on the trip: each opens its list (the first one it's on) for whoever's card this is.
-    var viewer = personId || me, ts = tripStops(t);
-    var bonusRow = ts.length ? row("Bonus peaks", h("span", { class: "peak-links" }, ts.map(function (st) {
-      return h("a", { class: "peak-link", href: "#person/" + viewer + "/bonus/" + st.lists[0].id, "aria-label": st.name + ": open " + st.lists[0].name }, st.name);
-    })), "edit-bonus") : null;
+    // Bonus-list peaks done on the trip, and trips linked to this one (owner, Dec 17 2026; js/triplinks.js).
+    var viewer = personId || me;
+    var bonusRow = TripLinks.bonusRow(t, viewer);
+    var linkRow = TripLinks.linkRow(t, function (id) { close(); TripCard.open(id, personId); });
     var stayed = TripCard.stayedRow(t, canEdit), scoops = TripCard.scoopsRow(t);
     var n = fullDays(t) ? Math.round((new Date(t.end + "T12:00:00").getTime() - new Date(t.start + "T12:00:00").getTime()) / 864e5) + 1 : 0;
     // Add your note: anyone on the crew can write their own note on any trip.
@@ -214,7 +216,7 @@ var OtherTrips = (function () {
     var close = App.sheet(name(t), h("div", null,
       date,
       hero ? null : h("div", { class: "kind-hero" }, art(t.kind)),
-      h("div", { class: "sheet-stats" }, kindRow, bonusRow, placeRow, whoRow, stayed, scoops,
+      h("div", { class: "sheet-stats" }, kindRow, bonusRow, placeRow, whoRow, linkRow, stayed, scoops,
         n ? row("Days", n + " days, " + (n - 1) + (n === 2 ? " night" : " nights")) : null),
       notes.length ? h("div", { class: "trip-notes" }, h("h3", { class: "notes-head" }, personId ? "Notes" : "Trip notes"),
         notes.map(function (x) { return TripCard.noteBlock(x, again); })) : null,
@@ -223,15 +225,17 @@ var OtherTrips = (function () {
         canEdit ? h("button", { class: "btn light", onclick: editTrip }, "Edit trip") : null),
       canEdit ? h("p", { class: "fine trip-fine" }, "Press and hold a line to change it.") : null), "peak-sheet trip-sheet other-sheet" + (hero ? " has-hero" : ""));
     var panel = close.panel;
-    if (hero) panel.insertBefore(hero.el, panel.firstChild);
+    if (hero) { panel.insertBefore(hero.el, panel.firstChild); TripPhotos.caption(hero.el, panel, date); }
     if (canEdit) {
       var title = /** @type {HTMLElement} */ (panel.querySelector("h2"));
       U.longPress(title, function () { TripCard.editNick(t, again); });
-      [date, kindRow, placeRow, whoRow].concat(bonusRow ? [bonusRow] : []).forEach(function (el) { U.longPress(el, editTrip); });
+      [date, kindRow, placeRow, whoRow].forEach(function (el) { U.longPress(el, editTrip); });
+      if (bonusRow) U.longPress(bonusRow, function () { TripLinks.editBonus(t, again); });
+      if (linkRow) U.longPress(linkRow, function () { TripLinks.editLinks(t, again); });
       if (stayed) U.longPress(stayed, function () { TripCard.editStayed(t, again); });
       U.longPress(scoops, function () { close(); location.hash = "#scoops/" + tripId; });
     }
   }
 
-  return { list: list, open: open, art: art, name: name, stops: stops, stop: stop, stopNames: stopNames, bonusFor: bonusFor };
+  return { list: list, open: open, art: art, name: name, stops: stops, stop: stop, stopNames: stopNames, tripStops: tripStops, bonusFor: bonusFor };
 })();

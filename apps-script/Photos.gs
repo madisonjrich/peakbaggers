@@ -155,15 +155,21 @@ function getPatch(me, p) {
 function headFilesFor(person) {
   var id = PropertiesService.getScriptProperties().getProperty("HEADS_FOLDER");
   if (!id) return [];
-  var name = String(person.name || "").trim().toLowerCase(), first = name.split(/\s+/)[0];
   var out = [], it = DriveApp.getFolderById(id).getFiles();
   while (it.hasNext()) {
-    var f = it.next(), who = String(f.getName()).split(" - ")[0].trim().toLowerCase();
-    if (f.getMimeType() === "image/png" && who && (who === name || who === first || who === "everyone")) out.push(f);
+    var f = it.next();
+    if (isHeadFor(person, f)) out.push(f);
   }
   // Their own heads first, then everyone's, each by name.
   var key = function (f) { return (/^everyone\s*-/i.test(f.getName()) ? "1" : "0") + f.getName(); };
   return out.sort(function (a, b) { return key(a) < key(b) ? -1 : 1; });
+}
+
+// Is this Drive file a ready-made head offered to this person? (a PNG named for them, or for "Everyone")
+function isHeadFor(person, f) {
+  var name = String(person.name || "").trim().toLowerCase(), first = name.split(/\s+/)[0];
+  var who = String(f.getName()).split(" - ")[0].trim().toLowerCase();
+  return f.getMimeType() === "image/png" && !!who && (who === name || who === first || who === "everyone");
 }
 
 // The person the request is about, if the caller may act for them; otherwise an error.
@@ -174,9 +180,19 @@ function headPerson(me, p) {
 }
 
 // One ready-made head file for this person, or an error if it isn't one of theirs.
+// Opens the file by its id and checks it sits in the heads folder and is named for them (owner, Dec 17 2026: faster
+// than the old way, which went through every file in the folder for each avatar shown or picked).
 function headFile(person, fileId) {
-  var f = headFilesFor(person).filter(function (x) { return x.getId() === fileId; })[0];
-  if (!f) throw userError("That avatar isn't there any more.", "gone");
+  var folderId = PropertiesService.getScriptProperties().getProperty("HEADS_FOLDER"), f = null;
+  if (folderId && /^[A-Za-z0-9_-]{1,200}$/.test(fileId)) {
+    try { f = DriveApp.getFileById(fileId); } catch (e) { f = null; }
+  }
+  var inFolder = false;
+  if (f && !f.isTrashed()) {
+    var parents = f.getParents();
+    while (parents.hasNext()) if (parents.next().getId() === folderId) { inFolder = true; break; }
+  }
+  if (!f || !inFolder || !isHeadFor(person, f)) throw userError("That avatar isn't there any more.", "gone");
   return f;
 }
 
@@ -193,9 +209,10 @@ function getHead(me, p) {
 
 // payload: {person, file}. Makes that ready-made head their head cut-out (replaces the old one).
 function pickHead(me, p) {
-  var person = headPerson(me, p), bytes = headFile(person, String(p.file)).getBlob().getBytes();
-  if (bytes.length > PHOTO_MAX_BYTES) throw userError("That avatar is too big.");
-  var copy = photoFolder().createFile(Utilities.newBlob(bytes, "image/png", person.id + "-head.png"));
+  var person = headPerson(me, p), f = headFile(person, String(p.file));
+  if (f.getSize() > PHOTO_MAX_BYTES) throw userError("That avatar is too big.");
+  // Drive copies the file itself, so the picture doesn't have to be read out and written back (faster).
+  var copy = f.makeCopy(person.id + "-head.png", photoFolder());
   return replacePhoto(me, person.id, "head", copy);
 }
 

@@ -119,6 +119,24 @@ ok(call("editTrip", { id: "other001", title: "Paddle 2", stayed: "Site 3" }, t1)
   call("readAll", {}, t1).data.trips.some(t => t.id === "other001" && t.title === "Paddle 2" && t.kind === "canoe,camp"), "card edits work on an other trip and keep its kind");
 ok(call("saveOther", { trip: { id: "other001", start: "2025-08-10", title: "Paddle 3", kind: "canoe", going: "p1" } }, t1).ok, "anyone on the crew can fix a saved other trip");
 ok(call("deleteTrip", { id: "other001" }, t1).ok, "someone who went can delete an other trip");
+// --- Linked trips and bonus peaks on a 46 hike (owner, Dec 17 2026: a fire tower on the same weekend) ---
+ok(call("saveTrip", { trip: { id: "trip0020", start: "2025-07-12", bonus: "owls-head-mountain-2781,BAD KEY" }, climbs: [{ id: "c0000020", person: "p3", peak: "marcy", date: "2025-07-12" }] }, t3).ok &&
+  call("readAll", {}, t3).data.trips.some(t => t.id === "trip0020" && t.bonus === "owls-head-mountain-2781"), "a 46 hike keeps its bonus-list peaks (good keys only)");
+ok(call("saveTrip", { trip: { id: "trip0020", start: "2025-07-12" }, climbs: [{ id: "c0000020", person: "p3", peak: "marcy", date: "2025-07-12" }] }, t3).ok &&
+  call("readAll", {}, t3).data.trips.some(t => t.id === "trip0020" && t.bonus === "owls-head-mountain-2781"), "saving a 46 hike without bonus keeps its bonus peaks (older phones)");
+ok(call("savePlan", { trip: { id: "plan0020", start: "2027-01-02", plan: "dix", going: "p3" } }, t3).ok &&
+  call("saveOther", { trip: { id: "other010", start: "2025-07-13", kind: "hike", going: "p3", links: "trip0020,other010,plan0020,nosuch99" } }, t3).ok, "other trip saved with links");
+{
+  const tr = call("readAll", {}, t3).data.trips, a = tr.find(t => t.id === "other010"), b = tr.find(t => t.id === "trip0020");
+  ok(a && a.links === "trip0020" && b && b.links === "other010", "a link is written on both trips; itself, a plan and unknown ids are dropped");
+}
+ok(call("editTrip", { id: "trip0020", links: "" }, t1).ok, "anyone on the crew can unlink from the other side");
+{
+  const tr = call("readAll", {}, t3).data.trips, a = tr.find(t => t.id === "other010"), b = tr.find(t => t.id === "trip0020");
+  ok(a && a.links === "" && b && b.links === "", "unlinking clears both sides");
+}
+ok(call("editTrip", { id: "trip0020", bonus: "" }, t1).ok && call("readAll", {}, t3).data.trips.some(t => t.id === "trip0020" && t.bonus === ""), "bonus peaks can be taken off a 46 hike from the card");
+
 
 // --- Notes, ratings, profile ---
 ok(call("saveNote", { note: { id: "note0001", trip: "trip0001", person: "p1", text: "mine" } }, t1).ok, "write own note");
@@ -343,6 +361,10 @@ ok(JSON.stringify(pk.PEAKS.map(p => p.id).sort()) === JSON.stringify(W.ctx.PEAK_
   const before = call("readAll", {}, t1).data.photos.filter(x => x.person === "p3" && x.peak === "head")[0];
   const pk1 = call("pickHead", { person: "p3", file: "hc2" }, t3);
   ok(pk1.ok && pk1.photo.peak === "head" && pk1.photo.file !== "hc2" && W.drive[pk1.photo.file], "picking copies it in as their head cut-out");
+ok(W.drive[pk1.photo.file].type === "image/png" && W.drive[pk1.photo.file].parent === "folder1" && W.drive[pk1.photo.file].bytes === bytes, "the copy is the same PNG, in the photos folder");
+W.drive.hc3 = { name: "Cedar - IMG_3.png", type: "image/png", parent: "heads1", bytes, trashed: true };
+ok(call("getHead", { person: "p3", file: "hc3" }, t3).code === "gone", "a head in the Drive trash can't be read");
+ok(call("getHead", { person: "p3", file: "../x" }, t3).code === "gone", "an odd file id is refused");
   ok(W.drive[before.file].trashed && !W.drive.hc2.trashed, "the old head goes to the trash; the ready-made one stays");
   ok(call("pickHead", { person: "p3", file: "hb1" }, t3).code === "gone", "can't pick someone else's head");
   ok(call("pickHead", { person: "p2", file: "hb1" }, t1).ok, "owner can pick for anyone");

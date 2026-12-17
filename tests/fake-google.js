@@ -46,7 +46,9 @@ function makeWorld() {
         getUrl: () => "https://docs.google.com/document/d/" + id + "/edit", getOwner: () => ({ getEmail: () => "owner@x.com" }),
         getEditors: () => (drive[id].editors || []).map(e => ({ getEmail: () => e })),
         addEditors: list => { drive[id].editors = (drive[id].editors || []).concat(list); },
-        makeCopy: name => { const c = "doc" + (++n); drive[c] = { text: drive[id].text, name, editors: [], type: "application/vnd.google-apps.document", parent: "folder1" }; return file(c); } });
+        isTrashed: () => !!drive[id].trashed, getSize: () => (drive[id].bytes || []).length,
+        // A copy keeps the file's kind and contents (a template without a kind is a Google Doc), in the given folder.
+        makeCopy: (name, into) => { const c = "doc" + (++n); drive[c] = { text: drive[id].text, bytes: drive[id].bytes, name, editors: [], type: drive[id].type || "application/vnd.google-apps.document", parent: into ? into.getId() : "folder1" }; return file(c); } });
       const folder = { getId: () => "folder1", createFile: blob => { const id = "file" + (++n); drive[id] = { bytes: blob.bytes, name: blob.name, type: blob.type, trashed: false }; return file(id); },
         getFilesByName: name => { const ids = Object.keys(drive).filter(k => drive[k].name === name && !drive[k].trashed); return { hasNext: () => ids.length > 0, next: () => file(ids.shift()) }; } };
       // getFiles() lists the files whose drive entry has that folder id as parent (ready-made heads).

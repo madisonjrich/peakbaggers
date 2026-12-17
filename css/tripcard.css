@@ -15,6 +15,15 @@ div.hero-slide { cursor: default; }
 /* The grab handle floats on the photo */
 :root .has-hero::before { position: absolute; top: 8px; left: 50%; margin: 0 0 0 -18px; z-index: 3; background: rgba(255, 255, 255, .75); box-shadow: 0 1px 3px rgba(0, 0, 0, .4); }
 :root .sheet.has-hero.has-wx > h2, :root .sheet.has-hero.has-wx .trip-date { padding-right: 0; } /* the weather sits on the photo, not beside the name */
+/* Name and dates on the photo's bottom edge (owner, Dec 17 2026), over a dark fade so they read on any photo. */
+.hero-cap { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; padding: 48px 20px 26px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, .7)); color: #fff; pointer-events: none; }
+.hero-cap > * { pointer-events: auto; }
+:root .hero-cap h2 { margin: 0 !important; min-height: 0; color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, .7); }
+:root .trip-sheet .hero-cap .trip-date { margin: 4px 0 0; color: rgba(255, 255, 255, .9); text-shadow: 0 1px 4px rgba(0, 0, 0, .7); }
+.trip-hero.with-cap .photo-dots { z-index: 2; }
+/* With the name on the photo's bottom, the 46er patches go to its top left */
+.trip-hero.with-cap .finish-patches.on-card { top: 16px; bottom: auto; }
 .photo-dots { position: absolute; left: 0; right: 0; bottom: 10px; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
 .photo-dots span { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, .45); box-shadow: 0 0 2px rgba(0, 0, 0, .5); transition: background .2s, transform .2s; }
 .photo-dots span.on { background: #fff; transform: scale(1.25); }
@@ -141,13 +150,18 @@ div.hero-slide { cursor: default; }
 .other-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; color: var(--j-muted); }
 .other-empty .kind-art { width: 120px; color: #6b6e76; }
 .other-empty p { margin: 0; max-width: 30ch; }
-/* Bonus list peaks on Log another trip (Dec 15 2026): search results under the box, picked ones as chips above it. */
-.other-log .bonus-found { margin-top: 6px; }
-.other-log .bonus-found .pick-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; }
-.other-log .bonus-found .pick-text { flex: 1; min-width: 0; }
-.other-log .bonus-found .pick-sub { overflow-wrap: anywhere; }
-.other-log .bonus-found p { margin: 8px 2px; }
-.other-log .chips + input[type="search"] { margin-top: 8px; }
+/* Bonus list peaks picker (Log another trip Dec 15, any Edit trip and the card's sheet Dec 17 2026): search results under
+   the box, picked ones as chips above it. */
+.bonus-pick .bonus-found, .link-pick .bonus-found { margin-top: 6px; }
+.bonus-pick .bonus-found .pick-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; }
+.bonus-pick .pick-text, .link-pick .pick-text { flex: 1; min-width: 0; }
+.bonus-pick .pick-sub, .link-pick .pick-sub { overflow-wrap: anywhere; }
+.bonus-pick .bonus-found p, .link-pick .bonus-found p { margin: 8px 2px; }
+.bonus-pick .chips + input[type="search"] { margin-top: 8px; }
+/* Linked trips picker (Dec 17 2026): linked ones as yellow rows (tap to take off), then trips near the dates, then search. */
+.link-pick .bonus-label { display: block; margin: 14px 2px 0; font-size: 15px; color: var(--j-muted); }
+.link-pick input[type="search"] { margin-top: 10px; }
+.link-pick .pick-row .faces { flex: none; }
 a.peak-link { display: inline-flex; align-items: center; text-decoration: none; color: inherit; }
 
 /* The 46er patch on a trip that finished someone's 46 (owner, Dec 16 2026): top right of its button, and bottom left

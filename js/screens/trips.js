@@ -266,8 +266,8 @@ var Trips = (function () {
     var btn = h("button", { type: "button", class: "btn light", onclick: function () { pick.click(); } }, "Add photos");
     pick.addEventListener("change", function () {
       if (!pick.files || !pick.files.length) return;
-      btn.disabled = true; btn.textContent = "Sending " + pick.files.length + "...";
-      Photos.saveTrip(me, t.id, pick.files).then(reopen, function (e) {
+      btn.disabled = true; btn.textContent = U.sentCount(0, pick.files.length);
+      Photos.saveTrip(me, t.id, pick.files, function (d, n) { btn.textContent = U.sentCount(d, n); }).then(reopen, function (e) {
         btn.disabled = false; btn.textContent = "Add photos";
         App.toast(e && e.name === "TypeError" ? "No signal. Try again when you have signal." : (e && e.message) || "That didn't work.");
       });

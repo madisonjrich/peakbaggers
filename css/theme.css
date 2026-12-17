@@ -17,6 +17,7 @@ body { background: var(--bg); color: var(--text); }
   padding: 8px 16px; background: var(--surface); color: var(--text); border: 0; border-bottom: 2px dashed var(--line);
   border-radius: var(--radius); font: 700 13px var(--sign-font); letter-spacing: .5px; text-align: left; }
 .unsent b { color: var(--danger); }
+.unsent.sending b { color: inherit; font-weight: 400; } /* sending right now: not a problem (yet) */
 .unsent span { text-decoration: underline; text-underline-offset: 3px; }
 .unsent:disabled { opacity: .6; }
 .unsent:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
