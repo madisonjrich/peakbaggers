@@ -3,7 +3,8 @@
 // SimLines tab (Data.state.simlines; apps-script/SimConfig.gs readSimLines), never from this public code: they're
 // quotes from a show. kind "car": every third Car ride you say the next line, in order. "zip": after a zipline
 // landing you say the next line, then a bubble from off to the side says the next "zipat" line to you.
-// Which line is next, and how many Car rides, are kept on this phone per hiker.
+// Which line is next, and how many Car rides, are kept on this phone per hiker. kind "name": an item's display name
+// ("pillows: ..."), so a crew member's name on an item stays off the public code (owner, Dec 17 2026).
 var HikeLines = (function () {
   "use strict";
   /** @type {{ text: string, who: string, until: number } | null} */ var now = null;
@@ -43,5 +44,12 @@ var HikeLines = (function () {
     if (now.who === "you") HikeChat.bubble(g, Math.max(120, Math.min(w - 120, hx + 30)), hy - 90, now.text);
     else HikeChat.bubble(g, Math.max(120, Math.min(w - 120, hx + 110)), hy - 130, now.text);
   }
-  return { car: car, zip: zip, draw: draw };
+  /** A display name for an item, from the private sheet (owner, Dec 17 2026: a crew member's name on an item can't be
+   * in this public code). SimLines row: kind "name", text "<item id>: <name>", e.g. "pillows: ...". "" if none.
+   * @param {string} id */
+  function name(id) {
+    var hit = lines("name").filter(function (t) { return t.split(":")[0].trim() === id; })[0];
+    return hit ? hit.slice(hit.indexOf(":") + 1).trim().slice(0, 60) : "";
+  }
+  return { car: car, zip: zip, draw: draw, name: name };
 })();

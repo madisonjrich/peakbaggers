@@ -119,10 +119,10 @@ var HikeGear = (function () {
     return list.filter(function (k) { return !k.winter && HikeItems.offered(k); }).map(function (k) {
       var w = cold ? HikeItems.GEAR.filter(function (x) { return x.swap === k.id; })[0] : undefined;
       return w ? Object.assign({}, w, { by: k.by, need: k.need }) : k;
-    }).map(function (k, i) { return { k: k, i: i }; }).sort(function (a, b) { // 1 real peak, then 2, then 3... (owner, Dec 17 2026: "Make sure the peak power-ups show in the right order")
-      var o = { steps: 0, vpeaks: 1, peaks: 2 };
-      return o[a.k.by] - o[b.k.by] || a.k.need - b.k.need || a.i - b.i;
-    }).map(function (x) { return x.k; });
+    }).map(function (k) { // a display name from the owner's private sheet, if there is one (SimLines kind "name"; owner, Dec 17 2026)
+      var nm = HikeLines.name(k.id);
+      return nm ? Object.assign({}, k, { name: nm }) : k;
+    });
   }
   // What's open right now, as "kind:name" (owner, Dec 13 2026: "add a little note on screen when new accessory is
   // unlocked"). Packs and colours count too. Nothing when "Unlock everything" is on (demo).

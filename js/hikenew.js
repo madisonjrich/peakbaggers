@@ -212,15 +212,21 @@ var HikeNew = (function () {
    * @param {CanvasRenderingContext2D} g @param {(ft: number) => [number, number]} xy @param {number} ftNow @param {string[]} wear */
   function follow(g, xy, ftNow, wear) {
     var t = now();
-    if (has(wear, "rex")) {
-      var p = xy(ftNow - 30), bob = Math.sin(t * 2.5) * 3, wag = Math.sin(t * 4) * 3;
-      g.save(); g.translate(p[0], p[1] - 30 + bob); g.globalAlpha = 0.55; g.lineJoin = "round"; g.lineCap = "round";
-      g.beginPath(); g.moveTo(-10, 0); g.quadraticCurveTo(-24, 2 + wag, -30, -2 + wag); g.quadraticCurveTo(-22, -2, -10, -4); // tail
-      g.quadraticCurveTo(-2, -8, 6, -5); g.lineTo(13, -7); g.quadraticCurveTo(17, -5, 14, -1); g.lineTo(6, 0); g.quadraticCurveTo(-2, 3, -10, 0); g.closePath(); // body and head
-      g.fillStyle = "#eef0f2"; g.fill(); g.strokeStyle = "#8a8d94"; g.lineWidth = 1.2; g.stroke();
-      g.beginPath(); for (var k = 0; k < 4; k++) { g.moveTo(8 + k * 1.8, -0.5); g.lineTo(7 + k * 1.8, 3); } g.stroke(); // the spiky beard
-      g.beginPath(); g.moveTo(-6, 0); g.lineTo(-8, 5); g.moveTo(2, 0); g.lineTo(4, 5); g.stroke(); // little legs, dangling
-      g.globalAlpha = 0.85; g.fillStyle = INK; g.beginPath(); g.arc(11.5, -4.6, 0.9, 0, Math.PI * 2); g.fill();
+    if (has(wear, "rex")) { // the ghost of a bearded dragon, floating a little above and behind you (owner, Dec 17 2026:
+      // "Make Rex sit slightly above and behind you. Also, not a lizard with a beard. Look up a bearded dragon"): a wide,
+      // flat body with spiky sides, a broad triangular head with a spiny beard under the jaw and spikes at the back of
+      // the head, four sprawled legs, a long tapering tail. Pale and see-through.
+      var p = xy(ftNow - 12), bob = Math.sin(t * 2.5) * 2, wag = Math.sin(t * 3) * 2;
+      g.save(); g.translate(p[0] + 2, p[1] - 58 + bob); g.scale(1.4, 1.4); g.globalAlpha = 0.65; g.lineJoin = "round"; g.lineCap = "round";
+      g.strokeStyle = "#8a7a5a"; g.lineWidth = 1.1; g.fillStyle = "#efe4c8";
+      g.beginPath(); [[-7, 2], [-3, 3], [4, 2], [8, 3]].forEach(function (l, i) { g.moveTo(l[0], l[1] - 1); g.lineTo(l[0] + (i % 2 ? 3 : -3), l[1] + 4); g.lineTo(l[0] + (i % 2 ? 5 : -1), l[1] + 4); }); g.stroke(); // sprawled legs
+      g.beginPath(); g.moveTo(-10, 0); g.quadraticCurveTo(-22, 1 + wag, -32, 3 + wag); g.quadraticCurveTo(-21, -2 + wag * 0.5, -10, -3); g.closePath(); g.fill(); g.stroke(); // long tail
+      g.beginPath(); g.ellipse(0, -1, 11, 4.5, 0, 0, Math.PI * 2); g.fill(); g.stroke(); // wide flat body
+      g.beginPath(); for (var k = -8; k <= 7; k += 3) { g.moveTo(k - 1, -5); g.lineTo(k + 0.5, -7.5); g.lineTo(k + 2, -5); } g.fill(); g.stroke(); // spikes along the back
+      g.beginPath(); g.moveTo(9, -4); g.lineTo(19, -2.5); g.quadraticCurveTo(21, -1, 19, 0.5); g.lineTo(10, 2.5); g.closePath(); g.fill(); g.stroke(); // triangular head
+      g.beginPath(); for (var j = 0; j < 4; j++) { g.moveTo(11 + j * 2, 2); g.lineTo(10.5 + j * 2, 5.5); g.lineTo(12.5 + j * 2, 1.5); } g.fill(); g.stroke(); // the spiny beard under the jaw
+      g.beginPath(); g.moveTo(10, -4); g.lineTo(9, -7); g.lineTo(12, -4.2); g.moveTo(12.5, -4); g.lineTo(12.5, -6.5); g.lineTo(14.5, -3.7); g.stroke(); // spikes behind the head
+      g.globalAlpha = 0.9; g.fillStyle = INK; g.beginPath(); g.arc(16, -1.8, 0.9, 0, Math.PI * 2); g.fill();
       g.restore();
     }
     if (has(wear, "hectoredna")) [[24, 1, false], [40, 0.8, true]].forEach(function (c) {

@@ -65,8 +65,10 @@ function readSimConfig() {
 // SIMULATOR LINES (owner, Dec 17 2026): quotes from a show for speech bubbles, kept only on this private sheet ("Don't
 // put them in the public"). The owner types them on the SimLines tab, one per row: kind = car (said every third Car
 // ride), zip (said after a zipline landing) or zipat (said to you after that). Only signed-in crew get them.
+// kind = name: an accessory's display name, text "<item id>: <name>" (owner, Dec 17 2026: a crew member's name on the
+// pillow pack stays on this private sheet, not in the public code).
 function readSimLines() {
   return readTable("SimLines").filter(function (r) {
-    return ["car", "zip", "zipat"].indexOf(String(r.kind).trim()) >= 0 && String(r.text || "").trim();
+    return ["car", "zip", "zipat", "name"].indexOf(String(r.kind).trim()) >= 0 && String(r.text || "").trim();
   }).map(function (r) { return { kind: String(r.kind).trim(), text: String(r.text).trim().slice(0, 200) }; });
 }
