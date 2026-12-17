@@ -14,6 +14,18 @@ var HikeDisaster = (function () {
   function noise(n) { return HikeArt.noise(n + 0.271); }
   var KINDS = ["hurricane", "sharknado", "avalanche", "earthquake"]; // mudslide deleted (owner, Dec 17 2026)
 
+  // An earthquake lasts 3 seconds, then that stretch of trail is calm (owner, Dec 17 2026: "earthquake should only last
+  // 3 seconds"); the last 0.4 s it dies down. Reset once you're out of it, so the next one plays in full.
+  var QUAKE_MS = 3000, quakeAt = 0;
+  /** the weather, with any earthquake cut to its 3 seconds @param {Wx} wx @param {number} ms performance.now() @returns {Wx} */
+  function limit(wx, ms) {
+    if (wx.kind !== "earthquake" || wx.k <= 0) { quakeAt = 0; return wx; }
+    if (!quakeAt) quakeAt = ms;
+    var left = (QUAKE_MS - (ms - quakeAt)) / 400;
+    return left >= 1 ? wx : Object.assign({}, wx, { k: wx.k * Math.max(0, left) });
+  }
+  /** start the next earthquake afresh (the developer test button) */
+  function again() { quakeAt = 0; }
   /** How much the picture shakes (earthquake), as [dx, dy] px. @param {Wx} wx @param {number} ms @returns {[number, number]} */
   function shake(wx, ms) { return wx.kind === "earthquake" ? [Math.sin(ms / 23) * 3.5 * wx.k, Math.cos(ms / 31) * 2.5 * wx.k] : [0, 0]; }
 
@@ -83,6 +95,11 @@ var HikeDisaster = (function () {
       if (t < 0.45) { g.globalAlpha = k; var fx = w + 30 - t / 0.45 * (w + 60); shark(g, fx, me[1] - 80 + Math.pow((fx - me[0]) / w, 2) * 120, 2, -1, Math.sin(ms / 90) * 0.15); g.globalAlpha = 1; }
     }
     if (wx.kind === "avalanche") avalanche(g, w, h, k, ms, me);
+    // labelled like the earthquake, top middle (owner, Dec 17 2026: "Label Avalanche and Sharknado. On screen")
+    if (wx.kind === "avalanche" || wx.kind === "sharknado") {
+      g.save(); g.globalAlpha = Math.min(1, k * 2); g.font = "700 15px Roboto, system-ui, sans-serif"; g.textAlign = "center"; g.fillStyle = INK;
+      g.fillText(wx.kind === "avalanche" ? "Avalanche" : "Sharknado", w / 2, 26); g.restore();
+    }
     if (wx.kind === "earthquake") { // a crack opening in the ground at your feet, rocks hopping
       g.strokeStyle = INK; g.lineWidth = 1.8; g.beginPath(); g.moveTo(me[0] - 34, me[1] + 2);
       for (i = 1; i <= 8; i++) g.lineTo(me[0] - 34 + i * 10, me[1] + 2 + (i % 2 ? 6 : 1) * k + Math.sin(ms / 50 + i) * 1.5);
@@ -189,5 +206,5 @@ var HikeDisaster = (function () {
     g.restore();
   }
 
-  return { KINDS: KINDS, shake: shake, back: back, front: front, reset: reset, stuck: stuck, dig: dig, maybe: maybe };
+  return { limit: limit, again: again, KINDS: KINDS, shake: shake, back: back, front: front, reset: reset, stuck: stuck, dig: dig, maybe: maybe };
 })();

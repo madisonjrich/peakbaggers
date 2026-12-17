@@ -82,10 +82,12 @@ var HikeExtras = (function () {
     if (!big) return;
     g.save(); g.strokeStyle = INK; g.fillStyle = INK; g.lineCap = "round";
     pts.forEach(function (f) {
-      var x = f[0], y = f[1];
+      g.save(); g.translate(f[0], f[1]); g.scale(1.4, 1.4); // as big as when the whole hiker grew (the body stays its size now, owner Dec 17 2026)
+      var x = 0, y = 0;
       g.beginPath(); g.ellipse(x + 5, y - 3, 12, 5, 0, 0, Math.PI * 2); g.fill(); // the foot
       for (var t = 0; t < 5; t++) { g.beginPath(); g.arc(x + 16 + (t < 2 ? 1 : 0), y - 7 + t * 2, 2.1 - t * 0.2, 0, Math.PI * 2); g.fill(); } // toes
       g.lineWidth = 1; g.beginPath(); for (var hr = -2; hr <= 4; hr += 2) { g.moveTo(x + hr - 2, y - 7); g.lineTo(x + hr - 4, y - 12); } g.stroke(); // hair
+      g.restore();
     });
     g.restore();
   }

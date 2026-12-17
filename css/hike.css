@@ -290,7 +290,7 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 #app .hike-deck-push:active { scale: .97; }
 .hike-feet.decking { grid-template-columns: 1fr 1fr; }
 #app .hike-feet.decking .hike-go, #app .hike-feet.decking .hike-hop, #app .hike-feet.decking .hike-ski, #app .hike-feet.decking .hike-pedal { display: none; }
-#app .hike-feet.decking .hike-deck-trick, #app .hike-feet.deck-skate .hike-deck-coast, #app .hike-feet.deck-board .hike-deck-coast,
+#app .hike-feet.decking .hike-deck-trick,
 #app .hike-feet.deck-board .hike-deck-push, #app .hike-feet.deck-scooter .hike-deck-push { display: block; }
 #app .hike-feet.deck-board .hike-foot, #app .hike-feet.deck-scooter .hike-foot { display: none; }
 #app .hike-feet.deck-skate .hike-foot { display: block; }
@@ -315,6 +315,12 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 #app .hike-foot { position: relative; overflow: hidden; isolation: isolate; }
 #app .hike-foot .hike-lbl { position: relative; }
 #app .hike-feet.pw-ready .hike-foot { background: #000; color: #fff; }
+#app .hike-feet.pw-run .hike-foot { background: #fff; color: #fff; } /* going: the black bar drains behind the word (js/hikepowers.js) */
+#app .hike-feet.pw-run .hike-foot .hike-lbl { mix-blend-mode: difference; }
+#app .hike-feet.pw-run .hike-foot:not(.next) { opacity: .35; } /* the foot to tap next stays clear while the bar drains */
+/* Slow mode: the black (or the clear one, while its bar drains) moves from one foot to the other slowly, over the
+   0.7 s step (owner, Dec 17 2026: "fade out the black and fade in the black between the right and left steps slowly") */
+#app .hike-feet.slow .hike-foot { transition: background-color .7s ease, color .7s ease, opacity .7s ease; }
 /* Extra buttons in one row over the bottom of the picture (owner, Dec 17 2026: "don't squish the hiker flat"): the
    picture keeps its size; Customize and Developer mode step aside while they show (js/hikepowers.js "extras"). */
 #app .hike-feet { position: relative; }
@@ -322,7 +328,7 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
   position: absolute; bottom: calc(100% + 10px); min-height: 48px; height: 48px; }
 #app .hike-feet.extras .hike-deck-trick { left: 0; width: calc(50% - 5px); }
 #app .hike-feet.extras .hike-deck-coast { right: 0; width: calc(50% - 5px); }
-#app .hike-feet.extras.deck-scooter .hike-deck-trick { width: 100%; }
+#app .hike-feet.extras .hike-deck-trick { width: 100%; } /* no Coast button any more: hold Push or a stride to coast (owner, Dec 17 2026) */
 #app .hike-feet.extras .hike-go.extra { left: 0; right: 0; }
 #app .screen.hike:has(.hike-feet.extras) .hike-pick-btn, #app .screen.hike:has(.hike-feet.extras) .hike-dev-btn { visibility: hidden; }
 #app .hike-go.run:active:not(:disabled) { background: #fff; color: #fff; } /* held down (Car, ATV...): its bar stays visible */

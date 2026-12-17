@@ -6,9 +6,10 @@
  * (Bunny hop), bigfoot = Bigfoot feet, sit = sitting on someone's back (legs still), slide = a butt slide (sitting, legs out).
  * wx = the weather (umbrella, sunglasses, leaning into the wind); pedal = the bike's crank angle (on the Bike);
  * flies = Black flies round the head; name / from = the names on the million dollar check.
- * @typedef {{ head: { img: HTMLImageElement, round: boolean } | null, pack: string, colour: string, gear: string[], big?: boolean, bunny?: boolean, bigfoot?: boolean, sit?: boolean, slide?: boolean, wx?: Wx, pedal?: number, flies?: boolean, name?: string, from?: string, ski?: boolean, pogo?: boolean, tween?: number, shoes?: string, fire?: boolean, drive?: boolean }} Me */
+ * @typedef {{ head: { img: HTMLImageElement, round: boolean } | null, pack: string, colour: string, gear: string[], big?: boolean, bunny?: boolean, bigfoot?: boolean, sit?: boolean, slide?: boolean, wx?: Wx, pedal?: number, flies?: boolean, name?: string, from?: string, ski?: boolean, pogo?: boolean, tween?: number, shoes?: string, fire?: boolean, drive?: boolean, chomp?: number }} Me */
 var HikeHiker = (function () {
   "use strict";
+  var CHOMP_R = 20, PAPER_W = "#ffffff"; // the Gummy worm rush head: radius (px), eye white
   var INK = "#000000", PAPER = "#ffffff", SUIT = "#F07F1A", VERT = 3; // VERT: the side view's vertical exaggeration (js/hikedraw.js)
   var packStep = 0; // the step being drawn, for the pack that flops (set by hiker())
   /** @type {"up" | "air" | "drag"} */ var balloonState = "up"; // the balloon pack's balloons (js/hikeballoon.js)
@@ -32,6 +33,10 @@ var HikeHiker = (function () {
     // hang below it, and there's no pole (both hands hold on). A butt slide already puts you down on the snow.
     var seated = !!me && !!me.sit && !me.slide;
     if (seated) g.translate(0, 24);
+    // Bigfoot (owner, Dec 17 2026: "keep the body the same size, but the legs longer and taller"): the legs are LEGK
+    // times as long from the hips down, so everything above the hips rides up that much (the boots stay on the trail).
+    var LEGK = 2, tall = !!me && !!me.bigfoot && !me.sit && !me.slide && !me.drive && me.pedal === undefined;
+    if (tall) g.translate(0, -24 * (LEGK - 1));
     g.strokeStyle = INK; g.lineWidth = 3.2; g.lineCap = "round"; g.lineJoin = "round";
     var hip = [0, -24], neck = [lean * 22, -46], sx = me && me.big ? 1.8 : 1; // Big steps: strides stretched out
     /** @param {number} x a leg point's x, stretched for Big steps */ function X(x) { return x * sx; }
@@ -49,6 +54,7 @@ var HikeHiker = (function () {
       var e = me.tween * me.tween * (3 - 2 * me.tween), was = stride > 0 ? [[[X(7), -12], [X(14), 0]], [[X(3), -16], [X(-5), -9]]] : [[[X(12), -20], [X(15), -8]], [[X(-4), -11], [X(-13), -1]]];
       legs = legs.map(function (lg, i) { return lg.map(function (pt, j) { return [was[i][j][0] + (pt[0] - was[i][j][0]) * e, was[i][j][1] + (pt[1] - was[i][j][1]) * e]; }); });
     }
+    if (tall) legs = legs.map(function (lg) { return lg.map(function (pt) { return [pt[0], -24 + (pt[1] + 24) * LEGK]; }); }); // Bigfoot's long legs
     // sleeves (owner, Dec 12 2026, round 7: "Puffy jacket on the sleeves also"): the expedition suit covers arms, legs
     // and body in orange; the puffy jacket puts fat blue sleeves on the arms
     var suit = gear.indexOf("suit") >= 0, sleeve = suit ? SUIT : HikeNew.sleeve(gear, step) || HikeFun.sleeve(gear) || (gear.indexOf("puffy") >= 0 ? "#3A9FD8" : "");
@@ -98,7 +104,15 @@ var HikeHiker = (function () {
     } else { g.beginPath(); g.moveTo(neck[0] + 4 - stride * 6, neck[1] + 14); g.lineTo(neck[0] + 9 - stride * 10, 1); g.stroke(); } // pole
     if (me) HikeFun.tuxFront(g, me.gear, neck); // over the arms
     var wear = me ? me.gear.filter(function (x) { return !(x === "hat" && wx && HikeWeather.hatOff(wx)); }) : [], hx = neck[0] + 3, hy, top, rad; // the wind takes the sun hat
-    if (me && me.head) { // a crew member's picture for a head (owner, Dec 11 2026), a bit bigger than the stick head
+    if (me && me.chomp !== undefined) { // Gummy worm rush: a big head that eats the worms (owner, Dec 17 2026: "replace
+      // the head with a big head that actually eats the gummy worms"); the mouth opens and shuts on the worms coming in
+      rad = CHOMP_R; hy = neck[1] - rad + 4;
+      var open = 0.12 + 0.5 * Math.abs(Math.sin(me.chomp / 110));
+      g.fillStyle = "#7a1010"; g.beginPath(); g.arc(hx, hy, rad - 1, -open, open); g.lineTo(hx, hy); g.fill(); // inside the mouth
+      g.fillStyle = INK; g.beginPath(); g.moveTo(hx, hy); g.arc(hx, hy, rad, open, Math.PI * 2 - open); g.closePath(); g.fill(); // the head, mouth open to the front
+      g.fillStyle = PAPER_W; g.beginPath(); g.arc(hx + rad * 0.3, hy - rad * 0.5, 4.2, 0, Math.PI * 2); g.fill(); // eye
+      g.fillStyle = INK; g.beginPath(); g.arc(hx + rad * 0.3 + 1.5, hy - rad * 0.5, 2, 0, Math.PI * 2); g.fill();
+    } else if (me && me.head) { // a crew member's picture for a head (owner, Dec 11 2026), a bit bigger than the stick head
       var S = 22, y0 = neck[1] - 7 - S / 2 - 2;
       hy = neck[1] - 9; rad = S / 2;
       g.save();

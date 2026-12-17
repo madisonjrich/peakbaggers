@@ -18,7 +18,7 @@ var HikeWorld = (function () {
   /** @type {Record<string, { kind: string, t: number }>} */ var hits = {};
   /** @type {unknown} */ var route = null;
   var kind = "", here = 0, was = "", boatEnd = -1e9;
-  /** @type {{ at: number, t: number, end?: number } | null} */ var parade = null;
+  /** @type {{ at: number, t: number, end?: number, last?: number } | null} */ var parade = null;
   /** ATV: the ranger's spot on the trail (ft), when the ATV started, when you ran him over @type {{ at: number, t: number, hitT?: number } | null} */ var rngr = null; var LEAVE_S = 2.2;
   /** @type {{ at: number, t: number } | null} */ var thicket = null;
   /** @type {{ what: string, i: number }[]} */ var stack = [];
@@ -31,6 +31,7 @@ var HikeWorld = (function () {
     animal: { mule: [-4, 20], boat: [-10, 40] }
   };
   function now() { return performance.now() / 1000; }
+  var EAT_S = 1.8; // the T. rex stops this long to pick up and swallow a hiker (Claude's timing)
 
   /** Each frame, from the scene: what's running (md.carry or a look) and where you are.
    * @param {unknown} r the route @param {string} carry @param {number} ftNow */
@@ -115,18 +116,24 @@ var HikeWorld = (function () {
 
   /** A hiker coming down (js/hikemeet.js), drawn in their own frame (facing you): what a power-up did to them.
    * Returns "gone" (eaten, or up on the mule), or "" to draw them as usual; draws the extras (club, tube) itself after.
-   * @param {number} i @param {number} at @returns {{ gone: boolean, lift: number, over: (g: CanvasRenderingContext2D) => void }} */
+   * size = how big they still are (1; less while the T. rex swallows them).
+   * @param {number} i @param {number} at @returns {{ gone: boolean, lift: number, size: number, over: (g: CanvasRenderingContext2D, d?: number) => void }} */
   function passer(i, at) {
-    var h = hit("passer", i, at), none = { gone: false, lift: 0, over: function () {} };
+    var h = hit("passer", i, at), none = { gone: false, lift: 0, size: 1, over: function () {} };
     if (!h) return none;
     var t = now() - h.t;
-    if (h.kind === "trex") {
-      if (t > 0.7) return { gone: true, lift: 0, over: none.over };
-      return { gone: false, lift: Math.min(1, t / 0.4) * 44, over: function (g) { if (t > 0.25) chomp(g, 0, -60); } };
+    if (h.kind === "trex") { // you stop; the jaws pick them up, chomp twice and they're swallowed (shrink into the mouth)
+      if (t > EAT_S) return { gone: true, lift: 0, size: 1, over: none.over };
+      var up0 = Math.min(1, t / 0.5), sw = Math.max(0, Math.min(1, (t - 0.9) / (EAT_S - 0.9)));
+      return { gone: false, lift: up0 * up0 * (3 - 2 * up0) * 48, size: 1 - sw, over: function (g, d) {
+        var gap = t < 0.4 ? 22 : 3 + Math.abs(Math.cos((t - 0.4) * Math.PI * 2.4)) * 16; // open wide, then chomp, chomp
+        if (d) { g.save(); g.strokeStyle = "#047A3B"; g.lineCap = "round"; g.lineWidth = 9; g.beginPath(); g.moveTo(16, -44); g.quadraticCurveTo(d * 0.5, -70, d - 40, -56); g.stroke(); g.restore(); } // its neck, stretched out from you
+        chomp(g, 0, -44, gap);
+      } };
     }
-    if (h.kind === "mule") return t > 0.45 ? { gone: true, lift: 0, over: none.over } : { gone: false, lift: Math.sin(Math.min(1, t / 0.45) * Math.PI) * 30, over: none.over };
-    if (h.kind === "boat") return { gone: false, lift: 0, over: function (g) { tube(g, -21, 12) } };
-    return { gone: false, lift: 0, over: function (g) { golf(g, t); } };
+    if (h.kind === "mule") return t > 0.45 ? { gone: true, lift: 0, size: 1, over: none.over } : { gone: false, lift: Math.sin(Math.min(1, t / 0.45) * Math.PI) * 30, size: 1, over: none.over };
+    if (h.kind === "boat") return { gone: false, lift: 0, size: 1, over: function (g) { tube(g, -21, 12) } };
+    return { gone: false, lift: 0, size: 1, over: function (g) { golf(g, t); } };
   }
   /** An animal (js/hikeart.js), in its own frame: true = it's up on the mule now (don't draw it by the trail).
    * Draws its inner tube after (call over()). @param {number} i @param {number} at @param {number} k its scale */
@@ -154,15 +161,23 @@ var HikeWorld = (function () {
     if (t >= 0.62 && by < 0) { g.beginPath(); g.arc(bx, by, 2, 0, Math.PI * 2); g.fillStyle = PAPER; g.fill(); g.strokeStyle = INK; g.lineWidth = 1; g.stroke(); }
     else if (t < 0.62) { g.beginPath(); g.arc(6, -2, 2, 0, Math.PI * 2); g.fillStyle = PAPER; g.fill(); g.strokeStyle = INK; g.lineWidth = 1; g.stroke(); }
   }
-  // Big teeth closing (the T. rex's chomp), drawn where the hiker was lifted to.
-  /** @param {CanvasRenderingContext2D} g @param {number} x @param {number} y */
-  function chomp(g, x, y) {
-    g.save(); g.fillStyle = PAPER; g.strokeStyle = INK; g.lineWidth = 1.2;
-    for (var k = -2; k <= 2; k++) {
-      g.beginPath(); g.moveTo(x + k * 6 - 3, y - 10); g.lineTo(x + k * 6, y - 2); g.lineTo(x + k * 6 + 3, y - 10); g.closePath(); g.fill(); g.stroke();
-      g.beginPath(); g.moveTo(x + k * 6 - 3, y + 10); g.lineTo(x + k * 6, y + 2); g.lineTo(x + k * 6 + 3, y + 10); g.closePath(); g.fill(); g.stroke();
-    }
+  // The T. rex's jaws round the hiker it picked up (owner, Dec 17 2026: "Just stop, pick them up, and swallow them"):
+  // a green upper and lower jaw with big teeth, gap px apart, round (x, y). Cartoon, nothing gory.
+  /** @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} gap */
+  function chomp(g, x, y, gap) {
+    g.save(); g.strokeStyle = INK; g.lineWidth = 1.4;
+    [-1, 1].forEach(function (s) {
+      var e = y + s * gap; // the jaw's edge
+      g.beginPath(); g.moveTo(x - 20, e); g.lineTo(x + 20, e); g.lineTo(x + 18, e + s * 12); g.quadraticCurveTo(x, e + s * 16, x - 20, e + s * 10); g.closePath(); g.fillStyle = "#047A3B"; g.fill(); g.stroke();
+      g.fillStyle = PAPER;
+      for (var k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(x + k * 7 - 3, e); g.lineTo(x + k * 7, e - s * 7); g.lineTo(x + k * 7 + 3, e); g.closePath(); g.fill(); g.stroke(); }
+    });
     g.restore();
+  }
+  /** a T. rex is eating someone right now: you stand still meanwhile (js/hikepowers.js) */
+  function eating() {
+    for (var key in hits) { var x = hits[key]; if (x.kind === "trex" && key.indexOf("passer:") === 0 && now() - x.t < EAT_S) return true; }
+    return false;
   }
 
   /** Who's riding on the mule with you, stacked on its back behind you. In the mule's frame at your seat.
@@ -179,20 +194,24 @@ var HikeWorld = (function () {
     });
   }
 
-  /** Parade: a row of hikers runs in from the right, stops along the trail ahead, and waves as you go by.
+  /** Parade: a row of hikers runs in from the right and marches ahead of your float, waving, the whole way (so the
+   * float never drives through them: owner, Dec 17 2026, "Parade float animation is broken"); when it's over they run
+   * off to the left (owner, Dec 17 2026: "make sure the hikers exit off to the left of the screen after they're done").
    * @param {SceneView} v */
   function crowd(v) {
     if (!parade) return;
     var t = now() - parade.t, te = parade.end ? now() - parade.end : -1;
     if (te > LEAVE_S) { parade = null; return; } // all gone
-    for (var k = 0; k < 6; k++) {
-      var at = parade.at + 30 + k * 22; if (Math.abs(at - v.ftNow) > 600) continue;
-      // owner, Dec 17 2026: "make sure the hikers exit off to the left of the screen after they're done"
+    if (te < 0) parade.last = v.ftNow; // they march with you; when it ends they're left where you stopped
+    var base = parade.last || v.ftNow;
+    for (var k = 0; k < 5; k++) {
       var out = te < 0 ? 0 : Math.max(0, Math.min(1, (te - k * 0.12) / 1.4));
-      var in1 = Math.max(0, Math.min(1, (t - k * 0.18) / 0.9)), run = in1 < 1 || out > 0, g = v.g;
-      var p = v.xy(at + (1 - in1) * (1 - in1) * 240 - out * out * 420); // in from the right and off to the left ALONG the trail (owner: the profile is solid ground)
-      g.save(); g.translate(p[0], p[1]); g.scale(-0.85, 0.85);
-      HikeHiker.hiker(g, 0, run ? Math.floor(t * 12) + k : k, false, undefined, run ? undefined : { kind: "wave", t: 0.3 + ((t + k * 0.3) % 1.2) });
+      var in1 = Math.max(0, Math.min(1, (t - k * 0.18) / 0.9)), g = v.g;
+      var at = base + 58 + k * 30 + (1 - in1) * (1 - in1) * 240 - out * out * 520; // along the trail (the profile is solid ground)
+      if (Math.abs(at - v.ftNow) > 600) continue;
+      var p = v.xy(at), q = v.xy(at + 4), ang = Math.atan2(q[1] - p[1], q[0] - p[0]);
+      g.save(); g.translate(p[0], p[1]); g.rotate(ang); g.scale(out > 0 || in1 < 1 ? -0.85 : 0.85, 0.85); // facing the way they go
+      HikeHiker.hiker(g, 0, Math.floor(t * 6) + k, false, undefined, out > 0 || in1 < 1 ? undefined : { kind: "wave", t: 0.3 + ((t + k * 0.3) % 1.2) });
       g.restore();
     }
   }
@@ -255,5 +274,5 @@ var HikeWorld = (function () {
 
   /** the parade crowd is still running off (the game keeps redrawing till they're gone) */
   function leaving() { return !!parade && !!parade.end && now() - parade.end <= LEAVE_S; }
-  return { ranger: ranger, leaving: leaving, grass: grass, frame: frame, tree: tree, brush: brush, passer: passer, animal: animal, riders: riders, crowd: crowd, waves: waves, tube: tube };
+  return { eating: eating, ranger: ranger, leaving: leaving, grass: grass, frame: frame, tree: tree, brush: brush, passer: passer, animal: animal, riders: riders, crowd: crowd, waves: waves, tube: tube };
 })();

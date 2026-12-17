@@ -105,7 +105,7 @@ var HikeSheet = (function () {
         onclick: function () {
           HikeGear.toggle("pick", k.id); redo(); // a 4th pick drops the first one (owner, Dec 17 2026)
         } },
-        h("b", null, k.name, k.draft ? h("small", { class: "gear-new" }, "New") : null, h("small", { class: "gear-at" }, (k.winter ? "Winter · " : "") + HikeGear.rule(k))), h("span", null, k.what),
+        h("b", null, k.name, h("small", { class: "gear-at" }, (k.winter ? "Winter · " : "") + HikeGear.rule(k))), h("span", null, k.what),
         ok ? null : h("em", null, n(HikeGear.have(k)) + " so far"));
     }
     /** the packs and colours still to unlock (not the free ones) @returns {Unlock[]} */

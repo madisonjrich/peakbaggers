@@ -52,7 +52,7 @@ var HikeChat = (function () {
       { id: "back", label: "Back away slowly", secs: 2.4, you: "back", say: [{ who: "you", text: "Good call.", at: 1.4 }] },
       { id: "photo", label: "Take a photo", secs: 2.2, you: "run", them: "charge", say: [{ who: "you", text: "Too close!", at: 0.4 }] }],
     bear: [
-      { id: "ride", label: "Ask for a ride", secs: 0 },
+      { id: "ride", label: "Ask for a ride", secs: 2.2, say: [{ who: "you", text: "Can I get a ride?", at: 0.1 }, { who: "them", text: "Sure.", at: 1.1 }] }, // you ask, it answers, then the ride (owner, Dec 17 2026: "make sure you actually ask for the ride. And the bear says, \"Sure.\"")
       { id: "big", label: "Make yourself big", secs: 2.4, you: "cheer", them: "leave" },
       { id: "back", label: "Back away slowly", secs: 2.4, you: "back", say: [{ who: "you", text: "Good call.", at: 1.4 }] },
       { id: "feed", label: "Feed it", secs: 2.6, you: "reach", them: "near", say: [{ who: "them", text: "Chomp.", at: 0.9 }], fx: "sandwich" }] // the feeding plays, then the telling-off (owner, Dec 17 2026: "should still have an animation for feeding it before you scold")
