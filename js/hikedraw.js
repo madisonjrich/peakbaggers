@@ -28,7 +28,7 @@ var HikeDraw = (function () {
    * a bunny hop (-1 = none), ms = a clock, meet = a slap or wave going on (js/hikemeet.js), gone = bears that gave you
    * a ride, pedal = the bike's crank angle (-1 = not biking), chase = the Angry bear is after you, ski = holding Ski,
    * finale = seconds into driving off at the end (-1 = not yet).
-   * @typedef {{ big: boolean, carry: string, frac: number, float: number, popped: boolean, pose: number, hop: number, ms: number, meet?: { kind: string, i: number, choice: string, t: number } | null, gone?: number[], pedal?: number, chase?: boolean, ski?: boolean, scoot?: boolean, look?: string, uni?: boolean, finale?: number }} Mode */
+   * @typedef {{ big: boolean, carry: string, frac: number, float: number, popped: boolean, pose: number, hop: number, ms: number, meet?: { kind: string, i: number, choice: string, t: number } | null, gone?: number[], pedal?: number, chase?: boolean, ski?: boolean, scoot?: boolean, look?: string, uni?: boolean, finale?: number, tween?: number, spin?: number, wheelie?: boolean }} Mode */
   /** @param {HTMLCanvasElement} c @param {HikeRoute} r @param {number} step @param {number} [party] @param {Mode} [mode] */
   function scene(c, r, step, party, mode) {
     var t = party === undefined || party < 0 || party >= HikeParty.S ? -1 : party;
@@ -59,9 +59,10 @@ var HikeDraw = (function () {
     /** @type {SceneView} */ var v = { g: g, r: r, ftNow: ftNow, px: px, xy: xy };
     var from = Math.max(-200, ftNow - VIEW_FT / z), to = Math.min(end + 200, ftNow + VIEW_FT / z), near = z > 0.15; // tiny things only up close
     var sea = HikeGear.wearing("snorkel");
+    HikeWorld.frame(r, md.carry || md.look || "", ftNow); // what the world does about a running Peak Power-up (js/hikeworld.js)
     HikeArt.lakes(g, xy, px, from, to, r.spots);
     if (near) {
-      dots(v, from, to); trees(v, from, to);
+      dots(v, from, to); trees(v, from, to); HikeWorld.brush(v); HikeWorld.grass(v);
       HikeArt.rocks(g, xy, px, from, to, end);
       HikeArt.animals(g, xy, px, from, to, end, { gone: md.gone || [], sea: sea, meet: md.meet, here: ftNow });
       HikeArt.signs(g, xy, px, from, to, end);
@@ -70,9 +71,10 @@ var HikeDraw = (function () {
     HikePseudo.ships(g, xy, from, to, r.spots, md.ms); // Pirate hat: the ocean (js/hikepseudo.js)
     if (cold && near) HikeWear.snow(g, xy, from, to, ftNow, px); // winter: snow on the ground, packed down behind you
     line(v, from, to, INK, 2 / z, Math.max(4, 0.8 / (px * z))); // 2 px on screen however far out
+    HikeWorld.waves(v, from, to, md.ms); // Boat: the trail turns into waves
     if (cold && near && HikeGear.wearing("shoes")) HikeWear.prints(g, xy, ftNow, px); // snowshoe prints
     if (md.big) HikeExtras.prints(g, xy, ftNow, px); // Bigfoot's footprints
-    if (near) HikeMeet.passers(v, step, end, md.meet || null);
+    if (near) { HikeMeet.passers(v, step, end, md.meet || null); HikeWorld.crowd(v); } // Parade: the crowd
     if (near && !heli && fin < 0) HikePseudo.trail(g, xy, ftNow, hx, hy, md.ms, step, HikeWeather.wet(wx)); // bubbles, gold prints, bills, honks (js/hikepseudo.js)
     HikeArt.flags(g, xy, r.peaks, here.mi, t < 0 ? 1 : Math.min(1, t * 2));
     if (md.chase) HikeCar.chaser(g, xy(ftNow - 62), md.ms, xy(ftNow - 59)); // the Angry bear, right behind you
@@ -81,16 +83,19 @@ var HikeDraw = (function () {
     var you = HikeGear.me();
     /** @type {Me} */ var me = { head: HikeGear.head(function () { scene(c, r, step, party, mode); }), pack: HikeGear.look().pack, colour: HikeGear.packColour(),
       gear: HikeItems.GEAR.filter(function (k) { return HikeGear.wearing(k.id); }).map(function (k) { return k.id; }), big: md.big, bunny: HikeGear.on("bunny"),
-      bigfoot: md.big, wx: wx, flies: HikeGear.on("flies"), name: you ? you.trail || you.name : "You", from: HikeGear.checkFrom(),
+      bigfoot: md.big, wx: wx, flies: HikeGear.wearing("flies"), name: you ? you.trail || you.name : "You", from: HikeGear.checkFrom(),
       pedal: md.pedal !== undefined && md.pedal >= 0 ? md.pedal : undefined, sit: md.carry === "moose" || md.carry === "stranger" || md.carry === "bear" || md.carry === "car" || md.carry === "slide" };
     if (md.carry === "slide") me.slide = true;
     if (near && !heli && fin < 0) { HikeFun.follow(g, xy, ftNow, me.gear, md.pose); HikeNew.follow(g, xy, ftNow, me.gear); } // Little Loki, the llama, the baby moose walking behind; Rex the ghost
     if (md.ski) me.ski = true;
+    if (md.tween !== undefined && md.tween >= 0) me.tween = md.tween; // Slow mode: the legs part way through a step
+    if (md.look === "pogo") me.pogo = true; // feet together on the pegs, knees still (owner, Dec 17 2026)
     var lift = fl >= 0 ? HikeBalloon.rise(fl) : t >= 0 ? HikeParty.hop(t) : md.hop >= 0 && md.hop < 0.5 ? Math.sin(Math.PI * md.hop / 0.5) * 34 : 0; // a springy bunny hop (owner: "more spring")
     // Meeting someone (js/hikemeet.js, js/hikechat.js): what you do, t seconds in
     var mt = md.meet || null, chat = mt ? HikeChat.find(mt.kind, mt.choice) : undefined, yo = chat && chat.you && mt ? HikeChat.you(chat.you, mt.t) : {}, gr = here.grade;
     var act = mt && yo.arm ? { kind: yo.arm, t: mt.t } : undefined;
     lift += yo.lift || 0;
+    if ((md.look === "blades" || md.look === "skates") && md.spin !== undefined && md.spin >= 0) lift += Math.sin(Math.PI * md.spin) * 34; // a jumping 360 on skates
     if (fin >= 0) HikeCar.finale(g, fin, md.ms, [hx, hy], function (gg, sit, pose) { HikeHiker.hiker(gg, 0, pose, false, Object.assign({}, me, { sit: sit, wx: undefined, pedal: undefined, ski: false })); });
     else if (!heli) {
       g.save(); g.translate(hx, hy - lift);
@@ -102,27 +107,31 @@ var HikeDraw = (function () {
         g.translate(seat[0], seat[1]);
       }
       if (md.carry === "car") HikeCar.drive(g, md.ms, here.grade, function (gg) { HikeHiker.hiker(gg, 0, md.pose, false, me); });
-      else if (HikeNewRides.has(md.carry)) HikeNewRides.draw(g, md.carry, md.ms, here.grade, function (gg, o) { // scooter, dirt bike, ATV, boat, jet (js/hikenewrides.js)
+      else if (HikeNewRides.has(md.carry)) HikeNewRides.draw(g, md.carry, md.ms, here.grade, md.frac, function (gg, o) { // scooter, dirt bike, ATV, boat, jet (js/hikenewrides.js)
         HikeHiker.hiker(gg, 0, o.pose === undefined ? md.pose : o.pose, !!o.cheer, Object.assign({}, me, { wx: undefined }, o.me || {}));
       });
       else if (HikeRides.has(md.carry)) HikeRides.draw(g, md.carry, md.frac, md.ms, here.grade, md.pose, function (gg, o) { // the new rides (js/hikerides.js)
         HikeHiker.hiker(gg, 0, o.pose === undefined ? md.pose : o.pose, !!o.cheer, Object.assign({}, me, { wx: undefined }, o.me || {}));
       });
       else {
-        var look = md.look || "", size = HikeGear.on("tiny") ? 0.4 : HikeGear.on("giant") ? 2.4 : 1, moon = HikeGear.on("moonwalk");
-        g.save(); g.rotate(-Math.atan(VERT * gr / 100)); g.scale(size * HikePseudo.spin(t), size); // Tiny mode, Giant mode: shrunk or grown from the boots
+        var look = md.look || "", size = HikeGear.on("tiny") ? 0.4 : HikeGear.on("giant") ? 2.4 : md.big ? 1.4 : 1, moon = HikeGear.on("moonwalk");
+        g.save(); g.rotate(-Math.atan(VERT * gr / 100)); g.scale(size * HikePseudo.spin(t), size); // Tiny mode, Giant mode: shrunk or grown from the boots; Bigfoot 1.4x taller (owner, Dec 17 2026)
         g.translate(0, -HikeRides.lift(look, md.ms) - HikeNewRides.lift(look, md.ms)); HikeRides.under(g, look, md.ms, HikeRides.lift(look, md.ms)); // pogo stick, skates, rocket flames, tailwind
-        g.translate(0, -24); g.rotate(HikeRides.spin(look, md.ms)); g.translate(0, 24); // Ninja flips round the hips; Speed walker's hips
+        g.translate(0, -24); g.rotate(HikeRides.spin(look, md.ms, md.spin)); g.translate(0, 24); // Ninja flips round the hips; Speed walker's hips
         if (moon) g.scale(-1, 1); // Moonwalk: facing back, still going forward
+        if (md.wheelie) { g.translate(-15, 0); g.rotate(-0.4); g.translate(15, 0); } // Bike: a wheelie, up on the back wheel (owner, Dec 17 2026)
         if (me.pedal !== undefined) { if (md.uni) HikeRides.unicycle(g, me.pedal); else HikeKit.bike(g, me.pedal, me.colour); }
         g.translate(yo.dx || 0, 0); if (yo.bow) { g.translate(0, -24); g.rotate(yo.bow); g.translate(0, 24); } // backing away, bowing from the hips
-        HikeHiker.hiker(g, 0, yo.pose !== undefined ? yo.pose : md.pose, t >= 0 || !!yo.cheer, me, act); // arms up to celebrate (or dance)
+        var running = md.carry === "run" || md.carry === "rush"; // Angry bear, Gummy worm rush: you run on your own (owner, Dec 17 2026)
+        if (md.carry === "rush") HikeRides.worms(g, md.ms, md.frac);
+        HikeHiker.hiker(g, 0, running ? Math.floor(md.ms / 80) : yo.pose !== undefined ? yo.pose : md.pose, t >= 0 || !!yo.cheer, me, act); // arms up to celebrate (or dance)
         HikeNewRides.over(g, look, md.ms, yo.pose !== undefined ? yo.pose : md.pose); // Say something's speech bubble, the Calf workout
         g.restore();
       }
       if (fl >= 0) HikeBalloon.bird(g, fl);
       g.restore();
       if (!heli) HikePseudo.party(g, t, hx, hy); // trophy podium, SKÅL, bagpipes, the jetpack sputtering
+      HikeLines.draw(g, hx, hy, w); // a line from the private sheet in a speech bubble (js/hikelines.js)
       if (chat && mt) HikeChat.fx(g, chat, mt.t, [hx + (yo.dx || 0), hy], xy(mt.kind === "passer" ? HikeMeet.stand(mt.i, ftNow) : (HikeArt.spot(mt.i) || { at: ftNow + 30 }).at), mt.i); // notes, bubbles
     }
     g.restore(); // the zoom
@@ -161,6 +170,7 @@ var HikeDraw = (function () {
       if (noise(i) > 0.35 || at < 0 || at > v.r.miles * 5280 || HikeSim.groundAt(v.r, at / 5280) > top - 300) continue;
       var p = v.xy(at), tall = (30 + noise(i + 0.7) * 30) * v.px, wide = tall * 0.28;
       if (HikePseudo.felled(g, p, tall, wide, at < v.ftNow - 10)) continue; // the Shardblade cut it in half (js/hikepseudo.js)
+      if (HikeWorld.tree(g, p, tall, wide, i, at)) continue; // knocked over by the Bushwhack, set alight by the Dragon (js/hikeworld.js)
       g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(p[0], p[1] - tall); // trunk
       for (var k = 0; k < 3; k++) { var y = p[1] - tall * (0.25 + k * 0.27), w = wide * (1 - k * 0.28); // three tiers of branches
         g.moveTo(p[0] - w, y + w * 0.6); g.lineTo(p[0], y - w * 0.35); g.lineTo(p[0] + w, y + w * 0.6); }

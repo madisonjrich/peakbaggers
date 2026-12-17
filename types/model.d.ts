@@ -67,7 +67,7 @@ interface SimConfig { order?: { gear?: string[]; codes?: string[] }; rules?: Rec
 /** Everything the phone knows: the sheet's tabs plus who's signed in. */
 interface AppState {
   me: Id; people: Person[]; trips: Trip[]; climbs: Climb[]; notes: Note[]; ratings: Rating[];
-  flavors: CrewFlavor[]; photos: PhotoRec[]; simhikes: SimHike[]; bonus?: BonusTick[]; simconfig?: SimConfig | null; canDev?: boolean; asOf: string;
+  flavors: CrewFlavor[]; photos: PhotoRec[]; simhikes: SimHike[]; bonus?: BonusTick[]; simconfig?: SimConfig | null; simlines?: { kind: string; text: string }[]; canDev?: boolean; asOf: string;
 }
 
 // ---- Changes the phone sends (the outbox). `action` says which kind, and fixes the payload's shape. ----
