@@ -12,7 +12,7 @@
  * boost = steps per tap until boostEnd (ms), from Peak Power-up boostId; wait = when each Peak Power-up can be used again
  * (ms); cheat = the Helicopter moved you (no badge); taps = taps so far (the legs swap every tap); popped = the
  * balloon pack's balloons are popped on this hike.
- * @typedef {{ route: string, steps: number, tapMs: number, last: number, id?: string, boost?: number, boostEnd?: number, boostId?: string, wait?: Record<string, number>, cheat?: boolean, foot?: "L" | "R", popped?: boolean, taps?: number, avalAt?: number, best?: number }} Game */
+ * @typedef {{ route: string, steps: number, tapMs: number, last: number, id?: string, boost?: number, boostEnd?: number, boostId?: string, swId?: string, swEnd?: number, wait?: Record<string, number>, cheat?: boolean, foot?: "L" | "R", popped?: boolean, taps?: number, avalAt?: number, best?: number }} Game */
 /** @typedef {NonNullable<ReturnType<typeof HikeSim.route>>} SimRoute */
 /** party = when the last summit was reached (performance.now() ms), 0 = none; carry = being carried (Moose friend,
  * Friendly stranger, Helicopter): by what, by which power, how far through (0..1); float = when the balloon float
@@ -70,7 +70,8 @@ var Hike = (function () {
       return h("span", { class: "hike-badge", title: "Sore Thumbs" }, p);
     }
     var body = h("main", { class: "screen hike-pick" },
-      h("div", { class: "hike-start" }, h("p", null, "Pick a hike to begin.")), // owner, Dec 11 2026: under the tagline. Customize is in the game only (owner, Dec 12 2026)
+      HikeBoard.board(), // owner, Dec 17 2026: a leaderboard above "Select a hike to begin." (js/hikeboard.js)
+      h("div", { class: "hike-start" }, h("p", null, "Select a hike to begin.")), // owner, Dec 11 2026 (wording Dec 17 2026). Customize is in the game only (owner, Dec 12 2026)
       h("ul", { class: "hike-routes" }, list.map(function (r) {
         var mine = current && current.r.id === r.id ? current.game : null; // the hike in progress: its progress, tap to keep going
         return h("li", null, h("button", { type: "button", class: "hike-route" + (mine ? " going" : "") + (done[r.id] ? " done" : ""),
@@ -143,11 +144,10 @@ var Hike = (function () {
     pad.appendChild(h("button", { type: "button", class: "hike-pick-btn no-swipe", onclick: function () {
       HikeSheet.open({ done: function () { powers.dataset.want = ""; draw(parts); }, play: function (kind) { show(parts, kind); } });
     } }, "Customize"));
-    // "Developer mode", bottom left, across from Customize (owner, Dec 16 2026), only for the sheet's owner (or the demo)
+    // "Developer mode: on/off", bottom left, across from Customize (owner, Dec 16 2026), only for the sheet's owner (or the demo)
     var devRows = h("div", { class: "hike-dev-rows" });
-    if (HikeDev.allowed()) pad.appendChild(h("button", { type: "button", class: "hike-dev-btn no-swipe", onclick: function () {
-      HikeSheet.open({ dev: true, done: function () { powers.dataset.want = ""; testRows(parts, devRows); draw(parts); } });
-    } }, "Developer mode"));
+    // An on/off switch, not a menu (owner, Dec 17 2026; js/hikedev.js)
+    if (HikeDev.allowed()) pad.appendChild(HikeDev.button(function () { powers.dataset.want = ""; testRows(parts, devRows); draw(parts); }));
     testRows(parts, devRows);
     var body = h("main", { class: "screen hike" }, h("div", { class: "hike-count" }, h("p", null, steps, h("small", null, "steps")), time), pad, feet, powers, devRows);
     return { top: withX(App.top(r.name, "", true), true), body: body, after: function () {
@@ -174,7 +174,7 @@ var Hike = (function () {
   // Developer mode's test rows under the Peak Power-ups (owner, Dec 16 2026: "Another row of buttons for weather in
   // developer mode", "And another row of buttons for interactions"): each row scrolls sideways. Weather: the weather
   // picker (the demo's list) on for this hike; interactions: the summit party, the drive home, a passing hiker, a bear,
-  // and animals on every stretch. Only while "Test buttons on the game screen" is on (js/hikedev.js).
+  // and animals on every stretch. Only while Developer mode is on (js/hikedev.js).
   /** @param {Parts} p @param {HTMLElement} box */
   function testRows(p, box) {
     U.clear(box);

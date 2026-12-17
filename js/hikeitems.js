@@ -1,19 +1,18 @@
 // @ts-check
 // HIKING SIMULATOR: WHAT YOU CAN PICK (the lists only; js/hikegear.js keeps your choices, js/hikesheet.js draws the
 // "Pick your hiker" panel). Owner's requests, Dec 11-12 2026. Step counts, peak counts, colours and the winter items
-// are Claude's calls unless marked as the owner's. The owner can reorder accessories and Peak Power-ups and change what
-// unlocks them in developer mode (js/hikedev.js); those changes live on the sheet (SimConfig tab) and win over the
-// defaults here.
+// are Claude's calls unless marked as the owner's. The owner sets the order, unlocks and taglines outside the app (the
+// unlock list page, Dec 17 2026) and they are written in here.
 /** What unlocks something: "steps" = lifetime simulator steps, "vpeaks" = different peaks summited in the simulator
  * ("virtual peaks"), "peaks" = real 46 peaks logged (owner, Dec 12 2026: "type in the steps, virtual peak, or real
  * peak criteria"). @typedef {"steps" | "vpeaks" | "peaks"} UnlockBy */
 /** An accessory. cat = its category (one worn per category); winter = only offered Dec 21 to Mar 21, in place of
- * the summer one named by swap. draft = a new idea the owner is still tuning in developer mode: nobody else sees it
- * until the owner ticks "In the game" there (owner, Dec 16 2026: "so I can tune them there before anything goes into
- * the real app"). todo = no drawing yet (waiting on the owner to say what it looks like).
+ * the summer one named by swap. draft = a new idea not yet approved: only seen with Developer mode on (js/hikedev.js)
+ * until it's added to APPROVED below (owner, Dec 16 2026: "so I can tune them there before anything goes into the
+ * real app"). todo = no drawing yet (waiting on the owner to say what it looks like).
  * @typedef {{ id: string, name: string, cat: string, by: UnlockBy, need: number, what: string, winter?: boolean, swap?: string, draft?: boolean, todo?: boolean }} Gear */
 /** A Peak Power-up (called "cheat codes" until Dec 16 2026; owner: "Rename cheat codes to Peak Powers everywhere in the
- * simulator", then the same day "change name to peak power-ups"). The ids and the saved settings keep the old word "codes" so nothing saved is lost). kind: "switch" stays on until tapped off; "boost" = mult steps a tap for secs; "ride" = carried
+ * simulator", then the same day "change name to peak power-ups"). The ids and the saved settings keep the old word "codes" so nothing saved is lost). kind: "switch" = an effect that stays on for secs (since Dec 17 2026; it used to stay on until tapped off); "boost" = mult steps a tap for secs; "ride" = carried
  * ride.steps in ride.secs; "hold" = carried rate steps a second while you hold the button (up to secs); "pedal" = a
  * Pedal button replaces the step buttons for secs, mult steps a pedal. Then secs of recharge (owner, Dec 12 2026:
  * "make them last 5 seconds, and recharge for 5 seconds"). look = what's drawn. cheat = the hike won't count for the
@@ -21,7 +20,8 @@
  * @typedef {{ id: string, name: string, by: UnlockBy, need: number, kind: "switch" | "boost" | "ride" | "hold" | "pedal", what: string, secs: number, mult: number, cheat: boolean, ride?: { kind: string, steps: number, secs: number }, rate?: number, look?: string, winter?: boolean, swap?: string, draft?: boolean, todo?: boolean }} Power */
 var HikeItems = (function () {
   "use strict";
-  var S = 5; // seconds on, and seconds to recharge (owner, Dec 12 2026)
+  var S = 5; // seconds on, and seconds to recharge (owner, Dec 12 2026). Every Peak Power-up, rides, switches and the
+  // Helicopter too (owner, Dec 17 2026: "All peak power-ups last 5 seconds and then take 5 seconds to recharge.")
   // The unlock list as the owner approved it (Dec 13 2026, on the unlock list page): packs and colours early in the
   // first hike, half the accessories within the first hike (owner: "it's unlikely anyone will go past the first virtual
   // peak"), the rest one every two virtual peaks, and one Peak Power-up per real peak logged. Dec 16 2026, owner:
@@ -142,50 +142,50 @@ var HikeItems = (function () {
   /** Peak Power-ups, one per real peak logged. kind and numbers per the approved list; look = what's drawn (js/hikerides.js).
    * Winter ones (swap) take their summer one's place Dec 21 to Mar 21. @type {Power[]} */
   var POWERS = [
-    { id: "flies", name: "Black flies", by: "peaks", need: 1, kind: "switch", what: "A cloud of black flies follows your head. Very realistic.", secs: 0, mult: 1, cheat: false },
-    { id: "bunny", name: "Bunny hop", by: "peaks", need: 2, kind: "switch", what: "Floppy bunny ears, and one Hop button: every hop is 2 steps.", secs: 0, mult: 2, cheat: false },
+    { id: "flies", name: "Black flies", by: "peaks", need: 1, kind: "switch", what: "A cloud of black flies follows your head. Very realistic.", secs: S, mult: 1, cheat: false },
+    { id: "bunny", name: "Bunny hop", by: "peaks", need: 2, kind: "switch", what: "Floppy bunny ears, and one Hop button: every hop is 2 steps.", secs: S, mult: 2, cheat: false },
     { id: "bigfoot", name: "Bigfoot", by: "peaks", need: 3, kind: "boost", what: "Big hairy feet and giant strides that leave footprints: every tap counts as 4 steps.", secs: S, mult: 4, cheat: false },
     { id: "mix", name: "Trail mix", by: "peaks", need: 4, kind: "boost", what: "A handful of trail mix: every tap counts as 2 steps.", secs: S, mult: 2, cheat: false },
     { id: "wind", name: "Second wind", by: "peaks", need: 5, kind: "boost", what: "Every tap counts as 2 steps.", secs: S, mult: 2, cheat: false },
-    { id: "moonwalk", name: "Moonwalk", by: "peaks", need: 6, kind: "switch", what: "You walk backwards and still go forwards.", secs: 0, mult: 1, cheat: false },
-    { id: "tiny", name: "Tiny mode", by: "peaks", need: 7, kind: "switch", what: "You're very small. Every tap is a quarter of a step.", secs: 0, mult: 0.25, cheat: false },
+    { id: "moonwalk", name: "Moonwalk", by: "peaks", need: 6, kind: "switch", what: "You walk backwards and still go forwards.", secs: S, mult: 1, cheat: false },
+    { id: "tiny", name: "Tiny mode", by: "peaks", need: 7, kind: "switch", what: "You're very small. Every tap is a quarter of a step.", secs: S, mult: 0.25, cheat: false },
     { id: "angry", name: "Angry bear", by: "peaks", need: 8, kind: "boost", what: "An angry bear chases you. Every tap counts as 3 steps. Run.", secs: S, mult: 3, cheat: false, look: "bear" },
-    { id: "giant", name: "Giant mode", by: "peaks", need: 9, kind: "switch", what: "You're very big. The trees come up to your knees.", secs: 0, mult: 1, cheat: false },
-    { id: "magic", name: "Friendly stranger", by: "peaks", need: 10, kind: "ride", what: "A friendly stranger gives you a piggyback ride 500 steps up the trail.", secs: S, mult: 1, cheat: false, ride: { kind: "stranger", steps: 500, secs: 6 } },
+    { id: "giant", name: "Giant mode", by: "peaks", need: 9, kind: "switch", what: "You're very big. The trees come up to your knees.", secs: S, mult: 1, cheat: false },
+    { id: "magic", name: "Friendly stranger", by: "peaks", need: 10, kind: "ride", what: "A friendly stranger gives you a piggyback ride 500 steps up the trail.", secs: S, mult: 1, cheat: false, ride: { kind: "stranger", steps: 500, secs: S } },
     { id: "coffee", name: "Coffee", by: "peaks", need: 11, kind: "boost", what: "A cup of camp coffee: every tap counts as 3 steps.", secs: S, mult: 3, cheat: false },
     { id: "tailwind", name: "Tailwind", by: "peaks", need: 12, kind: "boost", what: "The wind pushes you along: every tap counts as 2 steps.", secs: S, mult: 2, cheat: false, look: "tailwind" },
-    { id: "sloth", name: "Sloth mode", by: "peaks", need: 13, kind: "switch", what: "Very slow legs. Every tap is half a step.", secs: 0, mult: 0.5, cheat: false },
+    { id: "sloth", name: "Sloth mode", by: "peaks", need: 13, kind: "switch", what: "Very slow legs. Every tap is half a step.", secs: S, mult: 0.5, cheat: false },
     { id: "pogo", name: "Pogo stick", by: "peaks", need: 14, kind: "boost", what: "Boing, boing: every tap counts as 3 steps.", secs: S, mult: 3, cheat: false, look: "pogo" },
     { id: "bike", name: "Bike", by: "peaks", need: 15, kind: "pedal", what: "Pedal it: every pedal is 3 steps. Faster than walking.", secs: S, mult: 3, cheat: false, look: "bike" },
-    { id: "zip", name: "Zipline", by: "peaks", need: 16, kind: "ride", what: "A cable appears. You zip 150 steps along it.", secs: S, mult: 1, cheat: false, ride: { kind: "zip", steps: 150, secs: 3 } },
+    { id: "zip", name: "Zipline", by: "peaks", need: 16, kind: "ride", what: "A cable appears. You zip 150 steps along it.", secs: S, mult: 1, cheat: false, ride: { kind: "zip", steps: 150, secs: S } },
     { id: "skate", name: "Skateboard", by: "peaks", need: 17, kind: "hold", what: "Hold the button to skate.", secs: S, mult: 1, cheat: false, rate: 60, look: "skate" },
-    { id: "bushwhack", name: "Bushwhack shortcut", by: "peaks", need: 18, kind: "ride", what: "Straight through the trees: 200 steps in a crash of branches.", secs: S, mult: 1, cheat: false, ride: { kind: "bushwhack", steps: 200, secs: 3 } },
+    { id: "bushwhack", name: "Bushwhack shortcut", by: "peaks", need: 18, kind: "ride", what: "Straight through the trees: 200 steps in a crash of branches.", secs: S, mult: 1, cheat: false, ride: { kind: "bushwhack", steps: 200, secs: S } },
     { id: "blades", name: "Rollerblades", by: "peaks", need: 19, kind: "boost", what: "Every tap counts as 3 steps.", secs: S, mult: 3, cheat: false, look: "blades" },
     { id: "moosey", name: "Moose friend", by: "peaks", need: 20, kind: "hold", what: "Hold the button and a friendly moose gallops you up the trail.", secs: S, mult: 1, cheat: false, rate: 100, look: "moose" },
-    { id: "jump", name: "Super jump", by: "peaks", need: 21, kind: "ride", what: "One huge leap, 150 steps along.", secs: S, mult: 1, cheat: false, ride: { kind: "jump", steps: 150, secs: 2 } },
+    { id: "jump", name: "Super jump", by: "peaks", need: 21, kind: "ride", what: "One huge leap, 150 steps along.", secs: S, mult: 1, cheat: false, ride: { kind: "jump", steps: 150, secs: S } },
     { id: "speed", name: "Speed walker", by: "peaks", need: 22, kind: "boost", what: "Hips swinging: every tap counts as 4 steps.", secs: S, mult: 4, cheat: false, look: "speed" },
     { id: "sugar", name: "Gummy worm rush", by: "peaks", need: 23, kind: "boost", what: "A handful of gummy worms: every tap counts as 3 steps.", secs: S, mult: 3, cheat: false },
     { id: "ninja", name: "Ninja", by: "peaks", need: 24, kind: "boost", what: "Flips: every tap counts as 4 steps.", secs: S, mult: 4, cheat: false, look: "ninja" },
-    { id: "cannon", name: "Cannon", by: "peaks", need: 25, kind: "ride", what: "Fired 300 steps up the trail.", secs: S, mult: 1, cheat: false, ride: { kind: "cannon", steps: 300, secs: 3 } },
-    { id: "glider", name: "Hang glider", by: "peaks", need: 26, kind: "ride", what: "Glide 250 steps along.", secs: S, mult: 1, cheat: false, ride: { kind: "glider", steps: 250, secs: 4 } },
+    { id: "cannon", name: "Cannon", by: "peaks", need: 25, kind: "ride", what: "Fired 300 steps up the trail.", secs: S, mult: 1, cheat: false, ride: { kind: "cannon", steps: 300, secs: S } },
+    { id: "glider", name: "Hang glider", by: "peaks", need: 26, kind: "ride", what: "Glide 250 steps along.", secs: S, mult: 1, cheat: false, ride: { kind: "glider", steps: 250, secs: S } },
     { id: "horse", name: "Horse", by: "peaks", need: 27, kind: "hold", what: "Hold the button to gallop.", secs: S, mult: 1, cheat: false, rate: 120, look: "horse" },
-    { id: "tramp", name: "Trampoline", by: "peaks", need: 28, kind: "ride", what: "Bounce 200 steps along on a trampoline.", secs: S, mult: 1, cheat: false, ride: { kind: "tramp", steps: 200, secs: 3 } },
-    { id: "hotair", name: "Hot air balloon", by: "peaks", need: 29, kind: "ride", what: "Float 300 steps along in a basket.", secs: S, mult: 1, cheat: false, ride: { kind: "hotair", steps: 300, secs: 5 } },
+    { id: "tramp", name: "Trampoline", by: "peaks", need: 28, kind: "ride", what: "Bounce 200 steps along on a trampoline.", secs: S, mult: 1, cheat: false, ride: { kind: "tramp", steps: 200, secs: S } },
+    { id: "hotair", name: "Hot air balloon", by: "peaks", need: 29, kind: "ride", what: "Float 300 steps along in a basket.", secs: S, mult: 1, cheat: false, ride: { kind: "hotair", steps: 300, secs: S } },
     { id: "car", name: "Car", by: "peaks", need: 30, kind: "hold", what: "Just hold the gas pedal.", secs: S, mult: 1, cheat: false, rate: 200, look: "car" },
     { id: "uni", name: "Unicycle", by: "peaks", need: 31, kind: "pedal", what: "Pedal it: every pedal is 2 steps. Wobbly.", secs: S, mult: 2, cheat: false, look: "uni" },
     { id: "rocket", name: "Rocket shoes", by: "peaks", need: 32, kind: "boost", what: "Flames out of your heels: every tap counts as 5 steps.", secs: S, mult: 5, cheat: false, look: "rocket" },
     { id: "goat", name: "Mountain goat", by: "peaks", need: 33, kind: "hold", what: "Hold the button. Very fast uphill, slow everywhere else.", secs: S, mult: 1, cheat: false, rate: 40, look: "goat" },
-    { id: "teleport", name: "Teleport", by: "peaks", need: 34, kind: "ride", what: "Blink 200 steps ahead.", secs: S, mult: 1, cheat: false, ride: { kind: "teleport", steps: 200, secs: 1.5 } },
-    { id: "gravity", name: "Gravity off", by: "peaks", need: 35, kind: "ride", what: "Float along 200 steps, upside down.", secs: S, mult: 1, cheat: false, ride: { kind: "gravity", steps: 200, secs: 4 } },
+    { id: "teleport", name: "Teleport", by: "peaks", need: 34, kind: "ride", what: "Blink 200 steps ahead.", secs: S, mult: 1, cheat: false, ride: { kind: "teleport", steps: 200, secs: S } },
+    { id: "gravity", name: "Gravity off", by: "peaks", need: 35, kind: "ride", what: "Float along 200 steps, upside down.", secs: S, mult: 1, cheat: false, ride: { kind: "gravity", steps: 200, secs: S } },
     { id: "mule", name: "Pack mule", by: "peaks", need: 36, kind: "hold", what: "Hold the button and a mule carries you.", secs: S, mult: 1, cheat: false, rate: 90, look: "mule" },
     { id: "trex", name: "T. rex", by: "peaks", need: 37, kind: "hold", what: "Hold the button and ride a T. rex.", secs: S, mult: 1, cheat: false, rate: 150, look: "trex" },
     { id: "mower", name: "Lawn mower", by: "peaks", need: 38, kind: "hold", what: "Hold the button. Ride-on, slow, loud.", secs: S, mult: 1, cheat: false, rate: 60, look: "mower" },
     { id: "golf", name: "Golf cart", by: "peaks", need: 39, kind: "hold", what: "Hold the button to drive.", secs: S, mult: 1, cheat: false, rate: 120, look: "golf" },
     { id: "parade", name: "Parade float", by: "peaks", need: 40, kind: "hold", what: "Hold the button. Slow, with confetti.", secs: S, mult: 1, cheat: false, rate: 50, look: "parade" },
-    { id: "eagle", name: "Eagle", by: "peaks", need: 41, kind: "ride", what: "An eagle grabs your pack and carries you 300 steps.", secs: S, mult: 1, cheat: false, ride: { kind: "eagle", steps: 300, secs: 4 } },
-    { id: "warp", name: "Time warp", by: "peaks", need: 42, kind: "ride", what: "500 steps go by in a blur.", secs: S, mult: 1, cheat: false, ride: { kind: "warp", steps: 500, secs: 3 } },
-    { id: "dragon", name: "Dragon", by: "peaks", need: 43, kind: "ride", what: "A dragon flies you 400 steps.", secs: S, mult: 1, cheat: false, ride: { kind: "dragon", steps: 400, secs: 5 } },
-    { id: "ufo", name: "UFO", by: "peaks", need: 44, kind: "ride", what: "Beamed up and set down 300 steps ahead.", secs: S, mult: 1, cheat: false, ride: { kind: "ufo", steps: 300, secs: 5 } },
+    { id: "eagle", name: "Eagle", by: "peaks", need: 41, kind: "ride", what: "An eagle grabs your pack and carries you 300 steps.", secs: S, mult: 1, cheat: false, ride: { kind: "eagle", steps: 300, secs: S } },
+    { id: "warp", name: "Time warp", by: "peaks", need: 42, kind: "ride", what: "500 steps go by in a blur.", secs: S, mult: 1, cheat: false, ride: { kind: "warp", steps: 500, secs: S } },
+    { id: "dragon", name: "Dragon", by: "peaks", need: 43, kind: "ride", what: "A dragon flies you 400 steps.", secs: S, mult: 1, cheat: false, ride: { kind: "dragon", steps: 400, secs: S } },
+    { id: "ufo", name: "UFO", by: "peaks", need: 44, kind: "ride", what: "Beamed up and set down 300 steps ahead.", secs: S, mult: 1, cheat: false, ride: { kind: "ufo", steps: 300, secs: S } },
     { id: "fever", name: "Summit fever", by: "peaks", need: 45, kind: "boost", what: "Every tap counts as 5 steps.", secs: S, mult: 5, cheat: false },
     { id: "trench", name: "Broken trail", by: "peaks", need: 4, kind: "boost", winter: true, swap: "mix", what: "Someone broke trail ahead of you: every tap counts as 2 steps.", secs: S, mult: 2, cheat: false },
     { id: "cocoa", name: "Hot cocoa", by: "peaks", need: 11, kind: "boost", winter: true, swap: "coffee", what: "A thermos of hot cocoa: every tap counts as 3 steps.", secs: S, mult: 3, cheat: false },
@@ -217,40 +217,18 @@ var HikeItems = (function () {
   function approve(k) { if (APPROVED.indexOf(k.id) >= 0) k.draft = false; }
   GEAR.forEach(approve); POWERS.forEach(approve);
 
-  // The developer-mode changes saved on the sheet (Data.state.simconfig): a new order, and new unlock rules.
-  /** @template {{ id: string, by: UnlockBy, need: number }} T @param {T[]} list @param {"gear" | "codes"} which @returns {T[]} */
-  function tuned(list, which) {
-    var cfg = Data.state.simconfig || null, order = cfg && cfg.order && cfg.order[which] || [], rules = cfg && cfg.rules || {};
-    var out = list.map(function (k) {
-      var r = rules[k.id];
-      var tag = cfg && cfg.tags && cfg.tags[k.id];
-      if (tag) k = Object.assign({}, k, { what: tag }); // the tagline as the owner rewrote it (developer mode)
-      return r && (r.by === "steps" || r.by === "vpeaks" || r.by === "peaks") && r.need >= 0 ? Object.assign({}, k, { by: r.by, need: Math.round(r.need) }) : k;
-    });
-    var ids = list.map(function (k) { return k.id; });
-    /** @param {{ id: string }} k */
-    function at(k) { var i = order.indexOf(k.id); return i < 0 ? 1e6 + ids.indexOf(k.id) : i; }
-    return out.sort(function (a, b) { return at(a) - at(b); });
-  }
+  // The order, unlocks and taglines are the ones in this file. Since Dec 17 2026 the owner sets them outside the app
+  // (the unlock list page) and they're written in here; developer mode is only an on/off switch (js/hikedev.js), so
+  // any order or unlocks once saved on the sheet's SimConfig tab are no longer used.
   /** the accessories, in order @returns {Gear[]} */
-  function gear() { return tuned(GEAR, "gear"); }
-  /** the Peak Power-ups, in order (the Helicopter last unless developer mode moved it) @returns {Power[]} */
-  function codes() { return tuned(POWERS, "codes"); }
+  function gear() { return GEAR.slice(); }
+  /** the Peak Power-ups, in order (the Helicopter last) @returns {Power[]} */
+  function codes() { return POWERS.slice(); }
 
-  // New ideas (draft) stay out of the game until the owner ticks "In the game" in developer mode (saved on the sheet,
-  // so it reaches every phone). Whoever can open developer mode (the owner, or anyone in the demo) can also try them
-  // on their own hiker first, on that phone only.
-  var TRY = "pb-sim-try";
-  /** trying the new ideas on this phone */
-  function trying() { return (Data.demo || !!Data.state.canDev) && localStorage.getItem(TRY) === "1"; }
-  /** @param {boolean} on */
-  function setTrying(on) { localStorage.setItem(TRY, on ? "1" : "0"); }
+  // New ideas (draft) stay out of the game until they're approved (APPROVED above). With Developer mode on, the owner
+  // (or anyone in the demo) gets them too, on that phone only, to try them.
   /** is it in the game (or being tried)? @param {{ id: string, draft?: boolean }} k */
-  function offered(k) {
-    if (!k.draft) return true;
-    var cfg = Data.state.simconfig;
-    return trying() || !!(cfg && cfg.live && cfg.live.indexOf(k.id) >= 0);
-  }
+  function offered(k) { return !k.draft || HikeDev.on(); }
 
-  return { PACKS: PACKS, COLOURS: COLOURS, CATS: CATS, GEAR: GEAR, POWERS: POWERS, gear: gear, codes: codes, S: S, offered: offered, trying: trying, setTrying: setTrying };
+  return { PACKS: PACKS, COLOURS: COLOURS, CATS: CATS, GEAR: GEAR, POWERS: POWERS, gear: gear, codes: codes, S: S, offered: offered };
 })();

@@ -2,8 +2,8 @@
 // HIKING SIMULATOR: PEAK POWER-UPS IN THE GAME (owner, Dec 12 2026). The buttons under the step buttons, one per Peak Power-up
 // picked on the "Pick your hiker" panel (up to 3; js/hikegear.js, list in js/hikeitems.js), and what they do:
 //  - Only one on at a time (owner): turning one on turns the others off.
-//  - Switches (Black flies, Bunny hop) stay on until tapped off.
-//  - The rest last 5 seconds, then recharge for 5 seconds (owner, Dec 12 2026). The button is its own loading bar
+//  - Every one lasts 5 seconds, then recharges for 5 seconds (owner, Dec 12 2026; since Dec 17 2026 the switches, the
+//    rides and the Helicopter too: "All peak power-ups last 5 seconds and then take 5 seconds to recharge."). The button is its own loading bar
 //    (owner: "Turn the button into a loading bar"): black running out while it's on, grey filling up while it recharges.
 //  - Boosts: more steps a tap (Bigfoot, Second wind, Angry bear, gummy worms...). Rides: the Friendly stranger's
 //    piggyback, the Helicopter. Hold (Moose friend, Car): you move only while you hold the button down. Pedal (Bike):
@@ -33,6 +33,7 @@ var HikePowers = (function () {
   // The step buttons' state, and the Peak Power-up buttons. Cheap to call often: it only rebuilds when something changed.
   /** @param {Parts} p */
   function buttons(p) {
+    endSwitch(p);
     var game = p.game, bunny = HikeGear.on("bunny");
     if (p.feet) {
       var next = game.foot === "L" ? "R" : game.foot === "R" ? "L" : "";
@@ -54,7 +55,7 @@ var HikePowers = (function () {
     /** @param {Power} k */
     function isOn(k) { return k.kind === "switch" ? HikeGear.on(k.id) : (run && game.boostId === k.id) || (!!p.carry && p.carry.id === k.id) || (!!p.pedal && k.kind === "pedal"); }
     /** "run" = going, "rest" = recharging, "" = ready @param {Power} k */
-    function phase(k) { return k.kind !== "switch" && isOn(k) ? "run" : !isOn(k) && (wait[k.id] || 0) > now ? "rest" : ""; }
+    function phase(k) { return isOn(k) ? "run" : (wait[k.id] || 0) > now ? "rest" : ""; }
     var want = mine.map(function (k) { return k.id + (isOn(k) ? "+" : "") + phase(k); }).join(",") + (p.carry || p.float || p.pedal ? ",busy" : "") + (held(p) ? ",held" : "");
     if (box.dataset.want === want) return; // nothing changed: leave the buttons alone (the bars move by CSS)
     box.dataset.want = want;
@@ -65,7 +66,6 @@ var HikePowers = (function () {
       var on = isOn(k), ph = phase(k), hold = k.kind === "hold";
       var fill = h("span", { class: "hike-fill", "aria-hidden": "true" });
       var b = h("button", { type: "button", class: "hike-power no-swipe" + (on ? " on" : "") + (ph ? " " + ph : "") + (hold ? " hold" : ""),
-        "aria-pressed": k.kind === "switch" ? String(on) : null,
         disabled: ph === "rest" || (ph === "run" && !hold) || ((!!p.carry || !!p.float || !!p.pedal || held(p)) && !on) }, fill, h("span", { class: "hike-lbl" }, k.name));
       if (hold) b.addEventListener("pointerdown", function (e) { e.preventDefault(); press(p, k); });
       else b.addEventListener("click", function () { use(p, k); });
@@ -76,7 +76,23 @@ var HikePowers = (function () {
     box.scrollLeft = x;
   }
   /** when k's run ends (ms) @param {Parts} p @param {Power} k */
-  function endOf(p, k) { return p.carry && p.carry.id === k.id ? p.carry.end : p.pedal ? p.pedal.end : p.game.boostEnd || 0; }
+  function endOf(p, k) { return k.kind === "switch" ? p.game.swEnd || 0 : p.carry && p.carry.id === k.id ? p.carry.end : p.pedal ? p.pedal.end : p.game.boostEnd || 0; }
+  // A switch's 5 seconds are up (checked 4 times a second by the game, and on opening it): it goes off.
+  /** @param {Parts} p */
+  function endSwitch(p) {
+    var g = p.game;
+    if (!g.swId) { if (HikeGear.look().on.length) HikeGear.setOn("", false); return; } // left on from before Dec 17 2026: off
+    if ((g.swEnd || 0) > Date.now()) return;
+    if (HikeGear.on(g.swId)) { HikeGear.setOn("", false); if (ctl) { C().draw(p); } }
+    g.swId = undefined; g.swEnd = undefined; if (ctl) C().save(g);
+  }
+  /** a switch ends early (another Peak Power-up was started): its recharge starts now @param {Game} game */
+  function stopSwitch(game) {
+    if (!game.swId) return;
+    var now = Date.now();
+    if ((game.swEnd || 0) > now) rest(game, game.swId, now);
+    HikeGear.setOn("", false); game.swId = undefined; game.swEnd = undefined;
+  }
   // The loading bar: a CSS animation over total ms with ms still to go (drain = running out, else filling up).
   /** @param {HTMLElement} fill @param {number} total @param {number} ms @param {boolean} drain */
   function bar(fill, total, ms, drain) {
@@ -89,11 +105,13 @@ var HikePowers = (function () {
   /** @param {Parts} p @param {Power} k */
   function use(p, k) {
     var game = p.game, c = C();
-    if (held(p) && !(k.kind === "switch" && HikeGear.on(k.id))) return; // buried or being asked (a switch can still go off)
-    if (k.kind === "switch") {
-      var was = HikeGear.on(k.id);
-      stopBoost(game);
-      HikeGear.setOn(k.id, !was);
+    if (held(p)) return; // buried or being asked
+    if (k.kind === "switch") { // on for 5 seconds, then off and recharging (owner, Dec 17 2026)
+      if (HikeGear.on(k.id)) return;
+      stopBoost(game); stopSwitch(game);
+      HikeGear.setOn(k.id, true);
+      game.swId = k.id; game.swEnd = Date.now() + k.secs * 1000;
+      rest(game, k.id, game.swEnd);
       c.save(game); c.draw(p);
       return;
     }
@@ -102,7 +120,7 @@ var HikePowers = (function () {
         h("button", { type: "button", class: "btn wide", onclick: function () { close(); } }, "OK")));
       return;
     }
-    HikeGear.setOn("", false); stopBoost(game);
+    stopSwitch(game); stopBoost(game);
     if (k.id === "heli") heli(p);
     else if (k.ride) carry(p, k.ride.kind, k.id, k.ride.steps, k.ride.secs);
     else if (k.kind === "pedal") pedal(p, k);
@@ -173,7 +191,7 @@ var HikePowers = (function () {
     var c = C(), kind = k.look || "moose";
     if (!p.carry) { // first press: it starts
       if ((p.game.wait && (p.game.wait[k.id] || 0) > Date.now()) || p.float || p.pedal || held(p)) return;
-      HikeGear.setOn("", false); stopBoost(p.game);
+      stopSwitch(p.game); stopBoost(p.game);
       p.carry = { kind: kind, id: k.id, frac: 0, end: Date.now() + k.secs * 1000 };
       var end = p.carry.end;
       (function tick() { // the window closes after k.secs, held or not
