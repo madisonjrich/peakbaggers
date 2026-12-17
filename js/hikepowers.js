@@ -11,7 +11,9 @@
 //  - Skis (an accessory, winter): a Ski button you hold down to glide; uphill you slide backwards (owner).
 //  - At most 50 steps a use (owner, Dec 17 2026: "Limit peak power-ups to 50 steps, but you can keep the animation
 //    long"): a ride carries you 50 steps over its whole 5 s (the Helicopter too); a boost, hold, pedal or hop ends as
-//    soon as it has moved you 50 steps, and its recharge starts then.
+//    soon as it has moved you 50 steps, and its recharge starts then. Hold ones go at most 10 steps a second, so holding
+//    for the whole 5 s gets the 50 ("Time it out within the 5-second animation"). Every ride starts and ends on the
+//    ground (js/hikerides.js env).
 //  - Pick, then go (owner, Dec 17 2026: "small buttons should only select that Power Up, but to start it, there should
 //    be a button above ... like pedal for the bike or hop for the bunny. Or, for Friendly Stranger, a Get a Ride
 //    button"): a small button only selects; the big "go" button above Left / Right starts the selected one, with its
@@ -277,7 +279,9 @@ var HikePowers = (function () {
   // Steps a second for a hold Peak Power-up. Most go at a fixed rate; a few go by the slope here (Claude's numbers):
   // Mountain goat 180 uphill (over 5%) and 40 elsewhere; Skateboard slower uphill; Snowboard faster downhill.
   /** @param {Parts} p @param {Power} k */
-  function rateOf(p, k) {
+  function rateOf(p, k) { return Math.min(CAP / k.secs, rawRate(p, k)); } // 50 steps spread over the whole 5 s (owner, Dec 17 2026)
+  /** @param {Parts} p @param {Power} k */
+  function rawRate(p, k) {
     var gr = HikeSim.at(p.r, p.game.steps).grade, base = k.rate || 100;
     if (k.look === "slide") return slideRate(p);
     if (k.look === "goat") return gr > 5 ? 180 : 40;

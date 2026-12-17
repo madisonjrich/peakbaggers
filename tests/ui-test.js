@@ -564,11 +564,21 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       await page.locator(".hike-power", { hasText: /^Car$/ }).click(); await page.waitForTimeout(200);
       const s0 = await page.evaluate(() => JSON.parse(localStorage.getItem(HikeGear.mine("pb-hike"))).steps);
       const box = await page.locator(".hike-go").boundingBox();
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.waitForTimeout(1000); await page.mouse.up();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.waitForTimeout(5300); await page.mouse.up();
       await page.waitForTimeout(300);
       const s1 = await page.evaluate(() => JSON.parse(localStorage.getItem(HikeGear.mine("pb-hike"))).steps);
-      ok(s1 - s0 === 50 && await page.locator(".hike-go.rest").count() === 1, "Car: holding the go button drives, 50 steps at most, then it recharges (owner, Dec 17 2026) " + (s1 - s0));
+      ok(s1 - s0 >= 47 && s1 - s0 <= 50 && await page.locator(".hike-go.rest").count() === 1, "Car: holding the go button for the whole 5 s drives 50 steps, then it recharges (owner, Dec 17 2026) " + (s1 - s0));
       await page.waitForTimeout(4500);
+      // every ride starts and ends on the ground (owner, Dec 17 2026): where you're drawn at the very start and end
+      const air = await page.evaluate(() => {
+        const g = document.createElement("canvas").getContext("2d"), bad = [];
+        ["zip", "bushwhack", "jump", "cannon", "glider", "tramp", "hotair", "teleport", "gravity", "eagle", "warp", "dragon", "ufo"].forEach(kind => {
+          [0, 1].forEach(f => { let y = 0; g.setTransform(1, 0, 0, 1, 0, 0); HikeRides.draw(g, kind, f, 0, 0, 0, (c) => { y = Math.min(y, c.getTransform().f); });
+            if (y < (kind === "dragon" ? -30 : kind === "tramp" ? -12 : -6)) bad.push(kind + "@" + f + ":" + Math.round(y)); });
+        });
+        return bad;
+      });
+      ok(air.length === 0, "rides: every one starts and ends on the ground " + air.join(" "));
       await page.evaluate(n => { const k = HikeGear.mine("pb-hike"), g = JSON.parse(localStorage.getItem(k)); g.steps = n; g.wait = {}; localStorage.setItem(k, JSON.stringify(g)); }, s0); // back to where it was
     }
     ok(await page.evaluate(() => HikeItems.GEAR.filter(k => k.draft && !k.winter).every(k => HikeItems.offered(k) && HikeGear.unlocked(k))), "developer mode on: new ideas (drafts) open too");

@@ -27,6 +27,11 @@ var HikeHiker = (function () {
     var lean = 0, stride = step % 2 ? 1 : -1;
     var wx = me && me.wx && !cheer ? me.wx : null;
     g.save(); g.rotate(-Math.atan(VERT * grade / 100) + (wx ? HikeWeather.lean(wx) : 0)); // square to the trail as drawn, leaning into any wind
+    // Sitting on a ride (owner, Dec 17 2026: "make sure you're actually sitting on the thing ... it looks like you're
+    // poking the thing and floating above it"): (0, 0) is the seat, so the hips go there (not the boots), the shins
+    // hang below it, and there's no pole (both hands hold on). A butt slide already puts you down on the snow.
+    var seated = !!me && !!me.sit && !me.slide;
+    if (seated) g.translate(0, 24);
     g.strokeStyle = INK; g.lineWidth = 3.2; g.lineCap = "round"; g.lineJoin = "round";
     var hip = [0, -24], neck = [lean * 22, -46], sx = me && me.big ? 1.8 : 1; // Big steps: strides stretched out
     /** @param {number} x a leg point's x, stretched for Big steps */ function X(x) { return x * sx; }
@@ -69,7 +74,7 @@ var HikeHiker = (function () {
     else if (wx && HikeWeather.wet(wx) && wx.k > 0) { /* the arm holds the umbrella (drawn with the head) */ }
     else { g.beginPath(); g.moveTo(neck[0] + 1, neck[1] + 5); g.lineTo(neck[0] + 4 - stride * 6, neck[1] + 16); if (!cheer && !rock && !hand) HikeWear.limb(g, sleeve); } // arm, swinging against the front leg
     g.lineWidth = 1.4;
-    if (bike || check || (me && me.slide)) { /* no pole */ }
+    if (bike || check || (me && me.slide) || seated) { /* no pole */ }
     else if (cheer) { // both arms up, pole held high
       g.lineWidth = 3.2; g.beginPath(); g.moveTo(neck[0] - 12, neck[1] - 16); g.lineTo(neck[0], neck[1] + 3); g.lineTo(neck[0] + 14, neck[1] - 16); HikeWear.limb(g, sleeve);
       g.lineWidth = 1.4; g.beginPath(); g.moveTo(neck[0] + 14, neck[1] - 16); g.lineTo(neck[0] + 22, neck[1] - 34); g.stroke();
