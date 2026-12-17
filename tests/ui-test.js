@@ -559,7 +559,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       const off = !(await page.evaluate(() => HikeGear.on("tiny"))) && await page.locator(".hike-power.rest", { hasText: "Tiny mode" }).count() === 1 &&
         await page.locator(".hike-foot .hike-fill, .hike-go .hike-fill").count() === 0; // the loading bar is only on the small button (owner, Dec 17 2026)
       ok(on1 && off && await page.evaluate(() => HikeItems.POWERS.every(k => k.secs === 5 && (!k.ride || k.ride.secs === 5)) && HikeHeli.S === 5),
-        "Peak Power-ups: all last 5 s then recharge, Tiny mode (a switch) included, rides and Helicopter too");
+        "Peak Power-ups: all last 5 s then recharge 10 s, Tiny mode (a switch) included, rides and Helicopter too");
     }
     { // passing hikers and animals never close together (owner, Dec 17 2026): over 100 miles, every animal is at least
       // ~120 steps from where you meet a hiker coming down
@@ -576,10 +576,12 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       await page.locator(".hike-power", { hasText: /^Car$/ }).click(); await page.waitForTimeout(200);
       const s0 = await page.evaluate(() => JSON.parse(localStorage.getItem(HikeGear.mine("pb-hike"))).steps);
       const box = await page.locator(".hike-go").boundingBox();
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.waitForTimeout(5300); await page.mouse.up();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.waitForTimeout(1000);
+      const word = await page.locator(".hike-go").innerText(); await page.waitForTimeout(4300); await page.mouse.up();
       await page.waitForTimeout(300);
       const s1 = await page.evaluate(() => JSON.parse(localStorage.getItem(HikeGear.mine("pb-hike"))).steps);
-      ok(s1 - s0 >= 47 && s1 - s0 <= 50 && await page.locator(".hike-go.rest").count() === 1, "Car: holding the go button for the whole 5 s drives 50 steps, then it recharges (owner, Dec 17 2026) " + (s1 - s0));
+      ok(s1 - s0 >= 95 && s1 - s0 <= 100 && await page.locator(".hike-go.rest").count() === 1 && word === "Hit the gas" && await page.evaluate(() => HikeItems.WAIT) === 10,
+        "Car: holding the go button for the whole 5 s drives 100 steps, the button keeps saying Hit the gas, then a 10 s recharge (owner, Dec 17 2026) " + (s1 - s0) + " " + word);
       await page.waitForTimeout(4500);
       // every ride starts and ends on the ground (owner, Dec 17 2026): where you're drawn at the very start and end
       const air = await page.evaluate(() => {

@@ -9,11 +9,10 @@
 //    piggyback, the Helicopter. Hold (Moose friend, Car): you move only while you hold the button down. Pedal (Bike):
 //    a Pedal button takes the place of the step buttons.
 //  - Skis (an accessory, winter): a Ski button you hold down to glide; uphill you slide backwards (owner).
-//  - At most 50 steps a use (owner, Dec 17 2026: "Limit peak power-ups to 50 steps, but you can keep the animation
-//    long"): a ride carries you 50 steps over its whole 5 s (the Helicopter too); a boost, hold, pedal or hop ends as
-//    soon as it has moved you 50 steps, and its recharge starts then. Hold ones go at most 10 steps a second, so holding
-//    for the whole 5 s gets the 50 ("Time it out within the 5-second animation"). Every ride starts and ends on the
-//    ground (js/hikerides.js env).
+//  - Step limit (owner, Dec 17 2026; was 50 for all, then "Rethink the 50-step limit"): a ride carries you 100 steps
+//    over its whole 5 s (the Helicopter too); a hold one goes at most 20 steps a second, so holding for the whole 5 s
+//    gets the 100. Tapping ones (boosts, switches, pedals, boards) have no limit and run their whole 5 s. Recharge 10 s.
+//    Every ride starts and ends on the ground (js/hikerides.js env).
 //  - Pick, then go (owner, Dec 17 2026: "small buttons should only select that Power Up, but to start it, there should
 //    be a button above ... like pedal for the bike or hop for the bunny. Or, for Friendly Stranger, a Get a Ride
 //    button"): a small button only selects; the big "go" button above Left / Right starts the selected one, with its
@@ -21,7 +20,11 @@
 // The game (js/screens/hike.js) hands over its draw / move / tap / save / finish with bind().
 var HikePowers = (function () {
   "use strict";
-  var h = U.h, WAIT_MS = HikeItems.S * 1000, SLIDE_GRADE = 10, CAP = 50, PEDAL_MS = 300; // PEDAL_MS = a half turn of the cranks
+  var h = U.h, WAIT_MS = HikeItems.WAIT * 1000, SLIDE_GRADE = 10, CAP = 100, PEDAL_MS = 300;
+  // owner, Dec 17 2026: "Rethink the 50-step limit. I'm just trying to make these not too overpowered. But stuff like
+  // giant mode, it should still last 5 seconds. Maybe we'll just make the recharge longer, like a 10-second recharge."
+  // Tapping ones (Giant, Bigfoot, Bunny hop, boards...) have no step limit and run their whole 5 s; rides and
+  // hold-the-button ones (no tapping) go CAP = 100 steps over their 5 s (100 = Claude's pick); recharge is 10 s. // PEDAL_MS = a half turn of the cranks
   // The go button's word for each Peak Power-up (owner's, Dec 17 2026: Pedal, Hop, Get a ride, Light the fuse, Hit the
   // gas, Take off, Gallop, Mow, Launch, Jump, Spin, Boing, Push, Eat gummy worms; the rest Claude's).
   /** @type {Record<string, string>} */
@@ -161,7 +164,7 @@ var HikePowers = (function () {
     if (go.hidden || !sel) return;
     var hold0 = sel.kind === "hold", hop = (sel.id === "bunny" || sel.id === "pogo") && ph0 === "run";
     U.clear(go);
-    go.append(h("span", { class: "hike-lbl" }, wheel ? "Wheelie" : ph0 === "run" && !hold0 && !hop ? sel.name : act(sel)));
+    go.append(h("span", { class: "hike-lbl" }, wheel ? "Wheelie" : act(sel))); // keeps its word while going (owner, Dec 17 2026: "Keep it as run")
     go.className = "hike-go no-swipe" + (ph0 ? " " + ph0 : " ready") + (hold0 || wheel ? " hold" : "") + (wheel ? " extra" : "");
     go.dataset.id = sel.id;
     /** @type {HTMLButtonElement} */ (go).disabled = !wheel && !hop && (ph0 === "rest" || (ph0 === "run" && !hold0) || (blocked && !isOn(sel)));
@@ -245,7 +248,7 @@ var HikePowers = (function () {
     }
     stopSwitch(game); stopBoost(game); begin(game, k.id);
     if (k.id === "heli") heli(p);
-    else if (k.ride) carry(p, k.ride.kind, k.id, Math.min(CAP, k.ride.steps), k.ride.secs); // 50 steps, the whole 5 s ride
+    else if (k.ride) carry(p, k.ride.kind, k.id, Math.min(CAP, k.ride.steps), k.ride.secs); // 100 steps, the whole 5 s ride
     else if (k.kind === "pedal") pedal(p, k);
     else { // a speed boost: k.mult steps a tap for k.secs, then the recharge
       game.boost = k.mult; game.boostId = k.id; game.boostEnd = Date.now() + k.secs * 1000;
@@ -261,7 +264,7 @@ var HikePowers = (function () {
   }
   /** @param {Game} game @param {string} id @param {number} from when it ended (ms) */
   function rest(game, id, from) { game.wait = Object.assign({}, game.wait || {}); game.wait[id] = from + WAIT_MS; }
-  // The 50-step limit (owner, Dec 17 2026). puId / puFrom = the Peak Power-up last started and the step it started on.
+  // The step limit for rides and holds (CAP above). puId / puFrom = the Peak Power-up last started and the step it started on.
   /** @param {Game} game @param {string} id */
   function begin(game, id) { game.puId = id; game.puFrom = game.steps; }
   /** is the last-started Peak Power-up still going? @param {Parts} p */
@@ -271,8 +274,10 @@ var HikePowers = (function () {
     return (live(g) && g.boostId === id) || (!!p.carry && p.carry.id === id) || (!!p.pedal && p.pedal.id === id) || (g.swId === id && HikeGear.on(id)) || (!!p.deck && p.deck.id === id && p.deck.end > 0);
   }
   /** steps it can still move you (Infinity when none is going) @param {Parts} p */
-  function room(p) { return active(p) ? Math.max(0, CAP - (p.game.steps - (p.game.puFrom || 0))) : Infinity; }
-  /** after a tap: used up its 50 steps? Then it ends now and its recharge starts. @param {Parts} p */
+  function room(p) { return active(p) && capped(p.game.puId) ? Math.max(0, CAP - (p.game.steps - (p.game.puFrom || 0))) : Infinity; }
+  /** only rides and holds have a step limit; tapping ones just run their 5 s @param {string | undefined} id */
+  function capped(id) { var k = HikeItems.POWERS.filter(function (x) { return x.id === id; })[0]; return !!k && (k.kind === "ride" || k.kind === "hold"); }
+  /** after a tap: used up its steps? Then it ends now and its recharge starts. @param {Parts} p */
   function capCheck(p) {
     if (!active(p) || room(p) > 0) return;
     halt(p); stopSwitch(p.game);
@@ -323,7 +328,7 @@ var HikePowers = (function () {
     function at(x) { return Math.ceil(p.r.steps * x.mi / p.r.miles - 1e-9); }
     var next = p.r.peaks.map(at).filter(function (k) { return k > p.game.steps; }).sort(function (a, b) { return a - b; })[0];
     p.game.cheat = true;
-    carry(p, "heli", "heli", Math.min(CAP, (next || p.r.steps) - p.game.steps), HikeHeli.S); // 50 steps at most (owner, Dec 17 2026)
+    carry(p, "heli", "heli", Math.min(CAP, (next || p.r.steps) - p.game.steps), HikeHeli.S); // CAP steps at most (owner, Dec 17 2026)
   }
 
   // Hold to ride (owner, Dec 12 2026: "Change moose friend to hold to ride", Car: "just hold the gas pedal"): the
@@ -346,14 +351,14 @@ var HikePowers = (function () {
       })();
     }
     if (!p.carry || p.carry.id !== k.id) return;
-    glide(p, function () { return rateOf(p, k); }, function () { return !!p.carry && p.carry.id === k.id; }, function () { // its 50 steps are used up
+    glide(p, function () { return rateOf(p, k); }, function () { return !!p.carry && p.carry.id === k.id; }, function () { // its steps are used up
       p.carry = undefined; p.holding = false; rest(p.game, k.id, Date.now()); c.save(p.game); c.draw(p);
     });
   }
   // Steps a second for a hold Peak Power-up. Most go at a fixed rate; a few go by the slope here (Claude's numbers):
   // Mountain goat 180 uphill (over 5%) and 40 elsewhere; Skateboard slower uphill; Snowboard faster downhill.
   /** @param {Parts} p @param {Power} k */
-  function rateOf(p, k) { return Math.min(CAP / k.secs, rawRate(p, k)); } // 50 steps spread over the whole 5 s (owner, Dec 17 2026)
+  function rateOf(p, k) { return Math.min(CAP / k.secs, rawRate(p, k)); } // CAP steps spread over the whole 5 s (owner, Dec 17 2026)
   /** @param {Parts} p @param {Power} k */
   function rawRate(p, k) {
     var gr = HikeSim.at(p.r, p.game.steps).grade, base = k.rate || 100;
@@ -373,7 +378,7 @@ var HikePowers = (function () {
   function sliding(p) { return HikeSim.at(p.r, p.game.steps).grade <= -SLIDE_GRADE;
   }
   // Moving while a button is held: rate() steps a second (negative = backwards) until it's let go or ok() fails.
-  /** @param {Parts} p @param {() => number} rate @param {() => boolean} ok @param {() => void} [spent] a hold Peak Power-up: its 50 steps are used up */
+  /** @param {Parts} p @param {() => number} rate @param {() => boolean} ok @param {() => void} [spent] a hold Peak Power-up: its steps are used up */
   function glide(p, rate, ok, spent) {
     var c = C(), last = performance.now(), owed = 0;
     p.holding = true;

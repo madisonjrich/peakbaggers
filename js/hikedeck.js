@@ -5,8 +5,8 @@
 //  - Skateboard / Snowboard: "Pump, Coast, Kickflip; 5 s starts on first action; Coast goes downhill (maybe backwards)."
 //  - Scooter: "Push; Trick button jumps and spins the scooter round under you."
 // Picking it (the small button) puts you on it and its buttons take the place of Left / Right (owner, Dec 17 2026); its
-// 5 s start with your first push, coast or trick. Pick something else (or tap it again) and you step off. Still 50 steps at
-// most a use. Each push or stride: the Power-up's mult steps; a trick: 3 steps; Coast: hold it, and you roll with the
+// 5 s start with your first push, coast or trick. Pick something else (or tap it again) and you step off. No step limit
+// (tapping, owner Dec 17 2026). Each push or stride: the Power-up's mult steps; a trick: 3 steps; Coast: hold it, and you roll with the
 // slope, at most 10 steps a second, backwards uphill (Claude's numbers).
 /** @typedef {{ id: string, look: string, mult: number, end: number, armed: number, trickAt?: number, coast?: boolean, side?: "L" | "R", owed?: number }} Deck */
 var HikeDeck = (function () {
