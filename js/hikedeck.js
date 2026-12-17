@@ -4,14 +4,14 @@
 //    5 s starts on first action."
 //  - Skateboard / Snowboard: "Pump, Coast, Kickflip; 5 s starts on first action; Coast goes downhill (maybe backwards)."
 //  - Scooter: "Push; Trick button jumps and spins the scooter round under you."
-// The go button gets you on ("Hop on", "Lace up"); then the buttons are the board's until its 5 s are up (they start
-// with your first push, coast or trick). Not started within 8 s: you step off again (Claude's call). Still 50 steps at
+// Picking it (the small button) puts you on it and its buttons take the place of Left / Right (owner, Dec 17 2026); its
+// 5 s start with your first push, coast or trick. Pick something else (or tap it again) and you step off. Still 50 steps at
 // most a use. Each push or stride: the Power-up's mult steps; a trick: 3 steps; Coast: hold it, and you roll with the
 // slope, at most 10 steps a second, backwards uphill (Claude's numbers).
 /** @typedef {{ id: string, look: string, mult: number, end: number, armed: number, trickAt?: number, coast?: boolean, side?: "L" | "R", owed?: number }} Deck */
 var HikeDeck = (function () {
   "use strict";
-  var TRICK_MS = 600, ARM_MS = 8000;
+  var TRICK_MS = 600;
   /** which set of controls @param {string} look @returns {"skate" | "board" | "scooter"} */
   function style(look) { return look === "blades" || look === "skates" ? "skate" : look === "scooter" ? "scooter" : "board"; }
   /** the push button's word @param {string} look */
@@ -19,16 +19,10 @@ var HikeDeck = (function () {
   /** the trick button's word @param {string} look */
   function trickWord(look) { return style(look) === "board" ? "Kickflip" : "Trick"; }
 
-  /** Get on (the go button). Nothing runs yet. @param {Parts} p @param {Power} k */
+  /** Get on (picked in the game). Nothing runs yet. @param {Parts} p @param {Power} k */
   function arm(p, k) {
     if (p.deck) return;
-    var d = p.deck = { id: k.id, look: k.look || "skate", mult: k.mult, end: 0, armed: Date.now() };
-    (function wait() { // not started in time: off again, no recharge
-      if (p.deck !== d || d.end) return;
-      if (!p.scene.isConnected || Date.now() - d.armed > ARM_MS) { p.deck = undefined; if (p.scene.isConnected) HikePowers.redraw(p); return; }
-      setTimeout(wait, 250);
-    })();
-    HikePowers.redraw(p);
+    p.deck = { id: k.id, look: k.look || "skate", mult: k.mult, end: 0, armed: Date.now() };
   }
   /** the first push, coast or trick starts its 5 s @param {Parts} p @param {Deck} d */
   function start(p, d) {

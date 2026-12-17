@@ -259,8 +259,11 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 #app .gear-back { min-height: 44px; padding: 0; border: 0; background: none; color: #000; font: inherit; font-size: 15px; cursor: pointer; }
 
 /* Peak Power-ups, pick then go (owner, Dec 17 2026): the small buttons only select (the selected one has a thick ring);
-   the go button above Left / Right starts it, with the same 5 s bars. */
-#app .hike-power.sel { box-shadow: inset 0 0 0 1.5px #000; font-weight: 600; }
+   its action button (in place of Left / Right) starts it, with the same 5 s bars. */
+#app .hike-power.sel { background: #000; color: #fff; font-weight: 600; } /* picked (owner, Dec 17 2026: "black button with white text to indicate a selected peak power") */
+#app .hike-power.sel .hike-fill.drain { background: #fff; }
+#app .hike-power.sel .hike-fill.load { background: #5a5a5a; }
+#app .hike-power.sel.rest { border-color: #000; }
 #app .hike-go { grid-column: 1 / -1; position: relative; overflow: hidden; isolation: isolate; min-height: 48px; border: 1.5px solid #000; border-radius: 16px;
   background: #fff; color: #000; font: 500 18px var(--sign-font); clip-path: inset(0 round 16px); touch-action: manipulation;
   -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -293,3 +296,18 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 .hike-done-patches .hike-patch { width: 72px; height: 72px; }
 .hike-route .hike-badge.patches.many .hike-patch { width: 32px; height: 32px; align-self: center; }
 .hike-route .hike-badge.patches.many .hike-patch + .hike-patch { margin-left: -20px; }
+/* The action button takes the place of Left / Right (owner, Dec 17 2026): same spot, same size. Fully charged = black
+   with white text; recharging = its grey loading bar; going = its black bar running out. */
+#app .hike-feet.act-single .hike-foot, #app .hike-feet.act-single .hike-hop { display: none; }
+#app .hike-feet.act-single .hike-go { min-height: 72px; font-size: 24px; }
+#app .hike-go.ready:not(:disabled) { background: #000; color: #fff; border-color: #000; }
+#app .hike-go.ready:active:not(:disabled) { scale: .97; }
+/* A walking Peak Power-up picked (Moonwalk, Tiny, Giant, Slow mode, Bigfoot, Ninja, Speed walker; owner, Dec 17 2026):
+   Left and Right stay its buttons. Charged and waiting: both black. Recharging: a black bar sweeps across both, left to right. */
+#app .hike-foot { position: relative; overflow: hidden; isolation: isolate; }
+#app .hike-foot .hike-lbl { position: relative; }
+#app .hike-feet.pw-ready .hike-foot { background: #000; color: #fff; }
+#app .hike-feet.pw-rest .hike-foot { color: #fff; }
+#app .hike-feet.pw-rest .hike-foot .hike-lbl { mix-blend-mode: difference; }
+.hike-foot .hike-fill.sweep { background: #000; animation: hike-load linear both; }
+#app .hike-feet.pw-rest .hike-foot.next { background: #fff; }
