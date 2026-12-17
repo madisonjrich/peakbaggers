@@ -561,6 +561,15 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       ok(on1 && off && await page.evaluate(() => HikeItems.POWERS.every(k => k.secs === 5 && (!k.ride || k.ride.secs === 5)) && HikeHeli.S === 5),
         "Peak Power-ups: all last 5 s then recharge, Tiny mode (a switch) included, rides and Helicopter too");
     }
+    { // passing hikers and animals never close together (owner, Dec 17 2026): over 100 miles, every animal is at least
+      // ~120 steps from where you meet a hiker coming down
+      const r = await page.evaluate(() => {
+        const ft = 5280 / HikeSim.STEPS_PER_MILE, a = HikeArt.critters(0, 528000), m = [];
+        for (let i = 0; i < 528000 / HikeMeet.GAP + 2; i++) { const x = HikeMeet.meetAt(i); if (x >= 0) m.push(x); }
+        return { n: a.length, min: Math.min(...a.map(s => Math.min(...m.map(x => Math.abs(s.at - x))))) / ft };
+      });
+      ok(r.n > 100 && r.min >= 119, "Simulator: animals stay at least ~120 steps from passing hikers " + JSON.stringify(r));
+    }
     { // a hold one: hold the go button (Car), a ride: "Get a ride" (Friendly stranger)
       await page.locator(".hike-power", { hasText: "Friendly stranger" }).click(); await page.waitForTimeout(200);
       ok(await page.locator(".hike-go").innerText() === "Get a ride", "Friendly stranger: go button says Get a ride (owner, Dec 17 2026)");

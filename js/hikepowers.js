@@ -55,6 +55,9 @@ var HikePowers = (function () {
   /** You're doing something other than walking: a boost, a ride, holding, pedalling or skiing (owner, Dec 12 2026:
    * "Only interact with the other hiker or animals when you are walking"). @param {Parts} p */
   function busy(p) { return live(p.game) || !!p.carry || !!p.pedal || !!p.ski || !!p.float || !!p.deck; }
+  /** Any Peak Power-up going, switches (Tiny mode, Moonwalk, Bunny hop...) included: no hiker or animal stops you then
+   * (owner, Dec 17 2026). @param {Parts} p */
+  function using(p) { return busy(p) || HikeItems.POWERS.some(function (k) { return k.kind === "switch" && HikeGear.on(k.id); }); }
   /** Held in place: under an avalanche (you dig your way out) or a hiker or bear is asking you something. No Peak Power-up
    * or Ski starts then (review, Dec 13 2026: the car, moose, bike, hop and skis used to carry you off still buried,
    * and a ride could leave the question hanging). @param {Parts} p */
@@ -477,5 +480,5 @@ var HikePowers = (function () {
   var kit = { stopOthers: function (/** @type {Game} */ g) { stopSwitch(g); stopBoost(g); }, begin: begin, rest: rest, glide: glide,
     tap: function (/** @type {Parts} */ p, /** @type {number} */ k) { C().tap(p, k); }, save: function (/** @type {Parts} */ p) { C().save(p.game); } };
 
-  return { walkStart: walkStart, kit: kit, bind: bind, goPress: goPress, room: room, capCheck: capCheck, halt: halt, held: held, buttons: buttons, floatAway: floatAway, hop: hop, live: live, busy: busy, ride: carry, redraw: redraw, ski: ski, pedalOnce: pedalOnce, mode: mode };
+  return { walkStart: walkStart, kit: kit, bind: bind, goPress: goPress, room: room, capCheck: capCheck, halt: halt, held: held, buttons: buttons, floatAway: floatAway, hop: hop, live: live, busy: busy, using: using, ride: carry, redraw: redraw, ski: ski, pedalOnce: pedalOnce, mode: mode };
 })();
