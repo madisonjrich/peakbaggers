@@ -16,7 +16,7 @@
 //   Tuxedo: passing hikers bow to you.  Crown: passing hikers wave first (js/hikemeet.js passers()).
 //   Bubble machine: bubbles behind you.  Golden boots: gold footprints.  (Unicorn horn deleted, owner Dec 17 2026)
 //   (js/hikeweather.js).  Trophy: a podium and a speech at every summit.  Baby moose: moose bow as you pass and don't
-//   stop you.  Superhero suit: avalanches don't bury you (js/hikedisaster.js).  Million dollar check: bills drift behind.
+//   stop you.  (Superhero suit deleted, owner Dec 17 2026.)  Million dollar check: bills drift behind.
 // Timings, sizes and words are Claude's calls.
 var HikePseudo = (function () {
   "use strict";

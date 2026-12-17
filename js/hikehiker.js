@@ -59,7 +59,7 @@ var HikeHiker = (function () {
     if (gear.indexOf("gaiters") >= 0) HikeWear.gaiters(g, legs);
     if (me) HikeExtras.feet(g, legs.map(function (lg) { return lg[1]; }), !!me.bigfoot); // Bigfoot feet
     if (me) HikeWear.feet(g, legs.map(function (lg) { return lg[1]; }), gear, step); // snowshoes, microspikes, flip-flops
-    if (me) HikeFun.feet(g, legs.map(function (lg) { return lg[1]; }), gear); // clown shoes, golden boots
+    if (me) HikeFun.feet(g, legs.map(function (lg) { return lg[1]; }), gear); // clown shoes, golden boots, tuxedo dress shoes
     if (me) HikeNew.feet(g, legs.map(function (lg) { return lg[1]; }), gear, step); // minimalist sandals (they fall off)
     if (me && me.shoes) HikeRides.shoes(g, me.shoes, legs.map(function (lg) { return lg[1]; }), performance.now(), !!me.fire); // skates, rocket shoes: on the feet
     if (me && !me.sit && !bike) HikeKit.feet(g, legs.map(function (lg) { return lg[1]; }), gear); // fins, skis
@@ -69,7 +69,7 @@ var HikeHiker = (function () {
     g.beginPath(); g.moveTo(hip[0], hip[1]); g.lineTo(neck[0], neck[1]); HikeWear.limb(g, trousers); // body
     HikeFun.back(g, gear, neck, step); // camp chair, hammock, jetpack, bubble machine (on the pack)
     HikeNew.back(g, gear, neck, step); // yoga mat, pillows
-    HikeFun.body(g, gear, hip, neck, step); // kilt, tutu, tuxedo, superhero suit
+    HikeFun.body(g, gear, hip, neck, step); // kilt, tutu, tuxedo
     HikeNew.body(g, gear, hip, neck, step); // Fit Source shirt, really complicated shirt, TC Tugger's, dice in the fedora pocket
     HikeFun.shoulder(g, gear, neck, step); // the chipmunk or the parrot
     if (me && me.gear.indexOf("puffy") >= 0) HikeExtras.puffy(g, hip, neck);
@@ -97,6 +97,7 @@ var HikeHiker = (function () {
       g.beginPath(); g.moveTo(rx - 3, ry - 3); g.lineTo(rx + 2, ry + 1); g.stroke(); // a crack
       g.lineWidth = 1.4;
     } else { g.beginPath(); g.moveTo(neck[0] + 4 - stride * 6, neck[1] + 14); g.lineTo(neck[0] + 9 - stride * 10, 1); g.stroke(); } // pole
+    if (me) HikeFun.tuxFront(g, me.gear, neck); // over the arms
     var wear = me ? me.gear.filter(function (x) { return !(x === "hat" && wx && HikeWeather.hatOff(wx)); }) : [], hx = neck[0] + 3, hy, top, rad; // the wind takes the sun hat
     if (me && me.head) { // a crew member's picture for a head (owner, Dec 11 2026), a bit bigger than the stick head
       var S = 22, y0 = neck[1] - 7 - S / 2 - 2;

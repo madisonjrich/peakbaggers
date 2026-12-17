@@ -96,7 +96,6 @@ var HikeItems = (function () {
     { id: "trophy", name: "Trophy", cat: "hands", by: "vpeaks", need: 38, what: "Held over your head. For what? Who cares." },
     { id: "babymoose", name: "Baby moose friend", cat: "friends", by: "vpeaks", need: 40, what: "A baby moose trots along behind you." },
     { id: "crown", name: "Crown", cat: "head", by: "vpeaks", need: 42, what: "Gold. You're the king of the mountain." },
-    { id: "hero", name: "Superhero suit", cat: "body", by: "vpeaks", need: 44, what: "Blue with a big H on the chest." },
     { id: "check", name: "Million dollar check", cat: "hands", by: "vpeaks", need: 46, what: "One million dollars, held over your head. You can definitely use it in real life (maybe)." },
     { id: "goggles", name: "Goggles", cat: "face", by: "steps", need: 1000, winter: true, swap: "shades", what: "For the wind on the summits." },
     { id: "woolhat", name: "Wool hat", cat: "head", by: "steps", need: 1500, winter: true, swap: "hat", what: "Striped, with a pom-pom." },

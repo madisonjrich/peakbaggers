@@ -70,10 +70,11 @@ var HikeNew = (function () {
     if (has(wear, "fitsource")) { // the gym shirt
       shirt(g, hip, neck, "#1d1d1d");
       g.fillStyle = PAPER; g.font = "700 5px Roboto, sans-serif"; g.textAlign = "center"; g.fillText("FIT", x, y + 9); g.fillText("SOURCE", x, y + 14.5);
-    } else if (has(wear, "complex")) { // normal shirt, complicated pattern: coloured lines in a maze (owner, Dec 16 2026)
-      shirt(g, hip, neck, PAPER);
+    } else if (has(wear, "complex")) { // normal shirt, complicated pattern: coloured lines in a maze (owner, Dec 16 2026), on blue
+      // (owner, Dec 17 2026: "make the background color of it blue"; the maze's own blue lines are white now)
+      shirt(g, hip, neck, "#3A9FD8");
       g.save(); g.beginPath(); g.roundRect(x - 5, y + 1, 10, hip[1] - y + 2, 3); g.clip(); g.lineWidth = 0.9; g.lineCap = "square";
-      var cols = ["#D21219", GOLD, "#047A3B", "#3A9FD8", "#8B4FB0", "#F07F1A"], h2 = hip[1] - y + 2;
+      var cols = ["#D21219", GOLD, "#047A3B", PAPER, "#8B4FB0", "#F07F1A"], h2 = hip[1] - y + 2;
       for (var i = 0; i < 24; i++) { // short turning runs on a 2.5 px grid, like a maze (fixed pattern, from noise)
         var mx = x - 5 + Math.floor(HikeArt.noise(i * 3.1) * 5) * 2.5, my = y + 1 + Math.floor(HikeArt.noise(i * 5.7) * (h2 / 2.5)) * 2.5;
         g.strokeStyle = cols[i % 6]; g.beginPath(); g.moveTo(mx, my);

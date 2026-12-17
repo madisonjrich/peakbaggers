@@ -87,7 +87,7 @@ var HikeFun = (function () {
 
   // ---- outfits ----
   /** sleeve colour from an outfit, or "" @param {string[]} wear */
-  function sleeve(wear) { return has(wear, "hero") ? "#2d5bd1" : has(wear, "tux") ? "#1d1d1d" : ""; }
+  function sleeve(wear) { return has(wear, "tux") ? "#1d1d1d" : ""; } // (superhero suit deleted, owner Dec 17 2026)
   /** @param {CanvasRenderingContext2D} g @param {string[]} wear @param {number[]} hip @param {number[]} neck @param {number} step */
   function body(g, wear, hip, neck, step) {
     g.save(); g.lineJoin = "round";
@@ -96,35 +96,55 @@ var HikeFun = (function () {
       paint(g, "#047A3B");
       g.save(); g.clip(); g.strokeStyle = "#D21219"; g.lineWidth = 1; g.beginPath(); for (var i = -10; i <= 10; i += 4) { g.moveTo(hip[0] + i, hip[1] - 2); g.lineTo(hip[0] + i, hip[1] + 12); } g.moveTo(hip[0] - 10, hip[1] + 4); g.lineTo(hip[0] + 10, hip[1] + 4); g.stroke(); g.restore();
     }
-    if (has(wear, "tutu")) {
+    if (has(wear, "tutu")) { // fluffy and pleated: two layers of tulle flaring out from the waist, scalloped edges, pleat
+      // lines (owner, Dec 17 2026: "Tutu looks like a disc. It needs to be fluffy. Pleated")
       var b = step % 2 ? 1 : -1;
-      g.beginPath(); g.ellipse(hip[0], hip[1] + 2, 13, 4 + b * 0.6, 0, 0, Math.PI * 2); paint(g, "#F4A6C8");
-      g.beginPath(); g.ellipse(hip[0], hip[1] + 0.5, 9, 2.6, 0, 0, Math.PI * 2); paint(g, "#F9C9DD");
+      /** @type {[number, number, string][]} */ var layers = [[16, 9, "#F4A6C8"], [13, 6, "#F9C9DD"]];
+      layers.forEach(function (L) {
+        var R = L[0] + b * 0.5, dn = L[1], x0 = hip[0], y0 = hip[1] - 1, n = 8, k;
+        g.beginPath(); g.moveTo(x0 - 6, y0);
+        g.lineTo(x0 - R, y0 + dn - 2);
+        for (k = 0; k < n; k++) { var xa = x0 - R + (2 * R / n) * k, xb = xa + 2 * R / n; g.quadraticCurveTo((xa + xb) / 2, y0 + dn + 3, xb, y0 + dn - 2); } // fluffy scallops
+        g.lineTo(x0 + 6, y0); g.closePath(); paint(g, L[2], 1);
+        g.save(); g.clip(); g.strokeStyle = "rgba(200, 80, 140, .55)"; g.lineWidth = 0.7; g.beginPath(); // pleats fanning out
+        for (k = -3; k <= 3; k++) { g.moveTo(x0 + k * 1.6, y0); g.lineTo(x0 + k * R / 3.2, y0 + dn + 2); }
+        g.stroke(); g.restore();
+      });
+      g.beginPath(); g.roundRect(hip[0] - 6, hip[1] - 2.5, 12, 3, 1.2); paint(g, "#F4A6C8", 0.8); // the waistband
     }
-    if (has(wear, "tux")) { // a jacket over the body, white shirt front, bow tie
-      g.beginPath(); g.roundRect(neck[0] - 5, neck[1] + 1, 10, hip[1] - neck[1] + 3, 3); paint(g, "#1d1d1d");
-      g.beginPath(); g.moveTo(neck[0] + 1, neck[1] + 1); g.lineTo(neck[0] + 5, neck[1] + 1); g.lineTo(neck[0] + 3, neck[1] + 12); g.closePath(); g.fillStyle = PAPER; g.fill();
-      g.fillStyle = INK; g.beginPath(); g.moveTo(neck[0] + 3, neck[1] + 2); g.lineTo(neck[0] + 7, neck[1] - 0.5); g.lineTo(neck[0] + 7, neck[1] + 4.5); g.closePath(); g.moveTo(neck[0] + 3, neck[1] + 2); g.lineTo(neck[0] - 1, neck[1] - 0.5); g.lineTo(neck[0] - 1, neck[1] + 4.5); g.closePath(); g.fill();
-    }
-    if (has(wear, "hero")) { // a short red cape and an H on the chest (the arms and legs are blue sleeves)
-      var w = step % 2 ? 2 : -2;
-      g.beginPath(); g.moveTo(neck[0] - 1, neck[1] + 1); g.quadraticCurveTo(neck[0] - 14, neck[1] + 10 + w, hip[0] - 18, hip[1] + 2); g.lineTo(hip[0] - 6, hip[1]); g.closePath(); paint(g, "#D21219");
-      g.beginPath(); g.roundRect(neck[0] - 4.5, neck[1] + 1, 9, hip[1] - neck[1] + 1, 3); paint(g, "#2d5bd1");
-      g.strokeStyle = "#F8BA0F"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(neck[0] - 2, neck[1] + 5); g.lineTo(neck[0] - 2, neck[1] + 11); g.moveTo(neck[0] + 2, neck[1] + 5); g.lineTo(neck[0] + 2, neck[1] + 11); g.moveTo(neck[0] - 2, neck[1] + 8); g.lineTo(neck[0] + 2, neck[1] + 8); g.stroke();
+    if (has(wear, "tux")) { // a black jacket, a wide white shirt front with black lapels, a big bow tie (owner, Dec 17 2026:
+      // "a bow tie and white shirt need to be visible"); dress shoes in feet()
+      g.beginPath(); g.roundRect(neck[0] - 5.5, neck[1] + 1, 11, hip[1] - neck[1] + 3, 3); paint(g, "#1d1d1d");
     }
     g.restore();
   }
-  /** blue legs and body for the superhero suit @param {string[]} wear */
-  function legs(wear) { return has(wear, "hero") ? "#2d5bd1" : has(wear, "tux") ? "#1d1d1d" : ""; }
+  /** The tuxedo's white shirt front and bow tie, drawn over the arms so they always show (owner, Dec 17 2026: "a bow tie
+   * and white shirt need to be visible"), a little below the photo head. @param {CanvasRenderingContext2D} g @param {string[]} wear @param {number[]} neck */
+  function tuxFront(g, wear, neck) {
+    if (!has(wear, "tux")) return;
+    g.save();
+      g.fillStyle = PAPER; g.beginPath(); g.moveTo(neck[0] - 2.5, neck[1] + 3); g.lineTo(neck[0] + 6, neck[1] + 3); g.lineTo(neck[0] + 2, neck[1] + 17); g.closePath(); g.fill(); // shirt front (a V)
+      g.fillStyle = INK; [8, 11, 14].forEach(function (yy) { g.beginPath(); g.arc(neck[0] + 1.9, neck[1] + yy, 0.6, 0, Math.PI * 2); g.fill(); }); // studs
+      var bx = neck[0] + 1.8, by = neck[1] + 4.5; // the bow tie
+      g.beginPath(); g.moveTo(bx, by); g.lineTo(bx - 4.5, by - 2.6); g.lineTo(bx - 4.5, by + 2.6); g.closePath(); g.moveTo(bx, by); g.lineTo(bx + 4.5, by - 2.6); g.lineTo(bx + 4.5, by + 2.6); g.closePath(); g.fill();
+      g.beginPath(); g.arc(bx, by, 1.1, 0, Math.PI * 2); g.fill();
+    g.restore();
+  }
+  /** black legs for the tuxedo @param {string[]} wear */
+  function legs(wear) { return has(wear, "tux") ? "#1d1d1d" : ""; }
 
   // ---- feet ----
   /** @param {CanvasRenderingContext2D} g @param {number[][]} pts @param {string[]} wear */
   function feet(g, pts, wear) {
-    if (!has(wear, "clown") && !has(wear, "gold")) return;
+    if (!has(wear, "clown") && !has(wear, "gold") && !has(wear, "tux")) return;
     g.save();
     pts.forEach(function (f) {
       var x = f[0], y = f[1];
       if (has(wear, "clown")) { g.beginPath(); g.ellipse(x + 9, y - 2, 15, 4, 0, 0, Math.PI * 2); paint(g, "#D21219"); }
+      else if (has(wear, "tux")) { // shiny black dress shoes, pointed toe, a low heel (owner, Dec 17 2026: "dress shoes, not rounded feet")
+        g.beginPath(); g.moveTo(x - 4, y + 1); g.lineTo(x - 4, y - 3); g.lineTo(x + 1, y - 4); g.quadraticCurveTo(x + 6, y - 3.5, x + 11, y - 0.5); g.lineTo(x + 11, y + 1); g.closePath(); paint(g, "#111", 1);
+        g.fillStyle = "rgba(255,255,255,.75)"; g.fillRect(x + 4, y - 2.6, 3, 0.9); // the shine
+      }
       else { g.beginPath(); g.moveTo(x - 3, y - 9); g.lineTo(x + 2, y - 9); g.lineTo(x + 3, y - 3); g.lineTo(x + 10, y - 2); g.lineTo(x + 10, y + 1); g.lineTo(x - 4, y + 1); g.closePath(); paint(g, GOLD); }
     });
     g.restore();
@@ -280,5 +300,5 @@ var HikeFun = (function () {
     g.restore();
   }
 
-  return { head: head, face: face, body: body, sleeve: sleeve, legs: legs, feet: feet, back: back, held: held, hands: hands, shoulder: shoulder, follow: follow };
+  return { tuxFront: tuxFront, head: head, face: face, body: body, sleeve: sleeve, legs: legs, feet: feet, back: back, held: held, hands: hands, shoulder: shoulder, follow: follow };
 })();
