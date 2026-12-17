@@ -98,7 +98,7 @@ var HikeChat = (function () {
     switch (anim) {
       case "wave": case "slap": case "salute": return { arm: anim };
       case "reach": return { arm: "reach" };
-      case "dance": return { cheer: true, lift: bounce(t), pose: Math.floor(t * 4) };
+      case "dance": return groove(t, 0);
       case "cheer": case "tree": return { cheer: true };
       case "pump": return { arm: t % 0.6 < 0.3 ? "reach" : "salute" };
       case "sway": return { bow: Math.sin(t * 4) * 0.15 };
@@ -110,6 +110,18 @@ var HikeChat = (function () {
       default: return {};
     }
   }
+  // Dance moves (owner, Dec 17 2026: "Dance party needs better dance moves"): a little routine, one move a second, both
+  // dancers in step: the disco point (Saturday Night Fever, hips swinging), raise the roof, the robot (stiff and
+  // jerky, no bounce), the sprinkler. The moves and their order are Claude's picks.
+  /** @param {number} t seconds in @param {number} off the other dancer's feet are a step apart
+   * @returns {{ arm?: string, cheer?: boolean, bow?: number, lift?: number, pose?: number }} */
+  function groove(t, off) {
+    var move = Math.floor(t) % 4;
+    if (move === 0) return { arm: "disco", bow: Math.sin(t * Math.PI * 4) * 0.14, lift: bounce(t) * 0.4, pose: Math.floor(t * 4) + off };
+    if (move === 1) return { cheer: true, lift: bounce(t * 1.5) * 1.4, pose: Math.floor(t * 6) + off };
+    if (move === 2) return { arm: "robot", bow: (Math.floor(t * 3) % 2) * 0.08, pose: Math.floor(t * 3) + off };
+    return { arm: "sprinkler", lift: bounce(t * 2) * 0.3, pose: Math.floor(t * 8) + off };
+  }
   /** a dancer's bounce @param {number} t */
   function bounce(t) { return Math.abs(Math.sin(t * Math.PI * 2)) * 7; }
   // How the hiker coming down moves (drawn facing you, mirrored, so +dx is toward you).
@@ -117,7 +129,7 @@ var HikeChat = (function () {
   function them(anim, t) {
     switch (anim) {
       case "wave": return { wave: true };
-      case "dance": return { cheer: true, lift: bounce(t), pose: Math.floor(t * 4) + 1 };
+      case "dance": return groove(t, 1);
       case "cheer": return { cheer: true };
       case "reach": case "salute": return { arm: anim };
       case "pump": return { arm: t % 0.6 < 0.3 ? "reach" : "salute" };

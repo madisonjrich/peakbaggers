@@ -18,10 +18,16 @@ var HikeNew = (function () {
   function now() { return performance.now() / 1000; }
 
   // ---- looks ----
-  /** Rainbow: arms one colour, legs and body another, moving on a colour each step. @param {string[]} wear @param {number} step */
-  function sleeve(wear, step) { return has(wear, "rainbow") ? RAINBOW[step % 7] : ""; }
+  /** Rainbow suit: each leg, the body, each arm and the backpack a different colour, every one moving on a colour
+   * each step (owner, Dec 17 2026: "Move rainbow suit into body. Make sure each arm, each leg, and the body are a
+   * different color that all change, and the backpack color should change also with every step"). part: 0 and 1 the
+   * legs, 2 the body, 3 the front arm, 4 the other arm, 5 the pack. "" if not worn.
+   * @param {string[]} wear @param {number} step @param {number} part */
+  function rain(wear, step, part) { return has(wear, "rainbow") ? RAINBOW[(step + part) % 7] : ""; }
   /** @param {string[]} wear @param {number} step */
-  function legs(wear, step) { return has(wear, "rainbow") ? RAINBOW[(step + 3) % 7] : ""; }
+  function sleeve(wear, step) { return rain(wear, step, 3); }
+  /** @param {string[]} wear @param {number} step */
+  function legs(wear, step) { return rain(wear, step, 2); }
   /** You are a tent (owner: "hiker becomes a tent that sits in the middle of the trail and doesn't move"): a yellow
    * A-frame with the door zipped and someone asleep inside. @param {CanvasRenderingContext2D} g */
   function tent(g) {
@@ -52,7 +58,7 @@ var HikeNew = (function () {
       g.fillStyle = GOLD; g.beginPath(); g.arc(hx, top - 0.4, 1.4, 0, Math.PI * 2); g.fill();
     }
     if (has(wear, "fedora")) { // grey fedora, black band, a flap hanging down the back of the neck (dice are in the pocket: body())
-      g.beginPath(); g.moveTo(hx - rad - 2, top + 3); g.lineTo(hx - rad - 4, hy + rad * 0.9); g.lineTo(hx - rad * 0.35, hy + rad * 0.9); g.lineTo(hx - rad * 0.2, top + 3); g.closePath(); paint(g, "#5a5d63", 1); // the flap, down the back of the head only, off the face (owner, Dec 17 2026: "The fedora flap needs to be on the back. Right now, it covers the face")
+      g.beginPath(); g.moveTo(hx - rad - 2, top + 3); g.lineTo(hx - rad - 4, hy + rad * 0.9); g.lineTo(hx - rad * 0.95, hy + rad * 0.9); g.lineTo(hx - rad * 0.9, top + 3); g.closePath(); paint(g, "#5a5d63", 1); // narrower so it stays off the face (owner, Dec 17 2026: "don't make it quite as wide. It's covering part of the face") // the flap, down the back of the head only, off the face (owner, Dec 17 2026: "The fedora flap needs to be on the back. Right now, it covers the face")
       g.beginPath(); g.ellipse(hx, top + 3, rad + 7, 2.6, 0, 0, Math.PI * 2); paint(g, "#6b6e75");
       g.beginPath(); g.moveTo(hx - rad + 1, top + 3); g.lineTo(hx - rad + 2.5, top - 7); g.quadraticCurveTo(hx, top - 3, hx + rad - 2.5, top - 7); g.lineTo(hx + rad - 1, top + 3); g.closePath(); paint(g, "#6b6e75");
       g.fillStyle = INK; g.fillRect(hx - rad + 1.3, top - 0.5, 2 * rad - 2.6, 2.5);
@@ -243,5 +249,5 @@ var HikeNew = (function () {
     });
   }
 
-  return { has: has, sleeve: sleeve, legs: legs, tent: tent, head: head, body: body, back: back, held: held, mine: mine, hands: hands, follow: follow };
+  return { has: has, sleeve: sleeve, rain: rain, legs: legs, tent: tent, head: head, body: body, back: back, held: held, mine: mine, hands: hands, follow: follow };
 })();

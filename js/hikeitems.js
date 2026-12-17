@@ -29,81 +29,102 @@ var HikeItems = (function () {
   // "About every 200 steps is the right rate for unlocking things", then "Mix the backpack and color unlocks in with
   // the other accessories, and up that to every 250 steps": everything unlocked by steps is one every 250 steps
   // (250 to 16,000), accessories in the approved order with a pack or colour every fifth or so (winter items match
-  // their summer item). Only plain Left/Right steps count toward them (js/screens/hike.js step()).
+  // their summer item). Dec 17 2026: every 800 steps instead (see the weapons note below). Only plain Left/Right steps count toward them (js/screens/hike.js step()).
   /** Backpacks. The fanny pack is free. @type {{ id: string, name: string, by: UnlockBy, need: number, what: string }[]} */
   var PACKS = [
     { id: "fanny", name: "Fanny pack", by: "steps", need: 0, what: "Travelling light. Maybe too light." },
-    { id: "day", name: "Daypack", by: "steps", need: 750, what: "Light, everything you need for a day hike." },
-    { id: "ruck", name: "Canvas rucksack", by: "steps", need: 3250, what: "Round and a little lumpy. A classic." },
-    { id: "big", name: "Overnight pack", by: "steps", need: 5750, what: "Tall, with a sleeping pad rolled underneath." },
-    { id: "frame", name: "Frame pack", by: "steps", need: 8250, what: "An old-school external frame." },
-    { id: "tower", name: "Extra tall pack", by: "steps", need: 10750, what: "Taller than you. It flops with every step." },
-    { id: "sled", name: "Expedition sled", by: "steps", need: 13250, what: "Pulled behind you on a rope. For the winter 46." },
-    { id: "balloon", name: "Balloon pack", by: "steps", need: 15750, what: "A pack with balloons tied on. What could go wrong?" } // js/hikeballoon.js
+    { id: "day", name: "Daypack", by: "steps", need: 3200, what: "Light, everything you need for a day hike." },
+    { id: "ruck", name: "Canvas rucksack", by: "steps", need: 10400, what: "Round and a little lumpy. A classic." },
+    { id: "big", name: "Overnight pack", by: "steps", need: 15200, what: "Tall, with a sleeping pad rolled underneath." },
+    { id: "frame", name: "Frame pack", by: "steps", need: 20800, what: "An old-school external frame." },
+    { id: "tower", name: "Extra tall pack", by: "steps", need: 24800, what: "Taller than you. It flops with every step." },
+    { id: "sled", name: "Expedition sled", by: "steps", need: 29600, what: "Pulled behind you on a rope. For the winter 46." },
+    { id: "balloon", name: "Balloon pack", by: "steps", need: 32800, what: "A pack with balloons tied on. What could go wrong?" } // js/hikeballoon.js
   ];
-  /** Pack colours: the rainbow (owner, Dec 12 2026), red free, the rest by steps. Each pack keeps its own colour.
+  /** Pack colours: the rainbow (owner, Dec 12 2026), red, black and white free, the rest by steps, at the end of the
+   * unlock list (owner, Dec 17 2026: "Make the color unlock options farther down on the list. They're not that exciting"). Each pack keeps its own colour.
    * @type {{ name: string, hex: string, need: number }[]} */
   var COLOURS = [
-    { name: "Red", hex: "#D21219", need: 0 }, { name: "Orange", hex: "#F07F1A", need: 2000 }, { name: "Yellow", hex: "#F8BA0F", need: 4500 },
-    { name: "Green", hex: "#047A3B", need: 7000 }, { name: "Blue", hex: "#3A9FD8", need: 9500 }, { name: "Indigo", hex: "#3F4AA8", need: 12000 }, { name: "Violet", hex: "#8B4FB0", need: 14500 }
+    { name: "Red", hex: "#D21219", need: 0 }, { name: "Orange", hex: "#F07F1A", need: 49600 }, { name: "Yellow", hex: "#F8BA0F", need: 50400 },
+    { name: "Green", hex: "#047A3B", need: 51200 }, { name: "Blue", hex: "#3A9FD8", need: 52000 }, { name: "Indigo", hex: "#3F4AA8", need: 52800 }, { name: "Violet", hex: "#8B4FB0", need: 53600 },
+    // Black, white and 20 more (owner, Dec 17 2026: "They had a black option and a white option for the pack color. Add
+    // 20 more color options also"; the 20 and their shades are Claude's picks)
+    { name: "Black", hex: "#1d1d1d", need: 0 }, { name: "White", hex: "#ffffff", need: 0 }, // free, like Red (Claude's reading of "they had")
+    { name: "Grey", hex: "#8a8d94", need: 54400 }, { name: "Brown", hex: "#8a4b16", need: 55200 }, { name: "Tan", hex: "#d2b48c", need: 56000 },
+    { name: "Khaki", hex: "#a39a5c", need: 56800 }, { name: "Olive", hex: "#6b6b1f", need: 57600 }, { name: "Lime", hex: "#8cc63f", need: 58400 },
+    { name: "Mint", hex: "#8EE0A8", need: 59200 }, { name: "Teal", hex: "#0f8a8a", need: 60000 }, { name: "Turquoise", hex: "#30c5c0", need: 60800 },
+    { name: "Sky", hex: "#9ad0f0", need: 61600 }, { name: "Navy", hex: "#1c2b5a", need: 62400 }, { name: "Lavender", hex: "#b9a6e0", need: 63200 },
+    { name: "Plum", hex: "#5e2750", need: 64000 }, { name: "Pink", hex: "#f4a7c0", need: 64800 }, { name: "Hot pink", hex: "#e0287d", need: 65600 },
+    { name: "Maroon", hex: "#6e1423", need: 66400 }, { name: "Coral", hex: "#f2735a", need: 67200 }, { name: "Peach", hex: "#f7c59f", need: 68000 },
+    { name: "Gold", hex: "#c9a227", need: 68800 }, { name: "Silver", hex: "#c4c8cf", need: 69600 }
   ];
   /** Accessory categories: one item worn from each (owner, Dec 12 2026: "group them in categories to turn them on or off"). */
-  var CATS = [["head", "Head"], ["face", "Face"], ["hands", "Hands"], ["body", "Body"], ["feet", "Feet"], ["back", "On your back"], ["friends", "Friends"], ["looks", "Looks"]];
+  var CATS = [["head", "Head"], ["face", "Face"], ["hands", "Hands"], ["body", "Body"], ["feet", "Feet"], ["back", "On your back"], ["friends", "Friends"], ["weapons", "Weapons"]];
   /** Accessories. Winter ones (swap = the summer one they stand in for, Dec 21 to Mar 21; owner: "just swapped in place
    * of some of the summer accessories") take the summer one's place and unlock. Drawings: js/hikewear.js, js/hikefun.js.
    * @type {Gear[]} */
   var GEAR = [
-    { id: "bandana", name: "Bandana", cat: "head", by: "steps", need: 500, what: "Red, tied round your forehead." },
-    { id: "shades", name: "Sunglasses", cat: "face", by: "steps", need: 1000, what: "Very cool. Very dark." },
-    { id: "hat", name: "Sun hat", cat: "head", by: "steps", need: 1500, what: "A wide brim for the open summits. Not wind-proof." },
-    { id: "lamp", name: "Headlamp", cat: "head", by: "steps", need: 1750, what: "For the alpine start. The beam reaches the edge of the screen." },
-    { id: "gaiters", name: "Gaiters", cat: "feet", by: "steps", need: 2500, what: "Keeps the mud out of your boots. Mostly." },
-    { id: "poncho", name: "Rain poncho", cat: "body", by: "steps", need: 2750, what: "Bright yellow. Covers you and your pack." },
-    { id: "guitar", name: "Lean-to guitar", cat: "back", by: "steps", need: 3000, what: "Someone has to play at the lean-to." },
+    { id: "bandana", name: "Bandana", cat: "head", by: "steps", need: 2400, what: "Red, tied round your forehead." },
+    // Sunglasses deleted (owner, Dec 17 2026: "Delete sunglasses.")
+    { id: "hat", name: "Sun hat", cat: "head", by: "steps", need: 6400, what: "A wide brim for the open summits. Not wind-proof." },
+    { id: "lamp", name: "Headlamp", cat: "head", by: "steps", need: 7200, what: "For the alpine start. The beam reaches the edge of the screen." },
+    { id: "gaiters", name: "Gaiters", cat: "feet", by: "steps", need: 8000, what: "Keeps the mud out of your boots. Mostly." },
+    { id: "poncho", name: "Rain poncho", cat: "body", by: "steps", need: 8800, what: "Bright yellow. Covers you and your pack." },
+    { id: "guitar", name: "Lean-to guitar", cat: "back", by: "steps", need: 9600, what: "Someone has to play at the lean-to." },
     // Black flies: moved from the Peak Power-ups to a face accessory (owner, Dec 17 2026, in the ratings sheet). Unlock
-    // step is Claude's pick (the first free 250-step slot); asked.
-    { id: "flies", name: "Black flies", cat: "face", by: "steps", need: 13500, what: "A cloud of black flies follows your head. Very realistic." },
-    { id: "bugnet", name: "Bug net", cat: "face", by: "steps", need: 3500, what: "For black fly season. You look like a beekeeper." },
-    { id: "snorkel", name: "Snorkel and fins", cat: "feet", by: "steps", need: 3750, what: "For the wet sections. While you wear them, the animals are sea creatures." },
-    { id: "beaver", name: "Beaver", cat: "friends", by: "steps", need: 250, what: "From the notebook on the Dix trip. Waddles along behind you." }, // owner, Dec 15 2026; unlock = Claude's call
-    { id: "partyshark", name: "Shark in a party hat", cat: "friends", by: "steps", need: 1250, what: "Also from the notebook. Swims along behind you, on dry land." }, // owner, Dec 15 2026; unlock = Claude's call
-    { id: "loki", name: "Little Loki", cat: "friends", by: "steps", need: 4000, what: "A little cat that follows you up the trail." },
-    { id: "rock", name: "Big rock", cat: "hands", by: "steps", need: 4250, what: "Carried out in front of you instead of a pole. No reason." },
-    { id: "cape", name: "Cape", cat: "body", by: "steps", need: 5000, what: "Red, flowing behind you. Heroic." },
-    { id: "flops", name: "Flip-flops", cat: "feet", by: "steps", need: 5500, what: "Not recommended for the 46. Flip, flop." },
-    { id: "chipmunk", name: "Chipmunk on your shoulder", cat: "friends", by: "steps", need: 6000, what: "It came for the trail mix and stayed." },
-    { id: "cowboy", name: "Cowboy hat", cat: "head", by: "steps", need: 6250, what: "Yeehaw, but in the Adirondacks." },
-    { id: "cone", name: "Stewart's ice cream cone", cat: "hands", by: "steps", need: 6500, what: "Two scoops. It doesn't melt. It's a simulator." },
-    { id: "blade", name: "Shardblade", cat: "hands", by: "vpeaks", need: 1, what: "A comically large sword. Earned on your first simulator summit." },
-    { id: "kilt", name: "Kilt", cat: "body", by: "vpeaks", need: 3, what: "Green tartan. Swishes." },
-    { id: "viking", name: "Viking helmet", cat: "head", by: "vpeaks", need: 5, what: "Two horns. Very historically wrong." },
-    { id: "boombox", name: "Boombox", cat: "hands", by: "vpeaks", need: 7, what: "Carried on your shoulder. Please don't do this on a real trail." },
-    { id: "parrot", name: "Parrot on your shoulder", cat: "friends", by: "vpeaks", need: 9, what: "Red, green and loud." },
-    { id: "map", name: "Paper map", cat: "hands", by: "vpeaks", need: 11, what: "Held open in front of you. Never folds back the same way." },
-    { id: "canoe", name: "Canoe carried over your head", cat: "head", by: "vpeaks", need: 13, what: "For the next carry. There is no next carry." },
-    { id: "tutu", name: "Tutu", cat: "body", by: "vpeaks", need: 15, what: "Pink and bouncy." },
-    { id: "jetpack", name: "Jetpack", cat: "back", by: "vpeaks", need: 17, what: "Little flames. Doesn't do anything. Sorry." },
-    { id: "pirate", name: "Pirate hat", cat: "head", by: "vpeaks", need: 19, what: "Arr." },
-    { id: "clown", name: "Clown shoes", cat: "feet", by: "vpeaks", need: 21, what: "Very long. Very red." },
-    { id: "llama", name: "Pack llama", cat: "friends", by: "vpeaks", need: 24, what: "A llama walks behind you, carrying your stuff." },
-    { id: "wizard", name: "Wizard hat", cat: "head", by: "vpeaks", need: 26, what: "Tall, blue, with stars." },
-    { id: "disco", name: "Disco ball", cat: "hands", by: "vpeaks", need: 28, what: "Floats over your head, spinning, lights going round." },
-    { id: "tux", name: "Tuxedo", cat: "body", by: "vpeaks", need: 30, what: "Black tie on the summit." },
-    { id: "bubbles", name: "Bubble machine", cat: "back", by: "vpeaks", need: 32, what: "Bubbles float out behind you." },
-    { id: "gold", name: "Golden boots", cat: "feet", by: "vpeaks", need: 34, what: "Shiny." },
-    { id: "trophy", name: "Trophy", cat: "hands", by: "vpeaks", need: 38, what: "Held over your head. For what? Who cares." },
-    { id: "babymoose", name: "Baby moose friend", cat: "friends", by: "vpeaks", need: 40, what: "A baby moose trots along behind you." },
-    { id: "crown", name: "Crown", cat: "head", by: "vpeaks", need: 42, what: "Gold. You're the king of the mountain." },
-    { id: "check", name: "Million dollar check", cat: "hands", by: "vpeaks", need: 46, what: "One million dollars, held over your head. You can definitely use it in real life (maybe)." },
-    { id: "goggles", name: "Goggles", cat: "face", by: "steps", need: 1000, winter: true, swap: "shades", what: "For the wind on the summits." },
-    { id: "woolhat", name: "Wool hat", cat: "head", by: "steps", need: 1500, winter: true, swap: "hat", what: "Striped, with a pom-pom." },
-    { id: "spikes", name: "Microspikes", cat: "feet", by: "steps", need: 2500, winter: true, swap: "gaiters", what: "Little spikes on your boots for the ice." },
-    { id: "puffy", name: "Puffy jacket", cat: "body", by: "steps", need: 2750, winter: true, swap: "poncho", what: "Very puffy, sleeves too. Very warm." },
-    { id: "clava", name: "Balaclava", cat: "face", by: "steps", need: 3500, winter: true, swap: "bugnet", what: "Only your eyes show." },
-    { id: "shoes", name: "Snowshoes", cat: "feet", by: "steps", need: 3750, winter: true, swap: "snorkel", what: "Old-school woven snowshoes. They leave big prints." },
-    { id: "suit", name: "Expedition suit", cat: "body", by: "steps", need: 5000, winter: true, swap: "cape", what: "A one-piece down suit with a fur hood. For Everest, or Marcy in February." },
-    { id: "skis", name: "Skis", cat: "feet", by: "steps", need: 5500, winter: true, swap: "flops", what: "Hold the Ski button to glide. Downhill is fast. Uphill you slide backwards." }
+    // step is Claude's pick (now on the 800-step list with the rest); asked.
+    { id: "flies", name: "Black flies", cat: "face", by: "steps", need: 30400, what: "A cloud of black flies follows your head. Very realistic." },
+    { id: "bugnet", name: "Bug net", cat: "face", by: "steps", need: 11200, what: "For black fly season. You look like a beekeeper." },
+    { id: "snorkel", name: "Snorkel and fins", cat: "feet", by: "steps", need: 12000, what: "For the wet sections. While you wear them, the animals are sea creatures." },
+    { id: "beaver", name: "Beaver", cat: "friends", by: "steps", need: 800, what: "From the notebook on the Dix trip. Waddles along behind you." }, // owner, Dec 15 2026; unlock = Claude's call
+    { id: "partyshark", name: "Shark in a party hat", cat: "friends", by: "steps", need: 4800, what: "Also from the notebook. Swims along behind you, on dry land." }, // owner, Dec 15 2026; unlock = Claude's call
+    { id: "loki", name: "Little Loki", cat: "friends", by: "steps", need: 1600, what: "A little cat that follows you up the trail." },
+    { id: "rock", name: "Big rock", cat: "hands", by: "steps", need: 12800, what: "Carried out in front of you instead of a pole. No reason." },
+    { id: "cape", name: "Cape", cat: "body", by: "steps", need: 13600, what: "Red, flowing behind you. Heroic." },
+    { id: "flops", name: "Flip-flops", cat: "feet", by: "steps", need: 14400, what: "Not recommended for the 46. Flip, flop." },
+    { id: "chipmunk", name: "Chipmunk on your shoulder", cat: "friends", by: "steps", need: 16000, what: "It came for the trail mix and stayed." },
+    { id: "cowboy", name: "Cowboy hat", cat: "head", by: "steps", need: 16800, what: "Yeehaw, but in the Adirondacks." },
+    { id: "cone", name: "Stewart's ice cream cone", cat: "hands", by: "steps", need: 17600, what: "Two scoops. It doesn't melt. It's a simulator." },
+    { id: "blade", name: "Shardblade", cat: "weapons", by: "vpeaks", need: 46, what: "A comically large sword, the biggest of them all. Earned on your 46th virtual peak." },
+    { id: "kilt", name: "Kilt", cat: "body", by: "steps", need: 33600, what: "Green tartan. Swishes." },
+    { id: "viking", name: "Viking helmet", cat: "head", by: "steps", need: 34400, what: "Two horns. Very historically wrong." },
+    { id: "boombox", name: "Boombox", cat: "hands", by: "steps", need: 35200, what: "Carried on your shoulder. Please don't do this on a real trail." },
+    { id: "parrot", name: "Parrot on your shoulder", cat: "friends", by: "steps", need: 36000, what: "Red, green and loud." },
+    { id: "map", name: "Paper map", cat: "hands", by: "steps", need: 36800, what: "Held open in front of you. Never folds back the same way." },
+    { id: "canoe", name: "Canoe carried over your head", cat: "head", by: "steps", need: 37600, what: "For the next carry. There is no next carry." },
+    { id: "tutu", name: "Tutu", cat: "body", by: "steps", need: 38400, what: "Pink and bouncy." },
+    { id: "jetpack", name: "Jetpack", cat: "back", by: "steps", need: 39200, what: "Little flames. Doesn't do anything. Sorry." },
+    { id: "pirate", name: "Pirate hat", cat: "head", by: "steps", need: 40000, what: "Arr." },
+    { id: "clown", name: "Clown shoes", cat: "feet", by: "steps", need: 40800, what: "Very long. Very red." },
+    { id: "llama", name: "Pack llama", cat: "friends", by: "steps", need: 41600, what: "A llama walks behind you, carrying your stuff." },
+    { id: "wizard", name: "Wizard hat", cat: "head", by: "steps", need: 42400, what: "Tall, blue, with stars." },
+    { id: "disco", name: "Disco ball", cat: "hands", by: "steps", need: 43200, what: "Floats over your head, spinning, lights going round." },
+    { id: "tux", name: "Tuxedo", cat: "body", by: "steps", need: 44000, what: "Black tie on the summit." },
+    { id: "bubbles", name: "Bubble machine", cat: "back", by: "steps", need: 44800, what: "Bubbles float out behind you." },
+    { id: "gold", name: "Golden boots", cat: "feet", by: "steps", need: 45600, what: "Shiny." },
+    { id: "trophy", name: "Trophy", cat: "hands", by: "steps", need: 46400, what: "Held over your head. For what? Who cares." },
+    { id: "babymoose", name: "Baby moose friend", cat: "friends", by: "steps", need: 47200, what: "A baby moose trots along behind you." },
+    { id: "crown", name: "Crown", cat: "head", by: "steps", need: 48000, what: "Gold. You're the king of the mountain." },
+    { id: "check", name: "Million dollar check", cat: "hands", by: "steps", need: 48800, what: "One million dollars, held over your head. You can definitely use it in real life (maybe)." },
+    { id: "goggles", name: "Goggles", cat: "face", by: "steps", need: 30400, winter: true, swap: "flies", /* in place of the black flies since Sunglasses went (Claude's call) */ what: "For the wind on the summits." },
+    { id: "woolhat", name: "Wool hat", cat: "head", by: "steps", need: 6400, winter: true, swap: "hat", what: "Striped, with a pom-pom." },
+    { id: "spikes", name: "Microspikes", cat: "feet", by: "steps", need: 8000, winter: true, swap: "gaiters", what: "Little spikes on your boots for the ice." },
+    { id: "puffy", name: "Puffy jacket", cat: "body", by: "steps", need: 8800, winter: true, swap: "poncho", what: "Very puffy, sleeves too. Very warm." },
+    { id: "clava", name: "Balaclava", cat: "face", by: "steps", need: 11200, winter: true, swap: "bugnet", what: "Only your eyes show." },
+    { id: "shoes", name: "Snowshoes", cat: "feet", by: "steps", need: 12000, winter: true, swap: "snorkel", what: "Old-school woven snowshoes. They leave big prints." },
+    { id: "suit", name: "Expedition suit", cat: "body", by: "steps", need: 13600, winter: true, swap: "cape", what: "A one-piece down suit with a fur hood. For Everest, or Marcy in February." },
+    { id: "skis", name: "Skis", cat: "feet", by: "steps", need: 14400, winter: true, swap: "flops", what: "Hold the Ski button to glide. Downhill is fast. Uphill you slide backwards." }
   ];
+  // Virtual peak rewards are all weapons now, one per virtual peak 1 to 45 (js/hikeweapons.js), with the Shardblade at 46
+  // (owner, Dec 17 2026: "The virtual peak completion rewards should be weapons", "Everything else moves to a step
+  // count, and change the unlocks to every 800 steps", "the Shard Blade should be the biggest"). Every step unlock is
+  // now 800 steps apart, in the old order, with the old virtual peak accessories after the rest in their old order
+  // (Claude's pick), and Little Loki, Hector and Edna and Rex in the first 10 (owner, Dec 17 2026: "Little Loki,
+  // Hector, Edna, and Rex should be somewhere in the first 10 unlocks"; slots 2, 5 and 8 are Claude's pick).
+  HikeWeapons.LIST.forEach(function (w, i) { GEAR.push({ id: w.id, name: w.name, cat: "weapons", by: "vpeaks", need: i + 1, what: w.what }); });
+  // Blades of Chaos: was a step accessory (new idea, Dec 16 2026); owner, Dec 17 2026: "Blades of Chaos can be moved to a
+  // virtual peak weapon". Virtual peak 45, just under the Shardblade (Claude's pick). Still held in both hands.
+  GEAR.push({ id: "chaos", name: "Blades of Chaos", cat: "weapons", by: "vpeaks", need: 45, what: "Two flaming blades on chains. Very good at clearing blowdown." });
   // NEW IDEAS, Dec 16 2026 (owner's list): drafts, seen only in developer mode until the owner puts each one in the
   // game. Names are the owner's; taglines, categories and unlocks are Claude's first drafts (the owner edits them in
   // developer mode). Head and face things are drawn facing you, because most avatars are front-facing photos (owner).
@@ -111,26 +132,24 @@ var HikeItems = (function () {
   /** @param {string} id @param {string} name @param {string} cat @param {number} need @param {string} what @param {boolean} [todo] @returns {Gear} */
   function idea(id, name, cat, need, what, todo) { return { id: id, name: name, cat: cat, by: "steps", need: need, what: what, draft: true, todo: !!todo }; }
   GEAR.push(
-    idea("yogamat", "Yoga mat", "back", 7250, "Rolled up on your pack. Downward dog at every summit, whether the crew likes it or not."),
-    idea("sabres", "Sabres hat", "head", 7500, "Blue and gold. This is the year. It's always the year."),
-    idea("sizzle", "Mr. Sizzle's hat", "head", 7750, "Only Mr. Sizzle knows where it's been.", true),
-    idea("rockband", "Rock Band guitar", "hands", 8000, "Five coloured buttons, no strings. Expert mode on the switchbacks."),
-    idea("fitsource", "Fit Source shirt", "body", 8500, "The gym shirt, on a mountain. The mountain is the gym now. It says Fit Source on it."),
-    idea("pillows", "Pillow pack", "back", 9000, "Three pillows on top. Sleep is part of the plan."),
-    idea("slick", "Slicked-back hair", "head", 9750, "A whole tub of gel. Not one hair moves on the summit of Marcy."),
-    idea("fedora", "Cool fedora and dice", "head", 10250, "Fedora with a flap hanging down the back, and two dice in your pocket."),
-    idea("complex", "Really complicated shirt", "body", 10500, "Normal shape, complicated pattern: lots of different coloured lines in a maze."),
-    idea("sleeve", "Safe hand sleeve", "hands", 11000, "For modesty. A long sleeve that covers the left hand."),
-    idea("chaos", "Blades of Chaos", "hands", 11250, "Two flaming blades on chains. Very good at clearing blowdown."),
-    idea("pikachu", "1998 Pikachu Illustrator card", "hands", 11500, "Held up high in its case. Worth more than every car at the trailhead."),
-    idea("tommy", "Tommy gun", "hands", 11750, "Called out directly as leftover mob-movie gear."),
-    idea("bucatini", "Bucatini", "hands", 12250, "One very long noodle, trailing behind you. It's hollow. Nobody knows why."),
-    idea("sevens", "Sevens food", "hands", 12750, "A latte, with 7S on the side."),
-    idea("tugger", "TC Tugger's", "body", 14250, "A shirt with a knob on the belly, for pulling it off your belly."),
-    idea("rainbow", "Rainbow", "looks", 14750, "Arms, legs and body in every colour. Can be seen from Vermont."),
-    idea("tent", "Tent", "looks", 15250, "You are a tent. You sit in the middle of the trail. Tents don't hike: your taps do nothing."),
-    idea("rex", "Rex (ghost)", "friends", 15500, "The ghost of a bearded dragon."),
-    idea("hectoredna", "Hector and Edna", "friends", 16000, "One black cat, one black cat with white on the chest. The black cat is bigger.")
+    idea("yogamat", "Yoga mat", "back", 18400, "Rolled up on your pack. Downward dog at every summit, whether the crew likes it or not."),
+    idea("sabres", "Sabres hat", "head", 19200, "Blue and gold. This is the year. It's always the year."),
+    // Mr. Sizzle's hat deleted (owner, Dec 17 2026: "Delete the Mr. Sizzles head." "Hat")
+    idea("rockband", "Rock Band guitar", "hands", 20000, "Five coloured buttons, no strings. Expert mode on the switchbacks."),
+    idea("fitsource", "Fit Source shirt", "body", 21600, "The gym shirt, on a mountain. The mountain is the gym now. It says Fit Source on it."),
+    idea("pillows", "Pillow pack", "back", 22400, "Three pillows on top. Sleep is part of the plan."),
+    // Slicked-back hair deleted (owner, Dec 17 2026: "Delete slipped-back hair.")
+    idea("fedora", "Cool fedora and dice", "head", 23200, "Fedora with a flap hanging down the back, and two dice in your pocket."),
+    idea("complex", "Really complicated shirt", "body", 24000, "Normal shape, complicated pattern: lots of different coloured lines in a maze."),
+    idea("sleeve", "Safe hand sleeve", "hands", 25600, "For modesty. A long sleeve that covers the left hand."),
+    idea("pikachu", "1998 Pikachu Illustrator card", "hands", 26400, "Held up high in its case. Worth more than every car at the trailhead."),
+    idea("tommy", "Tommy gun", "hands", 27200, "Called out directly as leftover mob-movie gear."),
+    idea("bucatini", "Bucatini noodle", "hands", 28000, "One very long noodle, trailing behind you. It's hollow. Nobody knows why."),
+    idea("sevens", "Sevens latte", "hands", 28800, "A latte, with 7S on the side."),
+    idea("tugger", "TC Tugger's", "body", 31200, "A shirt with a knob on the belly, for pulling it off your belly."),
+    idea("rainbow", "Rainbow suit", "body", 32000, "Each arm, each leg, the body and your pack a different colour, all changing with every step. Can be seen from Vermont."),
+    idea("rex", "Rex (ghost)", "friends", 5600, "The ghost of a bearded dragon."),
+    idea("hectoredna", "Hector and Edna", "friends", 4000, "One black cat, one black cat with white on the chest. The black cat is bigger.")
   );
   // Unlock order (owner, Dec 17 2026: "alternate 1 powerup with no strength gain 2 power up with step advantage 3 powerup
   // with a short burst / animation / ride ahead", then "Spread each type evenly"): 5 no-gain (Moonwalk, Calf workout,
@@ -183,6 +202,9 @@ var HikeItems = (function () {
     { id: "skates", name: "Ice skates", by: "peaks", need: 30, kind: "deck", winter: true, swap: "blades", what: "Lace up: skate Left and Right (hold one to coast with the slope), and a jumping 360 Trick.", secs: S, mult: 2, cheat: false, look: "skates" },
     { id: "slide", name: "Butt slide", by: "peaks", need: 16, kind: "hold", winter: true, swap: "glider", what: "Hold the button and sit down. On steep downhills you slide, fast. Anywhere else you scoot along on your bottom.", secs: S, mult: 1, cheat: false, look: "slide" },
     { id: "sled2", name: "Snowmobile", by: "peaks", need: 34, kind: "hold", winter: true, swap: "golf", what: "Hold the button to drive.", secs: S, mult: 1, cheat: false, rate: 180, look: "snowmobile" },
+    // Tent: was a Looks accessory (new idea, Dec 16 2026); owner, Dec 17 2026: "Move tent to a peak power-up." Peak 44
+    // (the first free one; a no-gain power like Tiny and Slow) is Claude's pick.
+    { id: "tent", name: "Tent", by: "peaks", need: 44, kind: "switch", what: "You are a tent. You sit in the middle of the trail. Tents don't hike: your taps do nothing.", secs: S, mult: 0, cheat: false },
     { id: "heli", name: "Helicopter", by: "peaks", need: 46, kind: "ride", what: "A helicopter flies you high over the mountain, 100 steps closer to the next summit. A hike that uses it doesn't count for the badge.", secs: S, mult: 1, cheat: true } // always last (owner)
   ];
   // Calf workout deleted (owner, Dec 17 2026: "Delete calf workout."); it shared peak 15 with the Cannon, so nothing moved.
@@ -201,7 +223,7 @@ var HikeItems = (function () {
   );
   // Approved by the owner on the unlock list page (Dec 16 2026, ticked OK): out of drafts and into the game for everyone.
   // Mr. Sizzle's hat is approved too but waits for its drawing (owner sent a picture to copy), so it stays a draft.
-  var APPROVED = ["fitsource", "pillows", "fedora", "sleeve", "pikachu", "bucatini", "sevens", "scooter", "dirtbike", "atv", "boat", "jet"];
+  var APPROVED = ["rex", "hectoredna", "fitsource", "pillows", "fedora", "sleeve", "pikachu", "bucatini", "sevens", "scooter", "dirtbike", "atv", "boat", "jet"];
   /** @param {{ id: string, draft?: boolean }} k */
   function approve(k) { if (APPROVED.indexOf(k.id) >= 0) k.draft = false; }
   GEAR.forEach(approve); POWERS.forEach(approve);

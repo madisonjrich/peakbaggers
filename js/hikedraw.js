@@ -166,7 +166,7 @@ var HikeDraw = (function () {
     HikeWeather.front(g, w, h, wx, md.ms, step, v);
     g.restore();
     g.restore(); // the shake
-    if (t >= 0) HikeParty.front(g, w, h, t);
+    if (t >= 0) { HikeParty.front(g, w, h, t); HikeParty.banner(g, w, h, t); } // confetti, then the peak's name on top
   }
 
   // Clip to the sky: everything above the mountain's outline as drawn (owner, Dec 12 2026, round 7: "Weather should not

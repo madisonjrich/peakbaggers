@@ -29,7 +29,7 @@ var HikePowers = (function () {
   // gas, Take off, Gallop, Mow, Launch, Jump, Spin, Boing, Push, Eat gummy worms; the rest Claude's).
   /** @type {Record<string, string>} */
   var ACT = { bunny: "Hop", bigfoot: "Stomp", moonwalk: "Moonwalk",
-    tiny: "Shrink", angry: "Run!", giant: "Grow", magic: "Get a ride",
+    tiny: "Shrink", tent: "Pitch the tent", angry: "Run!", giant: "Grow", magic: "Get a ride",
     sloth: "Slow down", pogo: "Boing", tramp: "Bounce", bike: "Pedal", zip: "Zip", skate: "Hop on", bushwhack: "Bushwhack", blades: "Lace up",
     moosey: "Gallop", jump: "Jump", speed: "Speed walk", sugar: "Eat gummy worms", ninja: "Spin", cannon: "Light the fuse", glider: "Take off",
     horse: "Gallop", hotair: "Fire the burner", car: "Hit the gas", uni: "Pedal", rocket: "Launch",

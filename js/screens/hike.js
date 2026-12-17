@@ -306,6 +306,7 @@ var Hike = (function () {
   /** @param {Parts} p @param {string} [peak] the summit's name @param {boolean} [mock] */
   function celebrate(p, peak, mock) {
     p.party = performance.now();
+    HikeParty.named(peak || (p.r.peaks[0] ? p.r.peaks[0].name : "")); // the banner (the demo's party: this route's first peak)
     (function frame() {
       if (!p.scene.isConnected) return; // left the screen
       draw(p);
@@ -344,7 +345,7 @@ var Hike = (function () {
     if (HikePseudo.mapStop(p.game.steps)) { draw(p); setTimeout(function () { draw(p); }, 2100); return; } // the Paper map: stopped to check it (js/hikepseudo.js)
     if (!base && p.game.steps < p.r.steps) unlockNote(p, HikeGear.news(HikeGear.addStep));
     var game = p.game, now = Date.now(), slow = HikeGear.on("tiny") ? 0.25 : HikeGear.on("sloth") ? 0.5 : HikeGear.on("giant") ? 10 : 1; // Giant: 10 steps a step (owner, Dec 17 2026)
-    if (HikeGear.wearing("tent")) slow = 0;
+    if (HikeGear.on("tent")) slow = 0; // the Tent Peak Power-up: tents don't hike
     slow *= HikeWeather.drag(HikeWeather.at(HikeSim.at(p.r, game.steps).mi * 5280, HikeGear.winter())); // wind: half steps // the Tent look (new idea, Dec 16 2026): tents don't hike
     // a boost of 0 (the Calf workout: calf raises in place) really is 0, not "no boost"
     tap(p, (base || 1) * (game.boostEnd && game.boostEnd > now ? (typeof game.boost === "number" ? game.boost : 1) : 1) * slow);

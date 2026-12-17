@@ -71,20 +71,23 @@ var HikeSheet = (function () {
       return b;
     }));
     // Accessories in categories, one worn from each (owner, Dec 12 2026): only the unlocked ones, tap to put on or take off.
-    var offer = HikeGear.gearList();
+    // Tiles with a little picture, like the packs, and the same title font (owner, Dec 17 2026: "Accessory section: look
+    // like the backpack section with little previews, but only for the items that are unlocked", "Use the same title font").
+    var offer = HikeGear.gearList(), gearPics = /** @type {HTMLCanvasElement[]} */ ([]);
     var cats = HikeItems.CATS.map(function (c) {
       var mine = offer.filter(function (k) { return k.cat === c[0] && HikeGear.unlocked(k); });
       if (!mine.length) return null;
-      return h("div", { class: "gear-cat" }, h("p", null, c[1]), h("div", { class: "gear-chips" }, mine.map(function (k) {
+      return h("div", { class: "gear-cat" }, h("h3", { class: "gear-title" }, c[1]), h("div", { class: "gear-tiles" }, mine.map(function (k) {
         var worn = l.gear.indexOf(k.id) >= 0;
-        return h("button", { type: "button", class: "gear-chip" + (worn ? " on" : ""), "aria-pressed": String(worn), title: k.what,
+        var pic = /** @type {HTMLCanvasElement} */ (h("canvas", { class: "gear-tile-pic", "aria-hidden": "true" }));
+        pic.dataset.gear = k.id; gearPics.push(pic);
+        return h("button", { type: "button", class: "gear-tile" + (worn ? " on" : ""), "aria-pressed": String(worn), title: k.what,
           onclick: function () {
-            // owner, Dec 16 2026: sunglasses one crew member can't use; who is set on the private sheet (SimConfig tab). Wording is Claude's.
-            if (k.id === "shades" && !worn && HikeGear.noShades()) { full.textContent = "Sunglasses don't work for you. Nobody knows why."; return; }
             HikeGear.toggle("gear", k.id); redo();
-          } }, k.name, k.draft ? h("small", { class: "gear-new" }, "New") : null);
+          } }, pic, h("b", null, k.name), k.draft ? h("small", { class: "gear-new" }, "New") : null);
       })));
     });
+    requestAnimationFrame(function () { gearPics.forEach(function (c) { HikePreview.show(c, c.dataset.gear || ""); }); });
     // Every unlock and what it takes, at the very bottom of Accessories (owner, Dec 16 2026: "Show the unlock lists at
     // the very bottom"): accessories, packs and colours. Peak Power-ups have none since Dec 17 2026 (each row says it).
     /** @typedef {{ name: string, kind: string, by: UnlockBy, need: number }} Unlock */

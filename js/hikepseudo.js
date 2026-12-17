@@ -77,9 +77,13 @@ var HikePseudo = (function () {
   function trail(g, xy, ftNow, hx, hy, ms, step, wet) {
     var i, t = ms / 1000;
     g.save(); g.lineCap = "round"; g.lineJoin = "round";
-    if (on("disco")) for (i = 0; i < 9; i++) { // slow coloured spots drifting over the mountain (no flashing)
-      var dx = Math.sin(t * 0.4 + i * 2.1) * 160, dy = Math.cos(t * 0.3 + i * 1.7) * 60 - 40;
-      g.globalAlpha = 0.22; g.fillStyle = ["#D21219", GOLD, "#047A3B", "#3A9FD8", "#8B4FB0"][i % 5]; g.beginPath(); g.arc(hx + dx, hy + dy, 10, 0, Math.PI * 2); g.fill();
+    if (on("disco")) for (i = 0; i < 46; i++) { // the mirror ball's spots of light: small, all sweeping the same way
+      // together as the ball turns, spread above and around you (no flashing). Pale gold with a soft edge so they
+      // show on the white sky as well as the mountain.
+      var span = 520, sx = hx - span / 2 + ((HikeArt.noise(i) * span + t * 28) % span), sy = hy - 150 + HikeArt.noise(i + 0.5) * 190;
+      var edge = Math.min(1, Math.min(sx - (hx - span / 2), hx + span / 2 - sx) / 40); // fade in and out at the ends
+      g.globalAlpha = 0.75 * edge; g.fillStyle = "#F8BA0F"; g.beginPath(); g.arc(sx, sy, 2.6, 0, Math.PI * 2); g.fill();
+      g.globalAlpha = 0.9 * edge; g.fillStyle = "#fff8d8"; g.beginPath(); g.arc(sx, sy, 1.3, 0, Math.PI * 2); g.fill();
     }
     g.globalAlpha = 1;
     if (on("gold")) for (i = 1; i <= 8; i++) { // gold footprints left on the trail behind you
