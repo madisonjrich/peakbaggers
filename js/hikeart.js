@@ -141,7 +141,9 @@ var HikeArt = (function () {
   // 150 steps is too much, spread it out a bit more": one animal in every 500-step stretch, somewhere along it, so two
   // in a row are about 170 to 830 steps apart (500 = Claude's pick).
   // Demo / developer "Animals everywhere" (js/hikedemo.js): three times as many.
-  function zooFt() { return 500 * 5280 / HikeSim.STEPS_PER_MILE / (HikeDemo.zoo() ? 3 : 1); }
+  // owner, Dec 17 2026: "The animals are way too often": one in every 1,500-step stretch now (1,500 = Claude's pick, three
+  // times rarer), so two in a row are about 500 to 2,500 steps apart.
+  function zooFt() { return 1500 * 5280 / HikeSim.STEPS_PER_MILE / (HikeDemo.zoo() ? 3 : 1); }
   /** @param {number} i */
   function hasAnimal(i) { return i >= 0; }
   /** Where the animal of stretch i stands (ft) and which it is, or null. @param {number} i @returns {{ i: number, at: number, kind: string } | null} */

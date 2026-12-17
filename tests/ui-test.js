@@ -557,7 +557,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       const on1 = await page.evaluate(() => HikeGear.on("tiny")) && await tiny.evaluate(el => el.classList.contains("run")) && await page.locator(".hike-feet.pw-ready").count() === 0;
       await page.waitForTimeout(5200);
       const off = !(await page.evaluate(() => HikeGear.on("tiny"))) && await page.locator(".hike-power.rest", { hasText: "Tiny mode" }).count() === 1 &&
-        await page.locator(".hike-feet.pw-rest .hike-foot .hike-fill.sweep").count() === 2; // the recharge bar sweeps across both
+        await page.locator(".hike-foot .hike-fill, .hike-go .hike-fill").count() === 0; // the loading bar is only on the small button (owner, Dec 17 2026)
       ok(on1 && off && await page.evaluate(() => HikeItems.POWERS.every(k => k.secs === 5 && (!k.ride || k.ride.secs === 5)) && HikeHeli.S === 5),
         "Peak Power-ups: all last 5 s then recharge, Tiny mode (a switch) included, rides and Helicopter too");
     }
