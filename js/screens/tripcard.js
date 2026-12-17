@@ -338,6 +338,7 @@ var TripCard = (function () {
       var patch = Trips.finishPatch(t, personId, "on-card");
       if (patch) photo.appendChild(patch);
       panel.insertBefore(photo, panel.firstChild);
+      TripPhotos.caption(photo, panel, date);
     }
     if (canEdit) {
       var title = /** @type {HTMLElement} */ (panel.querySelector("h2"));
