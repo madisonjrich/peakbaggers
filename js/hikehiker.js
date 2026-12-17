@@ -6,7 +6,7 @@
  * (Bunny hop), bigfoot = Bigfoot feet, sit = sitting on someone's back (legs still), slide = a butt slide (sitting, legs out).
  * wx = the weather (umbrella, sunglasses, leaning into the wind); pedal = the bike's crank angle (on the Bike);
  * flies = Black flies round the head; name / from = the names on the million dollar check.
- * @typedef {{ head: { img: HTMLImageElement, round: boolean } | null, pack: string, colour: string, gear: string[], big?: boolean, bunny?: boolean, bigfoot?: boolean, sit?: boolean, slide?: boolean, wx?: Wx, pedal?: number, flies?: boolean, name?: string, from?: string, ski?: boolean, pogo?: boolean }} Me */
+ * @typedef {{ head: { img: HTMLImageElement, round: boolean } | null, pack: string, colour: string, gear: string[], big?: boolean, bunny?: boolean, bigfoot?: boolean, sit?: boolean, slide?: boolean, wx?: Wx, pedal?: number, flies?: boolean, name?: string, from?: string, ski?: boolean, pogo?: boolean, tween?: number }} Me */
 var HikeHiker = (function () {
   "use strict";
   var INK = "#000000", PAPER = "#ffffff", SUIT = "#F07F1A", VERT = 3; // VERT: the side view's vertical exaggeration (js/hikedraw.js)
@@ -42,6 +42,11 @@ var HikeHiker = (function () {
     var gear = me ? me.gear : [], check = gear.indexOf("check") >= 0 && !act, bike = !!me && me.pedal !== undefined;
     var legs = me && me.pogo ? [[[3, -12], [4, 0]], [[1, -12], [2, 0]]] : me && me.slide ? [[[11, -24], [22, -22]], [[10, -23], [21, -20]]] : me && me.sit ? [[[9, -23], [10, -12]], [[6, -22], [6, -12]]] : me && me.pedal !== undefined ? HikeKit.pedalLegs(me.pedal) : me && me.bunny ? [[[4, -12], [6, 0]], [[-1, -12], [1, 0]]] : me && me.ski ? [[[7, -12], [4, 0]], [[2, -12], [-2, 0]]] :
       stride > 0 ? [[[X(12), -20], [X(15), -8]], [[X(-4), -11], [X(-13), -1]]] : [[[X(7), -12], [X(14), 0]], [[X(3), -16], [X(-5), -9]]];
+    // Slow mode: part way between the last stride and this one (owner, Dec 17 2026)
+    if (me && me.tween !== undefined && me.tween < 1 && !me.sit && !me.slide && !me.bunny && !me.ski && !me.pogo && !bike) {
+      var e = me.tween * me.tween * (3 - 2 * me.tween), was = stride > 0 ? [[[X(7), -12], [X(14), 0]], [[X(3), -16], [X(-5), -9]]] : [[[X(12), -20], [X(15), -8]], [[X(-4), -11], [X(-13), -1]]];
+      legs = legs.map(function (lg, i) { return lg.map(function (pt, j) { return [was[i][j][0] + (pt[0] - was[i][j][0]) * e, was[i][j][1] + (pt[1] - was[i][j][1]) * e]; }); });
+    }
     // sleeves (owner, Dec 12 2026, round 7: "Puffy jacket on the sleeves also"): the expedition suit covers arms, legs
     // and body in orange; the puffy jacket puts fat blue sleeves on the arms
     var suit = gear.indexOf("suit") >= 0, sleeve = suit ? SUIT : HikeNew.sleeve(gear, step) || HikeFun.sleeve(gear) || (gear.indexOf("puffy") >= 0 ? "#3A9FD8" : "");

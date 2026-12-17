@@ -22,18 +22,19 @@
 var HikePowers = (function () {
   "use strict";
   var h = U.h, WAIT_MS = HikeItems.S * 1000, SLIDE_GRADE = 10, CAP = 50;
-  // The go button's word for each Peak Power-up (owner's: Pedal, Hop, Get a ride; the rest Claude's, Dec 17 2026).
+  // The go button's word for each Peak Power-up (owner's, Dec 17 2026: Pedal, Hop, Get a ride, Light the fuse, Hit the
+  // gas, Take off, Gallop, Mow, Launch, Jump, Spin, Boing, Push, Eat gummy worms; the rest Claude's).
   /** @type {Record<string, string>} */
-  var ACT = { flies: "Summon the flies", bunny: "Hop", bigfoot: "Stomp", mix: "Eat trail mix", wind: "Deep breath", moonwalk: "Moonwalk",
-    tiny: "Shrink", angry: "Poke the bear", giant: "Grow", magic: "Get a ride", coffee: "Drink coffee", tailwind: "Catch the wind",
-    sloth: "Slow down", pogo: "Boing", bike: "Pedal", zip: "Zip", skate: "Hold to skate", bushwhack: "Bushwhack", blades: "Skate",
-    moosey: "Hold to ride", jump: "Jump", speed: "Speed walk", sugar: "Eat gummy worms", ninja: "Flip", cannon: "Fire", glider: "Glide",
-    horse: "Hold to gallop", tramp: "Bounce", hotair: "Lift off", car: "Hold the gas", uni: "Pedal", rocket: "Blast off",
-    goat: "Hold to climb", teleport: "Teleport", gravity: "Float", mule: "Hold to ride", trex: "Hold to ride", mower: "Hold to mow",
-    golf: "Hold the gas", parade: "Hold to wave", eagle: "Fly", warp: "Warp", dragon: "Fly", ufo: "Beam me up", fever: "Charge",
-    trench: "Break trail", cocoa: "Drink cocoa", board: "Hold to ride", skates: "Skate", slide: "Hold to slide", sled2: "Hold the throttle",
-    scooter: "Hold to kick", dirtbike: "Hold the throttle", atv: "Hold the throttle", boat: "Hold to row", jet: "Hold to fly",
-    say: "Shout", calves: "Calf raises", heli: "Call the helicopter" };
+  var ACT = { bunny: "Hop", bigfoot: "Stomp", moonwalk: "Moonwalk",
+    tiny: "Shrink", angry: "Run!", giant: "Grow", magic: "Get a ride",
+    sloth: "Slow down", pogo: "Boing", bike: "Pedal", zip: "Zip", skate: "Skate", bushwhack: "Bushwhack", blades: "Skate",
+    moosey: "Gallop", jump: "Jump", speed: "Speed walk", sugar: "Eat gummy worms", ninja: "Spin", cannon: "Light the fuse", glider: "Take off",
+    horse: "Gallop", tramp: "Jump", hotair: "Fire the burner", car: "Hit the gas", uni: "Pedal", rocket: "Launch",
+    goat: "Climb", teleport: "Teleport", gravity: "Float", mule: "Giddy up", trex: "Stomp along", mower: "Mow",
+    golf: "Drive", parade: "Wave", eagle: "Fly", warp: "Warp", dragon: "Fly", ufo: "Beam me up", fever: "Go for the top",
+    board: "Ride", skates: "Skate", slide: "Sit down", sled2: "Hit the throttle",
+    scooter: "Push", dirtbike: "Rev it", atv: "Hit the throttle", boat: "Full throttle", jet: "Launch",
+    calves: "Calf raises", heli: "Call the helicopter" };
   /** @param {Power} k */
   function act(k) { return ACT[k.id] || (k.kind === "hold" ? "Hold to go" : "Go"); }
   /** the selected Peak Power-up (the first one picked if none yet) @param {Parts} p @param {Power[]} mine */
@@ -271,7 +272,7 @@ var HikePowers = (function () {
       (function tick() { // the window closes after k.secs, held or not
         if (!p.carry || p.carry.end !== end) return; // stopped at a summit (halt) or something else took over
         if (!p.scene.isConnected) { p.carry = undefined; rest(p.game, k.id, end); C().save(p.game); return; } // left: the recharge still runs
-        if (Date.now() < end) { setTimeout(tick, 100); return; }
+        if (Date.now() < end) { p.carry.frac = 1 - (end - Date.now()) / (k.secs * 1000); setTimeout(tick, 100); return; } // how far through its 5 s
         p.carry = undefined; p.holding = false; rest(p.game, k.id, end); c.save(p.game); c.draw(p);
         if (p.game.steps >= p.r.steps) c.finish(p);
       })();
@@ -379,7 +380,7 @@ var HikePowers = (function () {
   /** what the side view draws for the Peak Power-ups going on @param {Parts} p */
   function mode(p) {
     var game = p.game, run = live(game);
-    return { big: run && game.boostId === "bigfoot", chase: run && game.boostId === "angry", pedal: p.pedal ? p.pedal.turn * Math.PI : -1, ski: !!p.ski, scoot: !!p.carry && p.carry.kind === "slide" && !sliding(p),
+    return { big: run && game.boostId === "bigfoot", chase: !!p.carry && p.carry.kind === "run", pedal: p.pedal ? p.pedal.turn * Math.PI : -1, ski: !!p.ski, scoot: !!p.carry && p.carry.kind === "slide" && !sliding(p),
       look: run && game.boostId ? (HikeItems.POWERS.filter(function (k) { return k.id === game.boostId; })[0] || { look: "" }).look || "" : "", uni: !!p.pedal && p.pedal.look === "uni" };
   }
 

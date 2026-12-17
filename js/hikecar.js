@@ -70,13 +70,34 @@ var HikeCar = (function () {
   // The Angry bear, galloping right behind you with an angry brow and puffs of steam (at = where it runs, on screen).
   /** @param {CanvasRenderingContext2D} g @param {[number, number]} at @param {number} ms @param {[number, number]} [ahead] a point a little further on, for the slope */
   function chaser(g, at, ms, ahead) {
-    var k = 2.2, bob = Math.abs(Math.sin(ms / 70)) * 3;
+    var bob = Math.abs(Math.sin(ms / 70)) * 2;
     g.save(); g.translate(at[0], at[1]); if (ahead) g.rotate(Math.atan2(ahead[1] - at[1], ahead[0] - at[0])); g.translate(0, -bob); // square to the slope (owner, Dec 16 2026)
-    HikeArt.bear(g, k, Math.sin(ms / 45) * 2.5);
-    g.strokeStyle = PAPER; g.lineWidth = 1.6; g.lineCap = "round";
-    g.beginPath(); g.moveTo(13 * k, -15.5 * k); g.lineTo(16 * k, -14 * k); g.stroke(); // angry brow
+    standing(g, ms); // up on its back legs, claws out, teeth showing (owner, Dec 17 2026)
     g.strokeStyle = INK; g.fillStyle = PAPER; g.lineWidth = 1.2;
-    for (var i = 0; i < 2; i++) { var d = (ms / 8 + i * 25) % 50; g.beginPath(); g.arc(20 * k + d * 0.4, -16 * k - d * 0.5, 2 + d * 0.05, 0, Math.PI * 2); g.fill(); g.stroke(); } // steam
+    for (var i = 0; i < 2; i++) { var d = (ms / 8 + i * 25) % 50; g.beginPath(); g.arc(14 + d * 0.4, -84 - d * 0.5, 2 + d * 0.05, 0, Math.PI * 2); g.fill(); g.stroke(); } // steam
+    g.restore();
+  }
+
+  // The Angry bear standing up on its back legs (owner, Dec 17 2026: "Make the bear stand up and get angry, and have
+  // claws and sharp teeth"), facing you (right), arms up. Boots-level frame, about 80 px tall.
+  /** @param {CanvasRenderingContext2D} g @param {number} ms */
+  function standing(g, ms) {
+    var fur = "#3b2a1a", step = Math.sin(ms / 70) * 5, wave = Math.sin(ms / 110) * 0.25;
+    g.save(); g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = INK;
+    g.fillStyle = fur; g.lineWidth = 9; g.strokeStyle = fur;
+    g.beginPath(); g.moveTo(-6, -30); g.lineTo(-8 + step, 0); g.moveTo(6, -30); g.lineTo(8 - step, 0); g.stroke(); // back legs
+    g.beginPath(); g.ellipse(0, -42, 15, 22, 0.08, 0, Math.PI * 2); g.fill(); // body
+    [[-8, -56, -1], [10, -56, 1]].forEach(function (a) { // arms up, claws out
+      g.save(); g.translate(a[0], a[1]); g.rotate(-0.9 * a[2] + wave * a[2] - 0.5); g.strokeStyle = fur; g.lineWidth = 7; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -20); g.stroke();
+      g.strokeStyle = PAPER; g.lineWidth = 1.6; [-3, 0, 3].forEach(function (c) { g.beginPath(); g.moveTo(c, -22); g.lineTo(c * 1.4 + 2, -30); g.stroke(); }); g.restore();
+    });
+    g.fillStyle = fur; g.beginPath(); g.arc(4, -70, 11, 0, Math.PI * 2); g.fill(); // head
+    g.beginPath(); g.arc(-4, -79, 4, 0, Math.PI * 2); g.arc(10, -80, 4, 0, Math.PI * 2); g.fill(); // ears
+    g.beginPath(); g.ellipse(13, -67, 6, 4.5, 0, 0, Math.PI * 2); g.fill(); // snout
+    g.fillStyle = "#D21219"; g.beginPath(); g.ellipse(15, -63, 4.5, 3, 0, 0, Math.PI * 2); g.fill(); // open mouth
+    g.fillStyle = PAPER; [11.5, 14.5, 17.5].forEach(function (x) { g.beginPath(); g.moveTo(x - 1.2, -66); g.lineTo(x, -63.5); g.lineTo(x + 1.2, -66); g.closePath(); g.fill(); g.beginPath(); g.moveTo(x - 1.2, -60); g.lineTo(x, -62.4); g.lineTo(x + 1.2, -60); g.closePath(); g.fill(); }); // sharp teeth
+    g.strokeStyle = PAPER; g.lineWidth = 1.6; g.beginPath(); g.moveTo(5, -75); g.lineTo(10, -72); g.stroke(); // angry brow
+    g.fillStyle = PAPER; g.beginPath(); g.arc(8, -71, 1.4, 0, Math.PI * 2); g.fill();
     g.restore();
   }
 

@@ -28,7 +28,7 @@ var HikeDraw = (function () {
    * a bunny hop (-1 = none), ms = a clock, meet = a slap or wave going on (js/hikemeet.js), gone = bears that gave you
    * a ride, pedal = the bike's crank angle (-1 = not biking), chase = the Angry bear is after you, ski = holding Ski,
    * finale = seconds into driving off at the end (-1 = not yet).
-   * @typedef {{ big: boolean, carry: string, frac: number, float: number, popped: boolean, pose: number, hop: number, ms: number, meet?: { kind: string, i: number, choice: string, t: number } | null, gone?: number[], pedal?: number, chase?: boolean, ski?: boolean, scoot?: boolean, look?: string, uni?: boolean, finale?: number }} Mode */
+   * @typedef {{ big: boolean, carry: string, frac: number, float: number, popped: boolean, pose: number, hop: number, ms: number, meet?: { kind: string, i: number, choice: string, t: number } | null, gone?: number[], pedal?: number, chase?: boolean, ski?: boolean, scoot?: boolean, look?: string, uni?: boolean, finale?: number, tween?: number }} Mode */
   /** @param {HTMLCanvasElement} c @param {HikeRoute} r @param {number} step @param {number} [party] @param {Mode} [mode] */
   function scene(c, r, step, party, mode) {
     var t = party === undefined || party < 0 || party >= HikeParty.S ? -1 : party;
@@ -86,6 +86,7 @@ var HikeDraw = (function () {
     if (md.carry === "slide") me.slide = true;
     if (near && !heli && fin < 0) { HikeFun.follow(g, xy, ftNow, me.gear, md.pose); HikeNew.follow(g, xy, ftNow, me.gear); } // Little Loki, the llama, the baby moose walking behind; Rex the ghost
     if (md.ski) me.ski = true;
+    if (md.tween !== undefined && md.tween >= 0) me.tween = md.tween; // Slow mode: the legs part way through a step
     if (md.look === "pogo") me.pogo = true; // feet together on the pegs, knees still (owner, Dec 17 2026)
     var lift = fl >= 0 ? HikeBalloon.rise(fl) : t >= 0 ? HikeParty.hop(t) : md.hop >= 0 && md.hop < 0.5 ? Math.sin(Math.PI * md.hop / 0.5) * 34 : 0; // a springy bunny hop (owner: "more spring")
     // Meeting someone (js/hikemeet.js, js/hikechat.js): what you do, t seconds in
@@ -103,7 +104,7 @@ var HikeDraw = (function () {
         g.translate(seat[0], seat[1]);
       }
       if (md.carry === "car") HikeCar.drive(g, md.ms, here.grade, function (gg) { HikeHiker.hiker(gg, 0, md.pose, false, me); });
-      else if (HikeNewRides.has(md.carry)) HikeNewRides.draw(g, md.carry, md.ms, here.grade, function (gg, o) { // scooter, dirt bike, ATV, boat, jet (js/hikenewrides.js)
+      else if (HikeNewRides.has(md.carry)) HikeNewRides.draw(g, md.carry, md.ms, here.grade, md.frac, function (gg, o) { // scooter, dirt bike, ATV, boat, jet (js/hikenewrides.js)
         HikeHiker.hiker(gg, 0, o.pose === undefined ? md.pose : o.pose, !!o.cheer, Object.assign({}, me, { wx: undefined }, o.me || {}));
       });
       else if (HikeRides.has(md.carry)) HikeRides.draw(g, md.carry, md.frac, md.ms, here.grade, md.pose, function (gg, o) { // the new rides (js/hikerides.js)
@@ -117,7 +118,9 @@ var HikeDraw = (function () {
         if (moon) g.scale(-1, 1); // Moonwalk: facing back, still going forward
         if (me.pedal !== undefined) { if (md.uni) HikeRides.unicycle(g, me.pedal); else HikeKit.bike(g, me.pedal, me.colour); }
         g.translate(yo.dx || 0, 0); if (yo.bow) { g.translate(0, -24); g.rotate(yo.bow); g.translate(0, 24); } // backing away, bowing from the hips
-        HikeHiker.hiker(g, 0, yo.pose !== undefined ? yo.pose : md.pose, t >= 0 || !!yo.cheer, me, act); // arms up to celebrate (or dance)
+        var running = md.carry === "run" || md.carry === "rush"; // Angry bear, Gummy worm rush: you run on your own (owner, Dec 17 2026)
+        if (md.carry === "rush") HikeRides.worms(g, md.ms, md.frac);
+        HikeHiker.hiker(g, 0, running ? Math.floor(md.ms / 80) : yo.pose !== undefined ? yo.pose : md.pose, t >= 0 || !!yo.cheer, me, act); // arms up to celebrate (or dance)
         HikeNewRides.over(g, look, md.ms, yo.pose !== undefined ? yo.pose : md.pose); // Say something's speech bubble, the Calf workout
         g.restore();
       }

@@ -20,10 +20,10 @@
  * (Moose friend, Car, Ski); pedal = the Bike going (until end, pedal turns, steps a pedal); ski = holding Ski;
  * fin = when the drive home began (performance.now() ms), 0 = not yet. meet = a hiker or bear stopping you (js/hikemeet.js): which,
  * what you chose, when it began; met = who you've already met; gone = bears that gave you a ride. All kept on screen only.
- * @typedef {{ game: Game, r: SimRoute, scene: HTMLCanvasElement, steps: HTMLElement, time: HTMLElement, party: number, carry?: { kind: string, id: string, frac: number, end: number }, float?: number, hop?: number, holding?: boolean, pedal?: { end: number, turn: number, mult: number, side?: "L" | "R", look?: string, id?: string }, ski?: boolean, fin?: number, powers?: HTMLElement, feet?: HTMLElement, go?: HTMLButtonElement, meet?: { kind: string, i: number, choice: string, t0: number }, met?: Record<string, boolean>, passed?: boolean, gone?: number[], owed?: number }} Parts */
+ * @typedef {{ game: Game, r: SimRoute, scene: HTMLCanvasElement, steps: HTMLElement, time: HTMLElement, party: number, carry?: { kind: string, id: string, frac: number, end: number }, float?: number, hop?: number, holding?: boolean, pedal?: { end: number, turn: number, mult: number, side?: "L" | "R", look?: string, id?: string }, ski?: boolean, fin?: number, powers?: HTMLElement, feet?: HTMLElement, go?: HTMLButtonElement, meet?: { kind: string, i: number, choice: string, t0: number }, met?: Record<string, boolean>, passed?: boolean, gone?: number[], owed?: number, slowAt?: number }} Parts */
 var Hike = (function () {
   "use strict";
-  var h = U.h, KEY = "pb-hike", IDLE_MS = 10000;
+  var h = U.h, KEY = "pb-hike", IDLE_MS = 10000, SLOW_MS = 700; // Slow mode: each step takes 0.7 s (owner, Dec 17 2026)
   // Under the title on the list of hikes (owner, Dec 11 2026: option 4 of Claude's drafts of the owner's own line).
   var TAGLINE = "Hiking, but with your thumbs. Real routes, real waypoints, real summit-level determination.";
 
@@ -206,7 +206,8 @@ var Hike = (function () {
     HikeDraw.scene(p.scene, p.r, p.game.steps, p.party ? (now - p.party) / 1000 : -1,
       { big: m.big, carry: p.carry ? p.carry.kind : "", frac: p.carry ? p.carry.frac : 0, float: p.float ? (now - p.float) / 1000 : -1, popped: !!p.game.popped,
         pose: p.game.taps || 0, hop: p.hop ? (now - p.hop) / 1000 : -1, ms: now, meet: HikeMeet.now(p), gone: p.gone || [],
-        chase: m.chase, pedal: m.pedal, ski: m.ski, scoot: m.scoot, look: m.look, uni: m.uni, finale: p.fin ? (now - p.fin) / 1000 : -1 });
+        chase: m.chase, pedal: m.pedal, ski: m.ski, scoot: m.scoot, look: m.look, uni: m.uni, finale: p.fin ? (now - p.fin) / 1000 : -1,
+        tween: p.slowAt && now - p.slowAt < SLOW_MS ? (now - p.slowAt) / SLOW_MS : -1 });
     HikePowers.buttons(p);
   }
 
@@ -220,7 +221,12 @@ var Hike = (function () {
     }
     if (HikeGear.look().pack === "balloon" && !p.game.popped) { HikePowers.floatAway(p); return; } // first step with the balloon pack
     if (p.game.foot === f) return; // same foot again: you're hopping, not walking
+    // Slow mode (owner, Dec 17 2026: "actually slow down the animation, and don't switch the left-right buttons as
+    // fast"): a step takes 0.7 s, the legs move through it slowly, and a tap before it's done does nothing
+    var slow = HikeGear.on("sloth"), t0 = performance.now();
+    if (slow && p.slowAt && t0 - p.slowAt < SLOW_MS) return;
     p.game.foot = f;
+    if (slow) { p.slowAt = t0; (function frame() { if (!p.scene.isConnected) return; draw(p); if (performance.now() - t0 < SLOW_MS) requestAnimationFrame(frame); })(); }
     step(p);
     HikeDisaster.maybe(p); // an avalanche can catch you while you walk
   }

@@ -228,5 +228,19 @@ var HikeRides = (function () {
     g.restore();
   }
 
-  return { has: has, draw: draw, lift: lift, spin: spin, under: under, unicycle: unicycle };
+  // Gummy worm rush (owner, Dec 17 2026: "colorful gummy worms flashing on the screen behind him"): worms tumble out
+  // behind you in the ADK colours. Each one moves smoothly (no strobing). In the hiker's frame.
+  /** @param {CanvasRenderingContext2D} g @param {number} ms @param {number} f 0..1 through the rush */
+  function worms(g, ms, f) {
+    var cols = ["#D21219", "#F8BA0F", "#047A3B", "#3A9FD8", "#F07F1A", "#8B4FB0"];
+    g.save(); g.lineCap = "round"; g.lineWidth = 3.4;
+    for (var i = 0; i < 14; i++) {
+      var u = (ms / 900 + i / 14) % 1, x = -16 - u * 110, y = -30 - Math.sin(i * 1.7) * 26 + u * u * 30, a = i + ms / 300;
+      g.globalAlpha = (1 - u) * Math.min(1, f * 8, (1 - f) * 8); g.strokeStyle = cols[i % cols.length];
+      g.beginPath(); g.moveTo(x - Math.cos(a) * 6, y - Math.sin(a) * 6); g.quadraticCurveTo(x + Math.sin(a) * 4, y - Math.cos(a) * 4, x + Math.cos(a) * 6, y + Math.sin(a) * 6); g.stroke();
+    }
+    g.restore();
+  }
+
+  return { worms: worms, has: has, draw: draw, lift: lift, spin: spin, under: under, unicycle: unicycle };
 })();

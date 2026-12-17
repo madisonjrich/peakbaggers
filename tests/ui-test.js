@@ -500,8 +500,8 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       "customize: 3/4 panel, just two buttons, Accessories left and Peak Power-ups right, each 'N of M unlocked' (owner, Dec 17 2026)");
     await sub("Accessories");
     ok(await page.locator(".gear-tile").count() === 8 && await page.locator(".gear-colour").count() === 7, "accessories submenu: backpacks and pack colours are inside it (owner, Dec 17 2026)");
-    ok(await page.locator(".gear-chip").count() === 54 && await page.locator(".gear-suggest-in").count() === 1 && await page.locator(".gear-unlocks li").count() >= 45,
-      "accessories submenu: 54 accessories (two notebook pets Dec 15, nine new ones the owner put in the game Dec 16 2026), everything open in demo mode, its own unlock list at the bottom");
+    ok(await page.locator(".gear-chip").count() === 55 && await page.locator(".gear-suggest-in").count() === 1 && await page.locator(".gear-unlocks li").count() >= 45,
+      "accessories submenu: 55 accessories (two notebook pets Dec 15, nine new ones the owner put in the game Dec 16 2026, Black flies moved over from Peak Power-ups Dec 17), everything open in demo mode, its own unlock list at the bottom");
     await page.locator(".gear-chip", { hasText: "Bandana" }).click(); await page.waitForTimeout(100);
     await page.locator(".gear-chip", { hasText: "Sun hat" }).click(); await page.waitForTimeout(100);
     await page.locator(".gear-chip", { hasText: "Cape" }).click(); await page.waitForTimeout(100);
@@ -516,7 +516,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     ok(await page.locator(".hike-veil").count() === 0, "customize: the X closes the panel");
     await page.evaluate(() => { localStorage.setItem("pb-hiker-winter", "1"); });
     await page.locator(".hike-pick-btn").click(); await page.waitForTimeout(400); await sub("Accessories");
-    ok(await page.locator(".gear-chip", { hasText: "Expedition suit" }).count() === 1 && await page.locator(".gear-chip", { hasText: "Cape" }).count() === 0 && await page.locator(".gear-chip").count() === 54,
+    ok(await page.locator(".gear-chip", { hasText: "Expedition suit" }).count() === 1 && await page.locator(".gear-chip", { hasText: "Cape" }).count() === 0 && await page.locator(".gear-chip").count() === 55,
       "customize: in winter the winter accessories take the place of summer ones (owner, Dec 12 2026, round 7)");
     await page.locator(".hike-sheet-x").click(); await page.waitForTimeout(300);
     await page.evaluate(() => { localStorage.setItem("pb-hiker-all", "0"); localStorage.setItem("pb-hiker-winter", "0"); });
@@ -534,7 +534,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await gearBack();
     await page.fill(".gear-fake", "46"); await page.locator(".gear-fake").dispatchEvent("change"); await page.waitForTimeout(100);
     await sub("Peak Power-ups");
-    ok(lockedAll === 51 && await codes().locator(".gear-row.locked").count() === 0, "Peak Power-ups: all 51 locked (5 new rides Dec 16 2026) at 0 peaks, all open at 46 with the demo override");
+    ok(lockedAll === 46 && await codes().locator(".gear-row.locked").count() === 0, "Peak Power-ups: all 46 locked (owner cut 7 Dec 17 2026) at 0 peaks, all open at 46 with the demo override");
     ok(await page.locator(".hike-sheet .gear-dev").count() === 0, "customize: developer mode isn't in it any more (owner, Dec 16 2026)");
     await page.locator(".hike-sheet-x").click(); await page.waitForTimeout(300);
     // Developer mode: one on/off button, no menu (owner, Dec 17 2026)
@@ -543,7 +543,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     ok(await devBtn.innerText() === "Developer mode: off" && await page.locator(".hike-dev-row").count() === 0, "developer mode: starts off, no test rows");
     await devBtn.click(); await page.waitForTimeout(300);
     ok(await devBtn.innerText() === "Developer mode: on" && await devBtn.getAttribute("aria-pressed") === "true" && await page.locator(".hike-sheet").count() === 0 &&
-      await page.locator(".hike-dev-row").count() === 2 && await page.locator(".hike-powers.all .hike-power").count() > 50,
+      await page.locator(".hike-dev-row").count() === 2 && await page.locator(".hike-powers.all .hike-power").count() >= 45,
       "developer mode on: no menu, every Peak Power-up + weather + interaction buttons on the game screen");
     { // every Peak Power-up lasts 5 s then recharges 5 s, switches too (owner, Dec 17 2026)
       const tiny = page.locator(".hike-power", { hasText: "Tiny mode" });

@@ -149,7 +149,7 @@ var HikeItems = (function () {
     { id: "bigfoot", name: "Bigfoot", by: "peaks", need: 3, kind: "boost", what: "Big hairy feet and giant strides that leave footprints: every tap counts as 4 steps.", secs: S, mult: 4, cheat: false },
     { id: "moonwalk", name: "Moonwalk", by: "peaks", need: 6, kind: "switch", what: "You walk backwards and still go forwards.", secs: S, mult: 1, cheat: false },
     { id: "tiny", name: "Tiny mode", by: "peaks", need: 7, kind: "switch", what: "You're very small. Every tap is a quarter of a step.", secs: S, mult: 0.25, cheat: false },
-    { id: "angry", name: "Angry bear", by: "peaks", need: 8, kind: "boost", what: "An angry bear chases you. Every tap counts as 3 steps. Run.", secs: S, mult: 3, cheat: false, look: "bear" },
+    { id: "angry", name: "Angry bear", by: "peaks", need: 8, kind: "ride", what: "An angry bear stands up behind you, claws out. No tapping: you just run.", secs: S, mult: 1, cheat: false, ride: { kind: "run", steps: 50, secs: S } }, // no tapping, just running (owner, Dec 17 2026)
     { id: "giant", name: "Giant mode", by: "peaks", need: 9, kind: "switch", what: "You're very big. The trees come up to your knees, and every step is 10 steps.", secs: S, mult: 10, cheat: false },
     { id: "magic", name: "Friendly stranger", by: "peaks", need: 10, kind: "ride", what: "A friendly stranger gives you a piggyback ride 50 steps up the trail.", secs: S, mult: 1, cheat: false, ride: { kind: "stranger", steps: 500, secs: S } },
     { id: "sloth", name: "Slow mode", by: "peaks", need: 13, kind: "switch", what: "Very slow legs. Every tap is half a step.", secs: S, mult: 0.5, cheat: false },
@@ -162,7 +162,7 @@ var HikeItems = (function () {
     { id: "moosey", name: "Moose friend", by: "peaks", need: 20, kind: "hold", what: "Hold the button and a friendly moose gallops you up the trail.", secs: S, mult: 1, cheat: false, rate: 100, look: "moose" },
     { id: "jump", name: "Super jump", by: "peaks", need: 21, kind: "ride", what: "One huge leap, 50 steps along.", secs: S, mult: 1, cheat: false, ride: { kind: "jump", steps: 150, secs: S } },
     { id: "speed", name: "Speed walker", by: "peaks", need: 22, kind: "boost", what: "Hips swinging: every tap counts as 4 steps.", secs: S, mult: 4, cheat: false, look: "speed" },
-    { id: "sugar", name: "Gummy worm rush", by: "peaks", need: 23, kind: "boost", what: "A handful of gummy worms: every tap counts as 3 steps.", secs: S, mult: 3, cheat: false },
+    { id: "sugar", name: "Gummy worm rush", by: "peaks", need: 23, kind: "ride", what: "Eat a handful of gummy worms and run ahead on your own, gummy worms bursting behind you.", secs: S, mult: 1, cheat: false, ride: { kind: "rush", steps: 50, secs: S } }, // owner, Dec 17 2026
     { id: "ninja", name: "Ninja", by: "peaks", need: 24, kind: "boost", what: "Flips: every tap counts as 4 steps.", secs: S, mult: 4, cheat: false, look: "ninja" },
     { id: "cannon", name: "Cannon", by: "peaks", need: 25, kind: "ride", what: "Fired 50 steps up the trail.", secs: S, mult: 1, cheat: false, ride: { kind: "cannon", steps: 300, secs: S } },
     { id: "glider", name: "Hang glider", by: "peaks", need: 26, kind: "ride", what: "Glide 50 steps along.", secs: S, mult: 1, cheat: false, ride: { kind: "glider", steps: 250, secs: S } },

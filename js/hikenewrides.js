@@ -19,8 +19,8 @@ var HikeNewRides = (function () {
     g.strokeStyle = "#9aa0a8"; g.lineWidth = 0.8; var a = ms / 80; g.beginPath(); g.moveTo(x + Math.cos(a) * r * 0.7, y + Math.sin(a) * r * 0.7); g.lineTo(x - Math.cos(a) * r * 0.7, y - Math.sin(a) * r * 0.7); g.stroke();
   }
 
-  /** @param {CanvasRenderingContext2D} g @param {string} kind @param {number} ms @param {number} grade @param {DrawMe} me */
-  function draw(g, kind, ms, grade, me) {
+  /** @param {CanvasRenderingContext2D} g @param {string} kind @param {number} ms @param {number} grade @param {number} frac 0..1 through its 5 s @param {DrawMe} me */
+  function draw(g, kind, ms, grade, frac, me) {
     g.save(); g.rotate(-Math.atan(VERT * grade / 100)); g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = INK;
     var jig = Math.sin(ms / 45) * 0.8;
     if (kind === "scooter") { // standing on a kick scooter, a little bell ringing now and then
@@ -37,12 +37,11 @@ var HikeNewRides = (function () {
       g.beginPath(); g.moveTo(-8, -21 + jig); g.lineTo(8, -21 + jig); g.lineTo(12, -16 + jig); g.lineTo(-6, -15 + jig); g.closePath(); paint(g, "#F07F1A", 1.2);
       g.lineWidth = 2; g.beginPath(); g.moveTo(10, -18); g.lineTo(14, -30); g.stroke();
       g.translate(-3, -22 + jig); me(g, { pose: 0, me: { sit: true } });
-    } else if (kind === "atv") { // four big tyres, and a ranger's light flashing slowly behind you (under 3 a second)
+    } else if (kind === "atv") { // four big tyres, and a park ranger running in to yell at you
       g.beginPath(); g.roundRect(-18, -20 + jig, 36, 9, 3); paint(g, "#047A3B", 1.4);
       wheel(g, -13, -7, 7.5, ms); wheel(g, 13, -7, 7.5, ms);
       g.lineWidth = 2; g.beginPath(); g.moveTo(10, -20); g.lineTo(13, -30); g.moveTo(9, -30); g.lineTo(17, -30); g.stroke();
-      var on = Math.floor(ms / 500) % 2;
-      g.fillStyle = on ? "#D21219" : "#3A9FD8"; g.globalAlpha = 0.8; g.beginPath(); g.arc(-60, -30, 4, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+      ranger(g, frac); // the coloured light dots are gone (owner, Dec 17 2026); a ranger comes in and yells instead
       g.translate(-3, -21 + jig); me(g, { pose: 0, me: { sit: true } });
     } else if (kind === "boat") { // a rowboat on dry land, oars going round
       var row = Math.sin(ms / 160);
@@ -65,6 +64,20 @@ var HikeNewRides = (function () {
   // Say something (owner: "Say things to other hikers"): one line for each use. Claude's lines.
   var LINES = ["Only two more miles!", "Is this the summit?", "Great day for it!", "Have you seen my sandal?", "I'm not lost. I'm exploring.",
     "Is there a Stewart's up here?", "This is a false summit, isn't it?", "Nice poles.", "On your left!", "Were those black flies always this big?"];
+  // A park ranger (green shirt, flat hat) runs in from the right, stops, and yells (owner, Dec 17 2026: "Have a ranger
+  // come in and yell at you for using the ATV"). In the ride's frame, so the ranger stays beside you. Words are Claude's.
+  /** @param {CanvasRenderingContext2D} g @param {number} f 0..1 through the ride */
+  function ranger(g, f) {
+    var x = 70 + Math.max(0, 1 - f / 0.25) * 140, run = f < 0.25, leg = run ? Math.sin(f * 60) * 6 : 0;
+    g.save(); g.translate(x, 0); g.strokeStyle = INK; g.lineWidth = 3; g.lineCap = "round";
+    g.beginPath(); g.moveTo(0, -24); g.lineTo(-3 + leg, 0); g.moveTo(0, -24); g.lineTo(3 - leg, 0); g.stroke(); // legs
+    g.strokeStyle = "#047A3B"; g.lineWidth = 5; g.beginPath(); g.moveTo(0, -24); g.lineTo(0, -44); g.stroke(); // green shirt
+    g.strokeStyle = INK; g.lineWidth = 2.6; g.beginPath(); g.moveTo(0, -40); g.lineTo(run ? -8 : -12, run ? -30 : -50); g.stroke(); // an arm, pointing when stopped
+    g.beginPath(); g.arc(0, -51, 6, 0, Math.PI * 2); g.fillStyle = PAPER; g.fill(); g.lineWidth = 1.6; g.stroke();
+    g.fillStyle = "#8a6a3a"; g.fillRect(-9, -58, 18, 2.4); g.beginPath(); g.moveTo(-4, -58); g.lineTo(-2, -63); g.lineTo(2, -63); g.lineTo(4, -58); g.closePath(); g.fill(); // flat hat
+    g.restore();
+    if (!run) HikeChat.bubble(g, x + 10, -86, ["Off the trail!", "No ATVs up here!", "That's a ticket!"][Math.floor(f * 3) % 3]);
+  }
   /** how high the calf raises lift you @param {string} look @param {number} ms */
   function lift(look, ms) { return look === "calves" ? Math.abs(Math.sin(ms / 220)) * 4 : 0; }
   /** Drawn over you, in the hiker's frame: the speech bubble, or the calves (on the shins, js/hikehiker.js leg poses) and the owner's line.

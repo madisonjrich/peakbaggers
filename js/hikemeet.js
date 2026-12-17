@@ -120,7 +120,11 @@ var HikeMeet = (function () {
       p.meet.choice = c.id; p.meet.t0 = performance.now(); HikePseudo.heard(c.label); // the parrot repeats it
       (function frame() {
         if (!p.scene.isConnected || !p.meet) return;
-        if (performance.now() - p.meet.t0 >= c.secs * 1000) { p.meet = undefined; HikePowers.redraw(p); if (c.id === "slap") scold(); return; }
+        if (performance.now() - p.meet.t0 >= c.secs * 1000) {
+          p.meet = undefined;
+          if (c.id === "big" && m.kind === "bear") p.gone = (p.gone || []).concat(m.i); // it doesn't come back (owner, Dec 17 2026)
+          HikePowers.redraw(p); if (c.id === "slap") scold(); if (c.id === "apple") wild(); return;
+        }
         HikePowers.redraw(p); requestAnimationFrame(frame);
       })();
     }
@@ -128,6 +132,12 @@ var HikeMeet = (function () {
     function scold() {
       var close = HikeSheet.pop("Really?", h("div", null,
         h("p", null, "You slapped a hiker coming down the trail. That is very bad trail etiquette. Uphill hikers have the right of way, and nobody has the right to slap."),
+        h("button", { type: "button", class: "btn wide", onclick: function () { close(); } }, "Sorry")));
+    }
+    // Feeding a deer an apple (owner, Dec 17 2026: "a pop-up scolding them to not feed the wildlife"). Wording is Claude's.
+    function wild() {
+      var close = HikeSheet.pop("Don't feed the wildlife", h("div", null,
+        h("p", null, "Wild animals that get fed by people stop finding their own food and start hanging around trails and roads. Even an apple. Enjoy the deer from a distance."),
         h("button", { type: "button", class: "btn wide", onclick: function () { close(); } }, "Sorry")));
     }
     // Feeding a bear: same idea (owner approved, Dec 13 2026)
