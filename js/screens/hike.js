@@ -12,7 +12,7 @@
  * boost = steps per tap until boostEnd (ms), from Peak Power-up boostId; wait = when each Peak Power-up can be used again
  * (ms); cheat = the Helicopter moved you (no badge); taps = taps so far (the legs swap every tap); popped = the
  * balloon pack's balloons are popped on this hike.
- * @typedef {{ route: string, steps: number, tapMs: number, last: number, id?: string, boost?: number, boostEnd?: number, boostId?: string, sel?: string, swId?: string, swEnd?: number, wait?: Record<string, number>, cheat?: boolean, foot?: "L" | "R", popped?: boolean, taps?: number, avalAt?: number, best?: number }} Game */
+ * @typedef {{ route: string, steps: number, tapMs: number, last: number, id?: string, boost?: number, boostEnd?: number, boostId?: string, puId?: string, puFrom?: number, sel?: string, swId?: string, swEnd?: number, wait?: Record<string, number>, cheat?: boolean, foot?: "L" | "R", popped?: boolean, taps?: number, avalAt?: number, best?: number }} Game */
 /** @typedef {NonNullable<ReturnType<typeof HikeSim.route>>} SimRoute */
 /** party = when the last summit was reached (performance.now() ms), 0 = none; carry = being carried (Moose friend,
  * Friendly stranger, Helicopter): by what, by which power, how far through (0..1); float = when the balloon float
@@ -294,7 +294,9 @@ var Hike = (function () {
     game.last = now;
     game.taps = (game.taps || 0) + 1;
     if (k !== Math.round(k)) { p.owed = (p.owed || 0) + k; k = Math.floor(p.owed); p.owed -= k; } // part steps add up
+    k = Math.min(k, HikePowers.room(p)); // a Peak Power-up moves you 50 steps at most (owner, Dec 17 2026)
     if (k) move(p, k); else draw(p);
+    HikePowers.capCheck(p);
   }
   // Move k steps along (a tap, a power or a cheat; k < 0 = sliding back on skis), with the summit party and the finish.
   /** @param {Parts} p @param {number} k */

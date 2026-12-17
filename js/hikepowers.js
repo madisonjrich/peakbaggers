@@ -9,6 +9,9 @@
 //    piggyback, the Helicopter. Hold (Moose friend, Car): you move only while you hold the button down. Pedal (Bike):
 //    a Pedal button takes the place of the step buttons.
 //  - Skis (an accessory, winter): a Ski button you hold down to glide; uphill you slide backwards (owner).
+//  - At most 50 steps a use (owner, Dec 17 2026: "Limit peak power-ups to 50 steps, but you can keep the animation
+//    long"): a ride carries you 50 steps over its whole 5 s (the Helicopter too); a boost, hold, pedal or hop ends as
+//    soon as it has moved you 50 steps, and its recharge starts then.
 //  - Pick, then go (owner, Dec 17 2026: "small buttons should only select that Power Up, but to start it, there should
 //    be a button above ... like pedal for the bike or hop for the bunny. Or, for Friendly Stranger, a Get a Ride
 //    button"): a small button only selects; the big "go" button above Left / Right starts the selected one, with its
@@ -16,7 +19,7 @@
 // The game (js/screens/hike.js) hands over its draw / move / tap / save / finish with bind().
 var HikePowers = (function () {
   "use strict";
-  var h = U.h, WAIT_MS = HikeItems.S * 1000, SLIDE_GRADE = 10;
+  var h = U.h, WAIT_MS = HikeItems.S * 1000, SLIDE_GRADE = 10, CAP = 50;
   // The go button's word for each Peak Power-up (owner's: Pedal, Hop, Get a ride; the rest Claude's, Dec 17 2026).
   /** @type {Record<string, string>} */
   var ACT = { flies: "Summon the flies", bunny: "Hop", bigfoot: "Stomp", mix: "Eat trail mix", wind: "Deep breath", moonwalk: "Moonwalk",
@@ -156,7 +159,7 @@ var HikePowers = (function () {
     if (k.kind === "switch") { // on for 5 seconds, then off and recharging (owner, Dec 17 2026)
       if (HikeGear.on(k.id)) return;
       stopBoost(game); stopSwitch(game);
-      HikeGear.setOn(k.id, true);
+      HikeGear.setOn(k.id, true); begin(game, k.id);
       game.swId = k.id; game.swEnd = Date.now() + k.secs * 1000;
       rest(game, k.id, game.swEnd);
       c.save(game); c.draw(p);
@@ -167,9 +170,9 @@ var HikePowers = (function () {
         h("button", { type: "button", class: "btn wide", onclick: function () { close(); } }, "OK")));
       return;
     }
-    stopSwitch(game); stopBoost(game);
+    stopSwitch(game); stopBoost(game); begin(game, k.id);
     if (k.id === "heli") heli(p);
-    else if (k.ride) carry(p, k.ride.kind, k.id, k.ride.steps, k.ride.secs);
+    else if (k.ride) carry(p, k.ride.kind, k.id, Math.min(CAP, k.ride.steps), k.ride.secs); // 50 steps, the whole 5 s ride
     else if (k.kind === "pedal") pedal(p, k);
     else { // a speed boost: k.mult steps a tap for k.secs, then the recharge
       game.boost = k.mult; game.boostId = k.id; game.boostEnd = Date.now() + k.secs * 1000;
@@ -185,6 +188,23 @@ var HikePowers = (function () {
   }
   /** @param {Game} game @param {string} id @param {number} from when it ended (ms) */
   function rest(game, id, from) { game.wait = Object.assign({}, game.wait || {}); game.wait[id] = from + WAIT_MS; }
+  // The 50-step limit (owner, Dec 17 2026). puId / puFrom = the Peak Power-up last started and the step it started on.
+  /** @param {Game} game @param {string} id */
+  function begin(game, id) { game.puId = id; game.puFrom = game.steps; }
+  /** is the last-started Peak Power-up still going? @param {Parts} p */
+  function active(p) {
+    var g = p.game, id = g.puId;
+    if (!id) return false;
+    return (live(g) && g.boostId === id) || (!!p.carry && p.carry.id === id) || (!!p.pedal && p.pedal.id === id) || (g.swId === id && HikeGear.on(id));
+  }
+  /** steps it can still move you (Infinity when none is going) @param {Parts} p */
+  function room(p) { return active(p) ? Math.max(0, CAP - (p.game.steps - (p.game.puFrom || 0))) : Infinity; }
+  /** after a tap: used up its 50 steps? Then it ends now and its recharge starts. @param {Parts} p */
+  function capCheck(p) {
+    if (!active(p) || room(p) > 0) return;
+    halt(p); stopSwitch(p.game);
+    C().draw(p);
+  }
 
   // End whatever Peak Power-up is moving you, now (js/screens/hike.js: you reached a summit). Its recharge starts now.
   /** @param {Parts} p */
@@ -228,7 +248,7 @@ var HikePowers = (function () {
     function at(x) { return Math.ceil(p.r.steps * x.mi / p.r.miles - 1e-9); }
     var next = p.r.peaks.map(at).filter(function (k) { return k > p.game.steps; }).sort(function (a, b) { return a - b; })[0];
     p.game.cheat = true;
-    carry(p, "heli", "heli", (next || p.r.steps) - p.game.steps, HikeHeli.S);
+    carry(p, "heli", "heli", Math.min(CAP, (next || p.r.steps) - p.game.steps), HikeHeli.S); // 50 steps at most (owner, Dec 17 2026)
   }
 
   // Hold to ride (owner, Dec 12 2026: "Change moose friend to hold to ride", Car: "just hold the gas pedal"): the
@@ -238,7 +258,7 @@ var HikePowers = (function () {
     var c = C(), kind = k.look || "moose";
     if (!p.carry) { // first press: it starts
       if ((p.game.wait && (p.game.wait[k.id] || 0) > Date.now()) || p.float || p.pedal || held(p)) return;
-      stopSwitch(p.game); stopBoost(p.game);
+      stopSwitch(p.game); stopBoost(p.game); begin(p.game, k.id);
       p.carry = { kind: kind, id: k.id, frac: 0, end: Date.now() + k.secs * 1000 };
       var end = p.carry.end;
       (function tick() { // the window closes after k.secs, held or not
@@ -250,7 +270,9 @@ var HikePowers = (function () {
       })();
     }
     if (!p.carry || p.carry.id !== k.id) return;
-    glide(p, function () { return rateOf(p, k); }, function () { return !!p.carry && p.carry.id === k.id; });
+    glide(p, function () { return rateOf(p, k); }, function () { return !!p.carry && p.carry.id === k.id; }, function () { // its 50 steps are used up
+      p.carry = undefined; p.holding = false; rest(p.game, k.id, Date.now()); c.save(p.game); c.draw(p);
+    });
   }
   // Steps a second for a hold Peak Power-up. Most go at a fixed rate; a few go by the slope here (Claude's numbers):
   // Mountain goat 180 uphill (over 5%) and 40 elsewhere; Skateboard slower uphill; Snowboard faster downhill.
@@ -273,8 +295,8 @@ var HikePowers = (function () {
   function sliding(p) { return HikeSim.at(p.r, p.game.steps).grade <= -SLIDE_GRADE;
   }
   // Moving while a button is held: rate() steps a second (negative = backwards) until it's let go or ok() fails.
-  /** @param {Parts} p @param {() => number} rate @param {() => boolean} ok */
-  function glide(p, rate, ok) {
+  /** @param {Parts} p @param {() => number} rate @param {() => boolean} ok @param {() => void} [spent] a hold Peak Power-up: its 50 steps are used up */
+  function glide(p, rate, ok, spent) {
     var c = C(), last = performance.now(), owed = 0;
     p.holding = true;
     function up() { p.holding = false; }
@@ -284,6 +306,7 @@ var HikePowers = (function () {
       var now = performance.now();
       owed += rate() * (now - last) / 1000; last = now;
       var k = owed > 0 ? Math.floor(owed) : Math.ceil(owed);
+      if (spent && k > 0) { var left = room(p); if (k >= left) { if (left > 0) c.move(p, left); p.holding = false; spent(); return; } }
       if (k) { owed -= k; c.move(p, k); } else c.draw(p);
       if (p.game.steps >= p.r.steps) { p.holding = false; return; }
       requestAnimationFrame(frame);
@@ -303,6 +326,7 @@ var HikePowers = (function () {
   /** @param {Parts} p @param {Power} k */
   function pedal(p, k) {
     var c = C(), end = Date.now() + k.secs * 1000;
+    begin(p.game, k.id);
     p.pedal = { end: end, turn: 0, mult: k.mult, look: k.look || "bike", id: k.id };
     (function tick() {
       if (!p.pedal || p.pedal.end !== end) { c.draw(p); return; } // stopped at a summit (halt)
@@ -353,5 +377,5 @@ var HikePowers = (function () {
   /** redraw the picture (js/hikemeet.js) @param {Parts} p */
   function redraw(p) { C().draw(p); }
 
-  return { bind: bind, goPress: goPress, halt: halt, held: held, buttons: buttons, floatAway: floatAway, hop: hop, live: live, busy: busy, ride: carry, redraw: redraw, ski: ski, pedalOnce: pedalOnce, mode: mode };
+  return { bind: bind, goPress: goPress, room: room, capCheck: capCheck, halt: halt, held: held, buttons: buttons, floatAway: floatAway, hop: hop, live: live, busy: busy, ride: carry, redraw: redraw, ski: ski, pedalOnce: pedalOnce, mode: mode };
 })();

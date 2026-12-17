@@ -567,7 +567,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.waitForTimeout(1000); await page.mouse.up();
       await page.waitForTimeout(300);
       const s1 = await page.evaluate(() => JSON.parse(localStorage.getItem(HikeGear.mine("pb-hike"))).steps);
-      ok(s1 - s0 > 100, "Car: holding the go button drives (" + (s1 - s0) + " steps in 1 s)");
+      ok(s1 - s0 === 50 && await page.locator(".hike-go.rest").count() === 1, "Car: holding the go button drives, 50 steps at most, then it recharges (owner, Dec 17 2026) " + (s1 - s0));
       await page.waitForTimeout(4500);
       await page.evaluate(n => { const k = HikeGear.mine("pb-hike"), g = JSON.parse(localStorage.getItem(k)); g.steps = n; g.wait = {}; localStorage.setItem(k, JSON.stringify(g)); }, s0); // back to where it was
     }
