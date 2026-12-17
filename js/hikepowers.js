@@ -9,10 +9,33 @@
 //    piggyback, the Helicopter. Hold (Moose friend, Car): you move only while you hold the button down. Pedal (Bike):
 //    a Pedal button takes the place of the step buttons.
 //  - Skis (an accessory, winter): a Ski button you hold down to glide; uphill you slide backwards (owner).
+//  - Pick, then go (owner, Dec 17 2026: "small buttons should only select that Power Up, but to start it, there should
+//    be a button above ... like pedal for the bike or hop for the bunny. Or, for Friendly Stranger, a Get a Ride
+//    button"): a small button only selects; the big "go" button above Left / Right starts the selected one, with its
+//    own word (ACT below; Claude's words except Pedal, Hop and Get a ride). Hold ones: hold the go button.
 // The game (js/screens/hike.js) hands over its draw / move / tap / save / finish with bind().
 var HikePowers = (function () {
   "use strict";
   var h = U.h, WAIT_MS = HikeItems.S * 1000, SLIDE_GRADE = 10;
+  // The go button's word for each Peak Power-up (owner's: Pedal, Hop, Get a ride; the rest Claude's, Dec 17 2026).
+  /** @type {Record<string, string>} */
+  var ACT = { flies: "Summon the flies", bunny: "Hop", bigfoot: "Stomp", mix: "Eat trail mix", wind: "Deep breath", moonwalk: "Moonwalk",
+    tiny: "Shrink", angry: "Poke the bear", giant: "Grow", magic: "Get a ride", coffee: "Drink coffee", tailwind: "Catch the wind",
+    sloth: "Slow down", pogo: "Boing", bike: "Pedal", zip: "Zip", skate: "Hold to skate", bushwhack: "Bushwhack", blades: "Skate",
+    moosey: "Hold to ride", jump: "Jump", speed: "Speed walk", sugar: "Eat gummy worms", ninja: "Flip", cannon: "Fire", glider: "Glide",
+    horse: "Hold to gallop", tramp: "Bounce", hotair: "Lift off", car: "Hold the gas", uni: "Pedal", rocket: "Blast off",
+    goat: "Hold to climb", teleport: "Teleport", gravity: "Float", mule: "Hold to ride", trex: "Hold to ride", mower: "Hold to mow",
+    golf: "Hold the gas", parade: "Hold to wave", eagle: "Fly", warp: "Warp", dragon: "Fly", ufo: "Beam me up", fever: "Charge",
+    trench: "Break trail", cocoa: "Drink cocoa", board: "Hold to ride", skates: "Skate", slide: "Hold to slide", sled2: "Hold the throttle",
+    scooter: "Hold to kick", dirtbike: "Hold the throttle", atv: "Hold the throttle", boat: "Hold to row", jet: "Hold to fly",
+    say: "Shout", calves: "Calf raises", heli: "Call the helicopter" };
+  /** @param {Power} k */
+  function act(k) { return ACT[k.id] || (k.kind === "hold" ? "Hold to go" : "Go"); }
+  /** the selected Peak Power-up (the first one picked if none yet) @param {Parts} p @param {Power[]} mine */
+  function selected(p, mine) {
+    var id = p.game.sel;
+    return mine.filter(function (k) { return k.id === id; })[0] || mine[0];
+  }
   /** @typedef {{ draw: (p: Parts) => void, move: (p: Parts, k: number) => void, tap: (p: Parts, k: number) => void, save: (g: Game) => void, finish: (p: Parts) => void }} Ctl */
   /** @type {Ctl | null} */ var ctl = null;
   /** @param {Ctl} c */
@@ -56,24 +79,47 @@ var HikePowers = (function () {
     function isOn(k) { return k.kind === "switch" ? HikeGear.on(k.id) : (run && game.boostId === k.id) || (!!p.carry && p.carry.id === k.id) || (!!p.pedal && k.kind === "pedal"); }
     /** "run" = going, "rest" = recharging, "" = ready @param {Power} k */
     function phase(k) { return isOn(k) ? "run" : (wait[k.id] || 0) > now ? "rest" : ""; }
-    var want = mine.map(function (k) { return k.id + (isOn(k) ? "+" : "") + phase(k); }).join(",") + (p.carry || p.float || p.pedal ? ",busy" : "") + (held(p) ? ",held" : "");
+    var sel = selected(p, mine), blocked = !!p.carry || !!p.float || !!p.pedal || held(p);
+    var want = mine.map(function (k) { return k.id + (isOn(k) ? "+" : "") + phase(k); }).join(",") + (p.carry || p.float || p.pedal ? ",busy" : "") + (held(p) ? ",held" : "") + ",sel=" + (sel ? sel.id : "");
     if (box.dataset.want === want) return; // nothing changed: leave the buttons alone (the bars move by CSS)
     box.dataset.want = want;
     var x = box.scrollLeft; // the test row (Developer mode) keeps its place as the buttons are rebuilt
     box.classList.toggle("all", HikeDev.tools());
     U.clear(box);
-    mine.forEach(function (k) {
-      var on = isOn(k), ph = phase(k), hold = k.kind === "hold";
+    mine.forEach(function (k) { // small buttons: tap to select (owner, Dec 17 2026); they still show the 5 s bars
+      var on = isOn(k), ph = phase(k), isSel = !!sel && sel.id === k.id;
       var fill = h("span", { class: "hike-fill", "aria-hidden": "true" });
-      var b = h("button", { type: "button", class: "hike-power no-swipe" + (on ? " on" : "") + (ph ? " " + ph : "") + (hold ? " hold" : ""),
-        disabled: ph === "rest" || (ph === "run" && !hold) || ((!!p.carry || !!p.float || !!p.pedal || held(p)) && !on) }, fill, h("span", { class: "hike-lbl" }, k.name));
-      if (hold) b.addEventListener("pointerdown", function (e) { e.preventDefault(); press(p, k); });
-      else b.addEventListener("click", function () { use(p, k); });
-      if (ph === "run") bar(fill, k.kind === "ride" ? (k.ride ? k.ride.secs : HikeHeli.S) * 1000 : k.secs * 1000, endOf(p, k) - now, true);
-      if (ph === "rest") bar(fill, WAIT_MS, (wait[k.id] || 0) - now, false);
+      var b = h("button", { type: "button", class: "hike-power no-swipe" + (on ? " on" : "") + (ph ? " " + ph : "") + (isSel ? " sel" : ""),
+        "aria-pressed": String(isSel) }, fill, h("span", { class: "hike-lbl" }, k.name));
+      b.addEventListener("click", function () { p.game.sel = k.id; C().save(p.game); buttons(p); });
+      paintBar(p, k, fill, ph, now);
       box.appendChild(b);
     });
     box.scrollLeft = x;
+    // The go button above Left / Right: the selected one's word; its own 5 s bars too.
+    var go = p.go;
+    if (!go) return;
+    go.hidden = !sel;
+    if (!sel) return;
+    var ph0 = phase(sel), hold0 = sel.kind === "hold", gofill = h("span", { class: "hike-fill", "aria-hidden": "true" });
+    U.clear(go);
+    go.append(gofill, h("span", { class: "hike-lbl" }, ph0 === "run" && !hold0 ? sel.name : act(sel)));
+    go.className = "hike-go no-swipe" + (ph0 ? " " + ph0 : "") + (hold0 ? " hold" : "");
+    go.dataset.id = sel.id;
+    /** @type {HTMLButtonElement} */ (go).disabled = ph0 === "rest" || (ph0 === "run" && !hold0) || (blocked && !isOn(sel));
+    paintBar(p, sel, gofill, ph0, now);
+  }
+  /** a button's loading bar for its phase @param {Parts} p @param {Power} k @param {HTMLElement} fill @param {string} ph @param {number} now */
+  function paintBar(p, k, fill, ph, now) {
+    var wait = p.game.wait || {};
+    if (ph === "run") bar(fill, k.kind === "ride" ? (k.ride ? k.ride.secs : HikeHeli.S) * 1000 : k.secs * 1000, endOf(p, k) - now, true);
+    if (ph === "rest") bar(fill, WAIT_MS, (wait[k.id] || 0) - now, false);
+  }
+  /** what the go button does when pressed (hold ones) or tapped (the rest) @param {Parts} p @param {boolean} down pointerdown */
+  function goPress(p, down) {
+    var id = p.go && p.go.dataset.id, k = HikeGear.powers().filter(function (x) { return x.id === id; })[0];
+    if (!k || (k.kind === "hold") !== down) return;
+    if (down) press(p, k); else use(p, k);
   }
   /** when k's run ends (ms) @param {Parts} p @param {Power} k */
   function endOf(p, k) { return k.kind === "switch" ? p.game.swEnd || 0 : p.carry && p.carry.id === k.id ? p.carry.end : p.pedal ? p.pedal.end : p.game.boostEnd || 0; }
@@ -106,6 +152,7 @@ var HikePowers = (function () {
   function use(p, k) {
     var game = p.game, c = C();
     if (held(p)) return; // buried or being asked
+    if ((game.wait && (game.wait[k.id] || 0) > Date.now())) return; // still recharging
     if (k.kind === "switch") { // on for 5 seconds, then off and recharging (owner, Dec 17 2026)
       if (HikeGear.on(k.id)) return;
       stopBoost(game); stopSwitch(game);
@@ -306,5 +353,5 @@ var HikePowers = (function () {
   /** redraw the picture (js/hikemeet.js) @param {Parts} p */
   function redraw(p) { C().draw(p); }
 
-  return { bind: bind, halt: halt, held: held, buttons: buttons, floatAway: floatAway, hop: hop, live: live, busy: busy, ride: carry, redraw: redraw, ski: ski, pedalOnce: pedalOnce, mode: mode };
+  return { bind: bind, goPress: goPress, halt: halt, held: held, buttons: buttons, floatAway: floatAway, hop: hop, live: live, busy: busy, ride: carry, redraw: redraw, ski: ski, pedalOnce: pedalOnce, mode: mode };
 })();

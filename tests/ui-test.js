@@ -548,11 +548,28 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     { // every Peak Power-up lasts 5 s then recharges 5 s, switches too (owner, Dec 17 2026)
       const tiny = page.locator(".hike-power", { hasText: "Tiny mode" });
       await tiny.click(); await page.waitForTimeout(300);
-      const on1 = await page.evaluate(() => HikeGear.on("tiny")) && await tiny.evaluate(el => el.classList.contains("run"));
+      const sel = !(await page.evaluate(() => HikeGear.on("tiny"))) && await tiny.evaluate(el => el.classList.contains("sel")) &&
+        await page.locator(".hike-go").innerText() === "Shrink";
+      ok(sel, "Peak Power-ups: a small button only selects it; the go button above Left/Right shows its word (owner, Dec 17 2026)");
+      await page.locator(".hike-go").click(); await page.waitForTimeout(300);
+      const on1 = await page.evaluate(() => HikeGear.on("tiny")) && await tiny.evaluate(el => el.classList.contains("run")) && await page.locator(".hike-go").isDisabled();
       await page.waitForTimeout(5200);
       const off = !(await page.evaluate(() => HikeGear.on("tiny"))) && await page.locator(".hike-power.rest", { hasText: "Tiny mode" }).count() === 1;
       ok(on1 && off && await page.evaluate(() => HikeItems.POWERS.every(k => k.secs === 5 && (!k.ride || k.ride.secs === 5)) && HikeHeli.S === 5),
         "Peak Power-ups: all last 5 s then recharge, Tiny mode (a switch) included, rides and Helicopter too");
+    }
+    { // a hold one: hold the go button (Car), a ride: "Get a ride" (Friendly stranger)
+      await page.locator(".hike-power", { hasText: "Friendly stranger" }).click(); await page.waitForTimeout(200);
+      ok(await page.locator(".hike-go").innerText() === "Get a ride", "Friendly stranger: go button says Get a ride (owner, Dec 17 2026)");
+      await page.locator(".hike-power", { hasText: /^Car$/ }).click(); await page.waitForTimeout(200);
+      const s0 = await page.evaluate(() => JSON.parse(localStorage.getItem(HikeGear.mine("pb-hike"))).steps);
+      const box = await page.locator(".hike-go").boundingBox();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.waitForTimeout(1000); await page.mouse.up();
+      await page.waitForTimeout(300);
+      const s1 = await page.evaluate(() => JSON.parse(localStorage.getItem(HikeGear.mine("pb-hike"))).steps);
+      ok(s1 - s0 > 100, "Car: holding the go button drives (" + (s1 - s0) + " steps in 1 s)");
+      await page.waitForTimeout(4500);
+      await page.evaluate(n => { const k = HikeGear.mine("pb-hike"), g = JSON.parse(localStorage.getItem(k)); g.steps = n; g.wait = {}; localStorage.setItem(k, JSON.stringify(g)); }, s0); // back to where it was
     }
     ok(await page.evaluate(() => HikeItems.GEAR.filter(k => k.draft && !k.winter).every(k => HikeItems.offered(k) && HikeGear.unlocked(k))), "developer mode on: new ideas (drafts) open too");
     await devBtn.click(); await page.waitForTimeout(300);
