@@ -142,53 +142,58 @@ var HikeItems = (function () {
     idea("rex", "Rex (ghost)", "friends", 15500, "The ghost of a bearded dragon."),
     idea("hectoredna", "Hector and Edna", "friends", 16000, "One black cat, one black cat with white on the chest. The black cat is bigger.")
   );
+  // Unlock order (owner, Dec 17 2026: "alternate 1 powerup with no strength gain 2 power up with step advantage 3 powerup
+  // with a short burst / animation / ride ahead", then "Spread each type evenly"): 5 no-gain (Moonwalk, Calf workout,
+  // Tiny, Slow, Gravity off), 12 step boosts (Bunny hop, Bigfoot, Giant, Scooter, Pogo, Bike, Skateboard, Rollerblades,
+  // Speed walker, Ninja, Unicycle, Summit fever) and 29 rides / holds are each spaced evenly over real peaks 2 to 45,
+  // keeping the old order inside each type; Helicopter stays at 46, winter ones share their summer one's peak.
   /** Peak Power-ups, one per real peak logged. kind and numbers per the approved list; look = what's drawn (js/hikerides.js).
    * Winter ones (swap) take their summer one's place Dec 21 to Mar 21. @type {Power[]} */
   var POWERS = [
-    { id: "bunny", name: "Bunny hop", by: "peaks", need: 2, kind: "switch", what: "Floppy bunny ears, and one Hop button: every hop is 2 steps.", secs: S, mult: 2, cheat: false },
-    { id: "bigfoot", name: "Bigfoot", by: "peaks", need: 3, kind: "boost", what: "Big hairy feet and giant strides that leave footprints: every tap counts as 4 steps.", secs: S, mult: 4, cheat: false },
+    { id: "bunny", name: "Bunny hop", by: "peaks", need: 3, kind: "switch", what: "Floppy bunny ears, and one Hop button: every hop is 2 steps.", secs: S, mult: 2, cheat: false },
+    { id: "bigfoot", name: "Bigfoot", by: "peaks", need: 8, kind: "boost", what: "Big hairy feet and giant strides that leave footprints: every tap counts as 4 steps.", secs: S, mult: 4, cheat: false },
     { id: "moonwalk", name: "Moonwalk", by: "peaks", need: 6, kind: "switch", what: "You walk backwards and still go forwards.", secs: S, mult: 1, cheat: false },
-    { id: "tiny", name: "Tiny mode", by: "peaks", need: 7, kind: "switch", what: "You're very small. Every tap is a quarter of a step.", secs: S, mult: 0.25, cheat: false },
-    { id: "angry", name: "Angry bear", by: "peaks", need: 8, kind: "ride", what: "An angry bear stands up behind you, claws out. No tapping: you just run.", secs: S, mult: 1, cheat: false, ride: { kind: "run", steps: 50, secs: S } }, // no tapping, just running (owner, Dec 17 2026)
-    { id: "giant", name: "Giant mode", by: "peaks", need: 9, kind: "switch", what: "You're very big. The trees come up to your knees, and every step is 10 steps.", secs: S, mult: 10, cheat: false },
-    { id: "magic", name: "Friendly stranger", by: "peaks", need: 10, kind: "ride", what: "A friendly stranger gives you a piggyback ride 50 steps up the trail.", secs: S, mult: 1, cheat: false, ride: { kind: "stranger", steps: 500, secs: S } },
-    { id: "sloth", name: "Slow mode", by: "peaks", need: 13, kind: "switch", what: "Very slow legs. Every tap is half a step.", secs: S, mult: 0.5, cheat: false },
-    { id: "pogo", name: "Pogo stick", by: "peaks", need: 14, kind: "boost", what: "Boing, boing: every tap counts as 3 steps.", secs: S, mult: 3, cheat: false, look: "pogo" },
-    { id: "bike", name: "Bike", by: "peaks", need: 15, kind: "pedal", what: "Pedal Left and Right, 3 steps a pedal. Stop pedalling and you coast with the slope (backwards uphill). Hold Wheelie to pop one.", secs: S, mult: 3, cheat: false, look: "bike" },
-    { id: "zip", name: "Zipline", by: "peaks", need: 16, kind: "ride", what: "A cable appears. You zip 50 steps along it.", secs: S, mult: 1, cheat: false, ride: { kind: "zip", steps: 150, secs: S } },
-    { id: "skate", name: "Skateboard", by: "peaks", need: 17, kind: "deck", what: "Hop on: Pump, Coast with the slope (backwards uphill), and Kickflip.", secs: S, mult: 5, cheat: false, rate: 60, look: "skate" },
-    { id: "bushwhack", name: "Bushwhack shortcut", by: "peaks", need: 18, kind: "ride", what: "Straight through the trees: 50 steps in a crash of branches.", secs: S, mult: 1, cheat: false, ride: { kind: "bushwhack", steps: 200, secs: S } },
-    { id: "blades", name: "Rollerblades", by: "peaks", need: 19, kind: "deck", what: "Lace up: skate Left and Right, Coast with the slope, and a jumping 360 Trick.", secs: S, mult: 4, cheat: false, look: "blades" },
-    { id: "moosey", name: "Moose friend", by: "peaks", need: 20, kind: "hold", what: "Hold the button and a friendly moose gallops you up the trail.", secs: S, mult: 1, cheat: false, rate: 100, look: "moose" },
-    { id: "jump", name: "Super jump", by: "peaks", need: 21, kind: "ride", what: "One huge leap, 50 steps along.", secs: S, mult: 1, cheat: false, ride: { kind: "jump", steps: 150, secs: S } },
-    { id: "speed", name: "Speed walker", by: "peaks", need: 22, kind: "boost", what: "Tap Left or Right once and your feet go on their own, 4 steps a stride.", secs: S, mult: 4, cheat: false, look: "speed" },
-    { id: "sugar", name: "Gummy worm rush", by: "peaks", need: 23, kind: "ride", what: "Eat a handful of gummy worms and run ahead on your own, gummy worms bursting behind you.", secs: S, mult: 1, cheat: false, ride: { kind: "rush", steps: 50, secs: S } }, // owner, Dec 17 2026
-    { id: "ninja", name: "Ninja", by: "peaks", need: 24, kind: "boost", what: "Two Spin buttons: every tap is one clean flip and 4 steps.", secs: S, mult: 4, cheat: false, look: "ninja" },
-    { id: "cannon", name: "Cannon", by: "peaks", need: 25, kind: "ride", what: "Light the fuse: boom, and you fly 50 steps up the trail.", secs: S, mult: 1, cheat: false, ride: { kind: "cannon", steps: 300, secs: S } },
-    { id: "glider", name: "Hang glider", by: "peaks", need: 26, kind: "ride", what: "Glide 50 steps along.", secs: S, mult: 1, cheat: false, ride: { kind: "glider", steps: 250, secs: S } },
-    { id: "horse", name: "Horse", by: "peaks", need: 27, kind: "hold", what: "Hold the button to gallop.", secs: S, mult: 1, cheat: false, rate: 120, look: "horse" },
-    { id: "tramp", name: "Trampoline", by: "peaks", need: 28, kind: "ride", what: "Bounce 50 steps along on a trampoline.", secs: S, mult: 1, cheat: false, ride: { kind: "tramp", steps: 200, secs: S } },
-    { id: "hotair", name: "Hot air balloon", by: "peaks", need: 29, kind: "ride", what: "Float 50 steps along in a basket.", secs: S, mult: 1, cheat: false, ride: { kind: "hotair", steps: 300, secs: S } },
-    { id: "car", name: "Car", by: "peaks", need: 30, kind: "hold", what: "Just hold the gas pedal.", secs: S, mult: 1, cheat: false, rate: 200, look: "car" },
-    { id: "uni", name: "Unicycle", by: "peaks", need: 31, kind: "pedal", what: "Pedal it: every pedal is 2 steps. Wobbly.", secs: S, mult: 2, cheat: false, look: "uni" },
-    { id: "rocket", name: "Rocket shoes", by: "peaks", need: 32, kind: "ride", what: "Rocket shoes, laces tied: Launch sends you straight up, a spin, and a crash landing 50 steps on.", secs: S, mult: 5, cheat: false, ride: { kind: "rocket", steps: 50, secs: S } },
-    { id: "goat", name: "Mountain goat", by: "peaks", need: 33, kind: "hold", what: "Hold the button. Very fast uphill, slow everywhere else.", secs: S, mult: 1, cheat: false, rate: 40, look: "goat" },
-    { id: "teleport", name: "Teleport", by: "peaks", need: 34, kind: "ride", what: "Blink 50 steps ahead.", secs: S, mult: 1, cheat: false, ride: { kind: "teleport", steps: 200, secs: S } },
-    { id: "gravity", name: "Gravity off", by: "peaks", need: 35, kind: "ride", what: "Float slowly up and back down. Left and Right just kick your legs. Only 10 steps forward.", secs: S, mult: 1, cheat: false, ride: { kind: "gravity", steps: 10, secs: S } },
-    { id: "mule", name: "Pack mule", by: "peaks", need: 36, kind: "hold", what: "Hold the button and a mule carries you.", secs: S, mult: 1, cheat: false, rate: 90, look: "mule" },
-    { id: "trex", name: "T. rex", by: "peaks", need: 37, kind: "hold", what: "Hold the button and ride a T. rex.", secs: S, mult: 1, cheat: false, rate: 150, look: "trex" },
-    { id: "mower", name: "Lawn mower", by: "peaks", need: 38, kind: "hold", what: "Hold the button and push the mower. The tall grass ahead gets cut.", secs: S, mult: 1, cheat: false, rate: 60, look: "mower" },
-    { id: "golf", name: "Golf cart", by: "peaks", need: 39, kind: "hold", what: "Hold the button to drive.", secs: S, mult: 1, cheat: false, rate: 120, look: "golf" },
-    { id: "parade", name: "Parade float", by: "peaks", need: 40, kind: "hold", what: "Hold the button. Slow, with confetti.", secs: S, mult: 1, cheat: false, rate: 50, look: "parade" },
-    { id: "eagle", name: "Eagle", by: "peaks", need: 41, kind: "ride", what: "An eagle grabs your pack and carries you 50 steps.", secs: S, mult: 1, cheat: false, ride: { kind: "eagle", steps: 300, secs: S } },
+    { id: "tiny", name: "Tiny mode", by: "peaks", need: 23, kind: "switch", what: "You're very small. Every tap is a quarter of a step.", secs: S, mult: 0.25, cheat: false },
+    { id: "angry", name: "Angry bear", by: "peaks", need: 2, kind: "ride", what: "An angry bear stands up behind you, claws out. No tapping: you just run.", secs: S, mult: 1, cheat: false, ride: { kind: "run", steps: 50, secs: S } }, // no tapping, just running (owner, Dec 17 2026)
+    { id: "giant", name: "Giant mode", by: "peaks", need: 11, kind: "switch", what: "You're very big. The trees come up to your knees, and every step is 10 steps.", secs: S, mult: 10, cheat: false },
+    { id: "magic", name: "Friendly stranger", by: "peaks", need: 4, kind: "ride", what: "A friendly stranger gives you a piggyback ride 50 steps up the trail.", secs: S, mult: 1, cheat: false, ride: { kind: "stranger", steps: 500, secs: S } },
+    { id: "sloth", name: "Slow mode", by: "peaks", need: 31, kind: "switch", what: "Very slow legs. Every tap is half a step.", secs: S, mult: 0.5, cheat: false },
+    { id: "pogo", name: "Pogo stick", by: "peaks", need: 18, kind: "boost", what: "Boing, boing: every tap counts as 3 steps.", secs: S, mult: 3, cheat: false, look: "pogo" },
+    { id: "bike", name: "Bike", by: "peaks", need: 21, kind: "pedal", what: "Pedal Left and Right, 3 steps a pedal. Stop pedalling and you coast with the slope (backwards uphill). Hold Wheelie to pop one.", secs: S, mult: 3, cheat: false, look: "bike" },
+    { id: "zip", name: "Zipline", by: "peaks", need: 5, kind: "ride", what: "A cable appears. You zip 50 steps along it.", secs: S, mult: 1, cheat: false, ride: { kind: "zip", steps: 150, secs: S } },
+    { id: "skate", name: "Skateboard", by: "peaks", need: 26, kind: "deck", what: "Hop on: Pump, Coast with the slope (backwards uphill), and Kickflip.", secs: S, mult: 5, cheat: false, rate: 60, look: "skate" },
+    { id: "bushwhack", name: "Bushwhack shortcut", by: "peaks", need: 7, kind: "ride", what: "Straight through the trees: 50 steps in a crash of branches.", secs: S, mult: 1, cheat: false, ride: { kind: "bushwhack", steps: 200, secs: S } },
+    { id: "blades", name: "Rollerblades", by: "peaks", need: 29, kind: "deck", what: "Lace up: skate Left and Right, Coast with the slope, and a jumping 360 Trick.", secs: S, mult: 4, cheat: false, look: "blades" },
+    { id: "moosey", name: "Moose friend", by: "peaks", need: 10, kind: "hold", what: "Hold the button and a friendly moose gallops you up the trail.", secs: S, mult: 1, cheat: false, rate: 100, look: "moose" },
+    { id: "jump", name: "Super jump", by: "peaks", need: 12, kind: "ride", what: "One huge leap, 50 steps along.", secs: S, mult: 1, cheat: false, ride: { kind: "jump", steps: 150, secs: S } },
+    { id: "speed", name: "Speed walker", by: "peaks", need: 33, kind: "boost", what: "Tap Left or Right once and your feet go on their own, 4 steps a stride.", secs: S, mult: 4, cheat: false, look: "speed" },
+    { id: "sugar", name: "Gummy worm rush", by: "peaks", need: 13, kind: "ride", what: "Eat a handful of gummy worms and run ahead on your own, gummy worms bursting behind you.", secs: S, mult: 1, cheat: false, ride: { kind: "rush", steps: 50, secs: S } }, // owner, Dec 17 2026
+    { id: "ninja", name: "Ninja", by: "peaks", need: 36, kind: "boost", what: "Two Spin buttons: every tap is one clean flip and 4 steps.", secs: S, mult: 4, cheat: false, look: "ninja" },
+    { id: "cannon", name: "Cannon", by: "peaks", need: 16, kind: "ride", what: "Light the fuse: boom, and you fly 50 steps up the trail.", secs: S, mult: 1, cheat: false, ride: { kind: "cannon", steps: 300, secs: S } },
+    { id: "glider", name: "Hang glider", by: "peaks", need: 17, kind: "ride", what: "Glide 50 steps along.", secs: S, mult: 1, cheat: false, ride: { kind: "glider", steps: 250, secs: S } },
+    { id: "horse", name: "Horse", by: "peaks", need: 19, kind: "hold", what: "Hold the button to gallop.", secs: S, mult: 1, cheat: false, rate: 120, look: "horse" },
+    { id: "tramp", name: "Trampoline", by: "peaks", need: 20, kind: "ride", what: "Bounce 50 steps along on a trampoline.", secs: S, mult: 1, cheat: false, ride: { kind: "tramp", steps: 200, secs: S } },
+    { id: "hotair", name: "Hot air balloon", by: "peaks", need: 22, kind: "ride", what: "Float 50 steps along in a basket.", secs: S, mult: 1, cheat: false, ride: { kind: "hotair", steps: 300, secs: S } },
+    { id: "car", name: "Car", by: "peaks", need: 24, kind: "hold", what: "Just hold the gas pedal.", secs: S, mult: 1, cheat: false, rate: 200, look: "car" },
+    { id: "uni", name: "Unicycle", by: "peaks", need: 39, kind: "pedal", what: "Pedal it: every pedal is 2 steps. Wobbly.", secs: S, mult: 2, cheat: false, look: "uni" },
+    { id: "rocket", name: "Rocket shoes", by: "peaks", need: 27, kind: "ride", what: "Rocket shoes, laces tied: Launch sends you straight up, a spin, and a crash landing 50 steps on.", secs: S, mult: 5, cheat: false, ride: { kind: "rocket", steps: 50, secs: S } },
+    { id: "goat", name: "Mountain goat", by: "peaks", need: 28, kind: "hold", what: "Hold the button. Very fast uphill, slow everywhere else.", secs: S, mult: 1, cheat: false, rate: 40, look: "goat" },
+    { id: "teleport", name: "Teleport", by: "peaks", need: 30, kind: "ride", what: "Blink 50 steps ahead.", secs: S, mult: 1, cheat: false, ride: { kind: "teleport", steps: 200, secs: S } },
+    { id: "gravity", name: "Gravity off", by: "peaks", need: 41, kind: "ride", what: "Float slowly up and back down. Left and Right just kick your legs. Only 10 steps forward.", secs: S, mult: 1, cheat: false, ride: { kind: "gravity", steps: 10, secs: S } },
+    { id: "mule", name: "Pack mule", by: "peaks", need: 31, kind: "hold", what: "Hold the button and a mule carries you.", secs: S, mult: 1, cheat: false, rate: 90, look: "mule" },
+    { id: "trex", name: "T. rex", by: "peaks", need: 32, kind: "hold", what: "Hold the button and ride a T. rex.", secs: S, mult: 1, cheat: false, rate: 150, look: "trex" },
+    { id: "mower", name: "Lawn mower", by: "peaks", need: 34, kind: "hold", what: "Hold the button and push the mower. The tall grass ahead gets cut.", secs: S, mult: 1, cheat: false, rate: 60, look: "mower" },
+    { id: "golf", name: "Golf cart", by: "peaks", need: 35, kind: "hold", what: "Hold the button to drive.", secs: S, mult: 1, cheat: false, rate: 120, look: "golf" },
+    { id: "parade", name: "Parade float", by: "peaks", need: 38, kind: "hold", what: "Hold the button. Slow, with confetti.", secs: S, mult: 1, cheat: false, rate: 50, look: "parade" },
+    { id: "eagle", name: "Eagle", by: "peaks", need: 40, kind: "ride", what: "An eagle grabs your pack and carries you 50 steps.", secs: S, mult: 1, cheat: false, ride: { kind: "eagle", steps: 300, secs: S } },
     { id: "warp", name: "Time warp", by: "peaks", need: 42, kind: "ride", what: "50 steps go by in a blur.", secs: S, mult: 1, cheat: false, ride: { kind: "warp", steps: 500, secs: S } },
     { id: "dragon", name: "Dragon", by: "peaks", need: 43, kind: "ride", what: "A dragon flies you 50 steps.", secs: S, mult: 1, cheat: false, ride: { kind: "dragon", steps: 400, secs: S } },
-    { id: "ufo", name: "UFO", by: "peaks", need: 44, kind: "ride", what: "Beamed up and set down 50 steps ahead.", secs: S, mult: 1, cheat: false, ride: { kind: "ufo", steps: 300, secs: S } },
-    { id: "fever", name: "Summit fever", by: "peaks", need: 45, kind: "boost", what: "Every tap counts as 5 steps.", secs: S, mult: 5, cheat: false },
-    { id: "board", name: "Snowboard", by: "peaks", need: 17, kind: "deck", winter: true, swap: "skate", what: "Strap in: Pump, Coast with the slope (backwards uphill), and Kickflip.", secs: S, mult: 5, cheat: false, rate: 60, look: "board" },
-    { id: "skates", name: "Ice skates", by: "peaks", need: 19, kind: "deck", winter: true, swap: "blades", what: "Lace up: skate Left and Right, Coast with the slope, and a jumping 360 Trick.", secs: S, mult: 4, cheat: false, look: "skates" },
-    { id: "slide", name: "Butt slide", by: "peaks", need: 26, kind: "hold", winter: true, swap: "glider", what: "Hold the button and sit down. On steep downhills you slide, fast. Anywhere else you scoot along on your bottom.", secs: S, mult: 1, cheat: false, look: "slide" },
-    { id: "sled2", name: "Snowmobile", by: "peaks", need: 39, kind: "hold", winter: true, swap: "golf", what: "Hold the button to drive.", secs: S, mult: 1, cheat: false, rate: 180, look: "snowmobile" },
+    { id: "ufo", name: "UFO", by: "peaks", need: 45, kind: "ride", what: "Beamed up and set down 50 steps ahead.", secs: S, mult: 1, cheat: false, ride: { kind: "ufo", steps: 300, secs: S } },
+    { id: "fever", name: "Summit fever", by: "peaks", need: 44, kind: "boost", what: "Every tap counts as 5 steps.", secs: S, mult: 5, cheat: false },
+    { id: "board", name: "Snowboard", by: "peaks", need: 26, kind: "deck", winter: true, swap: "skate", what: "Strap in: Pump, Coast with the slope (backwards uphill), and Kickflip.", secs: S, mult: 5, cheat: false, rate: 60, look: "board" },
+    { id: "skates", name: "Ice skates", by: "peaks", need: 29, kind: "deck", winter: true, swap: "blades", what: "Lace up: skate Left and Right, Coast with the slope, and a jumping 360 Trick.", secs: S, mult: 4, cheat: false, look: "skates" },
+    { id: "slide", name: "Butt slide", by: "peaks", need: 17, kind: "hold", winter: true, swap: "glider", what: "Hold the button and sit down. On steep downhills you slide, fast. Anywhere else you scoot along on your bottom.", secs: S, mult: 1, cheat: false, look: "slide" },
+    { id: "sled2", name: "Snowmobile", by: "peaks", need: 35, kind: "hold", winter: true, swap: "golf", what: "Hold the button to drive.", secs: S, mult: 1, cheat: false, rate: 180, look: "snowmobile" },
     { id: "heli", name: "Helicopter", by: "peaks", need: 46, kind: "ride", what: "A helicopter flies you high over the mountain, 50 steps closer to the next summit. A hike that uses it doesn't count for the badge.", secs: S, mult: 1, cheat: true } // always last (owner)
   ];
   // NEW PEAK POWER-UPS, Dec 16 2026 (owner's list): drafts like the new accessories above. The rides go faster as you
@@ -198,12 +203,12 @@ var HikeItems = (function () {
   /** @param {any} k @returns {Power} */
   function newPower(k) { return Object.assign({ by: "peaks", secs: S, mult: 1, cheat: false, draft: true }, k); }
   POWERS.splice(POWERS.length - 1, 0,
-    newPower({ id: "scooter", name: "Scooter", need: 12, kind: "deck", mult: 5, rate: 80, look: "scooter", what: "Hop on: Push, and a Trick that spins the scooter round under you." }),
-    newPower({ id: "dirtbike", name: "Dirt bike", need: 18, kind: "hold", rate: 110, look: "dirtbike", what: "Hold the button. Very loud. Every chipmunk in the High Peaks hates you now." }),
-    newPower({ id: "atv", name: "ATV", need: 24, kind: "hold", rate: 140, look: "atv", what: "Hold the button. Not allowed on any of these trails. A ranger is on the way." }),
-    newPower({ id: "boat", name: "Boat", need: 30, kind: "hold", rate: 170, look: "boat", what: "Hold the button: a powerboat, and the trail turns into waves. Hikers and animals you pass get inner tubes." }),
-    newPower({ id: "jet", name: "Jet plane", need: 40, kind: "ride", ride: { kind: "jet", steps: 50, secs: S }, what: "Taxi up the trail, a one-second hop into the air, and land 50 steps on." }),
-    newPower({ id: "calves", name: "Calf workout", need: 6, kind: "boost", mult: 0, look: "calves", what: "Calf raises on the trail: your taps go nowhere. \"Now my calves will look like bowling balls.\"" })
+    newPower({ id: "scooter", name: "Scooter", need: 14, kind: "deck", mult: 5, rate: 80, look: "scooter", what: "Hop on: Push, and a Trick that spins the scooter round under you." }),
+    newPower({ id: "dirtbike", name: "Dirt bike", need: 9, kind: "hold", rate: 110, look: "dirtbike", what: "Hold the button. Very loud. Every chipmunk in the High Peaks hates you now." }),
+    newPower({ id: "atv", name: "ATV", need: 15, kind: "hold", rate: 140, look: "atv", what: "Hold the button. Not allowed on any of these trails. A ranger is on the way." }),
+    newPower({ id: "boat", name: "Boat", need: 25, kind: "hold", rate: 170, look: "boat", what: "Hold the button: a powerboat, and the trail turns into waves. Hikers and animals you pass get inner tubes." }),
+    newPower({ id: "jet", name: "Jet plane", need: 37, kind: "ride", ride: { kind: "jet", steps: 50, secs: S }, what: "Taxi up the trail, a one-second hop into the air, and land 50 steps on." }),
+    newPower({ id: "calves", name: "Calf workout", need: 16, kind: "boost", mult: 0, look: "calves", what: "Calf raises on the trail: your taps go nowhere. \"Now my calves will look like bowling balls.\"" })
   );
   // Approved by the owner on the unlock list page (Dec 16 2026, ticked OK): out of drafts and into the game for everyone.
   // Mr. Sizzle's hat is approved too but waits for its drawing (owner sent a picture to copy), so it stays a draft.
