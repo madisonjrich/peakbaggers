@@ -20,7 +20,7 @@
 // The game (js/screens/hike.js) hands over its draw / move / tap / save / finish with bind().
 var HikePowers = (function () {
   "use strict";
-  var h = U.h, WAIT_MS = HikeItems.WAIT * 1000, SLIDE_GRADE = 10, CAP = 100, PEDAL_MS = 300;
+  var h = U.h, WAIT_MS = HikeItems.WAIT * 1000, SLIDE_GRADE = 10, CAP = 100, PEDAL_MS = 300, WHEELIE_TURNS = 4;
   // owner, Dec 17 2026: "Rethink the 50-step limit. I'm just trying to make these not too overpowered. But stuff like
   // giant mode, it should still last 5 seconds. Maybe we'll just make the recharge longer, like a 10-second recharge."
   // Tapping ones (Giant, Bigfoot, Bunny hop, boards...) have no step limit and run their whole 5 s; rides and
@@ -92,8 +92,8 @@ var HikePowers = (function () {
     if (!sel || walkType(sel)) return "walk";
     if (ph === "rest") return "single";
     if (sel.kind === "deck") return "deck";
+    if (sel.kind === "pedal") return "pedal"; // Bike / Unicycle: the pedals (and Wheelie) show as soon as it's picked; the first pedal starts it
     if (ph !== "run") return "single";
-    if (sel.kind === "pedal") return "pedal";
     if (sel.kind === "hold" || sel.kind === "ride") return p.carry && p.carry.kind === "gravity" ? "walk" : "single";
     if (sel.id === "bunny" || sel.id === "pogo") return "single";
     return "walk";
@@ -129,8 +129,8 @@ var HikePowers = (function () {
       p.feet.classList.toggle("hopping", false); // Hop and Boing are the action button now
       p.feet.classList.toggle("act-single", style === "single");
       p.feet.classList.toggle("pedalling", style === "pedal" || (!!p.pedal && style === "walk")); // Bike: Left and Right pedals
-      var nextPedal = p.pedal ? (p.pedal.side === "L" ? "R" : "L") : "";
-      p.feet.querySelectorAll("[data-pedal]").forEach(function (b) { b.classList.toggle("next", b.getAttribute("data-pedal") === nextPedal); });
+      var nextPedal = p.pedal ? (p.pedal.side === "L" ? "R" : "L") : style === "pedal" && ph0 === "" ? "both" : ""; // picked and charged: both black
+      p.feet.querySelectorAll("[data-pedal]").forEach(function (b) { b.classList.toggle("next", nextPedal === "both" || b.getAttribute("data-pedal") === nextPedal); });
       p.feet.classList.toggle("skis", HikeGear.wearing("skis") && style === "walk" && !p.pedal);
       // a walking one picked: Left and Right go black when it's charged and waiting (owner, Dec 17 2026). The loading
       // bar stays on the small Peak Power-up button only (owner, Dec 17 2026: "keep the loading bar within just the peak
@@ -140,7 +140,7 @@ var HikePowers = (function () {
     if (!p.powers) return;
     var box = p.powers, blocked = !!p.carry || !!p.float || !!p.pedal || (!!p.deck && !!p.deck.end) || held(p);
     var want = mine.map(function (k) { return k.id + (isOn(k) ? "+" : "") + phase(k); }).join(",") + (p.carry || p.float || p.pedal ? ",busy" : "") + (held(p) ? ",held" : "") +
-      (p.deck ? ",deck" + (p.deck.end ? "on" : "") : "") + ",sel=" + (sel ? sel.id : "") + ",st=" + style;
+      (p.deck ? ",deck" + (p.deck.end ? "on" : "") : "") + ",sel=" + (sel ? sel.id : "") + ",st=" + style + (p.pedal && p.pedal.turn >= WHEELIE_TURNS ? ",wh" : "");
     if (box.dataset.want === want) return; // nothing changed: leave the buttons alone (the bars move by CSS)
     box.dataset.want = want;
     var x = box.scrollLeft; // the test row (Developer mode) keeps its place as the buttons are rebuilt
@@ -159,15 +159,18 @@ var HikePowers = (function () {
     // The action button: where Left / Right are (single), or stacked above the pedals as Wheelie; its own 5 s bars.
     var go = p.go;
     if (!go) return;
-    var wheel = style === "pedal" && !!p.pedal && p.pedal.look === "bike"; // biking: Wheelie, above the pedals
+    // Bike: Wheelie stacked above the pedals from the moment it's picked (owner, Dec 17 2026: "Bike, pedal, and wheelie
+    // should both appear. If you're going to wheelie, though, you have to pedal first, so don't make that button on
+    // until you pedal a little bit"): it wakes up after WHEELIE_TURNS pedals (Claude's number).
+    var wheel = style === "pedal" && (sel ? sel.look || "bike" : "") === "bike", wheelOk = wheel && !!p.pedal && p.pedal.turn >= WHEELIE_TURNS;
     go.hidden = !sel || !(style === "single" || wheel);
     if (go.hidden || !sel) return;
     var hold0 = sel.kind === "hold", hop = (sel.id === "bunny" || sel.id === "pogo") && ph0 === "run";
     U.clear(go);
     go.append(h("span", { class: "hike-lbl" }, wheel ? "Wheelie" : act(sel))); // keeps its word while going (owner, Dec 17 2026: "Keep it as run")
-    go.className = "hike-go no-swipe" + (ph0 ? " " + ph0 : " ready") + (hold0 || wheel ? " hold" : "") + (wheel ? " extra" : "");
+    go.className = "hike-go no-swipe" + (wheel ? (wheelOk ? " ready" : "") : ph0 ? " " + ph0 : " ready") + (hold0 || wheel ? " hold" : "") + (wheel ? " extra" : "");
     go.dataset.id = sel.id;
-    /** @type {HTMLButtonElement} */ (go).disabled = !wheel && !hop && (ph0 === "rest" || (ph0 === "run" && !hold0) || (blocked && !isOn(sel)));
+    /** @type {HTMLButtonElement} */ (go).disabled = wheel ? !wheelOk : !hop && (ph0 === "rest" || (ph0 === "run" && !hold0) || (blocked && !isOn(sel)));
   }
   /** A Left / Right tap with a walking one picked and charged: it starts, and the tap is its first step (js/screens/hike.js).
    * @param {Parts} p */
@@ -435,6 +438,11 @@ var HikePowers = (function () {
   }
   /** one push on a pedal; the same pedal twice in a row does nothing (like the feet) @param {Parts} p @param {"L" | "R"} side */
   function pedalOnce(p, side) {
+    if (!p.pedal) { // picked and charged: the first pedal starts it (owner, Dec 17 2026)
+      var sel = selected(p, HikeGear.powers().filter(function (k) { return HikeGear.ready(k); }));
+      if (!sel || sel.kind !== "pedal" || held(p) || busy(p) || ((p.game.wait || {})[sel.id] || 0) > Date.now()) return;
+      use(p, sel);
+    }
     if (!p.pedal || held(p) || p.pedal.side === side) return;
     p.pedal.side = side;
     p.pedal.turn += 1;

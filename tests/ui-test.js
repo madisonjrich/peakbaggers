@@ -616,9 +616,12 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       await page.waitForTimeout(5300);
       ok(hopOn === "Hop on" && armed && pumped === 15 && running && await page.locator(".hike-feet.decking").count() === 0 && await page.locator(".hike-power.rest", { hasText: "Skateboard" }).count() === 1,
         "Skateboard: picking it puts you on it, Kickflip / Coast / Pump in place of Left / Right; its 5 s start with the first pump; off and recharging after (owner, Dec 17 2026) " + pumped);
-      await page.locator(".hike-power", { hasText: /^Bike$/ }).click(); await page.waitForTimeout(150); await page.locator(".hike-go").click(); await page.waitForTimeout(200);
-      ok(await page.locator(".hike-go").innerText() === "Wheelie" && !(await page.locator(".hike-go").isDisabled()) && await page.locator(".hike-feet.pedalling").count() === 1,
-        "Bike: the go button is Wheelie while you pedal (owner, Dec 17 2026)");
+      await page.locator(".hike-power", { hasText: /^Bike$/ }).click(); await page.waitForTimeout(150);
+      const bikeSel = await page.locator(".hike-feet.pedalling").count() === 1 && await page.locator(".hike-pedal").first().isVisible() &&
+        await page.locator(".hike-go").innerText() === "Wheelie" && await page.locator(".hike-go").isDisabled() && !(await page.evaluate(() => HikeGear.on("bike")));
+      for (const sd of ["L", "R", "L", "R"]) { await page.locator(`.hike-pedal[data-pedal=${sd}]`).dispatchEvent("pointerdown"); await page.waitForTimeout(80); }
+      ok(bikeSel && await page.locator(".hike-power.run", { hasText: /^Bike$/ }).count() === 1 && !(await page.locator(".hike-go").isDisabled()),
+        "Bike: picking it shows both pedals and Wheelie at once; the first pedal starts it; Wheelie wakes up after a few pedals (owner, Dec 17 2026)");
       await page.waitForTimeout(5300);
       await page.locator(".hike-power", { hasText: /^Bunny hop$/ }).click(); await page.waitForTimeout(200);
       const ears = await page.locator(".hike-feet.act-single").count() === 1 && !(await page.locator(".hike-foot").first().isVisible()) &&
