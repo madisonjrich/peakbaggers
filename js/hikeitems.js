@@ -20,7 +20,7 @@
  * @typedef {{ id: string, name: string, by: UnlockBy, need: number, kind: "switch" | "boost" | "ride" | "hold" | "pedal" | "deck", what: string, secs: number, mult: number, cheat: boolean, ride?: { kind: string, steps: number, secs: number }, rate?: number, look?: string, winter?: boolean, swap?: string, draft?: boolean, todo?: boolean }} Power */
 var HikeItems = (function () {
   "use strict";
-  var S = 5, WAIT = 10; // seconds on, and seconds to recharge (owner, Dec 12 2026; recharge 10 s since Dec 17 2026:
+  var S = 7, WAIT = 7; // seconds on, and seconds to recharge (owner, Dec 17 2026: "Let's try 7 seconds on, 7 seconds off"; before that 5 on, 10 off:
   // "Maybe we'll just make the recharge longer, like a 10-second recharge"). Every Peak Power-up, rides, switches and the
   // Helicopter too (owner, Dec 17 2026: "All peak power-ups last 5 seconds and then take 5 seconds to recharge.")
   // The unlock list as the owner approved it (Dec 13 2026, on the unlock list page): packs and colours early in the
@@ -152,7 +152,7 @@ var HikeItems = (function () {
     { id: "bike", name: "Bike", by: "peaks", need: 22, kind: "pedal", what: "Pedal Left and Right, 3 steps a pedal. Stop pedalling and you coast with the slope (backwards uphill). Hold Wheelie to pop one.", secs: S, mult: 3, cheat: false, look: "bike" },
     { id: "zip", name: "Zipline", by: "peaks", need: 4, kind: "ride", what: "A cable appears. You zip 100 steps along it.", secs: S, mult: 1, cheat: false, ride: { kind: "zip", steps: 150, secs: S } },
     { id: "skate", name: "Skateboard", by: "peaks", need: 26, kind: "deck", what: "Hop on: Pump, Coast with the slope (backwards uphill), and Kickflip.", secs: S, mult: 5, cheat: false, rate: 60, look: "skate" },
-    { id: "bushwhack", name: "Bushwhack shortcut", by: "peaks", need: 6, kind: "ride", what: "Straight through the trees: 100 steps in a crash of branches.", secs: S, mult: 1, cheat: false, ride: { kind: "bushwhack", steps: 200, secs: S } },
+    { id: "bushwhack", name: "Bushwhack", by: "peaks", need: 6, kind: "ride", what: "Straight through the trees: 100 steps in a crash of branches.", secs: S, mult: 1, cheat: false, ride: { kind: "bushwhack", steps: 200, secs: S } },
     { id: "blades", name: "Rollerblades", by: "peaks", need: 30, kind: "deck", what: "Lace up: skate Left and Right, Coast with the slope, and a jumping 360 Trick.", secs: S, mult: 4, cheat: false, look: "blades" },
     { id: "moosey", name: "Moose friend", by: "peaks", need: 9, kind: "hold", what: "Hold the button and a friendly moose gallops you up the trail.", secs: S, mult: 1, cheat: false, rate: 100, look: "moose" },
     { id: "jump", name: "Super jump", by: "peaks", need: 10, kind: "ride", what: "One huge leap, 100 steps along.", secs: S, mult: 1, cheat: false, ride: { kind: "jump", steps: 150, secs: S } },
