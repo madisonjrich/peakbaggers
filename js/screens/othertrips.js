@@ -225,7 +225,7 @@ var OtherTrips = (function () {
         canEdit ? h("button", { class: "btn light", onclick: editTrip }, "Edit trip") : null),
       canEdit ? h("p", { class: "fine trip-fine" }, "Press and hold a line to change it.") : null), "peak-sheet trip-sheet other-sheet" + (hero ? " has-hero" : ""));
     var panel = close.panel;
-    if (hero) panel.insertBefore(hero.el, panel.firstChild);
+    if (hero) { panel.insertBefore(hero.el, panel.firstChild); TripPhotos.caption(hero.el, panel, date); }
     if (canEdit) {
       var title = /** @type {HTMLElement} */ (panel.querySelector("h2"));
       U.longPress(title, function () { TripCard.editNick(t, again); });
