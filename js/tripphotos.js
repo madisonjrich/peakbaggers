@@ -64,6 +64,14 @@ var TripPhotos = (function () {
     function fit() { if (pic.naturalWidth && pic.naturalHeight) el.style.setProperty("--ratio", pic.naturalWidth + " / " + pic.naturalHeight); }
     if (pic.complete) fit(); else pic.addEventListener("load", fit, { once: true });
   }
+  // The trip's name and dates laid over the bottom of the top photo (owner, Dec 17 2026: the whole photo stays, the
+  // title and date sit on it). Moves the card's own h2 and date line, so press-and-hold on them still works.
+  /** @param {HTMLElement} photo @param {HTMLElement} panel @param {HTMLElement} date */
+  function caption(photo, panel, date) {
+    var title = panel.querySelector("h2");
+    photo.appendChild(h("div", { class: "hero-cap" }, title, date));
+    photo.classList.add("with-cap");
+  }
   // One still photo at the top of the card (a peak's stand-in photo when the trip has none of its own).
   /** @param {string} src @param {string} alt */
   function still(src, alt) {
@@ -165,5 +173,5 @@ var TripPhotos = (function () {
     requestAnimationFrame(function () { row.scrollLeft = start * row.clientWidth; drawFoot(); });
   }
 
-  return { still: still, ordered: ordered, hero: hero, strip: strip, viewer: viewer, show: show, markDot: markDot };
+  return { still: still, caption: caption, ordered: ordered, hero: hero, strip: strip, viewer: viewer, show: show, markDot: markDot };
 })();

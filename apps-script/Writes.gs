@@ -46,10 +46,14 @@ function saveTrip(me, p) {
     // order (hiking order) and cover (trip card photo) are kept unless sent (owner, Dec 14 2026): older phones don't send them.
     var keptOrder = t.order !== undefined ? cleanOrder(t.order, climbs.map(function (c) { return c.peak; })) : old ? old.order || "" : "";
     var keptCover = t.cover !== undefined ? String(t.cover || "").slice(0, 64) : old ? old.cover || "" : "";
-    upsert("Trips", { id: t.id, start: t.start || "", end: t.end || "", title: text(t.title, 120), stayed: cleanStayed(t.stayed), others: text(t.others, 500),
+    var tripRec = { id: t.id, start: t.start || "", end: t.end || "", title: text(t.title, 120), stayed: cleanStayed(t.stayed), others: text(t.others, 500),
       order: keptOrder, cover: keptCover,
       key: t.key === "Y" ? "Y" : "", keyLabel: text(t.keyLabel, 200), keyFor: t.key === "Y" ? keyFor(t.keyFor, climbs) : "", trails: text(t.trails, 1000), status: "", created_by: old ? old.created_by : me.id,
-      updated_by: me.id, updated_at: now, deleted: "" });
+      updated_by: me.id, updated_at: now, deleted: "" };
+    // Bonus-list peaks done on the same outing (owner, Dec 17 2026): kept unless sent, like order and cover.
+    if (t.bonus !== undefined) tripRec.bonus = cleanBonus(t.bonus);
+    upsert("Trips", tripRec);
+    if (t.links !== undefined) setLinks(t.id, t.links); // linked trips, both sides (TripEdits.gs)
     var rows = climbs.map(function (c) { return { id: c.id, trip: t.id, person: c.person, peak: c.peak, date: c.date || "", deleted: "" }; });
     oldClimbs.forEach(function (oc) {
       var gone = known.indexOf(oc.id) >= 0 && !climbs.some(function (c) { return c.id === oc.id; });
