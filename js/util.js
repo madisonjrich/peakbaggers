@@ -163,6 +163,10 @@ var U = (function () {
   /** @param {string} name */
   function possessive(name) { return /s$/i.test(name) ? name + "'" : name + "'s"; }
 
+  // Button text while photos upload: "Sending..." for one, "2 of 5 sent" for several.
+  /** @param {number} done @param {number} total */
+  function sentCount(done, total) { return total === 1 ? "Sending..." : done + " of " + total + " sent"; }
+
   return { isPlan: isPlan, isOther: isOther, OTHER_KINDS: OTHER_KINDS, kindLabel: kindLabel, otherName: otherName, possessive: possessive, h: h, esc: esc, niceDate: niceDate, today: today, newId: newId, peak: peak, flavorName: flavorName, clear: clear,
-    tripPeaks: tripPeaks, hikedPeaks: hikedPeaks, tripTitle: tripTitle, star: star, longPress: longPress };
+    tripPeaks: tripPeaks, hikedPeaks: hikedPeaks, tripTitle: tripTitle, star: star, longPress: longPress, sentCount: sentCount };
 })();

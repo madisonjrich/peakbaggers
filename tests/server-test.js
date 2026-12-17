@@ -338,6 +338,10 @@ ok(JSON.stringify(pk.PEAKS.map(p => p.id).sort()) === JSON.stringify(W.ctx.PEAK_
   const before = call("readAll", {}, t1).data.photos.filter(x => x.person === "p3" && x.peak === "head")[0];
   const pk1 = call("pickHead", { person: "p3", file: "hc2" }, t3);
   ok(pk1.ok && pk1.photo.peak === "head" && pk1.photo.file !== "hc2" && W.drive[pk1.photo.file], "picking copies it in as their head cut-out");
+ok(W.drive[pk1.photo.file].type === "image/png" && W.drive[pk1.photo.file].parent === "folder1" && W.drive[pk1.photo.file].bytes === bytes, "the copy is the same PNG, in the photos folder");
+W.drive.hc3 = { name: "Cedar - IMG_3.png", type: "image/png", parent: "heads1", bytes, trashed: true };
+ok(call("getHead", { person: "p3", file: "hc3" }, t3).code === "gone", "a head in the Drive trash can't be read");
+ok(call("getHead", { person: "p3", file: "../x" }, t3).code === "gone", "an odd file id is refused");
   ok(W.drive[before.file].trashed && !W.drive.hc2.trashed, "the old head goes to the trash; the ready-made one stays");
   ok(call("pickHead", { person: "p3", file: "hb1" }, t3).code === "gone", "can't pick someone else's head");
   ok(call("pickHead", { person: "p2", file: "hb1" }, t1).ok, "owner can pick for anyone");

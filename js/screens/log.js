@@ -283,15 +283,22 @@ var Log = (function () {
         trails: trailPick ? TrailUse.join(trailPick) : "", status: "" }, climbs: climbs,
         known: oldClimbs.map(function (c) { return c.id; }) };
       if (anyNote() || myOldNote) payload.note = noteOf(myOldNote ? myOldNote.id : U.newId());
-      var label = btn.textContent; saving = true; btn.disabled = true; btn.textContent = "Saving...";
+      saving = true; btn.disabled = true; btn.textContent = "Saving...";
       if (!old) dropDraft(); // from here the trip is in the phone's outbox, so the draft isn't needed
-      Data.send("saveTrip", payload).then(function (r) {
-        if (r && r.ok === false) { btn.textContent = label; return; } // App shows what went wrong (or offers to join a duplicate); stays off so it can't be sent twice
-        // replace (not a new step) so BACK from the passport doesn't land on this form again
-        var who = sel.people.indexOf(s.me) >= 0 ? s.me : (sel.people.filter(App.canActFor)[0] || sel.people[0]);
-        location.replace("#person/" + who);
-        setTimeout(function () { // after the passport screen has drawn
-          App.sheet("Saved", h("div", null, h("p", null, Data.pending().length ? "Saved on this phone. It sends when you have signal." : "Trip saved."),
+      // The trip is already safe in the phone's outbox, so go straight to the hiker's page instead of waiting for
+      // the server (owner, Dec 17 2026: "make it faster"). The busy bar shows while it sends; the "Saved" note comes
+      // when the server answers. If the server says no (or finds a duplicate), App shows that instead, as before.
+      // replace (not a new step) so BACK from the passport doesn't land on this form again
+      var who = sel.people.indexOf(s.me) >= 0 ? s.me : (sel.people.filter(App.canActFor)[0] || sel.people[0]);
+      var sent = Data.send("saveTrip", payload);
+      location.replace("#person/" + who);
+      sent.then(function (r) {
+        if (r && r.ok === false) return;
+        setTimeout(function () { // after the hiker's page has drawn
+          var text = Data.pending().length ? "Saved on this phone. It sends when you have signal." : "Trip saved.";
+          // Moved on to another screen (or a panel) while it sent: a short note instead of a panel in the way.
+          if (location.hash !== "#person/" + who || document.querySelector(".veil")) return App.toast(text);
+          App.sheet("Saved", h("div", null, h("p", null, text),
             h("a", { class: "btn wide mt", href: "#scoops/" + tripId }, "Stewart's on the way home? Rate it")));
         }, 60);
       });

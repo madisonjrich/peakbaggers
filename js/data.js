@@ -113,6 +113,13 @@ var Data = (function () {
   // Giving up is safe: the change stays in the outbox, and each change has its own id, so a resend can't duplicate it.
   /** @param {string} action @param {object} [payload] @param {number} [ms] @returns {Promise<any>} */
   function post(action, payload, ms) {
+    var req = postNow(action, payload, ms);
+    // Saves and uploads show the busy bar (js/busy.js); quiet background reads (pictures, the whole log) don't.
+    return QUIET.indexOf(action) >= 0 ? req : Busy.wrap(req);
+  }
+  var QUIET = ["readAll", "getPhoto", "getPatch", "getHead", "getRoutes"];
+  /** @param {string} action @param {object} [payload] @param {number} [ms] @returns {Promise<any>} */
+  function postNow(action, payload, ms) {
     var ctl = typeof AbortController === "function" ? new AbortController() : null;
     var timer = ctl ? setTimeout(function () { if (ctl) ctl.abort(); }, ms || 30000) : 0;
     // text/plain avoids a "pre-flight" check that Apps Script can't answer.
@@ -206,7 +213,7 @@ var Data = (function () {
     if (demo || flushing || !navigator.onLine || !signedIn()) return Promise.resolve({ ok: true, queued: true });
     var box = pending().filter(function (it) { return !it.held; });
     if (!box.length) return Promise.resolve({ ok: true });
-    flushing = true;
+    flushing = true; changed(); // the "not sent yet" strip says "Sending..." meanwhile
     var item = box[0];
     return post(item.action, item.payload).then(function (r) {
       flushing = false;
@@ -219,7 +226,7 @@ var Data = (function () {
         if (!r.ok && r.code !== "duplicate") refresh().catch(function () {}); // put the local copy back in line with the sheet
         return r;
       });
-    }, function () { flushing = false; return { ok: true, queued: true }; });
+    }, function () { flushing = false; changed(); return { ok: true, queued: true }; });
   }
   /** @param {Id} id @param {ServerResult} r */
   function markHeld(id, r) { put(K.outbox, outbox().map(function (x) { return x.id === id ? Object.assign({}, x, { held: r }) : x; })); }
@@ -258,7 +265,7 @@ var Data = (function () {
   setInterval(function () { flush(); }, 60000);
 
   return {
-    get state() { return state; }, get demo() { return demo; },
+    get state() { return state; }, get demo() { return demo; }, get sending() { return flushing; },
     load: load, refresh: refresh, send: send, call: call, setPhoto: setPhoto, flush: flush, pending: pending, takeNotices: takeNotices,
     reaskHeld: reaskHeld, resolveHeld: resolveHeld,
     requestCode: requestCode, verifyCode: verifyCode, signedIn: signedIn, signOut: signOut,

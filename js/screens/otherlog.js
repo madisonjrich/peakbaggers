@@ -162,14 +162,11 @@ var OtherLog = (function () {
         snack: myOldNote ? myOldNote.snack : "", gear: myOldNote ? myOldNote.gear : "", lessons: myOldNote ? myOldNote.lessons : "", leave: myOldNote ? myOldNote.leave : "" };
       saving = true; btn.disabled = true; btn.textContent = "Saving...";
       if (!old) dropDraft();
-      Data.send("saveOther", payload).then(function (r) {
-        if (r && r.ok === false) { btn.textContent = "Save trip"; return; } // App shows what went wrong; stays off so it can't be sent twice
-        location.replace("#trips/other");
-        setTimeout(function () { // after the list has drawn: open the card, where photos are added
-          OtherTrips.open(tripId);
-          if (Data.pending().length) App.toast("Saved on this phone. It sends when you have signal.");
-        }, 60);
-      });
+      // Safe in the phone's outbox already: open the card now; the busy bar shows while it sends (owner, Dec 17 2026).
+      var sent = Data.send("saveOther", payload);
+      location.replace("#trips/other");
+      setTimeout(function () { OtherTrips.open(tripId); }, 60); // after the list has drawn: open the card, where photos are added
+      sent.then(function (r) { if (r && r.ok !== false && Data.pending().length) setTimeout(App.toast, 80, "Saved on this phone. It sends when you have signal."); });
     }
     function del() {
       if (!old || !confirm("Delete this trip for everyone on it? It can be restored from the sheet.")) return;
