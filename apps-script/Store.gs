@@ -12,6 +12,7 @@ var TABS = {
   Flavors:  ["id", "name", "added_by", "added_at"],
   Photos:   ["id", "person", "peak", "trip", "file", "updated_at", "by", "deleted", "caption"], // caption: Dec 14 2026
   SimHikes: ["id", "person", "route", "steps", "date", "updated_at"], // Hiking Simulator finishes (apps-script/SimHikes.gs)
+  SimLive:  ["person", "route", "steps", "updated_at"], // each hiker's simulator hike in progress, for the live leaderboard (apps-script/SimHikes.gs, Dec 18 2026)
   Bonus:    ["id", "person", "peak", "on", "updated_at", "date", "note"], // bonus-list ticks (apps-script/Bonus.gs); date added Dec 12 2026, note Dec 15 2026
   Suggestions: ["id", "person", "kind", "text", "updated_at"], // simulator suggestions, for the owner only (apps-script/Suggestions.gs)
   SimConfig: ["key", "value", "person", "updated_at"], // simulator developer-mode settings, owner only (apps-script/SimConfig.gs)
@@ -91,7 +92,7 @@ function readAll(me) {
   return { ok: true, data: {
     me: me.id, people: publicRoster(),
     trips: strip(readTable("Trips")), climbs: strip(readTable("Climbs")), notes: strip(readTable("Notes")),
-    ratings: strip(readTable("Ratings")), flavors: strip(readTable("Flavors")), photos: photoList(), simhikes: strip(readTable("SimHikes")), bonus: strip(readTable("Bonus")),
+    ratings: strip(readTable("Ratings")), flavors: strip(readTable("Flavors")), photos: photoList(), simhikes: strip(readTable("SimHikes")), simlive: strip(readTable("SimLive")), bonus: strip(readTable("Bonus")),
     simconfig: readSimConfig(), simlines: readSimLines(), canDev: me.role === "owner", serverTime: nowIso()
   } };
 }

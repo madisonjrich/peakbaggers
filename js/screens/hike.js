@@ -30,7 +30,10 @@ var Hike = (function () {
   /** @returns {Game | null} */
   function load() { try { return JSON.parse(localStorage.getItem(HikeGear.mine(KEY)) || "null"); } catch (e) { return null; } }
   /** @param {Game | null} g */
-  function save(g) { try { if (g) localStorage.setItem(HikeGear.mine(KEY), JSON.stringify(g)); else localStorage.removeItem(HikeGear.mine(KEY)); } catch (e) { /* private mode: still playable */ } }
+  function save(g) {
+    try { if (g) localStorage.setItem(HikeGear.mine(KEY), JSON.stringify(g)); else localStorage.removeItem(HikeGear.mine(KEY)); } catch (e) { /* private mode: still playable */ }
+    HikeLive.mine(g); // the live leaderboard (js/hikelive.js, owner Dec 18 2026)
+  }
   /** @param {number} x */
   function n(x) { return Math.round(x).toLocaleString("en-US"); }
 
