@@ -69,6 +69,6 @@ function readSimConfig() {
 // pillow pack stays on this private sheet, not in the public code).
 function readSimLines() {
   return readTable("SimLines").filter(function (r) {
-    return ["car", "zip", "zipat", "name"].indexOf(String(r.kind).trim()) >= 0 && String(r.text || "").trim();
-  }).map(function (r) { return { kind: String(r.kind).trim(), text: String(r.text).trim().slice(0, 200) }; });
+    return ["car", "zip", "zipat", "name"].indexOf(String(r.kind).trim().toLowerCase()) >= 0 && String(r.text || "").trim();
+  }).map(function (r) { return { kind: String(r.kind).trim().toLowerCase(), text: String(r.text).trim().slice(0, 200) }; });
 }

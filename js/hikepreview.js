@@ -32,7 +32,8 @@ var HikePreview = (function () {
     HikeFun.follow(g, xy, 1000, gear, 1); HikeNew.follow(g, xy, 1000, gear); HikeIdeas2.follow(g, xy, 1000, gear, 1);
     g.translate(SIZE / 2, FOOT);
     var was = HikeHiker.ink(GHOST);
-    try { HikeHiker.hiker(g, 0, 1, false, { head: null, pack: "day", colour: GHOST, gear: gear, name: "You", from: "" }); }
+    // Black flies come from me.flies, not the gear list (owner, Dec 18 2026: "Black Flies is missing a preview")
+    try { HikeHiker.hiker(g, 0, 1, false, { head: null, pack: "day", colour: GHOST, gear: gear, flies: gear.indexOf("flies") >= 0, name: "You", from: "" }); }
     finally { HikeHiker.ink(was); }
     g.restore();
     return c;
