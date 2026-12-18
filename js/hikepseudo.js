@@ -4,7 +4,7 @@
 // get their own button. They just have an effect on the game other than wearing a static item."). Always on while
 // worn; none of them add steps. The list was Claude's draft; the owner said "Go ahead with the pseudo-powers".
 // The hooks live where the thing happens (trees, weather, meetings, the summit party); the drawing is here.
-//   Shardblade: trees you've walked past are cut in half (js/hikedraw.js trees()).
+//   Shardblade: trees you've walked past were cut in half (js/hikedraw.js trees()); turned off Dec 18 2026 (owner).
 //   Kilt: bagpipe notes at every summit.            Viking helmet: birds scatter as you come; "SKÅL!" at summits.
 //   Boombox: notes all the time; every hiker offers Dance party (js/hikechat.js).
 //   Parrot: repeats your last choice in a bubble (js/hikemeet.js tells it).
@@ -22,6 +22,7 @@ var HikePseudo = (function () {
   "use strict";
   var INK = "#000000", PAPER = "#ffffff", GOLD = "#F8BA0F";
   var said = { text: "", at: 0 }, stop = { until: 0, last: -1 };
+  var CUT = false; // the Shardblade cutting trees in half: off (owner, Dec 18 2026)
   /** @param {string} id */
   function on(id) { return typeof HikeGear !== "undefined" && HikeGear.wearing(id); }
   function now() { return performance.now(); }
@@ -42,7 +43,9 @@ var HikePseudo = (function () {
   /** a tree you've walked past, cut in half by the Shardblade: draw it felled instead (true) or leave it (false)
    * @param {CanvasRenderingContext2D} g @param {[number, number]} p its base @param {number} tall @param {number} wide @param {boolean} behind */
   function felled(g, p, tall, wide, behind) {
-    if (!behind || !on("blade")) return false;
+    // Turned off (owner, Dec 18 2026: "Blade doesn't cut trees anymore", then "I meant turn off the Shardblade tree
+    // cutting"). Kept here so it can come back: set CUT to true.
+    if (!CUT || !behind || !on("blade")) return false;
     var cut = tall * 0.3;
     g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(p[0], p[1] - cut); // the stump
     g.save(); g.translate(p[0], p[1] - cut); g.rotate(-1.25); // the top half, fallen over backwards

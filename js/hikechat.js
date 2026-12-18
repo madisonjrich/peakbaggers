@@ -39,7 +39,7 @@ var HikeChat = (function () {
   /** @type {Record<string, Chat[]>} */ var ANIMALS = {
     deer: [
       { id: "apple", label: "Feed an apple", secs: 2.4, you: "reach", them: "near", say: [{ who: "them", text: "Crunch.", at: 0.8 }], fx: "apple" }, // then a scolding (owner, Dec 17 2026)
-      { id: "stare", label: "Staring contest", secs: 2.6, say: [{ who: "you", text: "You blinked first.", at: 1.6 }] },
+      { id: "stare", label: "Staring contest", secs: 2.6, them: "face", say: [{ who: "you", text: "You blinked first.", at: 1.6 }] }, // the deer turns round to face you (owner, Dec 18 2026: "Make sure the deer turns around")
       // Race deleted (owner, Dec 17 2026: "Eliminate the race option for the deer interaction.")
       { id: "tiptoe", label: "Tiptoe past", secs: 2.4, you: "tiptoe" }],
     chipmunk: [
