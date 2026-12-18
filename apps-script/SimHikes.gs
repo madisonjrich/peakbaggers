@@ -15,3 +15,24 @@ function saveSimHike(me, p) {
     return { ok: true, updated_at: now };
   });
 }
+
+// LIVE LEADERBOARD (owner, Dec 18 2026: "Can the leaderboard update live or close to live with step counts"). Each
+// phone sends the steps on its hike in progress about every 30 seconds while hiking (0 when the hike ends), one row
+// per hiker on the SimLive tab. The board adds them to the finished hikes. Only for yourself, like saveSimHike.
+// payload: { route, steps }
+function saveSimLive(me, p) {
+  var steps = Number(p.steps), route = p.route === "" || p.route === undefined ? "" : p.route;
+  if (typeof route !== "string" || (route && !/^[a-z0-9-]{1,60}$/.test(route)) ||
+      !(steps === Math.floor(steps) && steps >= 0 && steps <= 100000)) throw userError("Bad simulator steps.");
+  return withLock(function () {
+    var now = nowIso();
+    upsert("SimLive", { person: me.id, route: route, steps: String(steps), updated_at: now }, "person");
+    return { ok: true, updated_at: now };
+  });
+}
+// Everyone's hike in progress: [{ person, route, steps, updated_at }]. A read, so no lock.
+function getSimLive(me) {
+  return { ok: true, live: readTable("SimLive").map(function (r) {
+    return { person: String(r.person), route: String(r.route || ""), steps: String(r.steps || "0"), updated_at: String(r.updated_at || "") };
+  }) };
+}

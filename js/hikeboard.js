@@ -1,7 +1,8 @@
 // @ts-check
 // HIKING SIMULATOR: LEADERBOARD at the top of the hike list, above "Select a hike to begin." (owner, Dec 17 2026).
-// Built only from what every phone shares: the finished hikes on the sheet's SimHikes tab (one row per finish). Steps
-// on a hike still in progress stay on that hiker's own phone, so they don't count until the hike is finished.
+// Built from what every phone shares: the finished hikes on the sheet's SimHikes tab (one row per finish), plus each
+// hiker's hike in progress, sent about every 30 seconds (js/hikelive.js; owner, Dec 18 2026: "Can the leaderboard
+// update live or close to live with step counts"). The board refreshes itself while it's on screen.
 // Ranked by steps on finished hikes, then by hikes finished (Claude's call). Everyone on the crew is listed, even at 0.
 var HikeBoard = (function () {
   "use strict";
@@ -18,7 +19,7 @@ var HikeBoard = (function () {
     });
     return App.hikers().map(function (p) {
       var r = by[p.id] || { steps: 0, hikes: 0 };
-      return { id: p.id, name: p.trail || p.name, steps: r.steps, hikes: r.hikes };
+      return { id: p.id, name: p.trail || p.name, steps: r.steps + HikeLive.of(p.id), hikes: r.hikes };
     }).sort(function (a, b) { return b.steps - a.steps || b.hikes - a.hikes || a.name.localeCompare(b.name); });
   }
 
@@ -29,7 +30,7 @@ var HikeBoard = (function () {
   /** the board @returns {HTMLElement} */
   function board() {
     var list = rows(), place = 0, last = -1;
-    return h("section", { class: "hike-board", "aria-label": "Leaderboard" },
+    var el = h("section", { class: "hike-board", "aria-label": "Leaderboard" },
       h("h2", null, "High scores"),
       h("div", { class: "hike-board-head", "aria-hidden": "true" }, h("span", null, "Rank"), h("span", null, "Name"), h("span", null, "Steps"), h("span", null, "Hikes")),
       h("ol", null, list.map(function (r, i) {
@@ -40,6 +41,8 @@ var HikeBoard = (function () {
           h("span", { "aria-label": n(r.steps) + " steps" }, pad(r.steps)),
           h("span", { "aria-label": r.hikes + (r.hikes === 1 ? " hike" : " hikes") }, String(r.hikes)));
       })));
+    HikeLive.watch(el, function () { var top = el.querySelector("ol"), y = top ? top.scrollTop : 0, next = board(); el.replaceWith(next); var o = next.querySelector("ol"); if (o) o.scrollTop = y; });
+    return el;
   }
   /** 1ST, 2ND, 3RD, 4TH... @param {number} k */
   function ord(k) { var t = k % 100, e = t >= 11 && t <= 13 ? "th" : ["th", "st", "nd", "rd"][k % 10] || "th"; return k + e; }
