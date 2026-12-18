@@ -297,6 +297,11 @@ var HikeFun = (function () {
       g.fillStyle = PAPER; [[-6 + s * 0.6, 0], [5 - s * 0.6, 0]].forEach(function (f) { g.beginPath(); g.arc(f[0], f[1] - 0.6, 1.4, 0, Math.PI * 2); g.fill(); g.lineWidth = 0.6; g.stroke(); }); // white paws
       g.beginPath(); g.ellipse(0, -8, 8, 4, 0, 0, Math.PI * 2); paint(g, K, 1.2);
       g.beginPath(); g.ellipse(5.5, -7, 2.6, 2.8, 0, 0, Math.PI * 2); g.fillStyle = PAPER; g.fill(); // white chest
+      // a white patch on his back near the hips (owner, Dec 18 2026: "Loki needs another white spot towards the back"),
+      // clipped to his body so it stays inside the outline
+      g.save(); g.beginPath(); g.ellipse(0, -8, 8, 4, 0, 0, Math.PI * 2); g.clip();
+      g.beginPath(); g.ellipse(-4, -10.5, 2.8, 2.2, -0.2, 0, Math.PI * 2); g.fillStyle = PAPER; g.fill(); g.restore();
+      g.beginPath(); g.ellipse(0, -8, 8, 4, 0, 0, Math.PI * 2); g.lineWidth = 1.2; g.strokeStyle = INK; g.stroke();
       g.beginPath(); g.arc(9, -12, 3.6, 0, Math.PI * 2); paint(g, K, 1.2);
       g.fillStyle = K; g.beginPath(); g.moveTo(7, -15); g.lineTo(7.5, -19); g.lineTo(9.5, -15.5); g.moveTo(10, -15.5); g.lineTo(12, -18.5); g.lineTo(12, -14); g.fill(); g.stroke();
       g.fillStyle = PAPER; g.beginPath(); g.ellipse(10.8, -10.6, 1.9, 1.4, 0, 0, Math.PI * 2); g.fill(); // white muzzle
