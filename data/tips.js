@@ -56,7 +56,6 @@ var TIPS = [
   { section: WS, src: WS_SRC, srcName: WS_NAME, text: "Wear thin liner gloves almost all the time: they keep your skin off cold metal like stove parts and pots. Bring two pairs, since they rip and melt easily." },
   { section: WS, src: WS_SRC, srcName: WS_NAME, text: "Keep your mittens on a leash or cord. The best mittens do you no good if they blow away in the wind." },
   { section: WS, src: WS_SRC, srcName: WS_NAME, text: "For a puffy jacket or sleeping bag, thickness is what keeps you warm, not the fill-power number. Thick is good, thin is not." },
-  { section: WS, src: WS_SRC, srcName: WS_NAME, text: "Carry a pencil and paper (index cards work well) in a zip-lock bag. Pen ink won't flow in the cold." },
   { section: WS, src: WS_SRC, srcName: WS_NAME, text: "Keep paper maps in a zip-lock bag, or they may not survive the first day." },
   { section: WS, src: WS_SRC, srcName: WS_NAME, text: "Wear a plastic whistle around your neck, for signaling and for being found." },
   { section: WS, src: WS_SRC, srcName: WS_NAME, text: "Skip the hydration bladder in winter: even insulated tubes freeze when it's very cold. Use wide-mouth bottles in insulated holders, or put a bottle in a spare wool sock and pack it upside down." },
