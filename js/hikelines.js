@@ -48,7 +48,7 @@ var HikeLines = (function () {
    * in this public code). SimLines row: kind "name", text "<item id>: <name>", e.g. "pillows: ...". "" if none.
    * @param {string} id */
   function name(id) {
-    var hit = lines("name").filter(function (t) { return t.split(":")[0].trim() === id; })[0];
+    var hit = lines("name").filter(function (t) { return t.split(":")[0].trim().toLowerCase() === id; })[0];
     return hit ? hit.slice(hit.indexOf(":") + 1).trim().slice(0, 60) : "";
   }
   return { car: car, zip: zip, draw: draw, name: name };
