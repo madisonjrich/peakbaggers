@@ -90,7 +90,9 @@ var Weather = (function () {
     var peakId = q.peak.id;
     return Promise.all([top, base]).then(function (r) {
       /** @type {WxResult} */ var out = { peak: peakId, days: r[0], base: r[1] };
-      if (r[1]) { try { localStorage.setItem(key, JSON.stringify(out)); } catch (e) { /* phone storage full: fine, ask next time */ } }
+      // Kept when both answered, or when there's no trailhead to ask about (then base is always null; before Dec 18 2026
+      // those trips were asked again every time). If only the trailhead question failed, ask again next time.
+      if (r[1] || !th) { try { localStorage.setItem(key, JSON.stringify(out)); } catch (e) { /* phone storage full: fine, ask next time */ } }
       return out;
     });
   }
