@@ -7,11 +7,11 @@ var HikeIdeas2 = (function () {
   var has = HikeIdeas.has, paint = HikeIdeas.paint, now = HikeIdeas.now;
 
   // ---- in your hands (instead of the arm and the pole) ----
-  var HELD = ["rod", "smore", "canister", "compass", "selfie", "butterfly", "lantern", "pan", "syrup", "foamfinger", "kite", "walkie", "grayjay"];
+  var HELD = ["rod", "smore", "canister", "compass", "butterfly", "formula", "lantern", "pan", "syrup", "foamfinger", "kite", "walkie", "grayjay"];
   /** @param {string[]} wear */
-  function held(wear) { var id = HELD.filter(function (x) { return has(wear, x); })[0]; return id ? "x-" + id : ""; }
+  function held(wear) { var id = HELD.concat(HikeIdeas3.HELD).filter(function (x) { return has(wear, x); })[0]; return id ? "x-" + id : ""; }
   /** @param {string} id */
-  function mine(id) { return id.slice(0, 2) === "x-" && HELD.indexOf(id.slice(2)) >= 0; }
+  function mine(id) { return id.slice(0, 2) === "x-" && HELD.concat(HikeIdeas3.HELD).indexOf(id.slice(2)) >= 0; }
   /** Arms and the thing in them. arm(g) strokes an arm path in the sleeve colour.
    * @param {CanvasRenderingContext2D} g @param {string} id @param {number[]} neck @param {number} stride @param {(g: CanvasRenderingContext2D) => void} arm */
   function hands(g, id, neck, stride, arm) {
@@ -32,12 +32,36 @@ var HikeIdeas2 = (function () {
       g.beginPath(); g.roundRect(sx + 2, sy - 38, 16, 17, 3); paint(g, "#1d1d1d", 1.2); g.fillStyle = "#5b5f66"; g.fillRect(sx + 2, sy - 34, 16, 1.4); g.fillRect(sx + 2, sy - 27, 16, 1.4); g.fillStyle = GOLD; g.font = "bold 5px sans-serif"; g.fillText("BEAR", sx + 4, sy - 29); }
     if (k === "compass") { reach(hx, hy); g.beginPath(); g.arc(hx + 4, hy - 2, 5.2, 0, Math.PI * 2); paint(g, "#c9a24a", 1); g.beginPath(); g.arc(hx + 4, hy - 2, 3.8, 0, Math.PI * 2); g.fillStyle = PAPER; g.fill();
       var a = t * 3; g.fillStyle = "#D21219"; g.beginPath(); g.moveTo(hx + 4 + Math.cos(a) * 3.4, hy - 2 + Math.sin(a) * 3.4); g.lineTo(hx + 4 + Math.cos(a + 1.6) * 0.9, hy - 2 + Math.sin(a + 1.6) * 0.9); g.lineTo(hx + 4 - Math.cos(a + 1.6) * 0.9, hy - 2 - Math.sin(a + 1.6) * 0.9); g.closePath(); g.fill(); }
-    if (k === "selfie") { reach(hx, hy - 4); g.strokeStyle = "#5b5f66"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(hx, hy - 4); g.lineTo(hx + 18, hy - 30); g.stroke();
-      g.beginPath(); g.roundRect(hx + 14, hy - 40, 9, 13, 1.5); paint(g, "#1d1d1d", 1); g.fillStyle = (t % 2) < 0.12 ? PAPER : "#3A9FD8"; g.fillRect(hx + 15.5, hy - 38.5, 6, 10); }
-    if (k === "butterfly") { reach(hx, hy); g.strokeStyle = "#8a5a2b"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(hx - 2, hy + 2); g.lineTo(hx + 22, hy - 18); g.stroke();
-      g.beginPath(); g.ellipse(hx + 27, hy - 22, 6, 7, -0.7, 0, Math.PI * 2); g.strokeStyle = INK; g.lineWidth = 1; g.stroke(); g.fillStyle = "rgba(255,255,255,.6)"; g.fill();
-      g.strokeStyle = "rgba(0,0,0,.25)"; g.lineWidth = 0.5; g.beginPath(); for (i = -2; i <= 2; i++) { g.moveTo(hx + 27 + i * 2, hy - 29); g.lineTo(hx + 27 + i * 2.5, hy - 15); } g.stroke();
-      var bx = hx + 40 + Math.sin(t * 1.7) * 5, by = hy - 30 + Math.cos(t * 2.3) * 4, fl = Math.abs(Math.sin(t * 14)); g.fillStyle = "#F07F1A"; g.beginPath(); g.ellipse(bx - 2, by, 2.6 * fl + 0.6, 3, -0.4, 0, Math.PI * 2); g.ellipse(bx + 2, by, 2.6 * fl + 0.6, 3, 0.4, 0, Math.PI * 2); g.fill(); g.fillStyle = INK; g.fillRect(bx - 0.4, by - 2.5, 0.8, 5); }
+    if (k === "butterfly") { // a jellyfish net, and a pink jellyfish bobbing just out of reach (owner, Dec 18 2026: "Change
+      // this to a jellyfish net and a jellyfish"); the id stays "butterfly" so anyone who picked it keeps it
+      reach(hx, hy); g.strokeStyle = "#c9a24a"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(hx - 2, hy + 2); g.lineTo(hx + 20, hy - 16); g.stroke();
+      g.save(); g.translate(hx + 25, hy - 21); g.rotate(-0.7);
+      g.beginPath(); g.moveTo(-6.5, 0); g.quadraticCurveTo(-4, 12, 0, 13); g.quadraticCurveTo(4, 12, 6.5, 0); g.fillStyle = "rgba(255,255,255,.65)"; g.fill(); // the bag
+      g.strokeStyle = "rgba(0,0,0,.3)"; g.lineWidth = 0.5; g.beginPath(); for (i = -2; i <= 2; i++) { g.moveTo(i * 2.6, 0); g.quadraticCurveTo(i * 1.6, 8, 0, 13); } for (i = 1; i <= 3; i++) { g.moveTo(-6 + i * 0.9, i * 3); g.lineTo(6 - i * 0.9, i * 3); } g.stroke();
+      g.strokeStyle = INK; g.lineWidth = 0.8; g.beginPath(); g.moveTo(-6.5, 0); g.quadraticCurveTo(-4, 12, 0, 13); g.quadraticCurveTo(4, 12, 6.5, 0); g.stroke();
+      g.beginPath(); g.ellipse(0, 0, 6.5, 2, 0, 0, Math.PI * 2); g.strokeStyle = "#e8e2d0"; g.lineWidth = 1.4; g.stroke(); g.strokeStyle = INK; g.lineWidth = 0.5; g.stroke(); // the hoop
+      g.restore();
+      var jx = hx + 42 + Math.sin(t * 1.1) * 5, jy = hy - 30 + Math.sin(t * 2.2) * 4, pulse = 1 + Math.sin(t * 4) * 0.12; // the jellyfish
+      g.strokeStyle = "#e86aa6"; g.lineWidth = 0.8; g.beginPath();
+      for (i = 0; i < 4; i++) { var tx = jx - 3.6 + i * 2.4; g.moveTo(tx, jy + 1); for (var q = 1; q <= 4; q++) g.lineTo(tx + Math.sin(t * 5 + i + q) * 1.2, jy + 1 + q * 2.6); }
+      g.stroke();
+      g.beginPath(); g.moveTo(jx - 5.5 * pulse, jy + 1); g.quadraticCurveTo(jx - 5.5 * pulse, jy - 6 / pulse, jx, jy - 6 / pulse); g.quadraticCurveTo(jx + 5.5 * pulse, jy - 6 / pulse, jx + 5.5 * pulse, jy + 1); g.closePath(); paint(g, "#f7a8c8", 0.9);
+      g.fillStyle = "#e86aa6"; [[-2.4, -2.5], [1.6, -3.4], [2.8, -0.8], [-0.6, -0.6]].forEach(function (d) { g.beginPath(); g.arc(jx + d[0], jy + d[1], 0.9, 0, Math.PI * 2); g.fill(); }); }
+    if (HikeIdeas3.HELD.indexOf(k) >= 0) HikeIdeas3.hands(g, k, hx, hy, reach); // the under-the-sea things (js/hikeideas3.js)
+    if (k === "formula") { // the secret formula: a rolled-up recipe in a corked glass bottle, held up high (owner, Dec 18 2026)
+      g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 8, sy - 7); g.lineTo(sx + 10, sy - 18); arm(g);
+      g.save(); g.translate(sx + 11, sy - 21); g.rotate(0.12 + Math.sin(t * 2) * 0.05);
+      g.fillStyle = "rgba(248,186,15," + (0.18 + Math.abs(Math.sin(t * 2.5)) * 0.15) + ")"; g.beginPath(); g.arc(0, -9, 13, 0, Math.PI * 2); g.fill(); // a glow
+      g.beginPath(); g.moveTo(-2, -20); g.lineTo(2, -20); g.lineTo(2, -16); g.quadraticCurveTo(6, -14, 6, -9); g.lineTo(6, 1); g.quadraticCurveTo(6, 3, 4, 3); g.lineTo(-4, 3); g.quadraticCurveTo(-6, 3, -6, 1); g.lineTo(-6, -9); g.quadraticCurveTo(-6, -14, -2, -16); g.closePath();
+      g.fillStyle = "rgba(190,225,235,.55)"; g.fill(); // the glass
+      g.beginPath(); g.roundRect(-3.2, -11, 6.4, 11, 1.5); g.fillStyle = "#f4e6c4"; g.fill(); g.strokeStyle = "#8a6a45"; g.lineWidth = 0.6; g.stroke(); // the rolled-up recipe
+      g.strokeStyle = "#8a6a45"; g.lineWidth = 0.4; g.beginPath(); for (i = 0; i < 4; i++) { g.moveTo(-2, -9 + i * 2.2); g.lineTo(2, -9 + i * 2.2); } g.stroke();
+      g.beginPath(); g.moveTo(-3.6, -5.5); g.lineTo(3.6, -5.5); g.strokeStyle = "#D21219"; g.lineWidth = 1; g.stroke(); // a red ribbon round it
+      g.beginPath(); g.moveTo(-2, -20); g.lineTo(2, -20); g.lineTo(2, -16); g.quadraticCurveTo(6, -14, 6, -9); g.lineTo(6, 1); g.quadraticCurveTo(6, 3, 4, 3); g.lineTo(-4, 3); g.quadraticCurveTo(-6, 3, -6, 1); g.lineTo(-6, -9); g.quadraticCurveTo(-6, -14, -2, -16); g.closePath();
+      g.strokeStyle = INK; g.lineWidth = 1; g.stroke();
+      g.fillStyle = "rgba(255,255,255,.8)"; g.fillRect(3.6, -10, 1, 8); // a shine on the glass
+      g.beginPath(); g.roundRect(-2.6, -23.5, 5.2, 4.5, 1); paint(g, "#a9865d", 0.8); // the cork
+      g.restore(); }
     if (k === "lantern") { reach(hx, hy); var lx = hx + 2, ly = hy + 2;
       g.fillStyle = "rgba(248,186,15," + (0.25 + Math.sin(t * 5) * 0.05) + ")"; g.beginPath(); g.arc(lx, ly + 9, 13, 0, Math.PI * 2); g.fill();
       g.strokeStyle = INK; g.lineWidth = 0.9; g.beginPath(); g.arc(lx, ly, 3, Math.PI, 0); g.stroke();
@@ -46,12 +70,26 @@ var HikeIdeas2 = (function () {
       var up = Math.abs(Math.sin(t * 2.2)) * 16, rot = (t * 2.2 / Math.PI % 1) * Math.PI * 2; g.save(); g.translate(hx + 17, hy - 5 - up); g.scale(1, Math.cos(rot)); g.beginPath(); g.ellipse(0, 0, 6.5, 2, 0, 0, Math.PI * 2); paint(g, "#d9a55b", 0.8); g.restore(); }
     if (k === "syrup") { reach(hx, hy); g.beginPath(); g.moveTo(hx - 1, hy + 2); g.quadraticCurveTo(hx - 3, hy + 14, hx + 3, hy + 15); g.lineTo(hx + 11, hy + 15); g.quadraticCurveTo(hx + 15, hy + 12, hx + 12, hy + 4); g.lineTo(hx + 9, hy + 1); g.lineTo(hx + 9, hy - 3); g.lineTo(hx + 5, hy - 3); g.lineTo(hx + 5, hy + 1); g.closePath(); paint(g, "#8a4b16", 1);
       g.beginPath(); g.roundRect(hx + 4.5, hy - 5, 5, 2.5, 0.8); paint(g, "#D21219", 0.7); g.fillStyle = "#f4e6c4"; g.fillRect(hx + 1, hy + 7, 9, 4); g.fillStyle = "#047A3B"; g.beginPath(); g.moveTo(hx + 5.5, hy + 7.5); g.lineTo(hx + 7, hy + 9); g.lineTo(hx + 5.5, hy + 10.5); g.lineTo(hx + 4, hy + 9); g.closePath(); g.fill(); }
-    if (k === "foamfinger") { g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 9, sy - 6); g.lineTo(sx + 13, sy - 16); arm(g);
-      g.save(); g.translate(sx + 14, sy - 20); g.rotate(0.2); g.beginPath(); g.roundRect(-6, -2, 12, 10, 3); paint(g, GOLD, 1); g.beginPath(); g.roundRect(-2.5, -16, 5, 16, 2.5); paint(g, GOLD, 1); g.fillStyle = INK; g.font = "bold 6px sans-serif"; g.fillText("#1", -4, 6); g.restore(); }
-    if (k === "kite") { reach(hx, hy - 3); var kx = hx - 30 + Math.sin(t * 1.3) * 4, ky = hy - 62 + Math.cos(t * 1.7) * 3;
-      g.strokeStyle = "#5b5f66"; g.lineWidth = 0.6; g.beginPath(); g.moveTo(hx, hy - 3); g.quadraticCurveTo(hx - 10, hy - 30, kx, ky + 8); g.stroke();
-      g.beginPath(); g.moveTo(kx, ky - 9); g.lineTo(kx + 7, ky); g.lineTo(kx, ky + 9); g.lineTo(kx - 7, ky); g.closePath(); paint(g, "#D21219", 1); g.strokeStyle = INK; g.lineWidth = 0.6; g.beginPath(); g.moveTo(kx, ky - 9); g.lineTo(kx, ky + 9); g.moveTo(kx - 7, ky); g.lineTo(kx + 7, ky); g.stroke();
-      g.strokeStyle = "#3A9FD8"; g.lineWidth = 1; g.beginPath(); g.moveTo(kx, ky + 9); for (i = 1; i <= 4; i++) g.lineTo(kx + Math.sin(t * 5 + i) * 2.5, ky + 9 + i * 4); g.stroke(); }
+    if (k === "foamfinger") { // a big foam hand on your hand, pointing up "#1" (owner, Dec 18 2026: "That's not what a foam
+      // finger looks like"): a fist-sized palm with the three curled fingers across the front, a thumb, one tall finger
+      g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 8, sy - 4); g.lineTo(sx + 12, sy - 12); arm(g);
+      g.save(); g.translate(sx + 13, sy - 14); g.rotate(0.15 + Math.sin(t * 6) * 0.06);
+      var F = "#D21219";
+      g.beginPath(); g.roundRect(-3, 0, 10, 7, 2); paint(g, F, 1); // the cuff round your wrist
+      g.beginPath(); g.roundRect(-8, -17, 20, 19, 5); paint(g, F, 1.1); // the palm
+      g.beginPath(); g.roundRect(-11, -11, 8, 6, 3); paint(g, F, 1); // the thumb, folded across
+      for (i = 0; i < 3; i++) { g.beginPath(); g.roundRect(-3 + i * 5, -21, 5.5, 8, 2.7); paint(g, F, 1); } // curled fingers
+      g.beginPath(); g.roundRect(-8, -40, 6.5, 26, 3.2); paint(g, F, 1.1); // the pointing finger
+      g.strokeStyle = INK; g.lineWidth = 0.6; g.beginPath(); g.moveTo(-7, -30); g.lineTo(-2.5, -30); g.stroke(); // a knuckle crease
+      g.fillStyle = PAPER; g.font = "bold 8px Roboto, Arial, sans-serif"; g.textAlign = "center"; g.fillText("#1", 3, -4); g.restore(); }
+    if (k === "kite") { // swoops back and forth across the sky in a big figure eight, tilting into each turn (owner, Dec 18
+      // 2026: "Make sure this flies back and forth")
+      reach(hx, hy - 3); var ph = t * 1.1, kx = hx - 22 + Math.sin(ph) * 26, ky = hy - 60 + Math.sin(ph * 2) * 7, tilt = Math.cos(ph) * 0.55;
+      g.strokeStyle = "#5b5f66"; g.lineWidth = 0.6; g.beginPath(); g.moveTo(hx, hy - 3); g.quadraticCurveTo((hx + kx) / 2 + 4, hy - 26, kx, ky + 8); g.stroke();
+      g.save(); g.translate(kx, ky); g.rotate(tilt);
+      g.beginPath(); g.moveTo(0, -9); g.lineTo(7, 0); g.lineTo(0, 9); g.lineTo(-7, 0); g.closePath(); paint(g, "#D21219", 1); g.strokeStyle = INK; g.lineWidth = 0.6; g.beginPath(); g.moveTo(0, -9); g.lineTo(0, 9); g.moveTo(-7, 0); g.lineTo(7, 0); g.stroke();
+      g.restore();
+      g.strokeStyle = "#3A9FD8"; g.lineWidth = 1; g.beginPath(); var tx0 = kx - Math.sin(tilt) * 9, ty0 = ky + Math.cos(tilt) * 9; g.moveTo(tx0, ty0); for (i = 1; i <= 5; i++) g.lineTo(tx0 - Math.cos(ph) * i * 2.2 + Math.sin(t * 6 + i) * 1.6, ty0 + i * 3.6); g.stroke(); }
     if (k === "walkie") { g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 9, sy + 2); g.lineTo(sx + 7, sy - 8); arm(g);
       g.beginPath(); g.roundRect(sx + 4, sy - 17, 6, 11, 1.5); paint(g, "#2a2a2a", 1); g.strokeStyle = INK; g.lineWidth = 1.2; g.beginPath(); g.moveTo(sx + 5.5, sy - 17); g.lineTo(sx + 5.5, sy - 23); g.stroke(); g.fillStyle = "#047A3B"; g.fillRect(sx + 5.2, sy - 15.5, 3.6, 2.4);
       if ((t % 3) < 1.2) { g.strokeStyle = "#5b5f66"; g.lineWidth = 0.7; [3, 5.5].forEach(function (r) { g.beginPath(); g.arc(sx + 7, sy - 20, r, -0.9, 0.2); g.stroke(); }); } }
@@ -68,7 +106,6 @@ var HikeIdeas2 = (function () {
     g.save(); g.lineJoin = "round"; g.lineCap = "round";
     if (has(wear, "paddle")) { g.save(); g.translate(x - 20, y + 8); g.rotate(-0.95); g.strokeStyle = "#1d1d1d"; g.lineWidth = 1.8; g.beginPath(); g.moveTo(-28, 0); g.lineTo(28, 0); g.stroke();
       [-1, 1].forEach(function (s) { g.beginPath(); g.ellipse(s * 30, 0, 7, 3.2, 0, 0, Math.PI * 2); paint(g, s > 0 ? GOLD : "#D21219", 1); }); g.restore(); }
-    if (has(wear, "noodles")) ["#F07F1A", "#3A9FD8", "#8B4FB0"].forEach(function (c, k) { g.save(); g.translate(x - 26 + k * 5, y + 6); g.rotate(-0.7 + k * 0.3 + Math.sin(t * 4 + k) * 0.08); g.beginPath(); g.roundRect(-3, -34, 6, 50, 3); paint(g, c, 1); g.restore(); });
     if (has(wear, "pizza")) for (i = 0; i < 4; i++) { var wob = Math.sin(t * 3 + i * 0.7) * i * 0.8; g.beginPath(); g.rect(x - 34 + wob, y - 3 - i * 4.5, 22, 4.5); paint(g, "#e7d3a7", 1); g.fillStyle = "#D21219"; g.fillRect(x - 26 + wob, y - 1.8 - i * 4.5, 6, 1.6); }
     if (has(wear, "percolator")) { var cx = x - 30, cy = y + 12; g.strokeStyle = INK; g.lineWidth = 0.8; g.beginPath(); g.moveTo(cx + 4, cy - 3); g.lineTo(cx + 7, cy - 9); g.stroke();
       g.beginPath(); g.moveTo(cx, cy - 3); g.lineTo(cx + 8, cy - 3); g.lineTo(cx + 9, cy + 10); g.lineTo(cx - 1, cy + 10); g.closePath(); paint(g, "#c9ccd1", 1); g.beginPath(); g.arc(cx + 4, cy - 4, 2, Math.PI, 0); paint(g, "#a9b2c0", 0.8);

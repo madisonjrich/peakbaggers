@@ -11,27 +11,21 @@ var HikeIdeas = (function () {
   /** id, name, category, what it is */
   var LIST = [
     ["coonskin", "Coonskin cap", "head", "Fur, with a ringed tail down the back."],
-    ["trapper", "Trapper hat", "head", "Plaid, with ear flaps that bounce."],
     ["propeller", "Propeller beanie", "head", "Spins faster uphill."],
     ["cone", "Traffic cone hat", "head", "Orange and white. Road work ahead."],
     ["hardhat", "Hard hat", "head", "Yellow, with a little headlamp."],
-    ["bucket", "Bucket hat with lures", "head", "Fishing lures stuck all round the brim."],
-    ["antlers", "Moose antler headband", "head", "Big flat antlers. Watch the doorways."],
-    ["pinecrown", "Pine cone crown", "head", "King or queen of the woods."],
+    ["antlers", "Moose antlers", "head", "Big flat antlers. Watch the doorways."],
     ["chef", "Chef's hat", "head", "Tall and puffy. Trail mix à la carte."],
     ["gradcap", "Graduation cap", "head", "The tassel swings with every step."],
-    ["zinc", "Zinc stripe", "face", "White sunscreen on the nose."],
-    ["googly", "Googly-eye glasses", "face", "The eyes jiggle as you walk."],
+    ["googly", "Googly-eye glasses", "face", "The eyes spin round and round."],
     ["clownnose", "Clown nose", "face", "Red. Honk."],
     ["monocle", "Monocle", "face", "On a gold chain. Quite."],
     ["gum", "Bubble gum bubble", "face", "Grows, and grows, and pops."],
-    ["harmonica", "Harmonica", "face", "Campfire blues, all the way up."],
     ["rod", "Fishing rod with a trout", "hands", "A trout dangling off the end of the line."],
     ["smore", "S'more on a stick", "hands", "The marshmallow catches fire now and then."],
     ["canister", "Bear canister", "hands", "Held up high like a trophy."],
     ["compass", "Compass", "hands", "The needle spins near the summits."],
-    ["selfie", "Selfie stick", "hands", "Summit selfie, every few steps."],
-    ["butterfly", "Butterfly net", "hands", "A butterfly stays just out of reach."],
+    ["butterfly", "Jellyfish net", "hands", "A jellyfish floats just out of reach."],
     ["lantern", "Camp lantern", "hands", "Old school, glowing."],
     ["pan", "Frying pan with pancakes", "hands", "The pancake flips as you walk."],
     ["syrup", "Maple syrup jug", "hands", "A little brown jug of the good stuff."],
@@ -47,14 +41,12 @@ var HikeIdeas = (function () {
     ["ghillie", "Ghillie suit", "body", "You look like a bush."],
     ["bearsuit", "Inflatable bear costume", "body", "Big, round and brown."],
     ["slippers", "Bunny slippers", "feet", "Fluffy, with ears."],
-    ["waders", "Fishing waders", "feet", "Tall rubber boots."],
+    ["waders", "Fishing waders", "feet", "Rubber, all the way up to the hips."],
     ["spurs", "Cowboy boots with spurs", "feet", "Jingle jangle."],
     ["lightup", "Light-up sneakers", "feet", "They flash with every step."],
-    ["stilts", "Stilts", "feet", "Drywall stilts, strapped on."],
     ["paddle", "Kayak paddle", "back", "Across your back, both blades."],
     ["pizza", "Tower of pizza boxes", "back", "Stacked on your pack, wobbling."],
     ["percolator", "Coffee percolator", "back", "Hanging off your pack, steaming."],
-    ["noodles", "Pool noodles", "back", "A bundle that wobbles."],
     ["porcupine", "Porcupine friend", "friends", "Waddles along behind you."],
     ["loon", "Loon friend", "friends", "Calls at every lake."],
     ["raccoon", "Raccoon in your pack", "friends", "Eating your snacks."],
@@ -74,11 +66,11 @@ var HikeIdeas = (function () {
     var t = now(), r = rad, i;
     g.save(); g.lineJoin = "round"; g.lineCap = "round";
     var ey = hy - r * 0.2, my = hy + r * 0.42, ex = r * 0.38; // eyes (both), mouth
-    if (has(wear, "zinc")) { // a thick white stripe across the nose and both cheeks
-      g.beginPath(); g.moveTo(hx - r * 0.85, hy - r * 0.05); g.quadraticCurveTo(hx, hy - r * 0.3, hx + r * 0.85, hy - r * 0.05); g.lineTo(hx + r * 0.8, hy + r * 0.25); g.quadraticCurveTo(hx, hy, hx - r * 0.8, hy + r * 0.25); g.closePath(); paint(g, PAPER, 0.8); }
-    if (has(wear, "googly")) [-1, 1].forEach(function (s) {
-      g.beginPath(); g.arc(hx + s * ex * 1.15, ey, r * 0.42, 0, Math.PI * 2); paint(g, PAPER, 1);
-      g.fillStyle = INK; g.beginPath(); g.arc(hx + s * ex * 1.15 + Math.sin(t * 7 + s) * r * 0.15, ey + Math.cos(t * 5 + s) * r * 0.15 + r * 0.1, r * 0.17, 0, Math.PI * 2); g.fill();
+    if (has(wear, "googly")) [-1, 1].forEach(function (s) { // the pupils roll right round the rim, each eye its own way
+      // (owner, Dec 18 2026: "Make sure the eyes actually spin around")
+      var cx = hx + s * ex * 1.15, a = t * 7 * s + (s > 0 ? 1.3 : 0);
+      g.beginPath(); g.arc(cx, ey, r * 0.42, 0, Math.PI * 2); paint(g, PAPER, 1);
+      g.fillStyle = INK; g.beginPath(); g.arc(cx + Math.cos(a) * r * 0.22, ey + Math.sin(a) * r * 0.22, r * 0.17, 0, Math.PI * 2); g.fill();
     });
     if (has(wear, "clownnose")) { g.beginPath(); g.arc(hx, hy + r * 0.08, r * 0.24, 0, Math.PI * 2); paint(g, "#D21219", 1); g.fillStyle = "rgba(255,255,255,.7)"; g.beginPath(); g.arc(hx - r * 0.07, hy, r * 0.07, 0, Math.PI * 2); g.fill(); }
     if (has(wear, "monocle")) {
@@ -86,26 +78,39 @@ var HikeIdeas = (function () {
       g.lineWidth = 0.7; g.beginPath(); g.moveTo(hx + ex + r * 0.2, ey + r * 0.22); g.quadraticCurveTo(hx + r * 0.9, hy + r * 1.2, hx + r * 0.4, hy + r * 1.6); g.stroke();
     }
     if (has(wear, "gum")) { var gb = ((t * 0.4) % 1); var gr = r * (0.15 + gb * 0.75); if (gb < 0.93) { g.beginPath(); g.arc(hx, my + gr * 0.4, gr, 0, Math.PI * 2); paint(g, "#f7a8c8", 0.9); g.fillStyle = "rgba(255,255,255,.6)"; g.beginPath(); g.arc(hx - gr * 0.35, my, gr * 0.22, 0, Math.PI * 2); g.fill(); } }
-    if (has(wear, "harmonica")) { g.beginPath(); g.roundRect(hx - r * 0.55, my - r * 0.12, r * 1.1, r * 0.3, 1); paint(g, "#c9ccd1", 0.9); g.fillStyle = INK; for (i = 0; i < 5; i++) g.fillRect(hx - r * 0.45 + i * r * 0.2, my - r * 0.02, r * 0.08, r * 0.1); }
-    if (has(wear, "coonskin")) { // a fur dome and a striped tail hanging down behind
-      g.save(); g.translate(hx - r * 0.7, top + r * 0.4); g.rotate(0.25 + Math.sin(t * 3) * 0.08);
-      for (i = 0; i < 5; i++) { g.beginPath(); g.ellipse(-1, 3 + i * 4, 3.2, 2.6, 0, 0, Math.PI * 2); paint(g, i % 2 ? "#3b2a1a" : "#a9865d", 0.8); }
+    if (has(wear, "coonskin")) { // a shaggy fur dome and a fluffy ringed tail hanging down behind (owner, Dec 18 2026:
+      // "Needs to be furrier"): ragged fur edges and fur strokes all over
+      /** a fuzzy blob: an ellipse with a ragged, tufted edge @param {number} cx @param {number} cy @param {number} rx @param {number} ry @param {string} c @param {number} seed */
+      var fuzz = function (cx, cy, rx, ry, c, seed) {
+        g.beginPath(); for (var j = 0; j <= 28; j++) { var a = j / 28 * Math.PI * 2, f = j % 2 ? 1.22 + Math.sin(seed + j * 2.3) * 0.08 : 0.92; g.lineTo(cx + Math.cos(a) * rx * f, cy + Math.sin(a) * ry * f); } g.closePath(); paint(g, c, 0.7);
+      };
+      g.save(); g.translate(hx - r * 0.75, top + r * 0.45); g.rotate(0.25 + Math.sin(t * 3) * 0.08);
+      for (i = 4; i >= 0; i--) fuzz(-1, 3 + i * 4, 3.4, 2.8, i % 2 ? "#3b2a1a" : "#a9865d", i);
       g.restore();
-      g.beginPath(); g.arc(hx, top + r * 0.75, r + 1.2, Math.PI, 0); g.closePath(); paint(g, "#8a6a45");
-      g.strokeStyle = "#5b4630"; g.lineWidth = 0.7; g.beginPath(); for (i = -3; i <= 3; i++) { g.moveTo(hx + i * r * 0.28, top + r * 0.7); g.lineTo(hx + i * r * 0.3, top + r * 0.45); } g.stroke();
-    }
-    if (has(wear, "trapper")) { // plaid dome, fur-trimmed flaps over the ears that bounce
-      var fl = Math.sin(t * 8) * 1.5;
-      [-1, 1].forEach(function (s) { g.beginPath(); g.roundRect(hx + s * (r + 0.5) - 3, top + r * 0.6, 6, r * 1.1 + fl, 3); paint(g, "#b3241e", 1); g.fillStyle = "#efe4c8"; g.fillRect(hx + s * (r + 0.5) - 2.5, top + r * 1.5 + fl, 5, 2); });
-      g.beginPath(); g.arc(hx, top + r * 0.75, r + 1.2, Math.PI, 0); g.closePath(); paint(g, "#b3241e");
-      g.strokeStyle = "#1d1d1d"; g.lineWidth = 0.8; g.beginPath(); for (i = -2; i <= 2; i++) { g.moveTo(hx + i * r * 0.4, top - 1); g.lineTo(hx + i * r * 0.4, top + r * 0.75); } g.moveTo(hx - r, top + r * 0.35); g.lineTo(hx + r, top + r * 0.35); g.stroke();
-      g.beginPath(); g.roundRect(hx - r - 1.5, top + r * 0.55, 2 * r + 3, 2.6, 1.3); paint(g, "#efe4c8", 0.8);
+      g.beginPath(); var n = 30;
+      for (i = 0; i <= n; i++) { var a = Math.PI + i / n * Math.PI, f = i % 2 ? 1.18 : 1; g.lineTo(hx + Math.cos(a) * (r + 1.2) * f, top + r * 0.75 + Math.sin(a) * (r + 1.2) * f); }
+      for (i = 0; i <= 12; i++) g.lineTo(hx + r + 1.2 - i / 12 * (2 * r + 2.4), top + r * 0.75 + (i % 2 ? 1.6 : 0)); // shaggy bottom edge
+      g.closePath(); paint(g, "#8a6a45", 0.9);
+      g.strokeStyle = "#5b4630"; g.lineWidth = 0.6; g.beginPath();
+      for (i = 0; i < 22; i++) { var fx = hx + (HikeArt.noise(i * 1.7) - 0.5) * 1.7 * r, fy = top + r * (0.05 + HikeArt.noise(i * 3.1) * 0.6); g.moveTo(fx, fy); g.lineTo(fx + (HikeArt.noise(i * 5.3) - 0.5) * 2, fy - 1.8); }
+      g.stroke();
+      g.strokeStyle = "#c9a97d"; g.lineWidth = 0.5; g.beginPath();
+      for (i = 0; i < 12; i++) { var lx = hx + (HikeArt.noise(i * 2.9 + 7) - 0.5) * 1.6 * r, ly = top + r * (0.1 + HikeArt.noise(i * 4.7 + 3) * 0.55); g.moveTo(lx, ly); g.lineTo(lx + 0.8, ly - 1.6); }
+      g.stroke();
     }
     if (has(wear, "propeller")) {
       var q = [["#D21219", Math.PI, Math.PI * 1.5], ["#3A9FD8", Math.PI * 1.5, Math.PI * 2]];
       q.forEach(function (c) { g.beginPath(); g.moveTo(hx, top + r * 0.75); g.arc(hx, top + r * 0.75, r + 1, /** @type {number} */ (c[1]), /** @type {number} */ (c[2])); g.closePath(); paint(g, /** @type {string} */ (c[0]), 1); });
       g.strokeStyle = INK; g.lineWidth = 1; g.beginPath(); g.moveTo(hx, top - r * 0.25); g.lineTo(hx, top - r * 0.75); g.stroke();
-      var w = Math.cos(t * 18) * r * 1.3; g.beginPath(); g.ellipse(hx, top - r * 0.8, Math.abs(w) + 1, 1.6, 0, 0, Math.PI * 2); paint(g, GOLD, 0.8);
+      // two twisted blades on a hub, turning round the post (owner, Dec 18 2026: "Make the propeller look more like a
+      // propeller and make it actually spin"): each blade's length is foreshortened as it turns, the far one drawn first
+      var pa = t * 9, py = top - r * 0.8, L = r * 1.5;
+      [0, Math.PI].map(function (o) { return pa + o; }).sort(function (a, b) { return Math.sin(a) - Math.sin(b); }).forEach(function (a, n) {
+        var c = Math.cos(a), d = Math.sin(a), tip = hx + c * L, w = 1.2 + Math.abs(d) * 1.6;
+        g.beginPath(); g.moveTo(hx, py - 0.6); g.quadraticCurveTo(hx + c * L * 0.55, py - w - 0.4 + d * 0.8, tip, py + d * 0.8); g.quadraticCurveTo(hx + c * L * 0.55, py + w * 0.6 + d * 0.8, hx, py + 0.6); g.closePath();
+        paint(g, n ? GOLD : "#d9a50c", 0.8);
+      });
+      g.beginPath(); g.arc(hx, py, 1.3, 0, Math.PI * 2); paint(g, "#D21219", 0.6);
     }
     if (has(wear, "cone")) {
       g.beginPath(); g.moveTo(hx - r - 1, top + r * 0.5); g.lineTo(hx - 1.5, top - r * 1.9); g.lineTo(hx + 1.5, top - r * 1.9); g.lineTo(hx + r + 1, top + r * 0.5); g.closePath(); paint(g, "#F07F1A");
@@ -118,19 +123,19 @@ var HikeIdeas = (function () {
       g.strokeStyle = INK; g.lineWidth = 0.8; g.beginPath(); g.moveTo(hx, top - 1); g.lineTo(hx, top + r * 0.6); g.stroke();
       g.beginPath(); g.arc(hx, top + r * 0.15, 2.2, 0, Math.PI * 2); paint(g, PAPER, 0.8);
     }
-    if (has(wear, "bucket")) {
-      g.beginPath(); g.moveTo(hx - r - 5, top + r * 0.85); g.lineTo(hx - r * 0.8, top - 1); g.lineTo(hx + r * 0.8, top - 1); g.lineTo(hx + r + 5, top + r * 0.85); g.closePath(); paint(g, "#7d8a5a");
-      [[-0.6, "#D21219"], [0.1, GOLD], [0.7, "#3A9FD8"]].forEach(function (l) { var lx = hx + /** @type {number} */ (l[0]) * r, ly = top + r * 0.35; g.beginPath(); g.ellipse(lx, ly, 2.2, 1.1, 0.4, 0, Math.PI * 2); paint(g, /** @type {string} */ (l[1]), 0.6); g.strokeStyle = "#5b5f66"; g.lineWidth = 0.6; g.beginPath(); g.arc(lx + 1.8, ly + 2.4, 1, 0, Math.PI); g.stroke(); });
-    }
-    if (has(wear, "antlers")) [-1, 1].forEach(function (s) {
-      g.save(); g.translate(hx + s * r * 0.55, top + 1); g.scale(s, 1);
-      g.strokeStyle = "#6b4f2a"; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(4, -4); g.stroke();
-      g.beginPath(); g.moveTo(3, -3); g.quadraticCurveTo(6, -12, 14, -13); for (i = 0; i < 4; i++) { g.lineTo(15 - i * 2.5, -17 - (i % 2) * 2); g.lineTo(13 - i * 2.5, -14); } g.quadraticCurveTo(9, -8, 6, -2); g.closePath(); paint(g, "#a9865d", 1);
+    if (has(wear, "antlers")) [-1, 1].forEach(function (s) { // moose antlers, no headband (owner, Dec 18 2026: "Delete the
+      // headband part. Just make this moose antlers and make them look more like moose antlers"): a short beam out of each
+      // side of the head, then the wide flat palm that scoops up and out, with a row of points along its top edge
+      g.save(); g.translate(hx + s * r * 0.8, top + r * 0.55); g.scale(s * 0.8, 0.8);
+      g.beginPath(); g.moveTo(0, 1.5); g.lineTo(5, -0.5); g.lineTo(5, -3); g.lineTo(0, -1.5); g.closePath(); paint(g, "#8a6a45", 0.9); // the beam
+      g.beginPath(); g.moveTo(4, 0); g.quadraticCurveTo(13, 2, 20, -6); // underside of the palm, out to the far tip
+      var tips = [[21, -12], [20, -16], [17.5, -18.5], [14, -19.5], [10.5, -18.5], [7.5, -16]];
+      tips.forEach(function (p, j) { var nx = j + 1 < tips.length ? tips[j + 1] : [5.5, -11]; g.lineTo(p[0], p[1]); g.lineTo((p[0] + nx[0]) / 2 - 0.6, (p[1] + nx[1]) / 2 + 3); });
+      g.lineTo(5.5, -11); g.lineTo(6.5, -13.5); g.lineTo(4, -7); // the brow tine pointing forward
+      g.quadraticCurveTo(4, -4, 4, -2.5); g.closePath(); paint(g, "#cdb48a", 1);
+      g.strokeStyle = "rgba(107,79,42,.6)"; g.lineWidth = 0.6; g.beginPath(); g.moveTo(7, -4); g.quadraticCurveTo(12, -7, 15, -11); g.stroke(); // the palm's dish
       g.restore();
     });
-    if (has(wear, "antlers")) { g.strokeStyle = "#6b4f2a"; g.lineWidth = 1.6; g.beginPath(); g.arc(hx, hy, r + 0.8, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); }
-    if (has(wear, "pinecrown")) { g.beginPath(); g.roundRect(hx - r - 1, top + r * 0.35, 2 * r + 2, 2.4, 1); paint(g, "#5b3a1c", 0.8);
-      for (i = -2; i <= 2; i++) { var px = hx + i * r * 0.45; g.beginPath(); g.ellipse(px, top + r * 0.1 - (2 - Math.abs(i)), 2.1, 3.4, 0, 0, Math.PI * 2); paint(g, "#8a5a2b", 0.7); g.strokeStyle = "#5b3a1c"; g.lineWidth = 0.5; g.beginPath(); g.moveTo(px - 1.6, top + r * 0.1 - (2 - Math.abs(i)) - 1); g.lineTo(px + 1.6, top + r * 0.1 - (2 - Math.abs(i)) + 1); g.stroke(); } }
     if (has(wear, "chef")) {
       g.beginPath(); g.roundRect(hx - r * 0.85, top - r * 0.6, r * 1.7, r * 1.25, 1.5); paint(g, PAPER);
       g.beginPath(); [-0.6, 0, 0.6].forEach(function (s, k) { g.moveTo(hx + s * r + r * 0.55, top - r * (k === 1 ? 1.25 : 0.95)); g.arc(hx + s * r, top - r * (k === 1 ? 1.25 : 0.95), r * 0.55, 0, Math.PI * 2); }); paint(g, PAPER);
@@ -142,6 +147,7 @@ var HikeIdeas = (function () {
       var sw = Math.sin(t * 6) * 2; g.strokeStyle = GOLD; g.lineWidth = 1; g.beginPath(); g.moveTo(hx, top - 1); g.lineTo(hx + r + 2, top + 0.5); g.lineTo(hx + r + 2 + sw, top + 8); g.stroke();
       g.fillStyle = GOLD; g.fillRect(hx + r + 0.8 + sw, top + 7, 2.4, 3.5);
     }
+    HikeIdeas3.head(g, wear, hx, r, top); // King Neptune's crown (js/hikeideas3.js)
     if (has(wear, "frog")) { // a green frog sitting on top of your head, blinking
       var fy = top - 1.5, blink = (t % 3) < 0.15;
       g.save(); g.translate(hx, fy); g.scale(1.4, 1.4); g.translate(-hx, -fy);
@@ -160,6 +166,7 @@ var HikeIdeas = (function () {
   function body(g, wear, hip, neck, step) {
     var x = neck[0], y = neck[1], h = hip[1] - neck[1], t = now(), i;
     g.save(); g.lineJoin = "round"; g.lineCap = "round";
+    HikeIdeas3.body(g, wear, hip, neck); // the sponge shirt, utility belt, invisible boat (js/hikeideas3.js)
     if (has(wear, "flannel")) { block(g, hip, neck, 13, "#b3241e"); g.strokeStyle = "rgba(0,0,0,.55)"; g.lineWidth = 1; g.beginPath(); for (i = 0; i < 4; i++) { g.moveTo(x - 6.5, y + 4 + i * 5); g.lineTo(x + 6.5, y + 4 + i * 5); } g.moveTo(x - 2, y + 1); g.lineTo(x - 2, y + h + 4); g.moveTo(x + 3, y + 1); g.lineTo(x + 3, y + h + 4); g.stroke(); }
     if (has(wear, "hivis")) { block(g, hip, neck, 13, "#d4f01a"); g.fillStyle = "#c9ccd1"; g.fillRect(x - 6.5, y + 9, 13, 2.2); g.fillRect(x - 6.5, y + 16, 13, 2.2); g.strokeStyle = INK; g.lineWidth = 0.6; g.strokeRect(x - 6.5, y + 9, 13, 2.2); g.strokeRect(x - 6.5, y + 16, 13, 2.2); }
     if (has(wear, "lifejacket")) { g.beginPath(); g.roundRect(x - 8, y + 1, 16, h - 2, 4); paint(g, "#F07F1A"); g.fillStyle = "#1d1d1d"; [7, 13].forEach(function (d) { g.fillRect(x - 8, y + d, 16, 1.6); }); g.beginPath(); g.roundRect(x - 1.8, y + 6.4, 3.6, 2.8, 0.6); paint(g, "#c9ccd1", 0.5); g.beginPath(); g.roundRect(x - 1.8, y + 12.4, 3.6, 2.8, 0.6); paint(g, "#c9ccd1", 0.5); }
@@ -183,8 +190,9 @@ var HikeIdeas = (function () {
   }
 
   // ---- feet ----
-  /** @param {CanvasRenderingContext2D} g @param {number[][]} pts the two boots @param {string[]} wear @param {number} step */
-  function feet(g, pts, wear, step) {
+  /** @param {CanvasRenderingContext2D} g @param {number[][]} pts the two boots @param {string[]} wear @param {number} step
+   * @param {number[][][]} [legs] each leg's [knee, boot] @param {number[]} [hip] */
+  function feet(g, pts, wear, step, legs, hip) {
     var t = now();
     g.save(); g.lineJoin = "round"; g.lineCap = "round";
     pts.forEach(function (f, k) {
@@ -192,13 +200,18 @@ var HikeIdeas = (function () {
       if (has(wear, "slippers")) { g.beginPath(); g.ellipse(x + 3, y - 2.5, 7, 3.4, 0, 0, Math.PI * 2); paint(g, PAPER, 1);
         [0, 1].forEach(function (e) { g.beginPath(); g.ellipse(x + 6 + e * 2.5, y - 8, 1.4, 4, 0.3 + e * 0.2, 0, Math.PI * 2); paint(g, PAPER, 0.8); g.fillStyle = "#f7a8c8"; g.beginPath(); g.ellipse(x + 6 + e * 2.5, y - 8, 0.6, 2.6, 0.3 + e * 0.2, 0, Math.PI * 2); g.fill(); });
         g.fillStyle = INK; g.beginPath(); g.arc(x + 8.5, y - 3, 0.7, 0, Math.PI * 2); g.fill(); g.fillStyle = "#f7a8c8"; g.beginPath(); g.arc(x + 10, y - 2, 0.8, 0, Math.PI * 2); g.fill(); }
-      if (has(wear, "waders")) { g.beginPath(); g.moveTo(x - 4, y - 15); g.lineTo(x + 2, y - 15); g.lineTo(x + 3, y - 3); g.lineTo(x + 9, y - 2.5); g.lineTo(x + 9, y + 1); g.lineTo(x - 4.5, y + 1); g.closePath(); paint(g, "#5f6b3a", 1); g.fillStyle = "#1d1d1d"; g.fillRect(x - 4.5, y - 0.6, 13.5, 1.6); }
+      if (has(wear, "waders")) { // rubber waders up to the hips (owner, Dec 18 2026: "These need to be all the way up to the
+        // hips"): each leg covered from the hip, past the knee, down into the boot, and a belt round the waist
+        if (legs && hip) { var kn = legs[k][0];
+          g.strokeStyle = INK; g.lineWidth = 7.4; g.beginPath(); g.moveTo(hip[0], hip[1]); g.lineTo(kn[0], kn[1]); g.lineTo(x, y - 3); g.stroke();
+          g.strokeStyle = "#5f6b3a"; g.lineWidth = 5.4; g.stroke();
+          if (k === 1) { g.beginPath(); g.roundRect(hip[0] - 5, hip[1] - 2.5, 10, 3, 1); paint(g, "#1d1d1d", 0.6); }
+        }
+        g.beginPath(); g.moveTo(x - 4, y - 7); g.lineTo(x + 2, y - 7); g.lineTo(x + 3, y - 3); g.lineTo(x + 9, y - 2.5); g.lineTo(x + 9, y + 1); g.lineTo(x - 4.5, y + 1); g.closePath(); paint(g, "#5f6b3a", 1); g.fillStyle = "#1d1d1d"; g.fillRect(x - 4.5, y - 0.6, 13.5, 1.6); }
       if (has(wear, "spurs")) { g.beginPath(); g.moveTo(x - 3, y - 11); g.lineTo(x + 2, y - 11); g.lineTo(x + 3, y - 3.5); g.quadraticCurveTo(x + 9, y - 3.5, x + 11, y - 0.5); g.lineTo(x + 11, y + 0.5); g.lineTo(x - 1, y + 0.5); g.lineTo(x - 2, y + 1.5); g.lineTo(x - 4.5, y + 1.5); g.closePath(); paint(g, "#8a5a2b", 1);
         g.strokeStyle = "#a9b2c0"; g.lineWidth = 0.8; g.beginPath(); g.moveTo(x - 4, y - 2.5); g.lineTo(x - 7, y - 2.5); g.stroke(); var a0 = t * 6 + k; g.beginPath(); for (var s = 0; s < 6; s++) { var a = a0 + s * Math.PI / 3; g.moveTo(x - 8, y - 2.5); g.lineTo(x - 8 + Math.cos(a) * 2.2, y - 2.5 + Math.sin(a) * 2.2); } g.stroke(); }
       if (has(wear, "lightup")) { g.beginPath(); g.moveTo(x - 4, y - 6); g.lineTo(x + 2, y - 6); g.quadraticCurveTo(x + 10, y - 4, x + 10, y + 1); g.lineTo(x - 4, y + 1); g.closePath(); paint(g, PAPER, 1);
         var on = ((step + k) % 2 === 0) || (t * 4 % 1 < 0.5); g.fillStyle = on ? ["#D21219", "#3A9FD8", "#047A3B"][(step + k) % 3] : "#e0e0e0"; g.fillRect(x - 3.5, y - 1.2, 13, 1.8); }
-      if (has(wear, "stilts")) { g.strokeStyle = "#9aa0a8"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - 1, y - 14); g.lineTo(x - 1, y); g.moveTo(x + 3, y - 14); g.lineTo(x + 3, y); g.stroke();
-        g.beginPath(); g.roundRect(x - 5, y - 1.5, 14, 2.5, 1); paint(g, "#5b5f66", 0.8); g.beginPath(); g.roundRect(x - 2.5, y - 15, 7, 3, 1); paint(g, "#1d1d1d", 0.6); }
     });
     g.restore();
   }

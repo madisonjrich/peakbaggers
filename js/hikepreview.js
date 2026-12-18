@@ -82,6 +82,7 @@ var HikePreview = (function () {
     }
     HikeDraw.fit(c); // sizes the canvas to the tile in real screen pixels
     var W = c.width, H = c.height, key = id + "@" + W + "x" + H, out = made[key];
+    if (!W || !H) return; // the tile isn't on screen (no size yet): nothing to draw
     if (!out) {
       var w = Math.max(24, box[2] - box[0] + PAD * 2), h = Math.max(24, box[3] - box[1] + PAD * 2);
       var k = Math.min(W / w, H / h), v = { W: W, H: H, k: k, x: (box[0] + box[2]) / 2 - W / k / 2, y: (box[1] + box[3]) / 2 - H / k / 2 };

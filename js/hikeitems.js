@@ -39,24 +39,28 @@ var HikeItems = (function () {
     { id: "frame", name: "Frame pack", by: "steps", need: 26000, what: "An old-school external frame." },
     { id: "tower", name: "Extra tall pack", by: "steps", need: 31000, what: "Taller than you. It flops with every step." },
     { id: "sled", name: "Expedition sled", by: "steps", need: 37000, what: "Pulled behind you on a rope. For the winter 46." },
-    { id: "balloon", name: "Balloon pack", by: "steps", need: 41000, what: "A pack with balloons tied on. What could go wrong?" } // js/hikeballoon.js
+    { id: "balloon", name: "Balloon pack", by: "steps", need: 41000, what: "A pack with balloons tied on. What could go wrong?" }, // js/hikeballoon.js
+    // owner, Dec 18 2026: "Add baby carrier backpack with [a crew member] inside". The crew member's name stays on the private
+    // sheet (SimLines row kind "name", text "carrier: <name>"); the baby's face is that crew member's photo
+    // (HikeGear.babyHead). Unlock: right after the under-the-sea things, before the pack colours (Claude's pick).
+    { id: "carrier", name: "Baby carrier", by: "steps", need: 111000, what: "A little one riding along on your back, watching the trail." }
   ];
   /** Pack colours: the rainbow (owner, Dec 12 2026), red, black and white free, the rest by steps, at the end of the
    * unlock list (owner, Dec 17 2026: "Make the color unlock options farther down on the list. They're not that exciting"). Each pack keeps its own colour.
    * @type {{ name: string, hex: string, need: number }[]} */
   var COLOURS = [
-    { name: "Red", hex: "#D21219", need: 0 }, { name: "Orange", hex: "#F07F1A", need: 62000 }, { name: "Yellow", hex: "#F8BA0F", need: 63000 },
-    { name: "Green", hex: "#047A3B", need: 64000 }, { name: "Blue", hex: "#3A9FD8", need: 65000 }, { name: "Indigo", hex: "#3F4AA8", need: 66000 }, { name: "Violet", hex: "#8B4FB0", need: 67000 },
+    { name: "Red", hex: "#D21219", need: 0 }, { name: "Orange", hex: "#F07F1A", need: 112000 }, { name: "Yellow", hex: "#F8BA0F", need: 113000 },
+    { name: "Green", hex: "#047A3B", need: 114000 }, { name: "Blue", hex: "#3A9FD8", need: 115000 }, { name: "Indigo", hex: "#3F4AA8", need: 116000 }, { name: "Violet", hex: "#8B4FB0", need: 117000 },
     // Black, white and 20 more (owner, Dec 17 2026: "They had a black option and a white option for the pack color. Add
     // 20 more color options also"; the 20 and their shades are Claude's picks)
     { name: "Black", hex: "#1d1d1d", need: 0 }, { name: "White", hex: "#ffffff", need: 0 }, // free, like Red (Claude's reading of "they had")
-    { name: "Grey", hex: "#8a8d94", need: 68000 }, { name: "Brown", hex: "#8a4b16", need: 69000 }, { name: "Tan", hex: "#d2b48c", need: 70000 },
-    { name: "Khaki", hex: "#a39a5c", need: 71000 }, { name: "Olive", hex: "#6b6b1f", need: 72000 }, { name: "Lime", hex: "#8cc63f", need: 73000 },
-    { name: "Mint", hex: "#8EE0A8", need: 74000 }, { name: "Teal", hex: "#0f8a8a", need: 75000 }, { name: "Turquoise", hex: "#30c5c0", need: 76000 },
-    { name: "Sky", hex: "#9ad0f0", need: 77000 }, { name: "Navy", hex: "#1c2b5a", need: 78000 }, { name: "Lavender", hex: "#b9a6e0", need: 79000 },
-    { name: "Plum", hex: "#5e2750", need: 80000 }, { name: "Pink", hex: "#f4a7c0", need: 81000 }, { name: "Hot pink", hex: "#e0287d", need: 82000 },
-    { name: "Maroon", hex: "#6e1423", need: 83000 }, { name: "Coral", hex: "#f2735a", need: 84000 }, { name: "Peach", hex: "#f7c59f", need: 85000 },
-    { name: "Gold", hex: "#c9a227", need: 86000 }, { name: "Silver", hex: "#c4c8cf", need: 87000 }
+    { name: "Grey", hex: "#8a8d94", need: 118000 }, { name: "Brown", hex: "#8a4b16", need: 119000 }, { name: "Tan", hex: "#d2b48c", need: 120000 },
+    { name: "Khaki", hex: "#a39a5c", need: 121000 }, { name: "Olive", hex: "#6b6b1f", need: 122000 }, { name: "Lime", hex: "#8cc63f", need: 123000 },
+    { name: "Mint", hex: "#8EE0A8", need: 124000 }, { name: "Teal", hex: "#0f8a8a", need: 125000 }, { name: "Turquoise", hex: "#30c5c0", need: 126000 },
+    { name: "Sky", hex: "#9ad0f0", need: 127000 }, { name: "Navy", hex: "#1c2b5a", need: 128000 }, { name: "Lavender", hex: "#b9a6e0", need: 129000 },
+    { name: "Plum", hex: "#5e2750", need: 130000 }, { name: "Pink", hex: "#f4a7c0", need: 131000 }, { name: "Hot pink", hex: "#e0287d", need: 132000 },
+    { name: "Maroon", hex: "#6e1423", need: 133000 }, { name: "Coral", hex: "#f2735a", need: 134000 }, { name: "Peach", hex: "#f7c59f", need: 135000 },
+    { name: "Gold", hex: "#c9a227", need: 136000 }, { name: "Silver", hex: "#c4c8cf", need: 137000 }
   ];
   /** Accessory categories: one item worn from each (owner, Dec 12 2026: "group them in categories to turn them on or off"). */
   var CATS = [["head", "Head"], ["face", "Face"], ["hands", "Hands"], ["body", "Body"], ["feet", "Feet"], ["back", "On your back"], ["friends", "Friends"], ["weapons", "Weapons"]];
@@ -130,9 +134,17 @@ var HikeItems = (function () {
   // Blades of Chaos: was a step accessory (new idea, Dec 16 2026); owner, Dec 17 2026: "Blades of Chaos can be moved to a
   // virtual peak weapon". The last virtual peak, 46 (Claude's pick, after the Shardblade moved to 1). Still held in both hands.
   GEAR.push({ id: "chaos", name: "Blades of Chaos", cat: "weapons", by: "vpeaks", need: 46, what: "Two flaming blades on chains. Very good at clearing blowdown." });
-  // 50 MORE IDEAS, Dec 18 2026 (owner: "Give me 50 more accessory ideas", "Sketch them and give me a review app"):
-  // drafts, drawn in js/hikeideas.js and js/hikeideas2.js. Unlocks are placeholders after the last one until the owner picks.
-  HikeIdeas.LIST.forEach(function (k, i) { GEAR.push({ id: k.id, name: k.name, cat: k.cat, by: "steps", need: 90000 + i * 1000, what: k.what, draft: true }); });
+  // 50 MORE IDEAS, Dec 18 2026 (owner: "Give me 50 more accessory ideas", "Sketch them and give me a review app"), drawn
+  // in js/hikeideas.js and js/hikeideas2.js. Owner's review (Dec 18 2026): 8 deleted, 8 redrawn, "My idea review is
+  // complete. That was a lot of really good ideas": the 42 left are in the game (Claude's reading), one every 1,000
+  // steps in list order right after Little Loki in a poncho, before the pack colours (the colours stay last).
+  HikeIdeas.LIST.forEach(function (k, i) { GEAR.push({ id: k.id, name: k.name, cat: k.cat, by: "steps", need: 62000 + i * 1000, what: k.what }); });
+  // Under the sea (owner, Dec 18 2026: "More ideas: A Krabby Patty, ..."; drawn in js/hikeideas3.js): in the game, one every
+  // 1,000 steps right after the 42 ideas, before the pack colours (Claude's placing).
+  HikeIdeas3.LIST.forEach(function (k, i) { GEAR.push({ id: k.id, name: k.name, cat: k.cat, by: "steps", need: 104000 + i * 1000, what: k.what }); });
+  // The very last unlock (owner, Dec 18 2026: "Add an accessory for 1 billion steps. That's the Krabby Patty secret
+  // formula"): in the game, not a draft. Held up in a glass bottle (drawn in js/hikeideas2.js). Tagline is Claude's.
+  GEAR.push({ id: "x-formula", name: "Krabby Patty secret formula", cat: "hands", by: "steps", need: 1000000000, what: "The secret formula, sealed in its bottle. Guard it with your life." });
   // NEW IDEAS, Dec 16 2026 (owner's list): drafts, seen only in developer mode until the owner puts each one in the
   // game. Names are the owner's; taglines, categories and unlocks are Claude's first drafts (the owner edits them in
   // developer mode). Head and face things are drawn facing you, because most avatars are front-facing photos (owner).

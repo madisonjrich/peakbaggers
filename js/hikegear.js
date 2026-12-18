@@ -134,7 +134,7 @@ var HikeGear = (function () {
   // unlocked"). Packs and colours count too. Nothing when "Unlock everything" is on (demo).
   function opened() {
     if (all()) return [];
-    return PACKS.filter(packOpen).map(function (k) { return "Backpack:" + k.name; })
+    return PACKS.filter(packOpen).map(function (k) { return "Backpack:" + (HikeLines.name(k.id) || k.name); })
       .concat(COLOURS.filter(colourOpen).map(function (c) { return "Pack colour:" + c.name; }))
       .concat(gearList().filter(unlocked).map(function (k) { return "Accessory:" + k.name; }));
   }
@@ -213,10 +213,30 @@ var HikeGear = (function () {
     else if (demo) use(demo, true);
     return null;
   }
+  // The baby in the baby carrier pack (owner, Dec 18 2026: "Add baby carrier backpack with [a crew member] inside"). Who it is
+  // comes from the private sheet, never this public code: the crew member whose first name is in the carrier's
+  // SimLines name row ("carrier: ..."). Their head cut-out (or profile photo) is the baby's face; null until it has
+  // loaded, or if there's no row or no photo (a drawn baby face then).
+  /** @type {HTMLImageElement | null} */ var babyImg = null;
+  var babyFor = "", babyRound = false;
+  function babyHead() {
+    var nm = HikeLines.name("carrier").toLowerCase();
+    var p = Data.state.people.filter(function (x) { var f = String(x.name || "").trim().split(/\s+/)[0].toLowerCase(); return f.length > 1 && new RegExp("\\b" + f.replace(/[^a-z0-9]/g, "") + "\\b").test(nm); })[0];
+    if (!p) return null;
+    if (babyFor === p.id) return babyImg && babyImg.complete && babyImg.naturalWidth ? { img: babyImg, round: babyRound } : null;
+    babyFor = p.id; babyImg = null;
+    var cut = Photos.find(p.id, "head"), prof = Photos.find(p.id, "profile"), want = p.id;
+    /** @param {string} u @param {boolean} r */
+    function use(u, r) { var img = new Image(); img.onload = function () { if (babyFor === want) { babyImg = img; babyRound = r; } }; img.src = u; }
+    if (cut) Photos.url(cut).then(function (u) { use(u, false); }).catch(function () {});
+    else if (prof) Photos.url(prof).then(function (u) { use(u, true); }).catch(function () {});
+    else if (/^img\/crew-demo\/[a-z0-9-]+\.jpg$/.test(p.pic || "")) use(p.pic || "", true); // demo mode's made-up crew
+    return null;
+  }
   /** @param {number} x */
   function n(x) { return Math.round(x).toLocaleString("en-US"); }
 
-  return { news: news, look: look, mine: mine, picks: picks, head: head, total: total, addStep: addStep, addSummit: addSummit, vpeaks: vpeaks, peaks: peaks, fake: fake, logged: logged,
+  return { news: news, look: look, mine: mine, picks: picks, head: head, babyHead: babyHead, total: total, addStep: addStep, addSummit: addSummit, vpeaks: vpeaks, peaks: peaks, fake: fake, logged: logged,
     power: power, powers: powers, gearList: gearList, unlocked: unlocked, ready: ready, on: on, setOn: setOn, wearing: wearing, toggle: toggle,
     setPack: setPack, setColour: setColour, packOpen: packOpen, colourOpen: colourOpen, packColour: packColour, winter: winter, all: all, rule: rule, have: have,
     me: me, checkFrom: checkFrom, bikeBroken: bikeBroken, noShades: noShades, put: put, MAX: MAX, keys: { ALL: ALL, COLD: COLD, FAKE: FAKE } };

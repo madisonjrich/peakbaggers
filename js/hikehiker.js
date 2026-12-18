@@ -75,7 +75,7 @@ var HikeHiker = (function () {
     if (me) HikeExtras.feet(g, legs.map(function (lg) { return lg[1]; }), !!me.bigfoot); // Bigfoot feet
     if (me) HikeWear.feet(g, legs.map(function (lg) { return lg[1]; }), gear, step); // snowshoes, microspikes, flip-flops
     if (me) HikeFun.feet(g, legs.map(function (lg) { return lg[1]; }), gear); // clown shoes, golden boots, tuxedo dress shoes
-    if (me) HikeIdeas.feet(g, legs.map(function (lg) { return lg[1]; }), gear, step); // the Dec 18 2026 ideas (js/hikeideas.js)
+    if (me) HikeIdeas.feet(g, legs.map(function (lg) { return lg[1]; }), gear, step, legs, hip); // the Dec 18 2026 ideas (js/hikeideas.js)
     if (me && me.shoes) HikeRides.shoes(g, me.shoes, legs.map(function (lg) { return lg[1]; }), performance.now(), !!me.fire); // skates, rocket shoes: on the feet
     if (me && !me.sit && !bike) HikeKit.feet(g, legs.map(function (lg) { return lg[1]; }), gear); // fins, skis
     if (gear.indexOf("blade") >= 0) HikeKit.blade(g, neck); // the Shardblade, on the back behind the pack
@@ -223,6 +223,28 @@ var HikeHiker = (function () {
       g.translate(x - 11, y + 2); g.rotate(packStep % 2 ? 0.3 : -0.12); g.translate(-(x - 11), -(y + 2)); // everything on top flops with it
       box(x - 16, y - 40, 10, 43, 3);
       ln(x - 16, y - 26, x - 6, y - 26); ln(x - 16, y - 12, x - 6, y - 12); // stuff sacks stacked up
+    } else if (kind === "carrier") { // a baby carrier: a frame pack with a fabric seat, a sun shade, and the baby looking out
+      // over your shoulder (owner, Dec 18 2026). The baby's face is a crew member's photo (HikeGear.babyHead) or drawn.
+      var by = y - 6, bx = x - 11;
+      ln(x - 4, y - 14, x - 4, y + 27); ln(x - 4, y + 27, x - 10, y + 27); // the frame and kickstand
+      g.save(); g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - 4, y - 14); g.quadraticCurveTo(x - 13, y - 26, x - 22, y - 14); g.stroke(); // the shade's hoop
+      g.fillStyle = col; g.globalAlpha = 0.85; g.beginPath(); g.moveTo(x - 4, y - 14); g.quadraticCurveTo(x - 13, y - 26, x - 22, y - 14); g.lineTo(x - 19, y - 12); g.quadraticCurveTo(x - 13, y - 21, x - 6, y - 12); g.closePath(); g.fill(); g.restore();
+      g.strokeStyle = INK; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(bx - 3, by + 6); g.lineTo(bx - 4, by + 14); g.moveTo(bx + 3, by + 6); g.lineTo(bx + 4, by + 12); g.stroke(); // little arms on the rim
+      var bh = typeof HikeGear !== "undefined" ? HikeGear.babyHead() : null, br = 5.5;
+      if (bh) { var im = bh.img, sq = br * 2.4, kk = Math.max(sq / im.naturalWidth, sq / im.naturalHeight);
+        g.save(); if (bh.round) { g.beginPath(); g.arc(bx, by, br, 0, Math.PI * 2); g.clip(); }
+        g.drawImage(im, bx - im.naturalWidth * kk / 2, by - im.naturalHeight * kk / 2, im.naturalWidth * kk, im.naturalHeight * kk); g.restore();
+      } else { // a drawn baby: round face, two dot eyes, a smile, one curl of hair
+        g.fillStyle = "#f3d2b4"; g.beginPath(); g.arc(bx, by, br, 0, Math.PI * 2); g.fill(); g.lineWidth = 1.2; g.stroke();
+        g.fillStyle = INK; g.beginPath(); g.arc(bx - 2, by - 0.5, 0.7, 0, Math.PI * 2); g.arc(bx + 2, by - 0.5, 0.7, 0, Math.PI * 2); g.fill();
+        g.lineWidth = 0.8; g.beginPath(); g.arc(bx, by + 1.2, 1.8, 0.2, Math.PI - 0.2); g.stroke();
+        g.beginPath(); g.arc(bx + 0.5, by - br - 0.5, 1.3, Math.PI * 0.2, Math.PI * 1.6); g.stroke();
+        g.lineWidth = 2;
+      }
+      box(x - 18, y + 4, 14, 17, 4); // the seat, in the pack's colour
+      ln(x - 18, y + 9, x - 4, y + 9); // the rim
+      [-1, 1].forEach(function (s) { g.lineWidth = 2; g.beginPath(); g.moveTo(x - 11 + s * 3, y + 20); g.lineTo(x - 11 + s * 4 + (packStep % 2 ? s : -s), y + 27); g.stroke(); }); // little legs kicking
     } else if (kind === "sled") { HikeExtras.sled(g, col); } // nothing on the back: a sled on a rope behind
     else if (kind === "fanny") { /* drawn last, in front of the guitar */ }
     else if (kind === "big") {
@@ -262,6 +284,7 @@ var HikeHiker = (function () {
     var k = s.h / 40; // packs run from 9 above the neck to 27 below
     if (kind === "balloon") { k = s.h / 122; g.save(); g.translate(s.w / 2 + 12 * k, s.h - 22 * k); balloonState = "up"; }
     else if (kind === "tower") { k = s.h / 68; g.save(); g.translate(s.w / 2 + 9 * k, s.h - 25 * k); packStep = 1; }
+    else if (kind === "carrier") { k = s.h / 58; g.save(); g.translate(s.w / 2 + 11 * k, 29 * k); } // taller: the baby and the shade on top
     else if (kind === "sled") { k = s.w / 90; g.save(); g.translate(s.w - 4 * k, s.h / 2 + 16 * k); } // wider: the sled sits behind
     else g.save(), g.translate(s.w / 2 + 9 * k, s.h / 2 - 9 * k);
     g.scale(k, k);
