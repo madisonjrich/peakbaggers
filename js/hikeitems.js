@@ -85,7 +85,7 @@ var HikeItems = (function () {
     { id: "loki", name: "Little Loki", cat: "friends", by: "steps", need: 2000, what: "A little grey and white cat that follows you up the trail." },
     // owner, Dec 18 2026: "another pet is Little Loki but with a little mini cat plastic bag poncho (to keep the ticks
     // off him)". In the game; its unlock is Claude's pick: right after the last accessory, before the pack colours.
-    { id: "lokiponcho", name: "Little Loki in a poncho", cat: "friends", by: "steps", need: 61000, what: "Little Loki in a plastic bag poncho, to keep the ticks off." },
+    { id: "lokiponcho", name: "Little Loki in a poncho", cat: "friends", by: "steps", need: 20500, what: "Little Loki in a plastic bag poncho, to keep the ticks off." },
     { id: "rock", name: "Big rock", cat: "hands", by: "steps", need: 16000, what: "Carried out in front of you instead of a pole. No reason." },
     { id: "cape", name: "Cape", cat: "body", by: "steps", need: 17000, what: "Red, flowing behind you. Heroic." },
     { id: "flops", name: "Flip-flops", cat: "feet", by: "steps", need: 18000, what: "Not recommended for the 46. Flip, flop." },
@@ -273,5 +273,35 @@ var HikeItems = (function () {
   /** is it in the game (or being tried)? @param {{ id: string, draft?: boolean }} k */
   function offered(k) { return !k.draft || HikeDev.on(); }
 
+  // UNLOCK ORDER PAST 32,000 STEPS (owner, Dec 18 2026: "The farthest someone has gotten is around 32,000 steps. So
+  // shuffle these in to all of the other unlock options and spread out the color unlocks in the group after 32,000
+  // steps. The only exception is Loki in a garbage bag. Move that to around 20,000. Also keeps a complicated shirt around
+  // where it is."). Everything up to 32,000 stays where it was, so nobody loses anything they've unlocked; Little Loki in
+  // a poncho slots in at 20,500 (between two unlocks, so nothing shifts). From 33,000, one every 1,000 steps in this
+  // order: the older items keep their order, the Dec 18 ideas are spread evenly between them, and a pack colour comes
+  // every fourth unlock (the even spread is Claude's). "colour:" = a pack colour, "pack:" = a backpack. The secret
+  // formula stays at 1,000,000,000.
+  var LATER = [
+    "x-coonskin", "pikachu", "colour:Orange", "x-propeller", "x-cone", "tommy", "colour:Yellow", "x-hardhat",
+    "x-antlers", "bucatini", "colour:Green", "x-chef", "x-gradcap", "sevens", "colour:Blue", "x-googly", "pack:sled",
+    "x-clownnose", "colour:Indigo", "x-monocle", "flies", "x-gum", "colour:Violet", "x-rod", "tugger", "x-smore",
+    "colour:Grey", "x-canister", "rainbow", "x-compass", "colour:Brown", "x-butterfly", "pack:balloon", "x-lantern",
+    "colour:Tan", "kilt", "x-pan", "x-syrup", "colour:Khaki", "viking", "x-foamfinger", "x-kite", "colour:Olive",
+    "boombox", "x-walkie", "x-flannel", "colour:Lime", "parrot", "x-hivis", "x-lifejacket", "colour:Mint", "map",
+    "x-hawaiian", "canoe", "colour:Teal", "x-moosesweater", "x-trashbag", "tutu", "colour:Turquoise", "x-ghillie",
+    "x-bearsuit", "pirate", "colour:Sky", "x-slippers", "x-waders", "clown", "colour:Navy", "x-spurs", "llama",
+    "x-lightup", "colour:Lavender", "x-paddle", "wizard", "x-pizza", "colour:Plum", "x-percolator", "disco",
+    "x-porcupine", "colour:Pink", "x-loon", "tux", "x-raccoon", "colour:Hot pink", "x-grayjay", "bubbles", "x-frog",
+    "colour:Maroon", "gold", "x-patty", "x-spatula", "colour:Coral", "trophy", "x-conch", "x-crown", "colour:Peach",
+    "babymoose", "x-belt", "x-boatmobile", "colour:Gold", "crown", "x-spongeshirt", "pack:carrier", "colour:Silver",
+    "check"
+  ];
+  LATER.forEach(function (id, i) {
+    var need = 33000 + i * 1000;
+    var hit = id.indexOf("colour:") === 0 ? COLOURS.filter(function (k) { return k.name === id.slice(7); })[0]
+      : id.indexOf("pack:") === 0 ? PACKS.filter(function (k) { return k.id === id.slice(5); })[0]
+      : GEAR.filter(function (k) { return k.id === id; })[0];
+    if (hit) hit.need = need;
+  });
   return { WAIT: WAIT, RIDE_S: RIDE_S, waitOf: waitOf, PACKS: PACKS, COLOURS: COLOURS, CATS: CATS, GEAR: GEAR, POWERS: POWERS, gear: gear, codes: codes, S: S, offered: offered };
 })();
