@@ -169,7 +169,8 @@ var HikeWeapons = (function () {
     var k = LIST.filter(function (x) { return gear.indexOf(x.id) >= 0; })[0];
     if (!k) return;
     var low = k.t === "haft" ? k.L * 0.2 : (k.grip || 16) + 5; // the end of the grip stops at the hip (the Shardblade's hilt height)
-    g.save(); g.translate(neck[0] - 7, neck[1] + 8); g.rotate(-0.62); g.translate(0, Math.min(0, 18 - low));
+    // mirrored so the tip and the edge point forward, the way you walk (owner, Dec 18 2026: "Make sure all of the weapons are facing forward")
+    g.save(); g.translate(neck[0] - 7, neck[1] + 8); g.scale(-1, 1); g.rotate(-0.62); g.translate(0, Math.min(0, 18 - low));
     shapeOf(g, k);
     g.restore();
   }

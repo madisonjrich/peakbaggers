@@ -42,7 +42,8 @@ var HikePseudo = (function () {
   /** a tree you've walked past, cut in half by the Shardblade: draw it felled instead (true) or leave it (false)
    * @param {CanvasRenderingContext2D} g @param {[number, number]} p its base @param {number} tall @param {number} wide @param {boolean} behind */
   function felled(g, p, tall, wide, behind) {
-    if (!behind || !on("blade")) return false;
+    if (!behind || !(on("blade") || on("chaos") || HikeWeapons.LIST.some(function (k) { return on(k.id); }))) return false; // any weapon cuts
+    // (owner, Dec 18 2026: "Blade doesn't cut trees anymore": every virtual peak weapon now cuts, not only the Shardblade)
     var cut = tall * 0.3;
     g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(p[0], p[1] - cut); // the stump
     g.save(); g.translate(p[0], p[1] - cut); g.rotate(-1.25); // the top half, fallen over backwards
