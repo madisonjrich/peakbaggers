@@ -116,8 +116,11 @@ var HikeExtras = (function () {
   // Goggles: a strap round the head and a yellow lens at the front.
   /** @param {CanvasRenderingContext2D} g @param {number} hx @param {number} hy @param {number} rad */
   function goggles(g, hx, hy, rad) {
-    g.save(); g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.moveTo(hx - rad, hy - 1); g.lineTo(hx + rad - 2, hy - 1); g.stroke();
-    g.fillStyle = "#F8BA0F"; g.lineWidth = 1.2; g.beginPath(); g.roundRect(hx + rad - 5, hy - 4, 7, 5, 2); g.fill(); g.stroke();
+    // facing the screen like the face: a wide yellow lens across both eyes, strap round the head (owner, Dec 17 2026)
+    var ey = hy - rad * 0.2;
+    g.save(); g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.moveTo(hx - rad, ey); g.lineTo(hx + rad, ey); g.stroke();
+    g.fillStyle = "rgba(248, 186, 15, 0.8)"; g.lineWidth = 1.4; g.beginPath(); g.roundRect(hx - rad * 0.72, ey - rad * 0.26, rad * 1.44, rad * 0.5, rad * 0.22); g.fill(); g.stroke();
+    g.fillStyle = "rgba(255,255,255,.6)"; g.fillRect(hx - rad * 0.5, ey - rad * 0.16, rad * 0.35, 1.2); // a glint
     g.restore();
   }
   // Winter (Dec 21 to Mar 21): snow lying on the trail and snow falling. ms = a clock, so the flakes drift.

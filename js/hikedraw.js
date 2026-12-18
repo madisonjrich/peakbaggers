@@ -4,7 +4,8 @@
 // vertical scale"), like a vertical exaggeration on a profile sheet. Numbers come from js/hikesim.js.
 /** @typedef {NonNullable<ReturnType<typeof HikeSim.route>>} HikeRoute */
 /** What the side-view helpers share: the pen, the route, where the hiker is, feet -> screen. @typedef {{ g: CanvasRenderingContext2D, r: HikeRoute, ftNow: number, px: number, xy: (ft: number) => [number, number] }} SceneView */
-/** An arm doing something (js/hikemeet.js): a wave or a slap, t seconds in. @typedef {{ kind: string, t: number }} Act */
+/** An arm doing something (js/hikemeet.js): a wave or a slap, t seconds in; to = where the hand goes, in the canvas's own
+ * pixels (the high five). @typedef {{ kind: string, t: number, to?: DOMPoint }} Act */
 var HikeDraw = (function () {
   "use strict";
   var INK = "#000000", TICK = "#d4d4d4";
@@ -100,7 +101,7 @@ var HikeDraw = (function () {
     var lift = fl >= 0 ? HikeBalloon.rise(fl) : t >= 0 ? HikeParty.hop(t) : md.hop >= 0 && md.hop < 0.5 ? Math.sin(Math.PI * md.hop / 0.5) * 34 : 0; // a springy bunny hop (owner: "more spring")
     // Meeting someone (js/hikemeet.js, js/hikechat.js): what you do, t seconds in
     var mt = md.meet || null, chat = mt ? HikeChat.find(mt.kind, mt.choice) : undefined, yo = chat && chat.you && mt ? HikeChat.you(chat.you, mt.t) : {}, gr = here.grade;
-    var act = mt && yo.arm ? { kind: yo.arm, t: mt.t } : undefined;
+    var act = mt && yo.arm ? { kind: yo.arm, t: mt.t, to: yo.arm === "five" && mt.kind === "passer" ? HikeChat.fiveTo(g, [hx, hy], xy(HikeMeet.stand(mt.i, ftNow)), mt.t) : undefined } : undefined;
     lift += yo.lift || 0;
     if ((md.look === "blades" || md.look === "skates") && md.spin !== undefined && md.spin >= 0) lift += Math.sin(Math.PI * md.spin) * 34; // a jumping 360 on skates
     if (md.carry === "zip" && md.span && fin < 0) lift += HikeRides.cable(g, md.span[0] * 5280, md.span[1] * 5280, [hx, hy], xy); // hanging from the cable

@@ -38,6 +38,7 @@ var HikeMeet = (function () {
         var gt = HikePseudo.greet();
         if (gt.bow || gt.wave) { o = gt.bow ? { bow: gt.bow } : { wave: true }; mine = { kind: "passer", i: i, choice: "", t: 0.25 + (performance.now() / 1000) % 1.6 }; }
       }
+      var five = mine && c && c.them === "five" ? HikeChat.fiveTo(g, v.xy(v.ftNow), p, mine.t) : undefined; // the high five: where the hands meet
       g.save(); g.translate(p[0], p[1]); g.scale(-0.9, 0.9); g.translate(o.dx || 0, -(o.lift || 0) - w.lift);
       if (mine && c && c.them === "knocked") { // knocked back after the hand lands (0.55 s), then straightens up
         var k = mine.t < 0.55 ? 0 : mine.t < 0.75 ? (mine.t - 0.55) / 0.2 : Math.max(0, 1 - (mine.t - 0.75) / 0.85);
@@ -45,7 +46,7 @@ var HikeMeet = (function () {
         if (mine.t > 0.5 && mine.t < 1.1) star(g, 4, -50);
       }
       if (o.bow) { g.translate(0, -24); g.rotate(o.bow); g.translate(0, 24); } // bowing from the hips
-      var arm = mine && o.wave && mine.t > 0.25 ? { kind: "wave", t: mine.t - 0.25 } : mine && o.arm ? { kind: o.arm, t: mine.t } : undefined;
+      var arm = mine && o.wave && mine.t > 0.25 ? { kind: "wave", t: mine.t - 0.25 } : mine && o.arm ? { kind: o.arm, t: mine.t, to: o.arm === "five" ? five : undefined } : undefined;
       g.save(); if (w.size < 1) { g.translate(0, -44); g.scale(w.size, w.size); g.translate(0, 44); } // swallowed: shrinking into the jaws (they stay full size)
       HikeHiker.hiker(g, o.cheer || o.bow ? 0 : -gr, o.pose !== undefined ? o.pose : step + i, !!o.cheer, undefined, arm);
       g.restore();
@@ -54,16 +55,16 @@ var HikeMeet = (function () {
     }
   }
   // Dance party (owner, Dec 12 2026: "add the option for dance party"): both of you bounce with your arms up, feet
-  // swapping four times a second, and music notes float up between you. Colours change slowly (no flashing).
+  // swapping four times a second, and music notes float up between you. Notes are black.
   /** how high a dancer is off the ground, t seconds in @param {number} t */
   function bounce(t) { return Math.abs(Math.sin(t * Math.PI * 2)) * 7; }
   /** @param {CanvasRenderingContext2D} g @param {number} x @param {number} y ground between the two dancers @param {number} t */
   function notes(g, x, y, t) {
-    var cols = ["#D21219", "#F8BA0F", "#047A3B", "#3A9FD8"];
+    var cols = ["#000000"]; // black (owner, Dec 17 2026: coloured dots only where they mean something)
     g.save(); g.lineWidth = 1.6;
     for (var i = 0; i < 6; i++) {
       var f = ((t * 0.5 + i / 6) % 1), nx = x + Math.sin(f * 6 + i) * 22, ny = y - 30 - f * 90;
-      g.globalAlpha = Math.min(1, (1 - f) * 2); g.fillStyle = g.strokeStyle = cols[i % 4];
+      g.globalAlpha = Math.min(1, (1 - f) * 2); g.fillStyle = g.strokeStyle = cols[0];
       g.beginPath(); g.ellipse(nx, ny, 3.4, 2.6, -0.4, 0, Math.PI * 2); g.fill();
       g.beginPath(); g.moveTo(nx + 3, ny - 1); g.lineTo(nx + 3, ny - 14); g.lineTo(nx + 8, ny - 11); g.stroke();
     }

@@ -77,7 +77,7 @@ var HikeHiker = (function () {
     if (gear.indexOf("blade") >= 0) HikeKit.blade(g, neck); // the Shardblade, on the back behind the pack
     HikeWeapons.back(g, neck, gear); // the other virtual peak weapons, the same way
     if (gear.indexOf("cape") >= 0) HikeWear.cape(g, hip, neck, step); // behind the pack
-    packStep = step; pack(g, neck, me ? me.pack : "day", me ? me.gear : [], me ? HikeNew.rain(gear, step, 5) || me.colour : PAPER); // the rainbow suit changes the pack colour too g.lineWidth = 3.2;
+    packStep = step; if (!(me && gear.indexOf("llama") >= 0)) pack(g, neck, me ? me.pack : "day", me ? me.gear : [], me ? HikeNew.rain(gear, step, 5) || me.colour : PAPER); // the rainbow suit changes the pack colour too g.lineWidth = 3.2; // with the Pack llama your pack rides on the llama (js/hikefun.js)
     g.beginPath(); g.moveTo(hip[0], hip[1]); g.lineTo(neck[0], neck[1]); HikeWear.limb(g, trousers); // body
     HikeFun.back(g, gear, neck, step); // jetpack, bubble machine (on the pack)
     HikeNew.back(g, gear, neck, step); // yoga mat, pillows
@@ -165,6 +165,7 @@ var HikeHiker = (function () {
     if (wear.indexOf("shades") >= 0 && !(wx && HikeWeather.wet(wx))) HikeWear.shades(g, hx, hy, rad);
     if (wear.indexOf("goggles") >= 0) HikeExtras.goggles(g, hx, hy, rad);
     if (wear.indexOf("snorkel") >= 0) HikeKit.snorkel(g, hx, hy, rad);
+    else if (!me && HikeGear.wearing("snorkel")) HikeKit.snorkel(g, hx, hy, rad); // the hikers you pass are snorkelling too (owner, Dec 17 2026)
     if (wx) HikeWeather.gear(g, wx, neck, hx, hy);
     if (me && me.bunny) HikeExtras.ears(g, hx, top - (wear.indexOf("hat") >= 0 || wear.indexOf("woolhat") >= 0 ? 5 : 0), step); // on top of any hat
     if (me && me.flies) flies(g, step, hx, hy); // round the head, so they tip with it on a slope (owner, Dec 12 2026)
@@ -181,6 +182,12 @@ var HikeHiker = (function () {
     else if (act.kind === "reach") hand = [sx + 20, sy - 3]; // straight out in front (high five, fist bump, handing over)
     // dance moves (js/hikechat.js groove()): the disco point (up high, then down across), the robot (stiff, three
     // jerky stops), the sprinkler (straight out, clicking upward and back)
+    else if (act.kind === "five") { // the high five: hand up, then swung to where the hands meet (act.to), held, then down
+      var up = [sx + 6, sy - 24], hit = up;
+      if (act.to) { var q = g.getTransform().inverse().transformPoint(act.to); hit = [q.x, q.y]; }
+      var H = HikeChat.FIVE_HIT, e = t < 0.5 ? t / 0.5 : 1, f = t < 0.5 ? 0 : t < H ? (t - 0.5) / (H - 0.5) : t < H + 0.6 ? 1 : Math.max(0, 1 - (t - H - 0.6) / 0.4);
+      hand = [sx + 4 + (up[0] - sx - 4) * e + (hit[0] - up[0]) * f, sy + 14 + (up[1] - sy - 14) * e + (hit[1] - up[1]) * f];
+    }
     else if (act.kind === "disco") hand = Math.floor(t * 4) % 2 ? [sx + 16, sy - 30] : [sx - 9, sy + 15];
     else if (act.kind === "robot") hand = [[sx + 13, sy + 1], [sx + 13, sy - 13], [sx + 3, sy - 15]][Math.floor(t * 3) % 3];
     else if (act.kind === "sprinkler") { var sa = -0.1 - (Math.floor(t * 8) % 6) * 0.16; hand = [sx + Math.cos(sa) * 21, sy + Math.sin(sa) * 21]; }

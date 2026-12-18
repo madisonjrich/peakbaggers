@@ -11,12 +11,12 @@ var HikeRides = (function () {
   "use strict";
   var INK = "#000000", PAPER = "#ffffff", VERT = 3;
   var MOUNTS = ["horse", "goat", "mule", "trex", "golf", "snowmobile", "parade"], BOARDS = ["skate", "board"];
-  var AIR = ["zip", "bushwhack", "jump", "cannon", "rocket", "glider", "tramp", "hotair", "teleport", "gravity", "eagle", "warp", "dragon", "ufo"];
+  var AIR = ["zip", "bushwhack", "jump", "cannon", "rocket", "glider", "tramp", "hotair", "teleport", "gravity", "eagle", "warp", "dragon", "ufo", "jetpack"];
   /** a ride drawn here (not the moose, bear, stranger, car or butt slide) @param {string} kind */
   function has(kind) { return kind === "mower" || MOUNTS.indexOf(kind) >= 0 || BOARDS.indexOf(kind) >= 0 || AIR.indexOf(kind) >= 0; }
   /** @param {CanvasRenderingContext2D} g @param {string} fill @param {number} [lw] */
   function paint(g, fill, lw) { g.fillStyle = fill; g.fill(); g.strokeStyle = INK; g.lineWidth = lw || 1.6; g.stroke(); }
-  var FLY = ["glider", "jet", "hotair", "eagle", "dragon", "ufo"]; // steered up and down by dragging (js/hikepowers.js)
+  var FLY = ["glider", "jet", "hotair", "eagle", "dragon", "ufo", "jetpack"]; // steered up and down by dragging (js/hikepowers.js)
   /** does dragging steer this ride? @param {string} kind */
   function flies(kind) { return FLY.indexOf(kind) >= 0; }
   /** the finger's height now, -1 .. 1 */
@@ -164,6 +164,16 @@ var HikeRides = (function () {
       g.restore();
       if (f < fuse) { onCannon(6); g.translate(0, -36); g.rotate(-0.55); g.beginPath(); g.arc(0, 0, 6, 0, Math.PI * 2); paint(g, PAPER, 1.4); return; } // your head poking out of the barrel
       y = arc(fly, 190); g.translate(0, -y); g.rotate(-0.5 + fly); me(g, { cheer: true, pose: 1 }); return;
+    }
+    if (kind === "jetpack") { // the Jetpack Peak Power-up (owner, Dec 17 2026): up off the trail on two big flames, along, and down
+      var e = f < 0.2 ? f / 0.2 : f > 0.8 ? (1 - f) / 0.2 : 1; y = 80 * e * e * (3 - 2 * e);
+      g.translate(0, -y);
+      var fl = (y > 2 ? 16 : 6) + Math.sin(ms / 40) * 3; // the flames, big while flying
+      [-24, -19].forEach(function (dx) {
+        g.fillStyle = "#F07F1A"; g.beginPath(); g.moveTo(dx - 3, -26); g.lineTo(dx, -26 + fl); g.lineTo(dx + 3, -26); g.closePath(); g.fill();
+        g.fillStyle = "#F8BA0F"; g.beginPath(); g.moveTo(dx - 1.5, -26); g.lineTo(dx, -26 + fl * 0.6); g.lineTo(dx + 1.5, -26); g.closePath(); g.fill();
+      });
+      me(g, { pose: 1, me: { gear: HikeGear.look().gear.concat(["jetpack"]) } }); return;
     }
     if (kind === "jump") { y = arc(f, 130); g.translate(0, -y); me(g, { cheer: true, pose: 1 }); return; }
     if (kind === "rocket") { // Rocket shoes (owner, Dec 17 2026: "Shoes tied on. Launch. Straight up, spin", then "Get rid of the crash landing": you land on your feet)

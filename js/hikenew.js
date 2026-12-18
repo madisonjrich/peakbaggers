@@ -74,8 +74,14 @@ var HikeNew = (function () {
     g.save(); g.lineJoin = "round"; g.lineCap = "round";
     var x = neck[0], y = neck[1];
     if (has(wear, "fitsource")) { // the gym shirt
-      shirt(g, hip, neck, "#1d1d1d");
-      g.fillStyle = PAPER; g.font = "700 5px Roboto, sans-serif"; g.textAlign = "center"; g.fillText("FIT", x, y + 9); g.fillText("SOURCE", x, y + 14.5);
+      // big enough for the words to fit inside (owner, Dec 17 2026: "Make the fit source shirt big enough so that the text
+      // fits inside it"): a wide black tee with short sleeves, the words kept 2 px inside its edges
+      var W = 24, top = y + 1, bot = hip[1] + 3;
+      g.beginPath(); g.moveTo(x - W / 2, top + 2); g.lineTo(x - W / 2 - 4, top + 7); g.lineTo(x - W / 2, top + 9); g.lineTo(x - W / 2, bot);
+      g.lineTo(x + W / 2, bot); g.lineTo(x + W / 2, top + 9); g.lineTo(x + W / 2 + 4, top + 7); g.lineTo(x + W / 2, top + 2);
+      g.quadraticCurveTo(x + 4, top - 1, x, top + 2); g.quadraticCurveTo(x - 4, top - 1, x - W / 2, top + 2); g.closePath(); paint(g, "#1d1d1d");
+      g.fillStyle = PAPER; g.font = "700 5.5px Roboto, sans-serif"; g.textAlign = "center"; g.textBaseline = "alphabetic";
+      g.fillText("FIT", x, top + 10, W - 4); g.fillText("SOURCE", x, top + 16, W - 4);
     } else if (has(wear, "complex")) { // normal shirt, complicated pattern: coloured lines in a maze (owner, Dec 16 2026), on blue
       // (owner, Dec 17 2026: "make the background color of it blue"; the maze's own blue lines are white now)
       shirt(g, hip, neck, "#3A9FD8");
@@ -115,18 +121,11 @@ var HikeNew = (function () {
       for (var k = 0; k <= 30; k++) { var a = k * 0.6, rr = 0.4 + k * (r - 1) / 30; var px = cx + Math.cos(a) * rr, py = top + Math.sin(a) * rr * 0.5; if (k) g.lineTo(px, py); else g.moveTo(px, py); }
       g.stroke();
     }
-    if (has(wear, "pillows")) { // three pillows stacked on top of the pack, wobbling
-      var w = step % 2 ? 1 : -1;
-      for (var i = 0; i < 3; i++) {
-        var px = x - 20 + w * i * 0.8, py = y - 6 - i * 6.5;
-        g.beginPath(); g.moveTo(px - 9, py); g.quadraticCurveTo(px - 10, py - 5, px - 8, py - 6); g.quadraticCurveTo(px, py - 4.5, px + 8, py - 6); g.quadraticCurveTo(px + 10, py - 5, px + 9, py); g.quadraticCurveTo(px, py + 1.5, px - 9, py); paint(g, i === 1 ? "#cfe3f5" : PAPER);
-      }
-    }
     g.restore();
   }
 
   // ---- in your hands (instead of the pole) ----
-  var HELD = ["rockband", "chaos", "pikachu", "tommy", "bucatini", "sevens", "sleeve"];
+  var HELD = ["pillows", "rockband", "chaos", "pikachu", "tommy", "bucatini", "sevens", "sleeve"];
   /** which new hand-held thing, if any @param {string[]} wear */
   function held(wear) { return HELD.filter(function (id) { return has(wear, id); })[0] || ""; }
   /** @param {string} id */
@@ -136,7 +135,16 @@ var HikeNew = (function () {
   function hands(g, id, neck, stride, arm) {
     var sx = neck[0] + 1, sy = neck[1] + 5, t = now();
     g.save(); g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = INK; g.lineWidth = 3.2;
-    if (id === "rockband") { // a plastic guitar across the body, five coloured buttons on the neck; bigger, with the white
+    if (id === "pillows") { // carried in front in both arms (owner, Dec 17 2026: "Hold them in both arms"), three pillows
+      // stacked against the chest, wobbling with each step; the arms wrap round the front of the stack
+      var px0 = sx + 13, py0 = sy + 12;
+      for (var i = 0; i < 3; i++) {
+        var px = px0 + stride * i * 0.8, py = py0 - i * 6.5;
+        g.lineWidth = 1.2; g.beginPath(); g.moveTo(px - 9, py); g.quadraticCurveTo(px - 10, py - 5, px - 8, py - 6); g.quadraticCurveTo(px, py - 4.5, px + 8, py - 6); g.quadraticCurveTo(px + 10, py - 5, px + 9, py); g.quadraticCurveTo(px, py + 1.5, px - 9, py); paint(g, i === 1 ? "#cfe3f5" : PAPER);
+      }
+      g.strokeStyle = INK; g.lineWidth = 3.2; g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 8, sy + 9); g.lineTo(sx + 19, sy + 3); arm(g); // lower arm under the stack
+      g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 11, sy - 3); g.lineTo(sx + 21, sy - 7); arm(g); // upper arm across the top
+    } else if (id === "rockband") { // a plastic guitar across the body, five coloured buttons on the neck; bigger, with the white
       // strum bar ("trigger flap") on the body (owner, Dec 17 2026: "Make the rock band guitar bigger and add the little white trigger flap")
       g.save(); g.translate(sx - 2, sy + 14); g.rotate(-0.55); g.scale(1.6, 1.6);
       g.beginPath(); g.moveTo(-10, -5); g.quadraticCurveTo(-14, 0, -10, 6); g.quadraticCurveTo(-3, 9, 2, 4); g.lineTo(2, -3); g.quadraticCurveTo(-3, -9, -10, -5); paint(g, "#D21219", 1.2);
@@ -222,8 +230,8 @@ var HikeNew = (function () {
       // "Make Rex sit slightly above and behind you. Also, not a lizard with a beard. Look up a bearded dragon"): a wide,
       // flat body with spiky sides, a broad triangular head with a spiny beard under the jaw and spikes at the back of
       // the head, four sprawled legs, a long tapering tail. Pale and see-through.
-      var p = xy(ftNow - 12), bob = Math.sin(t * 2.5) * 2, wag = Math.sin(t * 3) * 2;
-      g.save(); g.translate(p[0] + 2, p[1] - 58 + bob); g.scale(1.4, 1.4); g.globalAlpha = 0.65; g.lineJoin = "round"; g.lineCap = "round";
+      var p = xy(ftNow - 26), bob = Math.sin(t * 2.5) * 2, wag = Math.sin(t * 3) * 2; // higher and further back, floating like a ghost (owner, Dec 17 2026)
+      g.save(); g.translate(p[0] + 2, p[1] - 80 + bob); g.scale(1.4, 1.4); g.globalAlpha = 0.65; g.lineJoin = "round"; g.lineCap = "round";
       g.strokeStyle = "#8a7a5a"; g.lineWidth = 1.1; g.fillStyle = "#efe4c8";
       g.beginPath(); [[-7, 2], [-3, 3], [4, 2], [8, 3]].forEach(function (l, i) { g.moveTo(l[0], l[1] - 1); g.lineTo(l[0] + (i % 2 ? 3 : -3), l[1] + 4); g.lineTo(l[0] + (i % 2 ? 5 : -1), l[1] + 4); }); g.stroke(); // sprawled legs
       g.beginPath(); g.moveTo(-10, 0); g.quadraticCurveTo(-22, 1 + wag, -32, 3 + wag); g.quadraticCurveTo(-21, -2 + wag * 0.5, -10, -3); g.closePath(); g.fill(); g.stroke(); // long tail

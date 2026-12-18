@@ -173,7 +173,18 @@ var HikeFun = (function () {
         g.beginPath(); g.moveTo(x - 5.5, y + 1); g.lineTo(x - 5.5, y - 4); g.lineTo(x + 1, y - 5); g.quadraticCurveTo(x + 6, y - 3.5, x + 11, y - 0.5); g.lineTo(x + 11, y + 1); g.closePath(); paint(g, "#111", 1);
         g.fillStyle = "rgba(255,255,255,.75)"; g.fillRect(x + 4, y - 2.6, 3, 0.9); // the shine
       }
-      else { g.beginPath(); g.moveTo(x - 3, y - 9); g.lineTo(x + 2, y - 9); g.lineTo(x + 3, y - 3); g.lineTo(x + 10, y - 2); g.lineTo(x + 10, y + 1); g.lineTo(x - 4, y + 1); g.closePath(); paint(g, GOLD); }
+      else { // golden boots, shimmering (owner, Dec 17 2026: "Golden boots need to shimmer more"): a band of light sweeps
+        // across each boot and little sparkles twinkle round them, always (not only on steps)
+        var path = function () { g.beginPath(); g.moveTo(x - 3, y - 9); g.lineTo(x + 2, y - 9); g.lineTo(x + 3, y - 3); g.lineTo(x + 10, y - 2); g.lineTo(x + 10, y + 1); g.lineTo(x - 4, y + 1); g.closePath(); };
+        path(); paint(g, GOLD);
+        var tt = now(), sw = ((tt * 1.3 + x * 0.01) % 1.4) * 24 - 8; // the sweep, left to right, every second or so
+        g.save(); path(); g.clip(); g.fillStyle = "rgba(255, 250, 220, .85)"; g.beginPath(); g.moveTo(x - 4 + sw, y + 2); g.lineTo(x - 1 + sw, y + 2); g.lineTo(x + 3 + sw, y - 10); g.lineTo(x + sw, y - 10); g.closePath(); g.fill(); g.restore();
+        g.strokeStyle = "#fff3b0"; g.lineWidth = 1;
+        [[-6, -10, 0], [12, -5, 1.1], [4, -13, 2.3]].forEach(function (sp) { // three sparkles, each twinkling in turn
+          var k = Math.max(0, Math.sin(tt * 4 + sp[2])) * 3; if (k < 0.6) return;
+          g.strokeStyle = GOLD; g.beginPath(); g.moveTo(x + sp[0] - k, y + sp[1]); g.lineTo(x + sp[0] + k, y + sp[1]); g.moveTo(x + sp[0], y + sp[1] - k); g.lineTo(x + sp[0], y + sp[1] + k); g.stroke();
+        });
+      }
     });
     g.restore();
   }
@@ -289,13 +300,16 @@ var HikeFun = (function () {
       g.fillStyle = K; g.beginPath(); g.moveTo(7, -15); g.lineTo(7.5, -19); g.lineTo(9.5, -15.5); g.moveTo(10, -15.5); g.lineTo(12, -18.5); g.lineTo(12, -14); g.fill(); g.stroke();
       g.fillStyle = PAPER; g.beginPath(); g.ellipse(10.8, -10.6, 1.9, 1.4, 0, 0, Math.PI * 2); g.fill(); // white muzzle
       g.strokeStyle = K; g.lineWidth = 2; g.beginPath(); g.moveTo(-7, -9); g.quadraticCurveTo(-14, -12, -12, -20); g.stroke();
-    } else if (who === "llama") { // white llama with two bags, long neck
+    } else if (who === "llama") { // white llama, long neck, carrying your pack
       g.lineWidth = 2.2; g.beginPath(); g.moveTo(-10, -18); g.lineTo(-10 + s, 0); g.moveTo(-5, -18); g.lineTo(-5 - s, 0); g.moveTo(7, -18); g.lineTo(7 - s, 0); g.moveTo(11, -18); g.lineTo(11 + s, 0); g.stroke();
       g.beginPath(); g.ellipse(0, -21, 14, 6, 0, 0, Math.PI * 2); paint(g, "#f4efe2", 1.6);
       g.beginPath(); g.moveTo(10, -24); g.lineTo(14, -44); g.lineTo(18, -44); g.lineTo(16, -24); g.closePath(); paint(g, "#f4efe2", 1.6);
       g.beginPath(); g.ellipse(18, -45, 5, 3, 0, 0, Math.PI * 2); paint(g, "#f4efe2", 1.4);
       g.beginPath(); g.moveTo(14, -47); g.lineTo(14, -52); g.moveTo(16, -47); g.lineTo(17, -52); g.lineWidth = 1.4; g.stroke();
-      g.beginPath(); g.roundRect(-9, -26, 9, 10, 2); paint(g, "#D21219"); g.beginPath(); g.roundRect(1, -26, 8, 10, 2); paint(g, "#3A9FD8");
+      // your backpack rides on the llama, not on you (owner, Dec 17 2026: "When you have the pack llama ... your backpack
+      // should be put on top of the pack llama"), a bit smaller, sitting on its back
+      var lk = HikeGear.look();
+      g.save(); g.translate(8, -26 - 27 * 0.6); g.scale(0.6, 0.6); HikeHiker.pack(g, [0, 0], lk.pack, lk.gear, HikeGear.packColour()); g.restore();
     } else { // a baby moose: brown, long legs, no antlers yet
       g.lineWidth = 2; g.beginPath(); g.moveTo(-8, -14); g.lineTo(-8 + s, 0); g.moveTo(-4, -14); g.lineTo(-4 - s, 0); g.moveTo(6, -14); g.lineTo(6 - s, 0); g.moveTo(9, -14); g.lineTo(9 + s, 0); g.stroke();
       g.beginPath(); g.ellipse(0, -17, 12, 5, 0, 0, Math.PI * 2); paint(g, "#6b4423", 1.4);
