@@ -1,6 +1,6 @@
 // @ts-check
 // APP: start-up, the tab bar, and switching screens. Each screen lives in js/screens/.
-// The address after "#" says which screen is showing: #crew (home), #trips[/other], #log, #other (log another trip), #map, #scoops, #plan, #person/ID[/peaks|trips|badges].
+// The address after "#" says which screen is showing: #crew (home), #trips[/other], #log, #other (log another trip), #map, #scoops, #plan, #person/ID[/peaks|trips|patches].
 var App = (function () {
   "use strict";
   var h = U.h;

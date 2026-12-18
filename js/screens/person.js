@@ -1,8 +1,8 @@
 // @ts-check
 // PERSON: one hiker's page (owner's layout, Dec 8 2026). The main page shows their trail name, count and STATS,
-// with Stats / Peaks / Past trips / Badges frozen above the menu (owner, Dec 9 2026, round 17) for sub-pages: PEAKS (board of all 46 outlines),
-// PAST TRIPS, and BADGES (achievement badges only; the board of 46 moved to Peaks, Dec 9 2026). Also the trail-name editor and sign-out.
-// Addresses: #person/ID (main), #person/ID/peaks, #person/ID/bonus/LIST (a bonus list's checklist), #person/ID/trips (/other: their other trips), #person/ID/badges.
+// with Stats / Peaks / Past trips / Patches (was Badges until Dec 18 2026) frozen above the menu (owner, Dec 9 2026, round 17) for sub-pages: PEAKS (board of all 46 outlines),
+// PAST TRIPS, and PATCHES (the real patches earned, js/screens/patches.js; replaced the drawn badges Dec 18 2026). Also the trail-name editor and sign-out.
+// Addresses: #person/ID (main), #person/ID/peaks, #person/ID/bonus/LIST (a bonus list's checklist), #person/ID/trips (/other: their other trips), #person/ID/patches (was /badges).
 var Person = (function () {
   "use strict";
   var h = U.h;
@@ -33,7 +33,7 @@ var Person = (function () {
     Data.signOut(); location.replace("#crew"); App.route();
   }
 
-  var SUBS = [["peaks", "Peaks"], ["trips", "Past trips"], ["badges", "Badges"]];
+  var SUBS = [["peaks", "Peaks"], ["trips", "Past trips"], ["patches", "Patches"]];
   // Stats (the main page), Peaks, Past trips and Badges across the top (owner, Dec 9 2026). Switching between them
   // replaces the page instead of stacking it, so one swipe back always returns to where you came from.
   /** @param {Person} p @param {string} here */
@@ -62,10 +62,11 @@ var Person = (function () {
     if (args[1] === "bonus") {
       return { top: top(p), body: h("main", { class: "screen person-sub" }, Bonus.page(p, args[2] || "")), dock: tabs(p, "peaks") };
     }
+    if (args[1] === "badges") args = [args[0], "patches"]; // the old Badges tab's address (now Patches, owner Dec 18 2026)
     var sub = SUBS.filter(function (t) { return t[0] === args[1]; })[0];
     if (sub) {
       var content = sub[0] === "peaks" ? Peaks.list(p) : sub[0] === "trips" ? Trips.list(p.id, args[2]) :
-        Badges.grid(p.id);
+        Patches.grid(p.id);
       // The tabs sit in the dock above the menu, in thumb reach (owner, Dec 9 2026, round 17).
       return { top: top(p), body: h("main", { class: "screen person-sub" }, content), dock: tabs(p, sub[0]),
         // Back from a bonus list: land at the same spot on Peaks (owner, Dec 12 2026).
