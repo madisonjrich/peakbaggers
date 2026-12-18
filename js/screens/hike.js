@@ -20,7 +20,7 @@
  * (Moose friend, Car, Ski); pedal = the Bike going (until end, pedal turns, steps a pedal); ski = holding Ski;
  * fin = when the drive home began (performance.now() ms), 0 = not yet. meet = a hiker or bear stopping you (js/hikemeet.js): which,
  * what you chose, when it began; met = who you've already met; gone = bears that gave you a ride. All kept on screen only.
- * @typedef {{ game: Game, r: SimRoute, scene: HTMLCanvasElement, steps: HTMLElement, time: HTMLElement, party: number, carry?: { kind: string, id: string, frac: number, end: number }, float?: number, hop?: number, holding?: boolean, pedal?: { end: number, turn: number, mult: number, side?: "L" | "R", look?: string, id?: string, at?: number, owed?: number, wheelie?: boolean }, ski?: boolean, fin?: number, powers?: HTMLElement, feet?: HTMLElement, go?: HTMLButtonElement, meet?: { kind: string, i: number, choice: string, t0: number }, met?: Record<string, boolean>, passed?: boolean, gone?: number[], owed?: number, slowAt?: number, spinAt?: number, auto?: number, deck?: Deck, fallAt?: number }} Parts */
+ * @typedef {{ game: Game, r: SimRoute, scene: HTMLCanvasElement, steps: HTMLElement, time: HTMLElement, party: number, carry?: { kind: string, id: string, frac: number, end: number, from?: number, to?: number }, float?: number, hop?: number, holding?: boolean, pedal?: { end: number, turn: number, mult: number, side?: "L" | "R", look?: string, id?: string, at?: number, owed?: number, wheelie?: boolean }, ski?: boolean, fin?: number, powers?: HTMLElement, feet?: HTMLElement, go?: HTMLButtonElement, meet?: { kind: string, i: number, choice: string, t0: number }, met?: Record<string, boolean>, passed?: boolean, gone?: number[], owed?: number, slowAt?: number, spinAt?: number, auto?: number, deck?: Deck, fallAt?: number }} Parts */
 var Hike = (function () {
   "use strict";
   var h = U.h, KEY = "pb-hike", IDLE_MS = 10000, SLOW_MS = 700, SPIN_MS = 450, AUTO_MS = 400, EXTRA_H = 58; // EXTRA_H = the extra-button row over the picture (48 px + gap) // Slow mode: each step takes 0.7 s (owner, Dec 17 2026)
@@ -30,7 +30,10 @@ var Hike = (function () {
   /** @returns {Game | null} */
   function load() { try { return JSON.parse(localStorage.getItem(HikeGear.mine(KEY)) || "null"); } catch (e) { return null; } }
   /** @param {Game | null} g */
-  function save(g) { try { if (g) localStorage.setItem(HikeGear.mine(KEY), JSON.stringify(g)); else localStorage.removeItem(HikeGear.mine(KEY)); } catch (e) { /* private mode: still playable */ } }
+  function save(g) {
+    try { if (g) localStorage.setItem(HikeGear.mine(KEY), JSON.stringify(g)); else localStorage.removeItem(HikeGear.mine(KEY)); } catch (e) { /* private mode: still playable */ }
+    HikeLive.mine(g); // the live leaderboard (js/hikelive.js, owner Dec 18 2026)
+  }
   /** @param {number} x */
   function n(x) { return Math.round(x).toLocaleString("en-US"); }
 
@@ -207,7 +210,7 @@ var Hike = (function () {
     var cur = HikeDemo.wx();
     var wx = h("div", { class: "hike-dev-row", role: "group", "aria-label": "Weather" }, HikeDemo.KINDS.map(function (k) {
       return h("button", { type: "button", class: "hike-power no-swipe" + (k[0] === cur ? " on" : ""), "aria-pressed": String(k[0] === cur),
-        onclick: function () { HikeDemo.setWx(k[0]); testRows(p, box); draw(p); } }, h("span", { class: "hike-lbl" }, k[1]));
+        onclick: function () { HikeDemo.setWx(k[0]); HikeDisaster.again(); testRows(p, box); draw(p); } }, h("span", { class: "hike-lbl" }, k[1]));
     }));
     var zoo = HikeDemo.zoo();
     var meet = h("div", { class: "hike-dev-row", role: "group", "aria-label": "Interactions" }, HikeDemo.SHOWS.map(function (k) {
@@ -221,14 +224,16 @@ var Hike = (function () {
   /** @param {Parts} p */
   function draw(p) {
     var a = HikeSim.at(p.r, p.game.steps), up = a.leg === "up";
-    p.steps.textContent = n(p.game.steps);
+    // Tiny mode on (a quarter step a tap): the count shows its decimals (owner, Dec 17 2026: "add a decimal point to
+    // the steps counter" for tiny mode), two places so every quarter shows
+    p.steps.textContent = HikeGear.on("tiny") ? (p.game.steps + (p.owed || 0)).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : n(p.game.steps);
     p.time.textContent = up ? HikeSim.dur(a.toSummit) + " to the top" : HikeSim.dur(a.toCar) + " to the car";
     HikePowers.buttons(p); // first: the buttons can change how tall the picture is
     var now = performance.now(), m = HikePowers.mode(p);
     HikeDraw.scene(p.scene, p.r, p.game.steps, p.party ? (now - p.party) / 1000 : -1,
-      { big: m.big || m.pre === "bigfoot", pre: m.pre, carry: p.carry ? p.carry.kind : m.deckCarry, frac: p.carry ? p.carry.frac : m.deckCarry ? m.trick : 0, float: p.float ? (now - p.float) / 1000 : -1, popped: !!p.game.popped,
+      { big: m.big || m.pre === "bigfoot", pre: m.pre, carry: p.carry ? p.carry.kind : m.deckCarry, frac: p.carry ? p.carry.frac : m.deckCarry ? m.trick : 0, span: p.carry && (p.carry.kind === "zip" || p.carry.kind === "cannon") && p.carry.to !== undefined ? [HikeSim.at(p.r, p.carry.from || 0).mi, HikeSim.at(p.r, p.carry.to).mi] : undefined, float: p.float ? (now - p.float) / 1000 : -1, popped: !!p.game.popped,
         pose: p.game.taps || 0, hop: p.hop ? (now - p.hop) / 1000 : -1, ms: now, meet: HikeMeet.now(p), gone: p.gone || [],
-        chase: m.chase, pedal: m.pedal >= 0 ? m.pedal : m.pre === "bike" || m.pre === "uni" ? 0 : -1, ski: m.ski, scoot: m.scoot, look: m.deckLook || m.look || (m.pre === "pogo" ? "pogo" : ""), uni: m.uni || m.pre === "uni", finale: p.fin ? (now - p.fin) / 1000 : -1,
+        chase: m.chase, pedal: m.pedal >= 0 ? m.pedal : m.pre === "bike" || m.pre === "uni" ? 0 : -1, ski: m.ski, scoot: m.scoot, look: m.deckLook || m.look || (m.pre === "pogo" || m.pre === "tramp" ? m.pre : ""), uni: m.uni || m.pre === "uni", finale: p.fin ? (now - p.fin) / 1000 : -1,
         tween: p.slowAt && now - p.slowAt < SLOW_MS ? (now - p.slowAt) / SLOW_MS : -1, wheelie: m.wheelie,
         low: p.feet && p.feet.classList.contains("extras") ? EXTRA_H : 0, fall: p.fallAt ? (now - p.fallAt) / 1000 : -1,
         spin: m.deckLook ? m.trick : p.spinAt && now - p.spinAt < SPIN_MS ? (now - p.spinAt) / SPIN_MS : -1 });
@@ -250,12 +255,6 @@ var Hike = (function () {
     if (HikeGear.look().pack === "balloon" && !p.game.popped) { HikePowers.floatAway(p); return; } // first step with the balloon pack
     HikePowers.walkStart(p); // a walking Peak Power-up picked and charged: this tap starts it (owner, Dec 17 2026)
     var boosting = HikePowers.live(p.game) ? p.game.boostId : "";
-    if (boosting === "ninja") { // two Spin buttons, either one, each a clean flip from upright to upright (owner, Dec 17 2026)
-      if (p.spinAt && performance.now() - p.spinAt < SPIN_MS) return;
-      var s0 = p.spinAt = performance.now();
-      (function frame() { if (!p.scene.isConnected) return; draw(p); if (performance.now() - s0 < SPIN_MS) requestAnimationFrame(frame); })();
-      step(p); return;
-    }
     if (boosting === "speed" && p.auto) return; // Speed walker: the feet are already going on their own
     if (boosting === "speed") { p.game.foot = f; step(p); autoWalk(p); return; } // its first tap, either foot: off it goes (a repeat foot used to do nothing)
     if (p.game.foot === f) return; // same foot again: you're hopping, not walking
@@ -281,16 +280,25 @@ var Hike = (function () {
       step(p, 1);
     }, AUTO_MS);
   }
+  // A tap on Spin (owner, Dec 17 2026: Ninja renamed Spin, one action button): a clean flip from upright to upright.
+  /** @param {Parts} p */
+  function spinTap(p) {
+    if (!HikePowers.live(p.game) || p.game.boostId !== "ninja" || p.carry || p.float || p.meet || p.pedal || p.fin) return;
+    if (p.spinAt && performance.now() - p.spinAt < SPIN_MS) return;
+    var s0 = p.spinAt = performance.now();
+    (function frame() { if (!p.scene.isConnected) return; draw(p); if (performance.now() - s0 < SPIN_MS) requestAnimationFrame(frame); })();
+    step(p); HikeDisaster.maybe(p);
+  }
   // A tap on Hop (Bunny hop on): one springy hop, one step.
   /** @param {Parts} p */
   function tapHop(p) {
-    var pogo = HikePowers.live(p.game) && p.game.boostId === "pogo"; // the Boing button (owner, Dec 17 2026)
+    var pogo = HikePowers.live(p.game) && (p.game.boostId === "pogo" || p.game.boostId === "tramp"); // the Boing / Bounce button (owner, Dec 17 2026)
     if (p.carry || p.float || p.meet || p.pedal || p.fin || (!HikeGear.on("bunny") && !pogo)) return;
     if (HikeDisaster.stuck()) { // buried: a hop digs, like a step (review, Dec 13 2026)
       if (HikeDisaster.dig()) p.game.taps = (p.game.taps || 0) + 1; // digging out isn't a step toward unlocks
       draw(p); return;
     }
-    if (pogo) { step(p); HikeDisaster.maybe(p); return; } // a boing: one step, times the pogo's 3
+    if (pogo) { if (p.game.boostId === "tramp") HikePowers.hop(p); step(p); HikeDisaster.maybe(p); return; } // a bounce goes up like a hop // a boing: one step, times the pogo's 3
     HikePowers.hop(p);
     step(p, 2); // a hop goes further (owner, Dec 13 2026: "Hop button makes you go further")
     HikeDisaster.maybe(p); // an avalanche can catch you hopping too
@@ -301,6 +309,7 @@ var Hike = (function () {
   /** @param {Parts} p @param {string} [peak] the summit's name @param {boolean} [mock] */
   function celebrate(p, peak, mock) {
     p.party = performance.now();
+    HikeParty.named(peak || (p.r.peaks[0] ? p.r.peaks[0].name : "")); // the banner (the demo's party: this route's first peak)
     (function frame() {
       if (!p.scene.isConnected) return; // left the screen
       draw(p);
@@ -339,7 +348,7 @@ var Hike = (function () {
     if (HikePseudo.mapStop(p.game.steps)) { draw(p); setTimeout(function () { draw(p); }, 2100); return; } // the Paper map: stopped to check it (js/hikepseudo.js)
     if (!base && p.game.steps < p.r.steps) unlockNote(p, HikeGear.news(HikeGear.addStep));
     var game = p.game, now = Date.now(), slow = HikeGear.on("tiny") ? 0.25 : HikeGear.on("sloth") ? 0.5 : HikeGear.on("giant") ? 10 : 1; // Giant: 10 steps a step (owner, Dec 17 2026)
-    if (HikeGear.wearing("tent")) slow = 0;
+    if (HikeGear.on("tent")) slow = 0; // the Tent Peak Power-up: tents don't hike
     slow *= HikeWeather.drag(HikeWeather.at(HikeSim.at(p.r, game.steps).mi * 5280, HikeGear.winter())); // wind: half steps // the Tent look (new idea, Dec 16 2026): tents don't hike
     // a boost of 0 (the Calf workout: calf raises in place) really is 0, not "no boost"
     tap(p, (base || 1) * (game.boostEnd && game.boostEnd > now ? (typeof game.boost === "number" ? game.boost : 1) : 1) * slow);
@@ -450,7 +459,8 @@ var Hike = (function () {
   // The first hop, boing, spin or stride that comes with pressing the action button (js/hikepowers.js goPress)
   /** @param {Parts} p @param {string} id */
   function first(p, id) {
-    if (id === "bunny" || id === "pogo") tapHop(p);
+    if (id === "bunny" || id === "pogo" || id === "tramp") tapHop(p);
+    else if (id === "ninja") spinTap(p); // Spin: one clean flip
     else tapFoot(p, p.game.foot === "L" ? "R" : "L"); // Ninja: a spin; Speed walker: the first stride, then the feet go on their own
   }
 

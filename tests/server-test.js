@@ -158,6 +158,14 @@ ok(call("saveSimHike", { hike: { id: "sim00001", route: "cascade-and-porter", st
   W.sheets.SimHikes.rows.filter(r => r[0] === "sim00001").length === 1, "simulator finish sent twice = one row");
 ok(call("saveSimHike", { hike: { id: "sim00002", route: "=HYPERLINK(1)", steps: 5, date: "" } }, t3).ok === false, "simulator route must be a plain id");
 ok(call("saveSimHike", { hike: { id: "sim00003", route: "allen", steps: 0, date: "" } }, t3).ok === false, "simulator steps must be over 0");
+// Live leaderboard (owner, Dec 18 2026): one row per hiker, their hike in progress, readable by everyone
+ok(call("saveSimLive", { route: "allen", steps: 120, person: "p1" }, t3).ok && call("saveSimLive", { route: "allen", steps: 450 }, t3).ok &&
+  W.sheets.SimLive.rows.filter(r => r[0] === "p3").length === 1 && call("getSimLive", {}, t1).live.some(x => x.person === "p3" && x.steps === "450" && x.route === "allen") &&
+  call("readAll", {}, t1).data.simlive.some(x => x.person === "p3"),
+  "live steps: one row per signed-in hiker (not who the phone says), updated in place, everyone can read them");
+ok(call("saveSimLive", { route: "", steps: 0 }, t3).ok && call("getSimLive", {}, t1).live.some(x => x.person === "p3" && x.steps === "0"), "live steps back to 0 when the hike ends");
+ok(call("saveSimLive", { route: "=HYPERLINK(1)", steps: 5 }, t3).ok === false && call("saveSimLive", { route: "allen", steps: -1 }, t3).ok === false &&
+  call("saveSimLive", { route: "allen", steps: 1.5 }, t3).ok === false, "live steps: plain route id, whole number 0 or more");
 // Simulator suggestions (owner, Dec 12 2026): saved to the owner's Suggestions tab, never sent back to phones
 ok(call("saveSuggestion", { suggestion: { id: "sug00001", kind: "cheat", text: "=Jetpack" } }, t3).ok &&
   W.sheets.Suggestions.rows.some(r => r[0] === "sug00001" && r[1] === "p3" && r[2] === "cheat" && r[3] === "=Jetpack") &&

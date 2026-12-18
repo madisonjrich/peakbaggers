@@ -77,6 +77,12 @@ var HikeGear = (function () {
     var d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate();
     return md >= 1221 || md <= 321;
   }
+  // Winter accessories and Peak Power-ups are OFF for now (owner, Dec 17 2026: "Turn off the winter options for now
+  // until I complete that list"): the summer ones stay all year. Winter snow and weather still come in winter. Set
+  // WINTER_ITEMS back to true to bring them back.
+  var WINTER_ITEMS = false;
+  /** winter items stand in for their summer ones right now */
+  function swaps() { return WINTER_ITEMS && winter(); }
   /** a pack you may use @param {{ by: UnlockBy, need: number }} k */
   function packOpen(k) { return all() || have(k) >= k.need; }
   /** a pack colour you may use @param {{ need: number }} c */
@@ -93,7 +99,7 @@ var HikeGear = (function () {
   /** how far along you are toward what unlocks k @param {{ by: UnlockBy }} k */
   function have(k) { return k.by === "steps" ? total() : k.by === "vpeaks" ? vpeaks() : peaks(); }
   /** an accessory or Peak Power-up you may use @param {{ by: UnlockBy, need: number, winter?: boolean }} k */
-  function unlocked(k) { return (!k.winter || winter()) && (all() || have(k) >= k.need); }
+  function unlocked(k) { return (!k.winter || swaps()) && (all() || have(k) >= k.need); }
   /** "1,000 steps", "1 virtual peak", "3 real peaks", "all 46 real peaks" @param {{ by: UnlockBy, need: number }} k */
   function rule(k) {
     if (k.by === "steps") return n(k.need) + " steps";
@@ -103,7 +109,7 @@ var HikeGear = (function () {
   /** The Peak Power-ups offered right now. In winter a winter one stands in the place of its summer one (swap), with the
    * summer one's unlock, like the accessories. */
   function powers() {
-    var cold = winter();
+    var cold = swaps();
     return HikeItems.codes().filter(function (k) { return !k.winter && HikeItems.offered(k); }).map(function (k) {
       var w = cold ? HikeItems.POWERS.filter(function (x) { return x.swap === k.id; })[0] : undefined;
       return w ? Object.assign({}, w, { by: k.by, need: k.need }) : k;
@@ -115,7 +121,7 @@ var HikeGear = (function () {
   /** The accessories offered right now. In winter a winter one stands in the place of its summer one, with the summer
    * one's unlock (as developer mode may have changed it). */
   function gearList() {
-    var list = HikeItems.gear(), cold = winter();
+    var list = HikeItems.gear(), cold = swaps();
     return list.filter(function (k) { return !k.winter && HikeItems.offered(k); }).map(function (k) {
       var w = cold ? HikeItems.GEAR.filter(function (x) { return x.swap === k.id; })[0] : undefined;
       return w ? Object.assign({}, w, { by: k.by, need: k.need }) : k;
@@ -128,7 +134,7 @@ var HikeGear = (function () {
   // unlocked"). Packs and colours count too. Nothing when "Unlock everything" is on (demo).
   function opened() {
     if (all()) return [];
-    return PACKS.filter(packOpen).map(function (k) { return "Backpack:" + k.name; })
+    return PACKS.filter(packOpen).map(function (k) { return "Backpack:" + (HikeLines.name(k.id) || k.name); })
       .concat(COLOURS.filter(colourOpen).map(function (c) { return "Pack colour:" + c.name; }))
       .concat(gearList().filter(unlocked).map(function (k) { return "Accessory:" + k.name; }));
   }
@@ -207,10 +213,30 @@ var HikeGear = (function () {
     else if (demo) use(demo, true);
     return null;
   }
+  // The baby in the baby carrier pack (owner, Dec 18 2026: "Add baby carrier backpack with [a crew member] inside"). Who it is
+  // comes from the private sheet, never this public code: the crew member whose first name is in the carrier's
+  // SimLines name row ("carrier: ..."). Their head cut-out (or profile photo) is the baby's face; null until it has
+  // loaded, or if there's no row or no photo (a drawn baby face then).
+  /** @type {HTMLImageElement | null} */ var babyImg = null;
+  var babyFor = "", babyRound = false;
+  function babyHead() {
+    var nm = HikeLines.name("carrier").toLowerCase();
+    var p = Data.state.people.filter(function (x) { var f = String(x.name || "").trim().split(/\s+/)[0].toLowerCase(); return f.length > 1 && new RegExp("\\b" + f.replace(/[^a-z0-9]/g, "") + "\\b").test(nm); })[0];
+    if (!p) return null;
+    if (babyFor === p.id) return babyImg && babyImg.complete && babyImg.naturalWidth ? { img: babyImg, round: babyRound } : null;
+    babyFor = p.id; babyImg = null;
+    var cut = Photos.find(p.id, "head"), prof = Photos.find(p.id, "profile"), want = p.id;
+    /** @param {string} u @param {boolean} r */
+    function use(u, r) { var img = new Image(); img.onload = function () { if (babyFor === want) { babyImg = img; babyRound = r; } }; img.src = u; }
+    if (cut) Photos.url(cut).then(function (u) { use(u, false); }).catch(function () {});
+    else if (prof) Photos.url(prof).then(function (u) { use(u, true); }).catch(function () {});
+    else if (/^img\/crew-demo\/[a-z0-9-]+\.jpg$/.test(p.pic || "")) use(p.pic || "", true); // demo mode's made-up crew
+    return null;
+  }
   /** @param {number} x */
   function n(x) { return Math.round(x).toLocaleString("en-US"); }
 
-  return { news: news, look: look, mine: mine, picks: picks, head: head, total: total, addStep: addStep, addSummit: addSummit, vpeaks: vpeaks, peaks: peaks, fake: fake, logged: logged,
+  return { news: news, look: look, mine: mine, picks: picks, head: head, babyHead: babyHead, total: total, addStep: addStep, addSummit: addSummit, vpeaks: vpeaks, peaks: peaks, fake: fake, logged: logged,
     power: power, powers: powers, gearList: gearList, unlocked: unlocked, ready: ready, on: on, setOn: setOn, wearing: wearing, toggle: toggle,
     setPack: setPack, setColour: setColour, packOpen: packOpen, colourOpen: colourOpen, packColour: packColour, winter: winter, all: all, rule: rule, have: have,
     me: me, checkFrom: checkFrom, bikeBroken: bikeBroken, noShades: noShades, put: put, MAX: MAX, keys: { ALL: ALL, COLD: COLD, FAKE: FAKE } };

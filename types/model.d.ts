@@ -53,6 +53,8 @@ interface Rating { id: Id; flavor: string; person: Id; score: string | number; t
 interface CrewFlavor { id: string; name: string; added_by?: Id; added_at?: string; }
 /** A finished Hiking Simulator hike (SimHikes tab). Anyone with one has the "Sore Thumbs" badge. */
 interface SimHike { id: Id; person: Id; route: string; steps: number | string; date: DateText; updated_at?: string; }
+/** A hiker's simulator hike in progress (SimLive tab, Dec 18 2026): steps so far, 0 when no hike is going. */
+interface SimLive { person: Id; route: string; steps: number | string; updated_at?: string; }
 /** A bonus-list peak ticked by hand (Bonus tab, owner Dec 11 2026). One row per person + peak; on "" = unticked again.
  * peak = BonusRules.key (Peakbagger name + rounded elevation). */
 interface BonusTick { id: Id; person: Id; peak: string; on: YesBlank | string; date?: DateText; /** the hiker's own words about that peak (owner, Dec 15 2026) */ note?: string; updated_at?: string; }
@@ -68,7 +70,7 @@ interface SimConfig { order?: { gear?: string[]; codes?: string[] }; rules?: Rec
 /** Everything the phone knows: the sheet's tabs plus who's signed in. */
 interface AppState {
   me: Id; people: Person[]; trips: Trip[]; climbs: Climb[]; notes: Note[]; ratings: Rating[];
-  flavors: CrewFlavor[]; photos: PhotoRec[]; simhikes: SimHike[]; bonus?: BonusTick[]; simconfig?: SimConfig | null; simlines?: { kind: string; text: string }[]; canDev?: boolean; asOf: string;
+  flavors: CrewFlavor[]; photos: PhotoRec[]; simhikes: SimHike[]; simlive?: SimLive[]; bonus?: BonusTick[]; simconfig?: SimConfig | null; simlines?: { kind: string; text: string }[]; canDev?: boolean; asOf: string;
 }
 
 // ---- Changes the phone sends (the outbox). `action` says which kind, and fixes the payload's shape. ----

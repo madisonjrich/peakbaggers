@@ -6,16 +6,16 @@
 //  - Scooter: "Push; Trick button jumps and spins the scooter round under you."
 // Picking it (the small button) puts you on it and its buttons take the place of Left / Right (owner, Dec 17 2026); its
 // 5 s start with your first push, coast or trick. Pick something else (or tap it again) and you step off. No step limit
-// (tapping, owner Dec 17 2026). Each push or stride: the Power-up's mult steps; a trick: 3 steps; Coast: hold it, and you roll with the
+// (tapping, owner Dec 17 2026). Each push or stride: the Power-up's mult steps; a trick: 2 steps; Coast: hold it, and you roll with the
 // slope, at most 10 steps a second, backwards uphill (Claude's numbers).
 /** @typedef {{ id: string, look: string, mult: number, end: number, armed: number, trickAt?: number, coast?: boolean, side?: "L" | "R", owed?: number }} Deck */
 var HikeDeck = (function () {
   "use strict";
-  var TRICK_MS = 600;
+  var TRICK_MS = 600, HOLD_MS = 300; // HOLD_MS: Push held this long starts a coast (Claude's number)
   /** which set of controls @param {string} look @returns {"skate" | "board" | "scooter"} */
   function style(look) { return look === "blades" || look === "skates" ? "skate" : look === "scooter" ? "scooter" : "board"; }
   /** the push button's word @param {string} look */
-  function pushWord(look) { return look === "scooter" ? "Push" : "Pump"; }
+  function pushWord(look) { return look === "scooter" || style(look) === "board" ? "Push" : "Pump"; } // Skateboard / Snowboard: "Push" (owner, Dec 17 2026)
   /** the trick button's word @param {string} look */
   function trickWord(look) { return style(look) === "board" ? "Kickflip" : "Trick"; }
 
@@ -43,6 +43,11 @@ var HikeDeck = (function () {
     if (side) { if (d.side === side) return; d.side = side; } // skates: Left and Right take turns, like walking
     start(p, d);
     HikePowers.kit.tap(p, d.mult);
+    // No Coast button on any of them (owner, Dec 17 2026: "Get rid of the coast button or anything else that has the
+    // coast button. Just holding the action coasts. After you start"): a push or stride held past HOLD_MS coasts.
+    var t = setTimeout(function () { if (p.deck === d) coast(p); }, HOLD_MS);
+    window.addEventListener("pointerup", function () { clearTimeout(t); }, { once: true });
+    window.addEventListener("pointercancel", function () { clearTimeout(t); }, { once: true });
   }
   /** Coast: held @param {Parts} p */
   function coast(p) {
@@ -61,7 +66,7 @@ var HikeDeck = (function () {
     start(p, d);
     var t0 = d.trickAt = performance.now();
     (function frame() { if (!p.scene.isConnected || p.deck !== d) return; HikePowers.redraw(p); if (performance.now() - t0 < TRICK_MS) requestAnimationFrame(frame); })();
-    HikePowers.kit.tap(p, 3);
+    HikePowers.kit.tap(p, 2); // 2 steps (owner, Dec 17 2026: "Reduce most of the step power-ups to 2-to-1 steps")
   }
   /** @param {Deck} d */
   function busyTrick(d) { return !!d.trickAt && performance.now() - d.trickAt < TRICK_MS; }
@@ -77,7 +82,7 @@ var HikeDeck = (function () {
     var co = h("button", { type: "button", class: "hike-deck hike-deck-coast no-swipe" }, "Coast");
     co.addEventListener("pointerdown", function (e) { e.preventDefault(); coast(p); });
     var pu = h("button", { type: "button", class: "hike-deck hike-deck-push no-swipe" }, "Pump");
-    pu.addEventListener("pointerdown", function (e) { e.preventDefault(); push(p); });
+    pu.addEventListener("pointerdown", function (e) { e.preventDefault(); push(p); }); // held: coasts (push())
     return [tr, co, pu];
   }
   /** the feet box's look while on a board @param {Parts} p */

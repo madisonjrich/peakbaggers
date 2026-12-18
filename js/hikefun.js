@@ -37,17 +37,33 @@ var HikeFun = (function () {
       g.beginPath(); g.ellipse(hx, top + 3, rad + 5, 2, 0, 0, Math.PI * 2); paint(g, "#3F4AA8");
       g.fillStyle = "#F8BA0F"; [[0, -0.9], [2, -1.9], [-1.5, -1.5]].forEach(function (s) { star(g, hx + s[0] * rad * 0.5, top + s[1] * rad, 1.8); });
     }
-    if (has(wear, "disco")) { // floating over your head, spinning, coloured sparkles going round it; always moving, not
-      // only on steps (owner, Dec 17 2026: "Disco ball should spin and float above you, with the sparkling lights spinning around. Not triggered by steps")
-      var t = now(), dx = hx - 4, dy = top - 17 + Math.sin(t * 2) * 2, R = 8, spin = (t * 1.6) % 1, cs = ["#D21219", "#F8BA0F", "#047A3B", "#3A9FD8", "#8B4FB0"];
-      for (var o = 0; o < 10; o++) { var a2 = t * 1.4 + o * Math.PI / 5; if (Math.sin(a2) < 0) { g.fillStyle = cs[o % 5]; g.globalAlpha = 0.7; g.beginPath(); g.arc(dx + Math.cos(a2) * 19, dy + Math.sin(a2) * 5, 1.6, 0, Math.PI * 2); g.fill(); } } // the lights behind it
-      g.globalAlpha = 1; g.beginPath(); g.arc(dx, dy, R, 0, Math.PI * 2); paint(g, "#cfd3da");
-      g.save(); g.beginPath(); g.arc(dx, dy, R, 0, Math.PI * 2); g.clip(); g.strokeStyle = "#8a8d94"; g.lineWidth = 0.7; g.beginPath();
-      for (var q = -R; q <= R; q += 3) { g.moveTo(dx - R, dy + q); g.lineTo(dx + R, dy + q); } // rows of mirror tiles
-      for (var c2 = 0; c2 < 6; c2++) { var u = ((c2 + spin) / 6) * Math.PI, mx2 = dx - Math.cos(u) * R; g.moveTo(mx2, dy - R); g.lineTo(mx2, dy + R); } // columns turning past
-      g.stroke(); g.fillStyle = "#ffffff"; var gl = dx - Math.cos(spin * Math.PI) * R * 0.6; g.fillRect(gl - 1.2, dy - 4, 2.4, 2.4); g.restore(); // a glint going round
-      for (o = 0; o < 10; o++) { a2 = t * 1.4 + o * Math.PI / 5; if (Math.sin(a2) >= 0) { g.fillStyle = cs[o % 5]; g.globalAlpha = 0.85; g.beginPath(); g.arc(dx + Math.cos(a2) * 19, dy + Math.sin(a2) * 5, 1.9, 0, Math.PI * 2); g.fill(); } } // and in front
-      g.globalAlpha = 1;
+    if (has(wear, "disco")) { // floating over your head, turning; always moving, not only on steps (owner, Dec 17 2026:
+      // "Disco ball should spin and float above you". Then: "show it a little higher, and look up how a disco ball actually
+      // works. It should be little lights reflecting off the mirrored disco ball, not spinning colored dots"). A mirror
+      // ball is covered in little flat mirrors; a spotlight shines on it and each mirror throws a small spot of light,
+      // so as it turns the spots sweep round the room together. Here: rows of mirror tiles sliding round as it turns,
+      // tiles catching the light (bright) as they pass the front, a few glints, and the spots (js/hikepseudo.js trail()).
+      var t = now(), dx = hx - 4, dy = top - 30 + Math.sin(t * 2) * 2, R = 9, spin = (t * 0.25) % 1;
+      g.strokeStyle = "#8a8d94"; g.lineWidth = 0.8; g.beginPath(); g.moveTo(dx, dy - R); g.lineTo(dx, dy - R - 7); g.stroke(); // the hanger
+      g.beginPath(); g.arc(dx, dy, R, 0, Math.PI * 2); paint(g, "#9ea3ab");
+      g.save(); g.beginPath(); g.arc(dx, dy, R, 0, Math.PI * 2); g.clip();
+      for (var row = -3; row <= 2; row++) { // six rows of tiles; each row's tiles slide sideways as the ball turns
+        var y0 = dy + row * 3, wr = Math.sqrt(Math.max(0, R * R - (y0 + 1.5 - dy) * (y0 + 1.5 - dy)));
+        for (var c2 = 0; c2 < 8; c2++) {
+          var u = ((c2 + spin * 8 + (row % 2) * 0.5) / 8) % 1 * Math.PI, x0 = dx - Math.cos(u) * wr, x1 = dx - Math.cos(Math.min(Math.PI, u + Math.PI / 8)) * wr;
+          var lit = Math.sin(u) * (0.5 + 0.5 * HikeArt.noise(c2 * 7 + row * 13)); // facing you and catching the light
+          g.fillStyle = "rgb(" + [0, 0, 0].map(function () { return Math.round(150 + 105 * lit); }).join(",") + ")";
+          g.fillRect(x0 + 0.3, y0 + 0.3, Math.max(0, x1 - x0 - 0.6), 2.4);
+        }
+      }
+      g.restore();
+      g.strokeStyle = INK; g.lineWidth = 1.2; g.beginPath(); g.arc(dx, dy, R, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = "#ffffff"; g.lineWidth = 1; // two glints, twinkling
+      [[-3, -4, 0], [4, 2, 1.7]].forEach(function (gl) {
+        var k = Math.max(0, Math.sin(t * 3 + gl[2])) * 3.5;
+        if (k < 0.5) return;
+        g.beginPath(); g.moveTo(dx + gl[0] - k, dy + gl[1]); g.lineTo(dx + gl[0] + k, dy + gl[1]); g.moveTo(dx + gl[0], dy + gl[1] - k); g.lineTo(dx + gl[0], dy + gl[1] + k); g.stroke();
+      });
     }
     if (has(wear, "crown")) {
       g.beginPath(); g.moveTo(hx - rad + 1, top + 3); g.lineTo(hx - rad + 1, top - 5); g.lineTo(hx - rad * 0.5, top - 1); g.lineTo(hx, top - 7); g.lineTo(hx + rad * 0.5, top - 1); g.lineTo(hx + rad - 1, top - 5); g.lineTo(hx + rad - 1, top + 3); g.closePath(); paint(g, GOLD);
@@ -55,9 +71,14 @@ var HikeFun = (function () {
     }
     if (has(wear, "canoe")) { // upside down on your head, as on a carry: deeper, tipped back (front end up), held up by
       // both hands (js/hikehiker.js) (owner, Dec 17 2026: "put the hands up to carry it. Make it a slightly deeper canoe and tipped back slightly")
-      g.save(); g.translate(hx, top); g.rotate(-0.12);
-      g.beginPath(); g.moveTo(-54, 0); g.quadraticCurveTo(-44, -19, 0, -19); g.quadraticCurveTo(44, -19, 54, 0); g.lineTo(-54, 0); paint(g, "#D21219", 1.5);
-      g.strokeStyle = "#8a1010"; g.beginPath(); g.moveTo(-48, -4); g.lineTo(48, -4); g.stroke(); // gunwale
+      // Wooden, tipped back further (owner, Dec 17 2026: "Make the canoe wooden and tilt back a little more"): a cedar
+      // strip canoe, honey wood with the strips showing and darker gunwales (shades are Claude's call)
+      g.save(); g.translate(hx, top); g.rotate(-0.22);
+      g.beginPath(); g.moveTo(-54, 0); g.quadraticCurveTo(-44, -19, 0, -19); g.quadraticCurveTo(44, -19, 54, 0); g.lineTo(-54, 0); paint(g, "#c08a4e", 1.5);
+      g.save(); g.clip(); g.strokeStyle = "#9a6a35"; g.lineWidth = 0.8; // the strips, following the hull
+      for (var k = 1; k <= 4; k++) { var d = k * 3.6; g.beginPath(); g.moveTo(-54, 0); g.quadraticCurveTo(-44, -19 + d, 0, -19 + d); g.quadraticCurveTo(44, -19 + d, 54, 0); g.stroke(); }
+      g.restore();
+      g.strokeStyle = "#5a3a1a"; g.lineWidth = 2.2; g.beginPath(); g.moveTo(-52, -1.5); g.lineTo(52, -1.5); g.stroke(); // gunwale
       g.restore();
     }
     g.restore();
@@ -149,10 +170,21 @@ var HikeFun = (function () {
         g.fillStyle = "rgba(255,255,255,.6)"; g.beginPath(); g.ellipse(x + 21, y - 9, 2.4, 1.2, -0.3, 0, Math.PI * 2); g.fill(); // shine
       }
       else if (has(wear, "tux")) { // shiny black dress shoes, pointed toe, a low heel (owner, Dec 17 2026: "dress shoes, not rounded feet")
-        g.beginPath(); g.moveTo(x - 4, y + 1); g.lineTo(x - 4, y - 3); g.lineTo(x + 1, y - 4); g.quadraticCurveTo(x + 6, y - 3.5, x + 11, y - 0.5); g.lineTo(x + 11, y + 1); g.closePath(); paint(g, "#111", 1);
+        g.beginPath(); g.moveTo(x - 5.5, y + 1); g.lineTo(x - 5.5, y - 4); g.lineTo(x + 1, y - 5); g.quadraticCurveTo(x + 6, y - 3.5, x + 11, y - 0.5); g.lineTo(x + 11, y + 1); g.closePath(); paint(g, "#111", 1);
         g.fillStyle = "rgba(255,255,255,.75)"; g.fillRect(x + 4, y - 2.6, 3, 0.9); // the shine
       }
-      else { g.beginPath(); g.moveTo(x - 3, y - 9); g.lineTo(x + 2, y - 9); g.lineTo(x + 3, y - 3); g.lineTo(x + 10, y - 2); g.lineTo(x + 10, y + 1); g.lineTo(x - 4, y + 1); g.closePath(); paint(g, GOLD); }
+      else { // golden boots, shimmering (owner, Dec 17 2026: "Golden boots need to shimmer more"): a band of light sweeps
+        // across each boot and little sparkles twinkle round them, always (not only on steps)
+        var path = function () { g.beginPath(); g.moveTo(x - 3, y - 9); g.lineTo(x + 2, y - 9); g.lineTo(x + 3, y - 3); g.lineTo(x + 10, y - 2); g.lineTo(x + 10, y + 1); g.lineTo(x - 4, y + 1); g.closePath(); };
+        path(); paint(g, GOLD);
+        var tt = now(), sw = ((tt * 1.3 + x * 0.01) % 1.4) * 24 - 8; // the sweep, left to right, every second or so
+        g.save(); path(); g.clip(); g.fillStyle = "rgba(255, 250, 220, .85)"; g.beginPath(); g.moveTo(x - 4 + sw, y + 2); g.lineTo(x - 1 + sw, y + 2); g.lineTo(x + 3 + sw, y - 10); g.lineTo(x + sw, y - 10); g.closePath(); g.fill(); g.restore();
+        g.strokeStyle = "#fff3b0"; g.lineWidth = 1;
+        [[-6, -10, 0], [12, -5, 1.1], [4, -13, 2.3]].forEach(function (sp) { // three sparkles, each twinkling in turn
+          var k = Math.max(0, Math.sin(tt * 4 + sp[2])) * 3; if (k < 0.6) return;
+          g.strokeStyle = GOLD; g.beginPath(); g.moveTo(x + sp[0] - k, y + sp[1]); g.lineTo(x + sp[0] + k, y + sp[1]); g.moveTo(x + sp[0], y + sp[1] - k); g.lineTo(x + sp[0], y + sp[1] + k); g.stroke();
+        });
+      }
     });
     g.restore();
   }
@@ -185,8 +217,9 @@ var HikeFun = (function () {
     var sx = neck[0] + 1, sy = neck[1] + 5;
     g.save(); g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = INK; g.lineWidth = 3.2;
     if (id === "trophy") { // both arms straight out, the trophy held in front like the big rock (owner, Dec 17 2026: "Hold the trophy out in front like the rock")
-      g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 13, sy + 5); arm(g);
-      var tx = sx + 21, ty = sy + 4;
+      // higher (owner, Dec 17 2026: "Hold the trophy in front, but higher"): arms angled up, the trophy up by the chin
+      g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 12, sy - 8); arm(g);
+      var tx = sx + 19, ty = sy - 9;
       g.beginPath(); g.moveTo(tx - 9, ty - 16); g.lineTo(tx + 9, ty - 16); g.quadraticCurveTo(tx + 8, ty - 4, tx + 2, ty - 2); g.lineTo(tx + 2, ty + 2); g.lineTo(tx - 2, ty + 2); g.lineTo(tx - 2, ty - 2); g.quadraticCurveTo(tx - 8, ty - 4, tx - 9, ty - 16); g.closePath(); paint(g, GOLD);
       g.beginPath(); g.rect(tx - 5, ty + 2, 10, 4); paint(g, "#5b3a1c");
     } else if (id === "boombox") { // up on the shoulder, notes coming out
@@ -250,30 +283,47 @@ var HikeFun = (function () {
   /** @param {CanvasRenderingContext2D} g @param {(ft: number) => [number, number]} xy @param {number} ftNow @param {string[]} wear @param {number} step */
   function follow(g, xy, ftNow, wear, step) {
     if (has(wear, "beaver") || has(wear, "partyshark")) { doodlePet(g, xy, ftNow, has(wear, "beaver") ? "beaver" : "partyshark", step); return; }
-    var who = has(wear, "loki") ? "loki" : has(wear, "llama") ? "llama" : has(wear, "babymoose") ? "babymoose" : "";
+    var poncho = has(wear, "lokiponcho"); // Little Loki in his tick poncho (owner, Dec 18 2026)
+    var who = has(wear, "loki") || poncho ? "loki" : has(wear, "llama") ? "llama" : has(wear, "babymoose") ? "babymoose" : "";
     if (!who) return;
     var back = who === "loki" ? 16 : who === "llama" ? 34 : 28, p = xy(ftNow - back), q = xy(ftNow - back + 3);
     g.save(); g.translate(p[0], p[1]); g.rotate(Math.atan2(q[1] - p[1], q[0] - p[0]));
     g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = INK;
     var s = step % 2 ? 3 : -3;
-    if (who === "loki") { // a little black and white cat, tail up (owner, Dec 17 2026: "Make Loki black and white"): black
-      // coat, white chest, white muzzle, white paws
-      var K = "#1d1d1d";
+    if (who === "loki") { // a little grey and white cat, tail up (owner, Dec 18 2026: "Little Loki needs to be a gray and
+      // white cat"; Dec 17 it was black and white): grey coat, white chest, white muzzle, white paws
+      var K = "#8a8f96";
       g.lineWidth = 1.6; g.beginPath(); g.moveTo(-6, -6); g.lineTo(-6 + s * 0.6, 0); g.moveTo(5, -6); g.lineTo(5 - s * 0.6, 0); g.stroke();
       g.fillStyle = PAPER; [[-6 + s * 0.6, 0], [5 - s * 0.6, 0]].forEach(function (f) { g.beginPath(); g.arc(f[0], f[1] - 0.6, 1.4, 0, Math.PI * 2); g.fill(); g.lineWidth = 0.6; g.stroke(); }); // white paws
       g.beginPath(); g.ellipse(0, -8, 8, 4, 0, 0, Math.PI * 2); paint(g, K, 1.2);
       g.beginPath(); g.ellipse(5.5, -7, 2.6, 2.8, 0, 0, Math.PI * 2); g.fillStyle = PAPER; g.fill(); // white chest
+      // a white patch on his back near the hips (owner, Dec 18 2026: "Loki needs another white spot towards the back"),
+      // clipped to his body so it stays inside the outline
+      g.save(); g.beginPath(); g.ellipse(0, -8, 8, 4, 0, 0, Math.PI * 2); g.clip();
+      g.beginPath(); g.ellipse(-4, -10.5, 2.8, 2.2, -0.2, 0, Math.PI * 2); g.fillStyle = PAPER; g.fill(); g.restore();
+      g.beginPath(); g.ellipse(0, -8, 8, 4, 0, 0, Math.PI * 2); g.lineWidth = 1.2; g.strokeStyle = INK; g.stroke();
       g.beginPath(); g.arc(9, -12, 3.6, 0, Math.PI * 2); paint(g, K, 1.2);
       g.fillStyle = K; g.beginPath(); g.moveTo(7, -15); g.lineTo(7.5, -19); g.lineTo(9.5, -15.5); g.moveTo(10, -15.5); g.lineTo(12, -18.5); g.lineTo(12, -14); g.fill(); g.stroke();
       g.fillStyle = PAPER; g.beginPath(); g.ellipse(10.8, -10.6, 1.9, 1.4, 0, 0, Math.PI * 2); g.fill(); // white muzzle
       g.strokeStyle = K; g.lineWidth = 2; g.beginPath(); g.moveTo(-7, -9); g.quadraticCurveTo(-14, -12, -12, -20); g.stroke();
-    } else if (who === "llama") { // white llama with two bags, long neck
+      if (poncho) { // owner, Dec 18 2026: "Little Loki but with a little mini cat plastic bag poncho (to keep the ticks off
+        // him)": a see-through plastic bag over his back, a hole for the head, crinkles, a tie at the neck
+        g.beginPath(); g.moveTo(7, -12); g.quadraticCurveTo(0, -15, -9, -11); g.lineTo(-10, -4); g.quadraticCurveTo(-1, -2.5, 7.5, -4.5); g.closePath();
+        g.fillStyle = "rgba(225, 235, 245, .7)"; g.fill(); g.strokeStyle = "#7d8590"; g.lineWidth = 0.9; g.stroke();
+        g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = 0.8; g.beginPath(); g.moveTo(-6, -11); g.lineTo(-4, -6); g.moveTo(-1, -12.5); g.lineTo(0, -7); g.moveTo(3.5, -12); g.lineTo(4.5, -7.5); g.stroke();
+        g.strokeStyle = "#7d8590"; g.lineWidth = 0.6; g.beginPath(); g.moveTo(-7.5, -4.2); g.lineTo(-8.5, -2.5); g.moveTo(-3, -3.4); g.lineTo(-3.5, -1.5); g.moveTo(2, -3.4); g.lineTo(2.5, -1.5); g.stroke(); // ragged hem
+        g.fillStyle = GOLD; g.beginPath(); g.arc(7, -9.5, 1, 0, Math.PI * 2); g.fill(); // the twist tie at the neck
+      }
+    } else if (who === "llama") { // white llama, long neck, carrying your pack
       g.lineWidth = 2.2; g.beginPath(); g.moveTo(-10, -18); g.lineTo(-10 + s, 0); g.moveTo(-5, -18); g.lineTo(-5 - s, 0); g.moveTo(7, -18); g.lineTo(7 - s, 0); g.moveTo(11, -18); g.lineTo(11 + s, 0); g.stroke();
       g.beginPath(); g.ellipse(0, -21, 14, 6, 0, 0, Math.PI * 2); paint(g, "#f4efe2", 1.6);
       g.beginPath(); g.moveTo(10, -24); g.lineTo(14, -44); g.lineTo(18, -44); g.lineTo(16, -24); g.closePath(); paint(g, "#f4efe2", 1.6);
       g.beginPath(); g.ellipse(18, -45, 5, 3, 0, 0, Math.PI * 2); paint(g, "#f4efe2", 1.4);
       g.beginPath(); g.moveTo(14, -47); g.lineTo(14, -52); g.moveTo(16, -47); g.lineTo(17, -52); g.lineWidth = 1.4; g.stroke();
-      g.beginPath(); g.roundRect(-9, -26, 9, 10, 2); paint(g, "#D21219"); g.beginPath(); g.roundRect(1, -26, 8, 10, 2); paint(g, "#3A9FD8");
+      // your backpack rides on the llama, not on you (owner, Dec 17 2026: "When you have the pack llama ... your backpack
+      // should be put on top of the pack llama"), a bit smaller, sitting on its back
+      var lk = HikeGear.look();
+      g.save(); g.translate(8, -26 - 27 * 0.6); g.scale(0.6, 0.6); HikeHiker.pack(g, [0, 0], lk.pack, lk.gear, HikeGear.packColour()); g.restore();
     } else { // a baby moose: brown, long legs, no antlers yet
       g.lineWidth = 2; g.beginPath(); g.moveTo(-8, -14); g.lineTo(-8 + s, 0); g.moveTo(-4, -14); g.lineTo(-4 - s, 0); g.moveTo(6, -14); g.lineTo(6 - s, 0); g.moveTo(9, -14); g.lineTo(9 + s, 0); g.stroke();
       g.beginPath(); g.ellipse(0, -17, 12, 5, 0, 0, Math.PI * 2); paint(g, "#6b4423", 1.4);

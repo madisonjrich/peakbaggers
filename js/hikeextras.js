@@ -82,10 +82,12 @@ var HikeExtras = (function () {
     if (!big) return;
     g.save(); g.strokeStyle = INK; g.fillStyle = INK; g.lineCap = "round";
     pts.forEach(function (f) {
-      var x = f[0], y = f[1];
+      g.save(); g.translate(f[0], f[1]); g.scale(1.4, 1.4); // as big as when the whole hiker grew (the body stays its size now, owner Dec 17 2026)
+      var x = 0, y = 0;
       g.beginPath(); g.ellipse(x + 5, y - 3, 12, 5, 0, 0, Math.PI * 2); g.fill(); // the foot
       for (var t = 0; t < 5; t++) { g.beginPath(); g.arc(x + 16 + (t < 2 ? 1 : 0), y - 7 + t * 2, 2.1 - t * 0.2, 0, Math.PI * 2); g.fill(); } // toes
       g.lineWidth = 1; g.beginPath(); for (var hr = -2; hr <= 4; hr += 2) { g.moveTo(x + hr - 2, y - 7); g.lineTo(x + hr - 4, y - 12); } g.stroke(); // hair
+      g.restore();
     });
     g.restore();
   }
@@ -114,8 +116,11 @@ var HikeExtras = (function () {
   // Goggles: a strap round the head and a yellow lens at the front.
   /** @param {CanvasRenderingContext2D} g @param {number} hx @param {number} hy @param {number} rad */
   function goggles(g, hx, hy, rad) {
-    g.save(); g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.moveTo(hx - rad, hy - 1); g.lineTo(hx + rad - 2, hy - 1); g.stroke();
-    g.fillStyle = "#F8BA0F"; g.lineWidth = 1.2; g.beginPath(); g.roundRect(hx + rad - 5, hy - 4, 7, 5, 2); g.fill(); g.stroke();
+    // facing the screen like the face: a wide yellow lens across both eyes, strap round the head (owner, Dec 17 2026)
+    var ey = hy - rad * 0.2;
+    g.save(); g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.moveTo(hx - rad, ey); g.lineTo(hx + rad, ey); g.stroke();
+    g.fillStyle = "rgba(248, 186, 15, 0.8)"; g.lineWidth = 1.4; g.beginPath(); g.roundRect(hx - rad * 0.72, ey - rad * 0.26, rad * 1.44, rad * 0.5, rad * 0.22); g.fill(); g.stroke();
+    g.fillStyle = "rgba(255,255,255,.6)"; g.fillRect(hx - rad * 0.5, ey - rad * 0.16, rad * 0.35, 1.2); // a glint
     g.restore();
   }
   // Winter (Dec 21 to Mar 21): snow lying on the trail and snow falling. ms = a clock, so the flakes drift.

@@ -14,12 +14,16 @@ var HikeChat = (function () {
   /** @type {Chat[]} */ var HIKER = [
     { id: "wave", label: "Wave", secs: 1.6, you: "wave", them: "wave" },
     { id: "dance", label: "Dance party", secs: 4, you: "dance", them: "dance", fx: "notes" },
-    { id: "five", label: "High five", secs: 2.4, you: "cheer", them: "cheer", say: [{ who: "you", text: "Missed.", at: 0.6 }, { who: "them", text: "Got it!", at: 1.4 }], fx: "clap" },
+    { id: "five", label: "High five", secs: 2.4, you: "five", them: "five", say: [{ who: "you", text: "Up high!", at: 0.1 }, { who: "them", text: "Yeah!", at: 1.0 }], fx: "clap" },
     { id: "fist", label: "Fist bump", secs: 2, you: "reach", them: "reach", fx: "confetti" },
     { id: "shake", label: "Secret handshake", secs: 2.6, you: "dance", them: "dance", fx: "spin" },
     { id: "bow", label: "Bow deeply", secs: 2.2, you: "bow", them: "bowlow" },
     { id: "salute", label: "Salute", secs: 2, you: "salute", them: "salute" },
     { id: "hug", label: "Hug", secs: 2.2, you: "reach", them: "reach", fx: "hearts" },
+    // owner, Dec 18 2026: "Add another output called "make it" but just make it a blurry sensor or a black bar sensor":
+    // the other hiker steps in close, then a black "CENSORED" bar covers you both. "Make it" read as "Make out"
+    // (dictation); the black bar (not a blur) is Claude's pick of the two.
+    { id: "makeout", label: "Make out", secs: 2.8, you: "reach", them: "close", fx: "censor" },
     { id: "rps", label: "Rock paper scissors", secs: 2.6, you: "pump", them: "pump", fx: "rps" },
     { id: "arm", label: "Arm wrestle", secs: 2.4, you: "reach", them: "cheer", say: [{ who: "you", text: "You lose. Again.", at: 1.2 }] },
     { id: "far", label: "How much farther?", secs: 2.4, say: [{ who: "them", text: "Just 10 more minutes!", at: 0.3 }, { who: "you", text: "(It isn't.)", at: 1.5 }] },
@@ -36,7 +40,7 @@ var HikeChat = (function () {
     deer: [
       { id: "apple", label: "Feed an apple", secs: 2.4, you: "reach", them: "near", say: [{ who: "them", text: "Crunch.", at: 0.8 }], fx: "apple" }, // then a scolding (owner, Dec 17 2026)
       { id: "stare", label: "Staring contest", secs: 2.6, say: [{ who: "you", text: "You blinked first.", at: 1.6 }] },
-      { id: "race", label: "Race", secs: 2.4, you: "run", them: "dash", say: [{ who: "you", text: "It waited for you.", at: 1.6 }] },
+      // Race deleted (owner, Dec 17 2026: "Eliminate the race option for the deer interaction.")
       { id: "tiptoe", label: "Tiptoe past", secs: 2.4, you: "tiptoe" }],
     chipmunk: [
       { id: "mix", label: "Share trail mix", secs: 2.4, you: "reach", them: "grab", say: [{ who: "you", text: "It took the whole bag.", at: 1.2 }] },
@@ -52,7 +56,7 @@ var HikeChat = (function () {
       { id: "back", label: "Back away slowly", secs: 2.4, you: "back", say: [{ who: "you", text: "Good call.", at: 1.4 }] },
       { id: "photo", label: "Take a photo", secs: 2.2, you: "run", them: "charge", say: [{ who: "you", text: "Too close!", at: 0.4 }] }],
     bear: [
-      { id: "ride", label: "Ask for a ride", secs: 0 },
+      { id: "ride", label: "Ask for a ride", secs: 2.2, say: [{ who: "you", text: "Can I get a ride?", at: 0.1 }, { who: "them", text: "Sure.", at: 1.1 }] }, // you ask, it answers, then the ride (owner, Dec 17 2026: "make sure you actually ask for the ride. And the bear says, \"Sure.\"")
       { id: "big", label: "Make yourself big", secs: 2.4, you: "cheer", them: "leave" },
       { id: "back", label: "Back away slowly", secs: 2.4, you: "back", say: [{ who: "you", text: "Good call.", at: 1.4 }] },
       { id: "feed", label: "Feed it", secs: 2.6, you: "reach", them: "near", say: [{ who: "them", text: "Chomp.", at: 0.9 }], fx: "sandwich" }] // the feeding plays, then the telling-off (owner, Dec 17 2026: "should still have an animation for feeding it before you scold")
@@ -98,7 +102,8 @@ var HikeChat = (function () {
     switch (anim) {
       case "wave": case "slap": case "salute": return { arm: anim };
       case "reach": return { arm: "reach" };
-      case "dance": return { cheer: true, lift: bounce(t), pose: Math.floor(t * 4) };
+      case "dance": return groove(t, 0);
+      case "five": return { arm: "five", pose: 0 };
       case "cheer": case "tree": return { cheer: true };
       case "pump": return { arm: t % 0.6 < 0.3 ? "reach" : "salute" };
       case "sway": return { bow: Math.sin(t * 4) * 0.15 };
@@ -110,6 +115,32 @@ var HikeChat = (function () {
       default: return {};
     }
   }
+  // Dance moves (owner, Dec 17 2026: "Dance party needs better dance moves"): a little routine, one move a second, both
+  // dancers in step: the disco point (Saturday Night Fever, hips swinging), raise the roof, the robot (stiff and
+  // jerky, no bounce), the sprinkler. The moves and their order are Claude's picks.
+  /** @param {number} t seconds in @param {number} off the other dancer's feet are a step apart
+   * @returns {{ arm?: string, cheer?: boolean, bow?: number, lift?: number, pose?: number }} */
+  function groove(t, off) {
+    var move = Math.floor(t) % 4;
+    if (move === 0) return { arm: "disco", bow: Math.sin(t * Math.PI * 4) * 0.14, lift: bounce(t) * 0.4, pose: Math.floor(t * 4) + off };
+    if (move === 1) return { cheer: true, lift: bounce(t * 1.5) * 1.4, pose: Math.floor(t * 6) + off };
+    if (move === 2) return { arm: "robot", bow: (Math.floor(t * 3) % 2) * 0.08, pose: Math.floor(t * 3) + off };
+    return { arm: "sprinkler", lift: bounce(t * 2) * 0.3, pose: Math.floor(t * 8) + off };
+  }
+  // A real high five (owner, Dec 17 2026: "Fix the high five animation so they're actually high-fiving"): the hiker
+  // coming down steps in close, both raise a hand, swing, and the hands meet halfway (js/hikehiker.js arm(), FIVE_HIT s
+  // in), with a little burst where they slap.
+  var FIVE_HIT = 0.8;
+  /** how far (px, their own frame) the other hiker has stepped toward you @param {number} t */
+  function fiveStep(t) { return Math.min(1, t / 0.5) * 22; }
+  /** where the two hands meet, in the scene: halfway between the two necks, a little above them. me, at = your boots
+   * and theirs on the trail. @param {number[]} me @param {number[]} at @param {number} t @returns {[number, number]} */
+  function fivePoint(me, at, t) {
+    var ax = at[0] - fiveStep(t) * 0.9; // they're drawn at 0.9 size, facing you
+    return [(me[0] + 1 + ax - 0.9) / 2, (me[1] - 41 + at[1] - 41 * 0.9) / 2 - 20];
+  }
+  /** the same point in the canvas's own pixels, so an arm drawn in any frame can reach it @param {CanvasRenderingContext2D} g @param {number[]} me @param {number[]} at @param {number} t */
+  function fiveTo(g, me, at, t) { var q = fivePoint(me, at, t); return g.getTransform().transformPoint(new DOMPoint(q[0], q[1])); }
   /** a dancer's bounce @param {number} t */
   function bounce(t) { return Math.abs(Math.sin(t * Math.PI * 2)) * 7; }
   // How the hiker coming down moves (drawn facing you, mirrored, so +dx is toward you).
@@ -117,7 +148,9 @@ var HikeChat = (function () {
   function them(anim, t) {
     switch (anim) {
       case "wave": return { wave: true };
-      case "dance": return { cheer: true, lift: bounce(t), pose: Math.floor(t * 4) + 1 };
+      case "dance": return groove(t, 1);
+      case "five": return { arm: "five", pose: 1, dx: fiveStep(t) }; // steps in close so the hands can meet
+      case "close": return { arm: "reach", pose: 1, dx: fiveStep(t) * 1.2 }; // steps right up to you (Make out)
       case "cheer": return { cheer: true };
       case "reach": case "salute": return { arm: anim };
       case "pump": return { arm: t % 0.6 < 0.3 ? "reach" : "salute" };
@@ -145,7 +178,7 @@ var HikeChat = (function () {
   // Effects and speech bubbles, drawn over the picture. me / at = where you and they stand (screen).
   /** @param {CanvasRenderingContext2D} g @param {Chat} c @param {number} t @param {number[]} me @param {number[]} at @param {number} i */
   function fx(g, c, t, me, at, i) {
-    var mid = [(me[0] + at[0]) / 2, Math.min(me[1], at[1])], cols = ["#D21219", "#F8BA0F", "#047A3B", "#3A9FD8", "#8B4FB0"], j;
+    var mid = [(me[0] + at[0]) / 2, Math.min(me[1], at[1])], j;
     g.save(); g.lineCap = "round"; g.lineJoin = "round";
     if (c.fx === "munk" && t >= 1) { g.save(); g.translate(me[0] + 3, me[1] - 66); g.strokeStyle = g.fillStyle = INK; g.lineWidth = 1.6; HikeArt.zoo[1](g, 1.7); g.restore(); } // the chipmunk on your head
     if (c.fx === "hat" && t > 0.5 && t < 1.5) [[me, at], [at, me]].forEach(function (ab, n) { // two hats fly over each other
@@ -170,8 +203,17 @@ var HikeChat = (function () {
     if (c.fx === "sandwich" && t >= 0.95 && t < 1.6) for (j = 0; j < 6; j++) { // crumbs falling
       g.fillStyle = "#d9a85b"; g.fillRect(at[0] + 20 + j * 3, me[1] - 30 + (t - 0.95) * 40 * (1 + (j % 3) * 0.3), 2, 2);
     }
-    if (c.fx === "confetti" && t > 0.7) for (j = 0; j < 24; j++) { var a = j * 0.9, d = (t - 0.7) * 70; g.fillStyle = cols[j % 5]; g.globalAlpha = Math.max(0, 1 - (t - 0.7) / 1.2); g.fillRect(mid[0] + Math.cos(a) * d, mid[1] - 34 + Math.sin(a) * d + (t - 0.7) * 20, 3, 2); }
-    if (c.fx === "clap" && t > 1.3 && t < 1.9) star(g, mid[0], mid[1] - 46);
+    // Coloured dots only where they mean something (owner, Dec 17 2026: "Use the colored dots to indicate action in the
+    // animations very selectively. Remove it from most of the interactions"): kept for the summit party and the parade;
+    // the fist bump gets a small black burst where the fists meet instead of confetti, and the music notes are black.
+    if (c.fx === "confetti" && t > 0.7 && t < 1.2) star(g, mid[0], mid[1] - 34);
+    if (c.fx === "clap" && t > FIVE_HIT && t < FIVE_HIT + 0.5) { var hit = fivePoint(me, at, t); star(g, hit[0], hit[1]); } // where the hands meet
+    if (c.fx === "censor" && t > 0.45) { // a black bar over the two of you, heads to hips, from just after they step in
+      var cx = (me[0] + at[0] - fiveStep(t) * 1.2 * 0.9) / 2, cy = Math.min(me[1], at[1]) - 44;
+      g.fillStyle = INK; g.fillRect(cx - 34, cy - 18, 68, 30);
+      g.fillStyle = PAPER; g.font = "bold 10px Roboto, Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText("CENSORED", cx, cy - 3);
+    }
     if (c.fx === "hearts") for (j = 0; j < 3; j++) { var f = (t / 1.6 + j / 3) % 1; g.globalAlpha = 1 - f; heart(g, mid[0] - 8 + j * 8, mid[1] - 60 - f * 30); }
     if (c.fx === "blush") { g.fillStyle = "rgba(240, 120, 150, .6)"; g.beginPath(); g.arc(at[0] - 4, at[1] - 48, 3, 0, Math.PI * 2); g.fill(); }
     if (c.fx === "photo" && t > 0.9) { // one soft flash (it fades; no strobe), then the selfie Polaroid, big and kept on
@@ -218,5 +260,5 @@ var HikeChat = (function () {
     g.fillStyle = "#D21219"; g.beginPath(); g.moveTo(x, y + 4); g.bezierCurveTo(x - 6, y - 1, x - 3, y - 6, x, y - 2); g.bezierCurveTo(x + 3, y - 6, x + 6, y - 1, x, y + 4); g.fill();
   }
 
-  return { bubble: bubble, options: options, find: find, question: question, you: you, them: them, critter: critter, fx: fx, bounce: bounce, KINDS: KINDS };
+  return { FIVE_HIT: FIVE_HIT, fiveTo: fiveTo, bubble: bubble, options: options, find: find, question: question, you: you, them: them, critter: critter, fx: fx, bounce: bounce, KINDS: KINDS };
 })();

@@ -7,7 +7,7 @@
 // Drawn in the hiker's own frame (0, 0 = the boots on the ground), by js/hikedraw.js. Timings and heights are Claude's.
 var HikeHeli = (function () {
   "use strict";
-  var INK = "#000000", PAPER = "#ffffff", S = HikeItems.S, HIGH = 230, HOVER = -106;
+  var INK = "#000000", PAPER = "#ffffff", S = HikeItems.RIDE_S, HIGH = 230, HOVER = -106;
   /** smooth 0..1 @param {number} x */
   function ease(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
   /** 0..1 across the part of the flight from a to b @param {number} f @param {number} a @param {number} b */

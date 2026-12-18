@@ -134,7 +134,7 @@ var Data = (function () {
     // Saves and uploads show the busy bar (js/busy.js); quiet background reads (pictures, the whole log) don't.
     return QUIET.indexOf(action) >= 0 ? req : Busy.wrap(req);
   }
-  var QUIET = ["readAll", "getPhoto", "getPatch", "getHead", "getRoutes"];
+  var QUIET = ["readAll", "getPhoto", "getPatch", "getHead", "getRoutes", "saveSimLive", "getSimLive"]; // + the live leaderboard (js/hikelive.js)
   /** @param {string} action @param {object} [payload] @param {number} [ms] @returns {Promise<any>} */
   function postNow(action, payload, ms) {
     var ctl = typeof AbortController === "function" ? new AbortController() : null;
@@ -283,7 +283,7 @@ var Data = (function () {
 
   return {
     get state() { return state; }, get demo() { return demo; }, get sending() { return flushing; },
-    load: load, refresh: refresh, send: send, call: call, setPhoto: setPhoto, flush: flush, pending: pending, takeNotices: takeNotices,
+    load: load, refresh: refresh, send: send, call: call, post: post, setPhoto: setPhoto, flush: flush, pending: pending, takeNotices: takeNotices,
     reaskHeld: reaskHeld, resolveHeld: resolveHeld,
     requestCode: requestCode, verifyCode: verifyCode, signedIn: signedIn, signOut: signOut,
     onChange: function (/** @type {() => void} */ f) { listeners.push(f); }

@@ -24,9 +24,9 @@ var HikeKit = (function () {
   }
 
   // Both arms up, hands where the check's bottom corners are.
-  /** @param {CanvasRenderingContext2D} g @param {number[]} neck @param {string} sleeve puffy / suit sleeve colour, or "" */
-  function checkArms(g, neck, sleeve) {
-    g.lineWidth = 3.2; g.strokeStyle = INK; g.beginPath();
+  /** @param {CanvasRenderingContext2D} g @param {number[]} neck @param {string} sleeve puffy / suit sleeve colour, or "" @param {string} [ink] */
+  function checkArms(g, neck, sleeve, ink) {
+    g.lineWidth = 3.2; g.strokeStyle = ink || INK; g.beginPath(); // ink: the hiker's own (invisible in the previews)
     g.moveTo(neck[0] - 18, neck[1] - 34); g.lineTo(neck[0] - 8, neck[1] - 12); g.lineTo(neck[0], neck[1] + 4);
     g.moveTo(neck[0] + 22, neck[1] - 34); g.lineTo(neck[0] + 10, neck[1] - 12); g.lineTo(neck[0], neck[1] + 4);
     HikeWear.limb(g, sleeve);
@@ -55,12 +55,22 @@ var HikeKit = (function () {
   /** shorten text to fit a width @param {CanvasRenderingContext2D} g @param {string} t @param {number} w */
   function fitText(g, t, w) { while (t.length > 1 && g.measureText(t).width > w) t = t.slice(0, -2) + "…"; return t; }
 
-  // Snorkel: a mask over the eyes and a tube up past the head, orange tip.
+  // Snorkel: the face looks out of the screen (photo heads face you; owner, Dec 17 2026: "Remember that the face is not
+  // turned to the right but is facing the screen. Fix the snorkel and goggles so they cover the eyes, and the snorkel
+  // lines up with the mouth"): a dive mask across both eyes with its strap round the head, and the tube from the mouth
+  // up the side of the head, orange tip. Eye and mouth heights are where they sit on a usual head-and-shoulders photo.
   /** @param {CanvasRenderingContext2D} g @param {number} hx @param {number} hy @param {number} rad */
   function snorkel(g, hx, hy, rad) {
-    g.save(); g.strokeStyle = INK; g.lineWidth = 1.2; g.fillStyle = "#bfe3f5";
-    g.beginPath(); g.roundRect(hx + rad - 6, hy - 4, 8, 6, 2); g.fill(); g.stroke(); // mask
-    g.lineWidth = 2.2; g.strokeStyle = "#F07F1A"; g.beginPath(); g.moveTo(hx + rad - 4, hy + 3); g.quadraticCurveTo(hx - rad - 2, hy + 2, hx - rad + 1, hy - rad - 8); g.stroke(); // tube
+    var ey = hy - rad * 0.2, my = hy + rad * 0.42, side = hx + rad + 2;
+    g.save(); g.strokeStyle = INK; g.lineJoin = "round"; g.lineCap = "round";
+    g.lineWidth = 2.2; g.strokeStyle = "#F07F1A"; g.beginPath(); g.moveTo(hx + rad * 0.15, my); g.quadraticCurveTo(side, my + 2, side, hy - rad * 0.4); g.lineTo(side, hy - rad - 8); g.stroke(); // tube
+    g.strokeStyle = INK; g.lineWidth = 1; g.beginPath(); g.moveTo(side - 1.5, hy - rad - 8); g.lineTo(side + 1.5, hy - rad - 8); g.stroke();
+    g.fillStyle = "#F07F1A"; g.fillRect(side - 1.5, hy - rad - 11, 3, 3); // the orange tip
+    g.fillStyle = "#1d1d1d"; g.beginPath(); g.ellipse(hx + rad * 0.15, my, 2.6, 1.8, 0, 0, Math.PI * 2); g.fill(); // mouthpiece
+    g.strokeStyle = "#1d1d1d"; g.lineWidth = 1.8; g.beginPath(); g.moveTo(hx - rad, ey); g.lineTo(hx + rad, ey); g.stroke(); // strap
+    g.fillStyle = "rgba(170, 220, 245, 0.55)"; g.strokeStyle = INK; g.lineWidth = 1.4;
+    g.beginPath(); g.roundRect(hx - rad * 0.68, ey - rad * 0.26, rad * 1.36, rad * 0.5, 3); g.fill(); g.stroke(); // the mask over both eyes
+    g.beginPath(); g.moveTo(hx, ey - rad * 0.26); g.lineTo(hx, ey + rad * 0.24); g.stroke(); // the nose pocket
     g.restore();
   }
   // On each foot: long yellow fins, or red skis with turned-up tips (winter).
