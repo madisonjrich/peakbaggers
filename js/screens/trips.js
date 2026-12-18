@@ -149,13 +149,15 @@ var Trips = (function () {
       onclick: function () { open(t.id, personId); } },
       img, h("span", { class: "peak-shade" }),
       // Snowflake right after the date; the star moved to the key-event lines (owner, Dec 9 2026, round 19).
-      // Nickname sits under the date at the top left, off the bottom label (owner, Dec 18 2026).
+      // Top row: date on the left, nickname on the right (owner, Dec 18 2026). An upcoming trip's badge sits after the
+      // date; the 46er patches sit under the nickname.
       h("span", { class: "trip-top" },
-        h("span", { class: "peak-stamp" }, t.start ? U.niceDate(t.start) : "Date unknown", winter(t) ? h("span", { class: "stamp-snow" }, snow(16)) : null),
-        t.title ? h("b", { class: "trip-nick wrap" }, nick(t)) : null),
-      U.isPlan(t) ? h("span", { class: "plan-badge" }, planWord(t)) : finishPatch(t, personId, "on-tile"),
+        h("span", { class: "peak-stamp" }, t.start ? U.niceDate(t.start) : "Date unknown", winter(t) ? h("span", { class: "stamp-snow" }, snow(16)) : null,
+          U.isPlan(t) ? h("span", { class: "plan-badge inline" }, planWord(t)) : null),
+        h("span", { class: "trip-top-r" }, t.title ? h("b", { class: "trip-nick wrap" }, nick(t)) : null,
+          U.isPlan(t) ? null : finishPatch(t, personId, "on-tile"))),
       h("span", { class: "peak-foot" },
-        // The peaks climbed, with who went on the same line when there's room, else wrapped under it (owner, Dec 18 2026).
+        // Peaks on the left, who went on the right of the same line (wraps under when there's no room; owner, Dec 18 2026).
         h("span", { class: "peak-info" },
           h("span", { class: "trip-line1" }, h("span", { class: "peak-name wrap" }, peakNames(t)),
             who.length ? Faces.row(who) : null),
