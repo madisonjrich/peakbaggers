@@ -24,9 +24,9 @@ var HikeKit = (function () {
   }
 
   // Both arms up, hands where the check's bottom corners are.
-  /** @param {CanvasRenderingContext2D} g @param {number[]} neck @param {string} sleeve puffy / suit sleeve colour, or "" */
-  function checkArms(g, neck, sleeve) {
-    g.lineWidth = 3.2; g.strokeStyle = INK; g.beginPath();
+  /** @param {CanvasRenderingContext2D} g @param {number[]} neck @param {string} sleeve puffy / suit sleeve colour, or "" @param {string} [ink] */
+  function checkArms(g, neck, sleeve, ink) {
+    g.lineWidth = 3.2; g.strokeStyle = ink || INK; g.beginPath(); // ink: the hiker's own (invisible in the previews)
     g.moveTo(neck[0] - 18, neck[1] - 34); g.lineTo(neck[0] - 8, neck[1] - 12); g.lineTo(neck[0], neck[1] + 4);
     g.moveTo(neck[0] + 22, neck[1] - 34); g.lineTo(neck[0] + 10, neck[1] - 12); g.lineTo(neck[0], neck[1] + 4);
     HikeWear.limb(g, sleeve);

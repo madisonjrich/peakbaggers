@@ -77,6 +77,12 @@ var HikeGear = (function () {
     var d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate();
     return md >= 1221 || md <= 321;
   }
+  // Winter accessories and Peak Power-ups are OFF for now (owner, Dec 17 2026: "Turn off the winter options for now
+  // until I complete that list"): the summer ones stay all year. Winter snow and weather still come in winter. Set
+  // WINTER_ITEMS back to true to bring them back.
+  var WINTER_ITEMS = false;
+  /** winter items stand in for their summer ones right now */
+  function swaps() { return WINTER_ITEMS && winter(); }
   /** a pack you may use @param {{ by: UnlockBy, need: number }} k */
   function packOpen(k) { return all() || have(k) >= k.need; }
   /** a pack colour you may use @param {{ need: number }} c */
@@ -93,7 +99,7 @@ var HikeGear = (function () {
   /** how far along you are toward what unlocks k @param {{ by: UnlockBy }} k */
   function have(k) { return k.by === "steps" ? total() : k.by === "vpeaks" ? vpeaks() : peaks(); }
   /** an accessory or Peak Power-up you may use @param {{ by: UnlockBy, need: number, winter?: boolean }} k */
-  function unlocked(k) { return (!k.winter || winter()) && (all() || have(k) >= k.need); }
+  function unlocked(k) { return (!k.winter || swaps()) && (all() || have(k) >= k.need); }
   /** "1,000 steps", "1 virtual peak", "3 real peaks", "all 46 real peaks" @param {{ by: UnlockBy, need: number }} k */
   function rule(k) {
     if (k.by === "steps") return n(k.need) + " steps";
@@ -103,7 +109,7 @@ var HikeGear = (function () {
   /** The Peak Power-ups offered right now. In winter a winter one stands in the place of its summer one (swap), with the
    * summer one's unlock, like the accessories. */
   function powers() {
-    var cold = winter();
+    var cold = swaps();
     return HikeItems.codes().filter(function (k) { return !k.winter && HikeItems.offered(k); }).map(function (k) {
       var w = cold ? HikeItems.POWERS.filter(function (x) { return x.swap === k.id; })[0] : undefined;
       return w ? Object.assign({}, w, { by: k.by, need: k.need }) : k;
@@ -115,7 +121,7 @@ var HikeGear = (function () {
   /** The accessories offered right now. In winter a winter one stands in the place of its summer one, with the summer
    * one's unlock (as developer mode may have changed it). */
   function gearList() {
-    var list = HikeItems.gear(), cold = winter();
+    var list = HikeItems.gear(), cold = swaps();
     return list.filter(function (k) { return !k.winter && HikeItems.offered(k); }).map(function (k) {
       var w = cold ? HikeItems.GEAR.filter(function (x) { return x.swap === k.id; })[0] : undefined;
       return w ? Object.assign({}, w, { by: k.by, need: k.need }) : k;

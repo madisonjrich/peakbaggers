@@ -494,14 +494,18 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const sub = async (t) => { await page.locator(".gear-menu", { hasText: t }).click(); await page.waitForTimeout(150); };
     const gearBack = async () => { await page.locator(".gear-back").click(); await page.waitForTimeout(150); };
     ok(Math.abs(sheetH - 0.75) < 0.02 && (await page.locator(".hike-sheet h2").innerText()) === "Customize" && await page.locator(".gear-head").count() === 0 &&
-      await page.locator(".gear-tile").count() === 0 && await page.locator(".gear-unlocks").count() === 0 && await page.locator(".gear-menus.pair .gear-menu").count() === 2 &&
+      await page.locator(".gear-tile").count() === 0 && await page.locator(".gear-unlocks").count() === 0 && await page.locator(".gear-menus.pair .gear-menu").count() === 3 && /^Virtual Peak Prizes\s*46 of 46 unlocked/.test(await page.locator(".gear-menu").nth(2).innerText()) &&
       /^Accessories\s*\d+ of \d+ unlocked/.test(await page.locator(".gear-menu").first().innerText()) && /^Peak Power-ups\s*\d+ of \d+ unlocked/.test(await page.locator(".gear-menu").nth(1).innerText()) &&
       await page.locator(".gear-menu").first().evaluate(el => el.getBoundingClientRect().right <= el.nextElementSibling.getBoundingClientRect().left),
-      "customize: 3/4 panel, just two buttons, Accessories left and Peak Power-ups right, each 'N of M unlocked' (owner, Dec 17 2026)");
+      "customize: 3/4 panel, three buttons, Accessories, Peak Power-ups, Virtual Peak Prizes, each 'N of M unlocked' (owner, Dec 17 2026)");
+    await sub("Virtual Peak Prizes");
+    ok(await page.locator(".gear-tiles .gear-tile").count() === 46 && /Shardblade/.test(await page.locator(".gear-tile").first().innerText()) && /Shardblade\s*Weapon\s*1 virtual peak/.test(await page.locator(".gear-unlocks li").first().innerText()) && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      "Virtual Peak Prizes: the 46 weapons in their own section, Shardblade first at 1 virtual peak (owner, Dec 17 2026)");
+    await gearBack();
     await sub("Accessories");
     ok(await page.locator(".gear-tile").count() - await page.locator(".gear-cats .gear-tile").count() === 8 && await page.locator(".gear-colour").count() === 29 && await page.locator(".gear-colours").evaluate(el => el.scrollWidth > el.clientWidth && getComputedStyle(el).flexWrap === "nowrap") && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "accessories submenu: backpacks and pack colours are inside it (owner, Dec 17 2026)");
-    ok(await page.locator(".gear-cats .gear-tile").count() === 92 && await page.locator(".gear-cats .gear-tile canvas").count() === 92 && await page.locator(".gear-cats h3.gear-title").count() >= 8 && await page.locator(".gear-suggest-in").count() === 1 && await page.locator(".gear-unlocks li").count() >= 45,
-      "accessories submenu: 47 accessories (two notebook pets Dec 15, nine new ones the owner put in the game Dec 16 2026, Black flies moved over from Peak Power-ups Dec 17; Unicorn horn, wig, mustache, trekking poles, superhero suit, sandals, camp chair, hammock deleted Dec 17; 45 virtual peak weapons, Rex and Hector and Edna in the game, Sunglasses deleted, Jetpack made a Peak Power-up, Dec 17), each a tile with a little picture and a title like Backpack (owner, Dec 17 2026), everything open in demo mode, its own unlock list at the bottom");
+    ok(await page.locator(".gear-cats .gear-tile").count() === 53 && await page.locator(".gear-cats .gear-tile canvas").count() === 53 && await page.locator(".gear-cats h3.gear-title").count() === 7 && await page.locator(".gear-suggest-in").count() === 1 && await page.locator(".gear-unlocks li").count() >= 45,
+      "accessories submenu: 53 accessories, weapons moved to Virtual Peak Prizes and the last 7 drafts put in the game Dec 17 2026 (two notebook pets Dec 15, nine new ones the owner put in the game Dec 16 2026, Black flies moved over from Peak Power-ups Dec 17; Unicorn horn, wig, mustache, trekking poles, superhero suit, sandals, camp chair, hammock deleted Dec 17; 45 virtual peak weapons, Rex and Hector and Edna in the game, Sunglasses deleted, Jetpack made a Peak Power-up, Dec 17), each a tile with a little picture and a title like Backpack (owner, Dec 17 2026), everything open in demo mode, its own unlock list at the bottom");
     await page.locator(".gear-cats .gear-tile", { hasText: "Bandana" }).click(); await page.waitForTimeout(100);
     await page.locator(".gear-cats .gear-tile", { hasText: "Sun hat" }).click(); await page.waitForTimeout(100);
     await page.locator(".gear-cats .gear-tile", { hasText: "Cape" }).click(); await page.waitForTimeout(100);
@@ -520,8 +524,8 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     ok(await page.locator(".hike-veil").count() === 0, "customize: the X closes the panel");
     await page.evaluate(() => { localStorage.setItem("pb-hiker-winter", "1"); });
     await page.locator(".hike-pick-btn").click(); await page.waitForTimeout(400); await sub("Accessories");
-    ok(await page.locator(".gear-cats .gear-tile", { hasText: "Expedition suit" }).count() === 1 && await page.locator(".gear-cats .gear-tile", { hasText: "Cape" }).count() === 0 && await page.locator(".gear-cats .gear-tile").count() === 92,
-      "customize: in winter the winter accessories take the place of summer ones (owner, Dec 12 2026, round 7)");
+    ok(await page.locator(".gear-cats .gear-tile", { hasText: "Expedition suit" }).count() === 0 && await page.locator(".gear-cats .gear-tile", { hasText: "Cape" }).count() === 1 && await page.locator(".gear-cats .gear-tile").count() === 53,
+      "customize: winter accessories are switched off for now, so the summer ones stay in winter (owner, Dec 17 2026)");
     await page.locator(".hike-sheet-x").click(); await page.waitForTimeout(300);
     await page.evaluate(() => { localStorage.setItem("pb-hiker-all", "0"); localStorage.setItem("pb-hiker-winter", "0"); });
     await page.locator(".hike-pick-btn").click(); await page.waitForTimeout(400); await sub("Accessories");

@@ -2,8 +2,8 @@
 // HIKING SIMULATOR: THE VIRTUAL PEAK WEAPONS (owner, Dec 17 2026: "The virtual peak completion rewards should be
 // weapons. Come up with 46 variations, mostly different types of swords, historical swords. Hatchet, axe things that
 // you would see on Forged in Fire", then "All the virtual peak weapons should be oversized like the Shard Blade, but
-// the Shard Blade should be the biggest"). One per virtual peak, 1 to 46, smallest and plainest first; the Shardblade
-// (drawn in js/hikekit.js) is the last and the biggest. The list, order, taglines and shapes are Claude's first draft.
+// the Shard Blade should be the biggest"). One per virtual peak, smallest and plainest first; the Shardblade (drawn
+// in js/hikekit.js) is the biggest and, since Dec 17 2026, the FIRST one unlocked (owner); these are peaks 2 to 45. The list, order, taglines and shapes are Claude's first draft.
 // Each is strapped across the back like the Shardblade, behind the pack, in the hiker's own frame (js/hikehiker.js).
 // Sizes: every one is at most about 155 px end to end; the Shardblade is about 170, so it stays the biggest.
 // Shapes are built from a few numbers, so a weapon is changed by editing its line:

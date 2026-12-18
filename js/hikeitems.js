@@ -85,7 +85,7 @@ var HikeItems = (function () {
     { id: "chipmunk", name: "Chipmunk on your shoulder", cat: "friends", by: "steps", need: 16000, what: "It came for the trail mix and stayed." },
     { id: "cowboy", name: "Cowboy hat", cat: "head", by: "steps", need: 16800, what: "Yeehaw, but in the Adirondacks." },
     { id: "cone", name: "Stewart's ice cream cone", cat: "hands", by: "steps", need: 17600, what: "Two scoops. It doesn't melt. It's a simulator." },
-    { id: "blade", name: "Shardblade", cat: "weapons", by: "vpeaks", need: 46, what: "A comically large sword, the biggest of them all. Earned on your 46th virtual peak." },
+    { id: "blade", name: "Shardblade", cat: "weapons", by: "vpeaks", need: 1, what: "A comically large sword, the biggest of them all. Earned on your first virtual peak." },
     { id: "kilt", name: "Kilt", cat: "body", by: "steps", need: 33600, what: "Green tartan. Swishes." },
     { id: "viking", name: "Viking helmet", cat: "head", by: "steps", need: 34400, what: "Two horns. Very historically wrong." },
     { id: "boombox", name: "Boombox", cat: "hands", by: "steps", need: 35200, what: "Carried on your shoulder. Please don't do this on a real trail." },
@@ -115,16 +115,18 @@ var HikeItems = (function () {
     { id: "suit", name: "Expedition suit", cat: "body", by: "steps", need: 13600, winter: true, swap: "cape", what: "A one-piece down suit with a fur hood. For Everest, or Marcy in February." },
     { id: "skis", name: "Skis", cat: "feet", by: "steps", need: 14400, winter: true, swap: "flops", what: "Hold the Ski button to glide. Downhill is fast. Uphill you slide backwards." }
   ];
-  // Virtual peak rewards are all weapons now, one per virtual peak 1 to 45 (js/hikeweapons.js), with the Shardblade at 46
+  // Virtual peak rewards are all weapons now, one per virtual peak (js/hikeweapons.js; order changed below)
   // (owner, Dec 17 2026: "The virtual peak completion rewards should be weapons", "Everything else moves to a step
   // count, and change the unlocks to every 800 steps", "the Shard Blade should be the biggest"). Every step unlock is
   // now 800 steps apart, in the old order, with the old virtual peak accessories after the rest in their old order
   // (Claude's pick), and Little Loki, Hector and Edna and Rex in the first 10 (owner, Dec 17 2026: "Little Loki,
   // Hector, Edna, and Rex should be somewhere in the first 10 unlocks"; slots 2, 5 and 8 are Claude's pick).
-  HikeWeapons.LIST.forEach(function (w, i) { GEAR.push({ id: w.id, name: w.name, cat: "weapons", by: "vpeaks", need: i + 1, what: w.what }); });
+  // Dec 17 2026 (owner: "make sure Shard Blade is the first one unlocked"): the Shardblade is virtual peak 1, the other
+  // weapons 2 to 45, the Blades of Chaos 46. They live in their own Customize section, Virtual peak prizes (owner).
+  HikeWeapons.LIST.forEach(function (w, i) { GEAR.push({ id: w.id, name: w.name, cat: "weapons", by: "vpeaks", need: i + 2, what: w.what }); });
   // Blades of Chaos: was a step accessory (new idea, Dec 16 2026); owner, Dec 17 2026: "Blades of Chaos can be moved to a
-  // virtual peak weapon". Virtual peak 45, just under the Shardblade (Claude's pick). Still held in both hands.
-  GEAR.push({ id: "chaos", name: "Blades of Chaos", cat: "weapons", by: "vpeaks", need: 45, what: "Two flaming blades on chains. Very good at clearing blowdown." });
+  // virtual peak weapon". The last virtual peak, 46 (Claude's pick, after the Shardblade moved to 1). Still held in both hands.
+  GEAR.push({ id: "chaos", name: "Blades of Chaos", cat: "weapons", by: "vpeaks", need: 46, what: "Two flaming blades on chains. Very good at clearing blowdown." });
   // NEW IDEAS, Dec 16 2026 (owner's list): drafts, seen only in developer mode until the owner puts each one in the
   // game. Names are the owner's; taglines, categories and unlocks are Claude's first drafts (the owner edits them in
   // developer mode). Head and face things are drawn facing you, because most avatars are front-facing photos (owner).
@@ -226,7 +228,9 @@ var HikeItems = (function () {
   );
   // Approved by the owner on the unlock list page (Dec 16 2026, ticked OK): out of drafts and into the game for everyone.
   // Mr. Sizzle's hat is approved too but waits for its drawing (owner sent a picture to copy), so it stays a draft.
-  var APPROVED = ["rex", "hectoredna", "fitsource", "pillows", "fedora", "sleeve", "pikachu", "bucatini", "sevens", "scooter", "dirtbike", "atv", "boat", "jet"];
+  // Dec 17 2026 (owner, on the drafts still in developer mode: "put them all on the game"): rainbow suit, yoga mat,
+  // Sabres hat, Rock Band guitar, really complicated shirt, Tommy gun, TC Tugger's.
+  var APPROVED = ["rainbow", "yogamat", "sabres", "rockband", "complex", "tommy", "tugger", "rex", "hectoredna", "fitsource", "pillows", "fedora", "sleeve", "pikachu", "bucatini", "sevens", "scooter", "dirtbike", "atv", "boat", "jet"];
   /** @param {{ id: string, draft?: boolean }} k */
   function approve(k) { if (APPROVED.indexOf(k.id) >= 0) k.draft = false; }
   GEAR.forEach(approve); POWERS.forEach(approve);
