@@ -141,7 +141,10 @@ a.btn { text-align: center; text-decoration: none; } /* a link that looks like a
 .trip-marks { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; }
 .trip-marks .mark { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
   background: rgba(24, 26, 33, .62); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-:root .peak-tile.trip-tile .peak-foot, .peak-tile.trip-tile .peak-foot { position: relative; margin: 120px 10px 10px; left: auto; right: auto; bottom: auto; }
+:root .peak-tile.trip-tile .peak-foot, .peak-tile.trip-tile .peak-foot { position: relative; margin: 150px 10px 10px; left: auto; right: auto; bottom: auto; }
+/* The label panel only as wide as its words, lighter and tighter, so it hides less of the photo and people's faces (owner, Dec 18 2026). */
+:root .peak-tile.trip-tile .peak-foot { width: fit-content; max-width: calc(100% - 20px); padding: 8px 12px; background: rgba(33, 35, 43, .5);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .trip-tile .peak-name.wrap { white-space: normal; overflow: visible; text-overflow: clip; }
 .trip-tile .faces { margin-top: 6px; }
 /* Heads of who went on trip tiles: 10% bigger than the 26px default (owner, Dec 15 2026). */
