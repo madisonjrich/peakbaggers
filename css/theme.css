@@ -308,11 +308,9 @@ button.rate-line[aria-expanded="true"] .rating::after { content: "Drag"; }
 /* Trip buttons: nickname first, the peaks under it (round 17). */
 :root .trip-tile .trip-nick { display: block; font-weight: 400; font-size: 18px; line-height: 22px; color: #fff; white-space: normal; }
 /* Date with the nickname under it, top left of the photo (owner, Dec 18 2026); room kept for the 46er patches top right. */
-.trip-tile .trip-top { position: absolute; top: 10px; left: 12px; right: 12px; z-index: 1; display: flex; justify-content: space-between; align-items: flex-start; column-gap: 12px; pointer-events: none; }
-:root .trip-tile .trip-top .peak-stamp { position: static; flex: none; }
-.trip-tile .trip-top-r { min-width: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-:root .trip-tile .trip-top .finish-patches.on-tile { position: static; }
-:root .trip-tile .trip-top .trip-nick { min-width: 0; text-align: right; text-shadow: 0 1px 3px rgba(0,0,0,.85), 0 0 8px rgba(0,0,0,.5); }
+.trip-tile .trip-top { position: absolute; top: 10px; left: 12px; right: 84px; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 0; pointer-events: none; }
+:root .trip-tile .trip-top .peak-stamp { position: static; font-size: 15px; font-weight: 400; }
+:root .trip-tile .trip-top .trip-nick { font-size: 19px; font-weight: 500; text-shadow: 0 1px 3px rgba(0,0,0,.85), 0 0 8px rgba(0,0,0,.5); }
 :root .trip-tile .trip-top .plan-badge.inline { margin: 0 0 0 8px; font-size: 13px; text-shadow: none; }
 :root .trip-tile .peak-name.under { display: block; font-weight: 300; font-size: 14px; line-height: 18px; color: rgba(255,255,255,.85); }
 

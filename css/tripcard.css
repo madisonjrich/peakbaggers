@@ -176,7 +176,7 @@ a.peak-link { display: inline-flex; align-items: center; text-decoration: none; 
 .finish-patch .finish-46r { width: 100%; height: auto; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .55)); }
 .finish-patch .finish-rocker { width: 150%; max-width: none; height: auto; margin-top: -14%; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .5)); }
 /* Trip button: top right, extra patches stack to the left */
-.finish-patches.on-tile { position: absolute; top: 40px; right: 12px; z-index: 1; flex-direction: row-reverse; }
+.finish-patches.on-tile { position: absolute; top: 10px; right: 12px; z-index: 1; flex-direction: row-reverse; }
 .finish-patches.on-tile .finish-patch { width: 56px; }
 .finish-patches.on-tile .finish-patch + .finish-patch { margin-right: -16px; }
 .finish-patches.on-tile.many .finish-patch { width: 44px; }
