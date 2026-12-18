@@ -311,7 +311,6 @@ button.rate-line[aria-expanded="true"] .rating::after { content: "Drag"; }
 .trip-tile .trip-top { position: absolute; top: 10px; left: 12px; right: 84px; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 0; pointer-events: none; }
 :root .trip-tile .trip-top .peak-stamp { position: static; font-size: 15px; font-weight: 400; }
 :root .trip-tile .trip-top .trip-nick { font-size: 19px; font-weight: 500; text-shadow: 0 1px 3px rgba(0,0,0,.85), 0 0 8px rgba(0,0,0,.5); }
-:root .trip-tile .trip-top .plan-badge.inline { margin: 0 0 0 8px; font-size: 13px; text-shadow: none; }
 :root .trip-tile .peak-name.under { display: block; font-weight: 300; font-size: 14px; line-height: 18px; color: rgba(255,255,255,.85); }
 
 
@@ -499,3 +498,8 @@ ol.plan-lines.numbered .plan-line { display: inline-flex; }
 .pw-tile span:not(.pw-pics) { font-size: 12px; color: var(--j-muted); }
 /* Peaks line on trip buttons, smaller now the nickname moved up (owner, Dec 18 2026: keep the label short). */
 :root .trip-tile .trip-line1 .peak-name { font-size: 15px; line-height: 19px; }
+/* Trip buttons, layout option 3 (owner, Dec 18 2026): no box behind the bottom text; it sits on a dark fade at the
+   photo's bottom (and a lighter one at the top for the name and date), with a shadow on every letter. */
+:root .peak-tile.trip-tile .peak-foot { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; border: 0; box-shadow: none; padding: 0 4px; }
+:root .trip-tile .peak-foot .peak-name, :root .trip-tile .peak-foot .trip-keys { text-shadow: 0 1px 3px rgba(0,0,0,.85), 0 0 8px rgba(0,0,0,.5); }
+:root .trip-tile .peak-shade { background: linear-gradient(180deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,0) 55%, rgba(0,0,0,.75) 100%); }
