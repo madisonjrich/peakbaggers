@@ -85,7 +85,7 @@ var HikeItems = (function () {
     { id: "loki", name: "Little Loki", cat: "friends", by: "steps", need: 2000, what: "A little grey and white cat that follows you up the trail." },
     // owner, Dec 18 2026: "another pet is Little Loki but with a little mini cat plastic bag poncho (to keep the ticks
     // off him)". In the game; its unlock is Claude's pick: right after the last accessory, before the pack colours.
-    { id: "lokiponcho", name: "Little Loki in a poncho", cat: "friends", by: "steps", need: 20500, what: "Little Loki in a plastic bag poncho, to keep the ticks off." },
+    { id: "lokiponcho", name: "Little Loki in a garbage bag (for the ticks)", cat: "friends", by: "steps", need: 20500, what: "Little Loki in a plastic bag poncho, to keep the ticks off." },
     { id: "rock", name: "Big rock", cat: "hands", by: "steps", need: 16000, what: "Carried out in front of you instead of a pole. No reason." },
     { id: "cape", name: "Cape", cat: "body", by: "steps", need: 17000, what: "Red, flowing behind you. Heroic." },
     { id: "flops", name: "Flip-flops", cat: "feet", by: "steps", need: 18000, what: "Not recommended for the 46. Flip, flop." },
