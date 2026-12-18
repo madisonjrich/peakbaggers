@@ -130,7 +130,7 @@ var HikeDraw = (function () {
         var look = md.look || "", size = HikeGear.on("tiny") || md.pre === "tiny" ? 0.4 : HikeGear.on("giant") || md.pre === "giant" ? 2.4 : 1, moon = HikeGear.on("moonwalk") || md.pre === "moonwalk"; // picked: the look shows already (owner, Dec 17 2026)
         g.save(); g.rotate(-Math.atan(VERT * gr / 100)); g.scale(size * HikePseudo.spin(t), size); // Tiny mode, Giant mode: shrunk or grown from the boots; Bigfoot: same body, long legs instead (js/hikehiker.js; owner, Dec 17 2026)
         var still = md.pre === "pogo" && look === "pogo", up0 = still ? 0 : HikeRides.lift(look, md.ms); // picked, not going: standing on the pogo stick, still
-        g.translate(0, -up0 - HikeNewRides.lift(look, md.ms)); HikeRides.under(g, look, md.ms, up0 + (look === "tramp" ? lift : 0)); // the trampoline stays on the trail as you bounce // pogo stick, skates, rocket flames, tailwind
+        g.translate(0, -up0 - HikeNewRides.lift(look, md.ms)); g.scale(HikeRides.twirl(look, md.spin), 1); /* skates' Trick: a 360 spin on the spot, skates and all */ HikeRides.under(g, look, md.ms, up0 + (look === "tramp" ? lift : 0)); // the trampoline stays on the trail as you bounce // pogo stick, skates, rocket flames, tailwind
         g.translate(0, -24); g.rotate(HikeRides.spin(look, md.ms, md.spin)); g.translate(0, 24); // Ninja flips round the hips; Speed walker's hips
         if (moon) g.scale(-1, 1); // Moonwalk: facing back, still going forward
         if (md.fall !== undefined && md.fall >= 0) { // off the unicycle: it rolls on ahead, you tip forward onto the trail and lie there a moment
