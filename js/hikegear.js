@@ -215,16 +215,24 @@ var HikeGear = (function () {
   }
   // The baby in the baby carrier pack (owner, Dec 18 2026: "Add baby carrier backpack with [a crew member] inside"). Who it is
   // comes from the private sheet, never this public code: the crew member whose first name is in the carrier's
-  // SimLines name row ("carrier: ..."). Their head cut-out (or profile photo) is the baby's face; null until it has
+  // SimLines name row ("carrier: ..."; any word of their name or trail name). Their head cut-out (or profile photo) is the baby's face; null until it has
   // loaded, or if there's no row or no photo (a drawn baby face then).
   /** @type {HTMLImageElement | null} */ var babyImg = null;
-  var babyFor = "", babyRound = false;
+  var babyFor = "", babyRound = false, babyRetry = 0;
   function babyHead() {
-    var nm = HikeLines.name("carrier").toLowerCase();
-    var p = Data.state.people.filter(function (x) { var f = String(x.name || "").trim().split(/\s+/)[0].toLowerCase(); return f.length > 1 && new RegExp("\\b" + f.replace(/[^a-z0-9]/g, "") + "\\b").test(nm); })[0];
+    var nm = " " + HikeLines.name("carrier").toLowerCase().replace(/[^a-z0-9]+/g, " ") + " ";
+    if (nm.trim() === "") return null;
+    // any word of a crew member's name or trail name (3+ letters, not "baby" or "carrier") written in the row
+    /** @param {Person} x */
+    function named(x) {
+      return (String(x.name || "") + " " + String(x.trail || "")).toLowerCase().split(/[^a-z0-9]+/).some(function (w) {
+        return w.length > 2 && ["baby", "carrier", "with", "the"].indexOf(w) < 0 && nm.indexOf(" " + w + " ") >= 0;
+      });
+    }
+    var p = Data.state.people.filter(named)[0];
     if (!p) return null;
-    if (babyFor === p.id) return babyImg && babyImg.complete && babyImg.naturalWidth ? { img: babyImg, round: babyRound } : null;
-    babyFor = p.id; babyImg = null;
+    if (babyFor === p.id && (babyImg || performance.now() < babyRetry)) return babyImg && babyImg.complete && babyImg.naturalWidth ? { img: babyImg, round: babyRound } : null;
+    babyFor = p.id; babyImg = null; babyRetry = performance.now() + 15000; // try again in 15 s if it didn't load (no signal)
     var cut = Photos.find(p.id, "head"), prof = Photos.find(p.id, "profile"), want = p.id;
     /** @param {string} u @param {boolean} r */
     function use(u, r) { var img = new Image(); img.onload = function () { if (babyFor === want) { babyImg = img; babyRound = r; } }; img.src = u; }
