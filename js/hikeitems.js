@@ -293,9 +293,12 @@ var HikeItems = (function () {
     "x-lightup", "colour:Lavender", "x-paddle", "wizard", "x-pizza", "colour:Plum", "x-percolator", "disco",
     "x-porcupine", "colour:Pink", "x-loon", "tux", "x-raccoon", "colour:Hot pink", "x-grayjay", "bubbles", "x-frog",
     "colour:Maroon", "gold", "x-patty", "x-spatula", "colour:Coral", "trophy", "x-conch", "x-crown", "colour:Peach",
-    "babymoose", "x-belt", "x-boatmobile", "colour:Gold", "crown", "x-spongeshirt", "pack:carrier", "colour:Silver",
+    "babymoose", "x-belt", "x-boatmobile", "colour:Gold", "crown", "pack:carrier", "colour:Silver",
     "check"
   ];
+  // Sponge Robert Shirt early on (owner, Dec 18 2026: "sponge Robert shirt should be early on"): 4,500, between the
+  // Daypack and Hector and Edna, so nothing else shifts (the spot is Claude's pick).
+  GEAR.filter(function (k) { return k.id === "x-spongeshirt"; })[0].need = 4500;
   LATER.forEach(function (id, i) {
     var need = 33000 + i * 1000;
     var hit = id.indexOf("colour:") === 0 ? COLOURS.filter(function (k) { return k.name === id.slice(7); })[0]
