@@ -295,8 +295,16 @@ var HikeRides = (function () {
   /** Ninja: one clean turn per Spin tap, starting and ending upright (owner, Dec 17 2026); sp = 0..1 through it, or -1
    * @param {string} look @param {number} ms @param {number} [sp] */
   function spin(look, ms, sp) { var turn = sp !== undefined && sp >= 0 ? sp * sp * (3 - 2 * sp) * Math.PI * 2 : -1;
-    if (look === "blades" || look === "skates") return turn >= 0 ? turn : 0.14; // skating: leaning into it; a Trick is a jumping 360 (owner, Dec 17 2026)
+    if (look === "blades" || look === "skates") return 0.14; // skating: leaning into it; the Trick's 360 is twirl() below
     return look === "ninja" ? Math.max(0, turn) : look === "speed" ? Math.sin(ms / 70) * 0.12 : 0; }
+  /** Skates' Trick: a jumping 360 spin round you, like a skater (owner, Dec 18 2026: "Rollerblade trick should be a
+   * 360 spin, not a flip"), drawn as the hiker's width going to nothing and back, facing back halfway. 1 = no spin.
+   * @param {string} look @param {number | undefined} sp 0..1 through the trick, or -1 */
+  function twirl(look, sp) {
+    if ((look !== "blades" && look !== "skates") || sp === undefined || sp < 0) return 1;
+    var c = Math.cos(sp * sp * (3 - 2 * sp) * Math.PI * 2);
+    return Math.abs(c) < 0.06 ? (c < 0 ? -0.06 : 0.06) : c; // never quite zero wide
+  }
   /** under your feet: pogo stick, rollerblades, ice skates, rocket flames; behind you: the tailwind
    * @param {CanvasRenderingContext2D} g @param {string} look @param {number} ms @param {number} up how high you are off the trail */
   function under(g, look, ms, up) {
@@ -370,5 +378,5 @@ var HikeRides = (function () {
     }
     g.restore();
   }
-  return { flies: flies, glideNow: glideNow, steer: steer, spinTo: spinTo, settle: settle, rollAt: rollAt, fired: fired, cable: cable, shoes: shoes, worms: worms, has: has, draw: draw, lift: lift, spin: spin, under: under, unicycle: unicycle };
+  return { flies: flies, glideNow: glideNow, steer: steer, spinTo: spinTo, settle: settle, rollAt: rollAt, fired: fired, cable: cable, shoes: shoes, worms: worms, has: has, draw: draw, lift: lift, spin: spin, twirl: twirl, under: under, unicycle: unicycle };
 })();

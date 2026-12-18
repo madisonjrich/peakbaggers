@@ -106,7 +106,7 @@ var HikeSheet = (function () {
       list.sort(function (a, b) { return ORDER[a.by] - ORDER[b.by] || a.need - b.need; });
       return [h("h3", { class: "gear-title" }, "Unlocks", h("small", null, you)), h("ul", { class: "gear-unlocks" }, list.map(function (u) {
         var ok = HikeGear.all() || HikeGear.have(u) >= u.need;
-        return h("li", { class: ok ? "got" : "" }, h("b", null, u.name, h("small", null, u.kind)), h("span", null, HikeGear.rule(u)));
+        return h("li", { class: ok ? "got" : "" }, h("b", null, u.name, u.kind ? h("small", null, u.kind) : null), h("span", null, HikeGear.rule(u)));
       }))];
     }
     /** A Peak Power-up row: its name, what unlocks it, what it does. @param {Power} k */
@@ -159,7 +159,7 @@ var HikeSheet = (function () {
       // one prize per virtual peak, the Shardblade first (owner, Dec 17 2026); worn on your back like an accessory
       body.append.apply(body, head("Virtual Peak Prizes", prizesOpen.length + " of " + prizes.length + " unlocked"));
       body.append(prizesOpen.length ? h("div", { class: "gear-tiles" }, prizesOpen.map(tile)) : h("p", { class: "gear-none" }, "Finish a virtual peak to win your first prize."));
-      body.append.apply(body, unlocks(prizes.map(function (k) { return /** @type {Unlock} */ ({ name: k.name, kind: "Weapon", by: k.by, need: k.need }); })));
+      body.append.apply(body, unlocks(prizes.map(function (k) { return /** @type {Unlock} */ ({ name: k.name, kind: "", by: k.by, need: k.need }) /* no "Weapon" label (owner, Dec 18 2026) */; })));
     } else if (o.sub === "powers") {
       // no unlock list here: each row already says what unlocks it (owner, Dec 17 2026)
       body.append.apply(body, head("Peak Power-ups", "Select any three · " + HikeGear.picks().length + " of 3 picked"));

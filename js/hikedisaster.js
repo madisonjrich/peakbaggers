@@ -95,10 +95,11 @@ var HikeDisaster = (function () {
       if (t < 0.45) { g.globalAlpha = k; var fx = w + 30 - t / 0.45 * (w + 60); shark(g, fx, me[1] - 80 + Math.pow((fx - me[0]) / w, 2) * 120, 2, -1, Math.sin(ms / 90) * 0.15); g.globalAlpha = 1; }
     }
     if (wx.kind === "avalanche") avalanche(g, w, h, k, ms, me);
-    // labelled like the earthquake, top middle (owner, Dec 17 2026: "Label Avalanche and Sharknado. On screen")
-    if (wx.kind === "avalanche" || wx.kind === "sharknado") {
+    // labelled like the earthquake, top middle (owner, Dec 17 2026: "Label Avalanche and Sharknado. On screen"); the
+    // avalanche label taken off again (owner, Dec 18 2026: "Avalanche doesn't need to be labeled.")
+    if (wx.kind === "sharknado") {
       g.save(); g.globalAlpha = Math.min(1, k * 2); g.font = "700 15px Roboto, system-ui, sans-serif"; g.textAlign = "center"; g.fillStyle = INK;
-      g.fillText(wx.kind === "avalanche" ? "Avalanche" : "Sharknado", w / 2, 26); g.restore();
+      g.fillText("Sharknado", w / 2, 26); g.restore();
     }
     if (wx.kind === "earthquake") { // a crack opening in the ground at your feet, rocks hopping
       g.strokeStyle = INK; g.lineWidth = 1.8; g.beginPath(); g.moveTo(me[0] - 34, me[1] + 2);

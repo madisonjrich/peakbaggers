@@ -1,13 +1,13 @@
 // @ts-check
 // HIKING SIMULATOR: THE HELICOPTER (owner, Dec 12 2026: "should go higher in the sky so you can see more of the
-// mountain, this is the big reward so make animation longer and more elaborate"). S seconds (10 until Dec 17 2026, now 5
+// mountain, this is the big reward so make animation longer and more elaborate"). S seconds (10 until Dec 17 2026, then 5, 10 again since Dec 18 2026 as a flying ride
 // like every Peak Power-up, owner), f = 0..1 through it:
 //   fly in from the left, hover, lower the rope, lift you (the rotor wash blowing the ground), climb high while the
 //   view zooms far out, cruise to the next summit swinging on the rope, come down, let go, fly off to the right.
 // Drawn in the hiker's own frame (0, 0 = the boots on the ground), by js/hikedraw.js. Timings and heights are Claude's.
 var HikeHeli = (function () {
   "use strict";
-  var INK = "#000000", PAPER = "#ffffff", S = HikeItems.RIDE_S, HIGH = 230, HOVER = -106;
+  var INK = "#000000", PAPER = "#ffffff", S = HikeItems.FLY_S, /* a flying ride (owner, Dec 18 2026) */ HIGH = 230, HOVER = -106;
   /** smooth 0..1 @param {number} x */
   function ease(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
   /** 0..1 across the part of the flight from a to b @param {number} f @param {number} a @param {number} b */
