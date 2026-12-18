@@ -39,7 +39,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const page = await ctx.newPage(), errors = [];
     page.on("pageerror", e => errors.push(String(e)));
     page.on("console", m => { if (m.type() === "error" && !/ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
-    for (const screen of ["crew", "trips", "person/d-cedar", "person/d-cedar/peaks", "person/d-ash/bonus/fire-towers", "person/d-cedar/bonus/ny-county-hp", "person/d-cedar/bonus/grid", "person/d-cedar/badges", "person/d-cedar/trips", "log", "plan", "planned/demo-plan-1", "planned/demo-plan-1/meals", "map", "scoops", "hike", "hike/pick"]) {
+    for (const screen of ["crew", "trips", "person/d-cedar", "person/d-cedar/peaks", "person/d-ash/bonus/fire-towers", "person/d-cedar/bonus/ny-county-hp", "person/d-cedar/bonus/grid", "person/d-cedar/patches", "person/d-cedar/trips", "log", "plan", "planned/demo-plan-1", "planned/demo-plan-1/meals", "map", "scoops", "hike", "hike/pick"]) {
       await page.goto(base + "#" + screen); await page.waitForTimeout(400);
       const wide = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
       ok(wide[0] <= wide[1], `${label} ${screen}: no sideways scrolling (${wide})`);
@@ -131,9 +131,6 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await page.locator(".rate-block textarea.review[readonly]").count() === 0 && await page.locator(".rate-block .scoop-slider").count() === await page.evaluate(() => App.hikers().length),
     "scoop card: everyone can rate and review for everyone");
   await page.locator(".sheet .close").last().evaluate(b => b.click());
-  await page.goto(base + "#person/d-fern/badges"); await page.waitForTimeout(300);
-  ok(await page.locator(".bdg.got", { hasText: "46 out of 46" }).count() === 1, "perfect-score badge earned");
-  await page.screenshot({ path: path.join(OUT, "badges-after.png") });
   // Trip weather (js/weather.js): asks only for past trips with a full date, for the tallest peak, never for the future.
   const wq = await page.evaluate(() => { const past = Data.state.trips.filter(t => /^\d{4}-\d{2}-\d{2}$/.test(t.start) && t.start < U.today())[0];
     const q = Weather.question(past), fut = Weather.question(Object.assign({}, past, { start: "2099-01-01", end: "" }));
@@ -225,14 +222,21 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     // Dec 9 2026: Stats / Peaks / Past trips / Badges across the top, the current one marked
     ok(await page.locator(".person-tabs a").count() === 4 && await page.locator('.person-tabs a[aria-current="page"]').innerText() === "Stats", "hiker page: four tabs across the top, Stats marked");
     ok(await page.getByRole("button", { name: /update profile/i }).count() === 1, "hiker page: Update profile button");
-    for (const [t, sel] of [["Peaks", ".board .tile"], ["Badges", ".bdg"], ["Past trips", ".trip-tile"]]) {
+    for (const [t, sel] of [["Peaks", ".board .tile"], ["Patches", ".patch-wall"], ["Past trips", ".trip-tile"]]) {
       await page.goto(base + "#person/d-ash"); await page.waitForTimeout(150);
       await page.locator(".person-subs a", { hasText: t }).click(); await page.waitForTimeout(200);
       ok(await page.locator(sel).count() > 0, "hiker " + t + " page shows " + sel);
     }
+    // Dec 18 2026: Patches replaced Badges; the old address still lands there. Ash has all 46: the 46er group and 46 peak
+    // patches are asked for (the pictures themselves live in the owner's Drive, so a test copy may have none to show).
     await page.goto(base + "#person/d-ash/badges"); await page.waitForTimeout(150);
-    // Round 16 (owner, Dec 9 2026): Badges shows only the achievement badges; the board moved to Peaks
-    ok(await page.locator(".board, .tile").count() === 0 && await page.locator(".bdg").count() > 0 && await page.locator(".stamps, .patches").count() === 0, "badges page: achievement badges only");
+    ok(await page.locator(".patch-wall").count() === 1 && await page.locator(".bdg").count() === 0 && await page.locator('.person-tabs a[aria-current="page"]').innerText() === "Patches", "old badges address opens Patches");
+    const asked = await page.evaluate(() => { const n = []; const real = Photos.patch; Photos.patch = (x) => { n.push(x); return real(x); }; Patches.grid("d-ash"); Photos.patch = real; return n; });
+    ok(asked.includes("46r") && asked.filter(x => x.startsWith("peak-")).length === 46, "patches: 46-R and all 46 peak patches for a finisher " + asked.length);
+    const askedNew = await page.evaluate(() => { const n = []; const real = Photos.patch; Photos.patch = (x) => { n.push(x); return real(x); };
+      const p = Data.state.people.filter(x => Rules.personStats(Data.state, x.id).count < 46)[0]; Patches.grid(p.id); Photos.patch = real;
+      return { n: n.filter(x => x.startsWith("peak-")).length, want: Rules.personStats(Data.state, p.id).count, r: n.includes("46r") }; });
+    ok(askedNew.n === askedNew.want && !askedNew.r, "patches: only bagged peaks, no 46-R before finishing " + JSON.stringify(askedNew));
     await page.goto(base + "#person/d-ash/trips"); await page.waitForTimeout(150);
     // Past trips looks like the Trips tab (owner, Dec 9 2026): photo tiles with every peak's name, date chip, heads of who went
     const titles = await page.locator(".trip-tile .peak-name").allInnerTexts();
@@ -669,8 +673,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await page.locator(".hike-foot[data-foot='R']").dispatchEvent("pointerdown"); await page.waitForTimeout(5000); // the drive home plays first (owner, Dec 12 2026)
     ok(await page.locator(".sheet", { hasText: "Back at the car" }).count() === 1, "hike: last step = drive home, then back at the car");
     const me = await page.evaluate(() => Data.state.me);
-    await page.goto(base + "#person/" + me + "/badges"); await page.waitForTimeout(300);
-    ok(await page.locator(".bdg.got", { hasText: "Sore Thumbs" }).count() === 1, "hike: finishing earns the Sore Thumbs badge");
+    ok(await page.evaluate((id) => Hike.badge(id).got, me), "hike: finishing earns the Sore Thumbs badge");
     ok(await page.evaluate(() => Data.state.simhikes.some(x => x.person === Data.state.me && x.route === "cascade-and-porter")), "hike: the finish is saved to the shared data (so everyone sees the badge)");
     await page.evaluate(() => localStorage.removeItem(HikeGear.mine("pb-hike")));
     // Map: every hiker's name fits across the top, nothing scrolls sideways

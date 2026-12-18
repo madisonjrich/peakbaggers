@@ -15,7 +15,7 @@ const server = http.createServer((req, res) => {
   if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(res);
 });
-const SCREENS = ["crew", "trips", "person/d-cedar", "person/d-cedar/peaks", "person/d-cedar/badges", "person/d-cedar/trips",
+const SCREENS = ["crew", "trips", "person/d-cedar", "person/d-cedar/peaks", "person/d-cedar/patches", "person/d-cedar/trips",
   "person/d-fern", "log", "plan", "planned/demo-plan-1", "planned/demo-plan-1/meals", "planned/demo-plan-1/gear", "map", "scoops", "tripdoc/demo-plan-1"];
 // Panels opened by a tap: [name, screen, what to do]
 const PANELS = [

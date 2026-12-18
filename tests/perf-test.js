@@ -13,7 +13,7 @@ const server = http.createServer((req, res) => {
   if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(res);
 });
-const SCREENS = ["crew", "trips", "person/d-cedar", "person/d-cedar/peaks", "person/d-cedar/badges", "person/d-cedar/trips", "log", "plan", "planned/demo-plan-1", "map", "scoops"];
+const SCREENS = ["crew", "trips", "person/d-cedar", "person/d-cedar/peaks", "person/d-cedar/patches", "person/d-cedar/trips", "log", "plan", "planned/demo-plan-1", "map", "scoops"];
 const median = a => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
 
 async function open(browser, base, weak) {

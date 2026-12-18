@@ -466,3 +466,16 @@ ol.plan-lines.numbered .plan-line { display: inline-flex; }
 :root .rate-block .slider-wrap { padding: 2px 0 4px; }
 :root .rate-block textarea.review { margin: 4px 0 0; width: 100%; min-height: 40px; height: 40px; padding: 8px 12px; font-size: 15px; resize: none; }
 :root .review-trip.link { margin: 2px 0 0; min-height: 28px; font-size: 13px; }
+
+/* Patches tab (js/screens/patches.js, owner Dec 18 2026): the real patches a hiker has earned, 3 across. */
+.patch-wall .pw-group + .pw-group { margin-top: 24px; }
+.patch-wall h3.sub .quiet, .patch-wall > p.quiet { font-weight: 400; color: var(--j-muted); }
+.pw-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; margin-top: 10px; }
+.pw-tile { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 4px 2px; background: none; border: 0;
+  color: inherit; font: inherit; text-align: center; cursor: pointer; }
+.pw-pics { display: flex; flex-direction: column; align-items: center; margin-bottom: 4px; }
+.pw-img { width: 92px; height: 92px; object-fit: contain; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .55)); }
+.pw-rocker { width: 104px; height: auto; margin-top: -6px; object-fit: contain; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .55)); }
+.pw-img[hidden], .pw-rocker[hidden] { display: none; }
+.pw-tile b { font-size: 14px; font-weight: 500; line-height: 1.2; }
+.pw-tile span:not(.pw-pics) { font-size: 12px; color: var(--j-muted); }

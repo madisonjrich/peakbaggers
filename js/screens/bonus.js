@@ -281,5 +281,5 @@ var Bonus = (function () {
     return h("p", { class: "bonus-links" }, k.site ? a(k.site, "Official site") : null, k.rules ? a(k.rules, "Rules") : null);
   }
 
-  return { section: section, page: page, restore: restore };
+  return { section: section, page: page, restore: restore, hasFor: hasFor };
 })();
