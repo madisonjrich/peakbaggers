@@ -19,7 +19,7 @@ var HikePreview = (function () {
     /** @param {number} ft @returns {[number, number]} */
     function xy(ft) { return [SIZE / 2 + (ft - 1000) * 1.6, FOOT]; }
     g.save(); g.lineCap = "round"; g.lineJoin = "round";
-    HikeFun.follow(g, xy, 1000, gear, 1); HikeNew.follow(g, xy, 1000, gear);
+    HikeFun.follow(g, xy, 1000, gear, 1); HikeNew.follow(g, xy, 1000, gear); HikeIdeas2.follow(g, xy, 1000, gear, 1);
     g.translate(SIZE / 2, FOOT);
     var was = HikeHiker.ink(GHOST);
     try { HikeHiker.hiker(g, 0, 1, false, { head: null, pack: "day", colour: GHOST, gear: gear, name: "You", from: "" }); }
@@ -69,7 +69,7 @@ var HikePreview = (function () {
     }
     box = /** @type {number[]} */ (JSON.parse(pic.dataset.box || "[]"));
     var s = HikeDraw.fit(c), g = s.g;
-    var w = Math.max(48, box[2] - box[0] + PAD * 2), h = Math.max(48, box[3] - box[1] + PAD * 2), cx = (box[0] + box[2]) / 2, cy = (box[1] + box[3]) / 2;
+    var w = Math.max(24, box[2] - box[0] + PAD * 2), h = Math.max(24, box[3] - box[1] + PAD * 2), cx = (box[0] + box[2]) / 2, cy = (box[1] + box[3]) / 2;
     var k = Math.min(s.w / w, s.h / h);
     g.clearRect(0, 0, s.w, s.h);
     g.drawImage(pic, cx - s.w / k / 2, cy - s.h / k / 2, s.w / k, s.h / k, 0, 0, s.w, s.h);

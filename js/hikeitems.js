@@ -45,18 +45,18 @@ var HikeItems = (function () {
    * unlock list (owner, Dec 17 2026: "Make the color unlock options farther down on the list. They're not that exciting"). Each pack keeps its own colour.
    * @type {{ name: string, hex: string, need: number }[]} */
   var COLOURS = [
-    { name: "Red", hex: "#D21219", need: 0 }, { name: "Orange", hex: "#F07F1A", need: 61000 }, { name: "Yellow", hex: "#F8BA0F", need: 62000 },
-    { name: "Green", hex: "#047A3B", need: 63000 }, { name: "Blue", hex: "#3A9FD8", need: 64000 }, { name: "Indigo", hex: "#3F4AA8", need: 65000 }, { name: "Violet", hex: "#8B4FB0", need: 66000 },
+    { name: "Red", hex: "#D21219", need: 0 }, { name: "Orange", hex: "#F07F1A", need: 62000 }, { name: "Yellow", hex: "#F8BA0F", need: 63000 },
+    { name: "Green", hex: "#047A3B", need: 64000 }, { name: "Blue", hex: "#3A9FD8", need: 65000 }, { name: "Indigo", hex: "#3F4AA8", need: 66000 }, { name: "Violet", hex: "#8B4FB0", need: 67000 },
     // Black, white and 20 more (owner, Dec 17 2026: "They had a black option and a white option for the pack color. Add
     // 20 more color options also"; the 20 and their shades are Claude's picks)
     { name: "Black", hex: "#1d1d1d", need: 0 }, { name: "White", hex: "#ffffff", need: 0 }, // free, like Red (Claude's reading of "they had")
-    { name: "Grey", hex: "#8a8d94", need: 67000 }, { name: "Brown", hex: "#8a4b16", need: 68000 }, { name: "Tan", hex: "#d2b48c", need: 69000 },
-    { name: "Khaki", hex: "#a39a5c", need: 70000 }, { name: "Olive", hex: "#6b6b1f", need: 71000 }, { name: "Lime", hex: "#8cc63f", need: 72000 },
-    { name: "Mint", hex: "#8EE0A8", need: 73000 }, { name: "Teal", hex: "#0f8a8a", need: 74000 }, { name: "Turquoise", hex: "#30c5c0", need: 75000 },
-    { name: "Sky", hex: "#9ad0f0", need: 76000 }, { name: "Navy", hex: "#1c2b5a", need: 77000 }, { name: "Lavender", hex: "#b9a6e0", need: 78000 },
-    { name: "Plum", hex: "#5e2750", need: 79000 }, { name: "Pink", hex: "#f4a7c0", need: 80000 }, { name: "Hot pink", hex: "#e0287d", need: 81000 },
-    { name: "Maroon", hex: "#6e1423", need: 82000 }, { name: "Coral", hex: "#f2735a", need: 83000 }, { name: "Peach", hex: "#f7c59f", need: 84000 },
-    { name: "Gold", hex: "#c9a227", need: 85000 }, { name: "Silver", hex: "#c4c8cf", need: 86000 }
+    { name: "Grey", hex: "#8a8d94", need: 68000 }, { name: "Brown", hex: "#8a4b16", need: 69000 }, { name: "Tan", hex: "#d2b48c", need: 70000 },
+    { name: "Khaki", hex: "#a39a5c", need: 71000 }, { name: "Olive", hex: "#6b6b1f", need: 72000 }, { name: "Lime", hex: "#8cc63f", need: 73000 },
+    { name: "Mint", hex: "#8EE0A8", need: 74000 }, { name: "Teal", hex: "#0f8a8a", need: 75000 }, { name: "Turquoise", hex: "#30c5c0", need: 76000 },
+    { name: "Sky", hex: "#9ad0f0", need: 77000 }, { name: "Navy", hex: "#1c2b5a", need: 78000 }, { name: "Lavender", hex: "#b9a6e0", need: 79000 },
+    { name: "Plum", hex: "#5e2750", need: 80000 }, { name: "Pink", hex: "#f4a7c0", need: 81000 }, { name: "Hot pink", hex: "#e0287d", need: 82000 },
+    { name: "Maroon", hex: "#6e1423", need: 83000 }, { name: "Coral", hex: "#f2735a", need: 84000 }, { name: "Peach", hex: "#f7c59f", need: 85000 },
+    { name: "Gold", hex: "#c9a227", need: 86000 }, { name: "Silver", hex: "#c4c8cf", need: 87000 }
   ];
   /** Accessory categories: one item worn from each (owner, Dec 12 2026: "group them in categories to turn them on or off"). */
   var CATS = [["head", "Head"], ["face", "Face"], ["hands", "Hands"], ["body", "Body"], ["feet", "Feet"], ["back", "On your back"], ["friends", "Friends"], ["weapons", "Weapons"]];
@@ -78,7 +78,10 @@ var HikeItems = (function () {
     { id: "snorkel", name: "Snorkel and fins", cat: "feet", by: "steps", need: 15000, what: "For the wet sections. While you wear them, the animals are sea creatures." },
     { id: "beaver", name: "Beaver", cat: "friends", by: "steps", need: 1000, what: "From the notebook on the Dix trip. Waddles along behind you." }, // owner, Dec 15 2026; unlock = Claude's call
     { id: "partyshark", name: "Shark in a party hat", cat: "friends", by: "steps", need: 6000, what: "Also from the notebook. Swims along behind you, on dry land." }, // owner, Dec 15 2026; unlock = Claude's call
-    { id: "loki", name: "Little Loki", cat: "friends", by: "steps", need: 2000, what: "A little cat that follows you up the trail." },
+    { id: "loki", name: "Little Loki", cat: "friends", by: "steps", need: 2000, what: "A little grey and white cat that follows you up the trail." },
+    // owner, Dec 18 2026: "another pet is Little Loki but with a little mini cat plastic bag poncho (to keep the ticks
+    // off him)". In the game; its unlock is Claude's pick: right after the last accessory, before the pack colours.
+    { id: "lokiponcho", name: "Little Loki in a poncho", cat: "friends", by: "steps", need: 61000, what: "Little Loki in a plastic bag poncho, to keep the ticks off." },
     { id: "rock", name: "Big rock", cat: "hands", by: "steps", need: 16000, what: "Carried out in front of you instead of a pole. No reason." },
     { id: "cape", name: "Cape", cat: "body", by: "steps", need: 17000, what: "Red, flowing behind you. Heroic." },
     { id: "flops", name: "Flip-flops", cat: "feet", by: "steps", need: 18000, what: "Not recommended for the 46. Flip, flop." },
@@ -127,6 +130,9 @@ var HikeItems = (function () {
   // Blades of Chaos: was a step accessory (new idea, Dec 16 2026); owner, Dec 17 2026: "Blades of Chaos can be moved to a
   // virtual peak weapon". The last virtual peak, 46 (Claude's pick, after the Shardblade moved to 1). Still held in both hands.
   GEAR.push({ id: "chaos", name: "Blades of Chaos", cat: "weapons", by: "vpeaks", need: 46, what: "Two flaming blades on chains. Very good at clearing blowdown." });
+  // 50 MORE IDEAS, Dec 18 2026 (owner: "Give me 50 more accessory ideas", "Sketch them and give me a review app"):
+  // drafts, drawn in js/hikeideas.js and js/hikeideas2.js. Unlocks are placeholders after the last one until the owner picks.
+  HikeIdeas.LIST.forEach(function (k, i) { GEAR.push({ id: k.id, name: k.name, cat: k.cat, by: "steps", need: 90000 + i * 1000, what: k.what, draft: true }); });
   // NEW IDEAS, Dec 16 2026 (owner's list): drafts, seen only in developer mode until the owner puts each one in the
   // game. Names are the owner's; taglines, categories and unlocks are Claude's first drafts (the owner edits them in
   // developer mode). Head and face things are drawn facing you, because most avatars are front-facing photos (owner).
