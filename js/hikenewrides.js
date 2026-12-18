@@ -72,7 +72,7 @@ var HikeNewRides = (function () {
       var pitch = frac < 0.04 ? 0 : frac < 0.3 ? -0.55 * Math.cos((frac - 0.04) / 0.26 * Math.PI / 2) : frac > 0.8 && frac < 0.97 ? 0.3 * Math.sin((frac - 0.8) / 0.17 * Math.PI) : 0;
       var roll = frac > 0.45 && frac < 0.65 ? (frac - 0.45) / 0.2 : -1, up = hgt > 0.02;
       if (up) { g.strokeStyle = "#c9ccd1"; g.lineWidth = 1.4; g.beginPath(); for (var s1 = 0; s1 < 6; s1++) { var sx = -60 - ((ms / 3 + s1 * 37) % 140), sy = -10 - hgt * 120 + (s1 - 2.5) * 9; g.moveTo(sx, sy); g.lineTo(sx - 30, sy); } g.stroke(); } // speed streaks
-      g.translate(0, -hgt * (120 + HikeRides.glideNow() * 45)); g.rotate(pitch); // drag a finger up or down to fly higher or lower (owner, Dec 17 2026)
+      g.translate(0, -hgt * (120 + HikeRides.glideNow() * 45)); if (frac > 0.8) HikeRides.settle(); HikeRides.rollAt(g, 14, 40); g.rotate(pitch); // spins and flips with your finger circling (owner, Dec 18 2026) // drag a finger up or down to fly higher or lower (owner, Dec 17 2026)
       if (roll >= 0) { g.translate(0, -12); g.scale(1, Math.cos(roll * Math.PI * 2)); g.translate(0, 12); } // a barrel roll
       if (!up) { g.fillStyle = INK; [-22, 14].forEach(function (x) { g.beginPath(); g.arc(x, -4, 3.5, 0, Math.PI * 2); g.fill(); }); g.strokeStyle = INK; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-22, -8); g.lineTo(-22, -4); g.moveTo(14, -8); g.lineTo(14, -4); g.stroke(); } // wheels down on the trail
       g.beginPath(); g.moveTo(-36, -14); g.lineTo(26, -16); g.quadraticCurveTo(38, -12, 26, -8); g.lineTo(-34, -8); g.closePath(); paint(g, "#c9ccd1", 1.4);
