@@ -22,43 +22,91 @@ var Stats = (function () {
     return out;
   }
 
-  // Coldest and hottest hike (owner, Dec 18 2026): of this hiker's past trips with a full date, the lowest summit low and
-  // the highest summit high, from the same Open-Meteo summit estimates the trip cards show (Weather.forTrip; each trip's
-  // answer is kept on the phone, so this asks once per trip). The rows fill in when the answers arrive; tap one to open
-  // that trip. Trips are asked 3 at a time.
-  /** @param {Id} personId @param {Id[]} tripIds @param {HTMLElement} coldRow @param {HTMLElement} hotRow */
-  function extremes(personId, tripIds, coldRow, hotRow) {
+  // Weather records (owner, Dec 18 2026): coldest (lowest summit low), hottest (highest summit high), wettest (most rain
+  // and melted snow over the trip's days) and snowiest (most new snow) of this hiker's past trips with a full date, from
+  // the same Open-Meteo summit estimates the trip cards show (Weather.forTrip; each trip's answer is kept on the phone,
+  // so this asks once per trip, 3 at a time). The rows fill in when the answers arrive; tap one to open that trip.
+  /** @typedef {{ t: Trip, v: number, peak: string }} Rec */
+  /** @param {Id} personId @param {Id[]} tripIds @param {Record<"cold" | "hot" | "wet" | "snow", HTMLElement>} rows */
+  function extremes(personId, tripIds, rows) {
     var list = tripIds.map(function (id) { return Data.state.trips.filter(function (t) { return t.id === id && t.deleted !== "Y"; })[0]; })
       .filter(function (t) { return !!t && !U.isPlan(t) && !!Weather.question(t); });
-    /** @type {{ t: Trip, v: number, peak: string } | null} */ var cold = null;
-    /** @type {{ t: Trip, v: number, peak: string } | null} */ var hot = null;
+    /** @type {Record<string, Rec | null>} */ var best = { cold: null, hot: null, wet: null, snow: null };
     var next = 0;
-    /** @param {HTMLElement} rowEl @param {{ t: Trip, v: number, peak: string } | null} x */
-    function show(rowEl, x) {
+    /** @param {HTMLElement} rowEl @param {Rec | null} x @param {(v: number) => string} fmt */
+    function show(rowEl, x, fmt) {
       var b = rowEl.querySelector("b");
       if (!b) return;
       if (!x) { rowEl.remove(); return; }
       var r = x;
-      b.textContent = Math.round(r.v) + "° · " + U.peak(r.peak).short + ", " + U.niceDate(r.t.start);
+      b.textContent = fmt(r.v) + " · " + U.peak(r.peak).short + ", " + U.niceDate(r.t.start);
       rowEl.onclick = function () { TripCard.open(r.t.id, personId); };
       rowEl.classList.add("tappable"); rowEl.setAttribute("role", "button"); rowEl.tabIndex = 0;
       rowEl.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); TripCard.open(r.t.id, personId); } };
+    }
+    /** @param {string} k @param {Trip} t @param {number} v @param {string} peak @param {boolean} low */
+    function offer(k, t, v, peak, low) {
+      var cur = best[k];
+      if (typeof v === "number" && isFinite(v) && (!cur || (low ? v < cur.v : v > cur.v))) best[k] = { t: t, v: v, peak: peak };
     }
     /** @returns {Promise<void>} */
     function lane() {
       if (next >= list.length) return Promise.resolve();
       var t = /** @type {Trip} */ (list[next++]);
       return Weather.forTrip(t).then(function (w) {
+        var wet = 0, snow = 0;
         w.days.forEach(function (d) {
-          if (!cold || d.lo < cold.v) cold = { t: t, v: d.lo, peak: w.peak };
-          if (!hot || d.hi > hot.v) hot = { t: t, v: d.hi, peak: w.peak };
+          offer("cold", t, d.lo, w.peak, true); offer("hot", t, d.hi, w.peak, false);
+          wet += d.rain || 0; snow += d.snow || 0;
         });
+        if (wet > 0) offer("wet", t, wet, w.peak, false);
+        if (snow > 0) offer("snow", t, snow, w.peak, false);
       }, function () { /* no answer for this trip (no signal): leave it out */ }).then(lane);
     }
+    if (!list.length) { Object.keys(rows).forEach(function (k) { /** @type {Record<string, HTMLElement>} */ (rows)[k].remove(); }); return; }
     var lanes = [];
     for (var i = 0; i < Math.min(3, list.length); i++) lanes.push(lane());
-    if (!list.length) { coldRow.remove(); hotRow.remove(); return; }
-    Promise.all(lanes).then(function () { show(coldRow, cold); show(hotRow, hot); });
+    /** @param {number} v */ function deg(v) { return Math.round(v) + "°"; }
+    /** @param {number} v */ function inch(v) { return (v < 10 ? v.toFixed(1) : String(Math.round(v))) + " in"; }
+    Promise.all(lanes).then(function () {
+      show(rows.cold, best.cold, deg); show(rows.hot, best.hot, deg); show(rows.wet, best.wet, inch); show(rows.snow, best.snow, inch);
+    });
+  }
+
+  // Miles hiked and feet climbed (owner, Dec 18 2026), an estimate: for each trip, every hike group (data/plangroups.js,
+  // the owner's AllTrails routes) that the hiker climbed at least one peak of counts once, with that route's round-trip
+  // miles and gain. A trip that took a different or shorter route still counts the group's route.
+  /** @param {Id} personId @returns {{ miles: number, gain: number }} */
+  function distance(personId) {
+    /** @type {Record<string, boolean>} */ var seen = {};
+    var miles = 0, gain = 0;
+    Rules.climbsOf(Data.state, personId).forEach(function (c) {
+      PLAN_GROUPS.forEach(function (g) {
+        var k = c.trip + "|" + g.id;
+        if (seen[k] || !g.miles || g.peaks.indexOf(c.peak) < 0) return;
+        seen[k] = true; miles += g.miles; gain += g.gain || 0;
+      });
+    });
+    return { miles: miles, gain: gain };
+  }
+
+  // Favorite month (owner, Dec 18 2026): the month with the most hiking days (dates that name a month); ties all show.
+  var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  /** @param {Climb[]} cs @returns {string} */
+  function favMonth(cs) {
+    /** @type {Record<string, boolean>} */ var days = {};
+    /** @type {number[]} */ var n = MONTHS.map(function () { return 0; });
+    cs.forEach(function (c) {
+      var p = Rules.precisionOf(c.date);
+      if (p !== "day" && p !== "month") return;
+      var key = c.date + (p === "month" ? "|" + c.trip : ""); // a month-only date: one day per trip
+      if (days[key]) return;
+      days[key] = true; n[Number(c.date.slice(5, 7)) - 1]++;
+    });
+    var top = Math.max.apply(null, n);
+    if (!top) return "";
+    var names = MONTHS.filter(function (m, i) { return n[i] === top; });
+    return names.join(" and ") + " (" + top + " day" + (top > 1 ? "s" : "") + ")";
   }
 
   /** @param {Id} personId */
@@ -86,8 +134,9 @@ var Stats = (function () {
     var yearList = Object.keys(years).sort();
     var maxC = Math.max.apply(null, yearList.map(function (y) { return years[y].climbs; }).concat([1]));
 
-    var coldRow = row("Coldest hike", "…"), hotRow = row("Hottest hike", "…");
-    extremes(personId, Object.keys(trips), coldRow, hotRow);
+    var wx = { cold: row("Coldest hike", "…"), hot: row("Hottest hike", "…"), wet: row("Wettest hike", "…"), snow: row("Snowiest hike", "…") };
+    extremes(personId, Object.keys(trips), wx);
+    var far = distance(personId), fav = favMonth(cs);
 
     return h("div", { class: "stats mt" },
       row("Peaks bagged", st.count + " / 46"),
@@ -101,7 +150,10 @@ var Stats = (function () {
       firstWinter ? row("First winter peak", peakOn(firstWinter)) : null,
       most && st.tally[most] > 1 ? row("Most climbed", U.peak(most).short + " ×" + st.tally[most]) : null,
       buddy ? row("Most trips with", App.person(buddy).name + " (" + Object.keys(partners[buddy]).length + ")") : null,
-      coldRow, hotRow,
+      far.miles ? row("Miles hiked", "about " + Math.round(far.miles).toLocaleString("en-US")) : null,
+      far.gain ? row("Feet climbed", "about " + (Math.round(far.gain / 100) * 100).toLocaleString("en-US")) : null,
+      fav ? row("Favorite month", fav) : null,
+      wx.cold, wx.hot, wx.wet, wx.snow,
       yearList.length ? h("h3", { class: "mt caps" }, "By year") : null,
       yearList.map(function (y) {
         return h("div", { class: "year-row" }, h("span", null, y),
@@ -109,7 +161,7 @@ var Stats = (function () {
           h("b", null, years[y].firsts + " new · " + years[y].climbs + " climbs"));
       }),
       // Open-Meteo's licence asks for this credit next to its data (coldest / hottest hike).
-      h("p", { class: "fine mt" }, "Coldest and hottest: summit estimates. ",
+      h("p", { class: "fine mt" }, "Miles and feet: each hike group's AllTrails route, once per trip. Weather: summit estimates. ",
         h("a", { href: "https://open-meteo.com/", target: "_blank", rel: "noopener" }, "Weather data by Open-Meteo.com")));
   }
   return { view: view };
