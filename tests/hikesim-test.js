@@ -56,7 +56,7 @@ for (let i = 0; i < 40; i++) {
   firsts.push(ids[0]);
   C.KINDS.forEach(k => { const a = C.options(k, i); ok(a.length === 3 && new Set(a.map(c => c.id)).size === 3 && (k !== "bear" || a[0].id === "ride"), k + " " + i + ": 3 choices" + (k === "bear" ? ", ride first" : "")); });
 }
-ok(new Set(firsts.slice(0, 18)).size === 18 && firsts[18] === firsts[0], "the first choice goes through all 18 others in turn, then starts over");
+ok(new Set(firsts.slice(0, 19)).size === 19 && firsts[19] === firsts[0], "the first choice goes through all 19 others in turn, then starts over");
 
 console.log(fails ? fails + " FAILED" : "ALL GOOD");
 process.exit(fails ? 1 : 0);
