@@ -9,13 +9,23 @@
 var HikePreview = (function () {
   "use strict";
   var SIZE = 420, FOOT = 330, PAD = 6; // the off-screen canvas, where the boots stand, the margin round the item (px)
-  /** @type {Object<string, HTMLCanvasElement>} */ var made = {}; // drawn once per item, then reused
+  /** @typedef {{ W: number, H: number, k: number, x: number, y: number }} View */
+  /** @type {Object<string, number[]>} */ var boxes = {}; // where each item sits, found once at the game's size
+  /** @type {Object<string, HTMLCanvasElement>} */ var made = {}; // each item's sharp picture per tile size, then reused
 
   var GHOST = "rgba(0,0,0,0)"; // the hiker's own lines in the previews: invisible, so nothing of the stick figure shows or covers the item
-  /** the hiker, wearing only gear, standing on a flat trail, in GHOST ink @param {string[]} gear */
-  function draw(gear) {
-    var c = document.createElement("canvas"); c.width = SIZE; c.height = SIZE;
+  /** A blank canvas, zoomed in on the item when a view is given (W x H pixels showing the game's drawing at k times
+   * its size, x and y at the top left), else SIZE x SIZE at the game's own size.
+   * @param {View} [v] @returns {[HTMLCanvasElement, CanvasRenderingContext2D]} */
+  function blank(v) {
+    var c = document.createElement("canvas"); c.width = v ? v.W : SIZE; c.height = v ? v.H : SIZE;
     var g = /** @type {CanvasRenderingContext2D} */ (c.getContext("2d"));
+    if (v) g.setTransform(v.k, 0, 0, v.k, -v.x * v.k, -v.y * v.k);
+    return [c, g];
+  }
+  /** the hiker, wearing only gear, standing on a flat trail, in GHOST ink @param {string[]} gear @param {View} [v] */
+  function draw(gear, v) {
+    var cg = blank(v), c = cg[0], g = cg[1];
     /** @param {number} ft @returns {[number, number]} */
     function xy(ft) { return [SIZE / 2 + (ft - 1000) * 1.6, FOOT]; }
     g.save(); g.lineCap = "round"; g.lineJoin = "round";
@@ -27,12 +37,12 @@ var HikePreview = (function () {
     g.restore();
     return c;
   }
-  /** a weapon on its own, where it sits on the hiker's back, or null for anything else @param {string} id */
-  function weapon(id) {
+  /** a weapon on its own, where it sits on the hiker's back, or null for anything else */
+  /** @param {string} id @param {View} [v] */
+  function weapon(id, v) {
     var w = id === "blade" || HikeWeapons.LIST.some(function (k) { return k.id === id; });
     if (!w) return null;
-    var c = document.createElement("canvas"); c.width = SIZE; c.height = SIZE;
-    var g = /** @type {CanvasRenderingContext2D} */ (c.getContext("2d"));
+    var cg = blank(v), c = cg[0], g = cg[1];
     g.save(); g.lineCap = "round"; g.lineJoin = "round"; g.translate(SIZE / 2, FOOT);
     if (id === "blade") HikeKit.blade(g, [0, -46]); else HikeWeapons.back(g, [0, -46], [id]); // the hiker's neck (js/hikehiker.js)
     g.restore();
@@ -40,8 +50,8 @@ var HikePreview = (function () {
   }
   /** Keep only what the item added: clear every pixel of a that matches b (the backpack). @param {HTMLCanvasElement} a @param {HTMLCanvasElement} b */
   function only(a, b) {
-    var ga = /** @type {CanvasRenderingContext2D} */ (a.getContext("2d")), ia = ga.getImageData(0, 0, SIZE, SIZE), A = ia.data;
-    var B = /** @type {CanvasRenderingContext2D} */ (b.getContext("2d")).getImageData(0, 0, SIZE, SIZE).data;
+    var ga = /** @type {CanvasRenderingContext2D} */ (a.getContext("2d")), ia = ga.getImageData(0, 0, a.width, a.height), A = ia.data;
+    var B = /** @type {CanvasRenderingContext2D} */ (b.getContext("2d")).getImageData(0, 0, a.width, a.height).data;
     for (var i = 0; i < A.length; i += 4)
       if (Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]) + Math.abs(A[i + 3] - B[i + 3]) <= 40) A[i + 3] = 0;
     ga.putImageData(ia, 0, 0);
@@ -55,24 +65,32 @@ var HikePreview = (function () {
     }
     return x1 < 0 ? null : [x0, y0, x1, y1];
   }
-  /** the item's picture, cropped, drawn into a tile's canvas @param {HTMLCanvasElement} c @param {string} id @param {number} [tries] */
+  /** The item's picture, drawn into a tile's canvas. It is found once at the game's own size, then drawn again
+   * zoomed in, at the tile's real pixel size, so it stays sharp (owner, Dec 18 2026: "Why do the preview images look
+   * so pixelated?": they used to be the small game-size picture stretched up to fill the tile).
+   * @param {HTMLCanvasElement} c @param {string} id @param {number} [tries] */
   function show(c, id, tries) {
-    var pic = made[id], box;
-    if (!pic) {
-      pic = weapon(id) || draw([id]);
+    var box = boxes[id];
+    if (!box) {
+      var pic = weapon(id) || draw([id]);
       if (!weapon(id)) only(pic, draw([]));
       var d = bounds(pic);
       // nothing drawn yet: a picture (the beaver, the shark) may still be loading, so try again a few times
-      if (!d && (tries || 0) < 6) setTimeout(function () { if (c.isConnected) show(c, id, (tries || 0) + 1); }, 300);
-      else made[id] = pic;
-      pic.dataset.box = JSON.stringify(d || [SIZE / 2 - 40, FOOT - 90, SIZE / 2 + 40, FOOT]);
+      if (!d && (tries || 0) < 6) { setTimeout(function () { if (c.isConnected) show(c, id, (tries || 0) + 1); }, 300); }
+      box = d || [SIZE / 2 - 40, FOOT - 90, SIZE / 2 + 40, FOOT];
+      if (d || (tries || 0) >= 6) boxes[id] = box;
     }
-    box = /** @type {number[]} */ (JSON.parse(pic.dataset.box || "[]"));
-    var s = HikeDraw.fit(c), g = s.g;
-    var w = Math.max(24, box[2] - box[0] + PAD * 2), h = Math.max(24, box[3] - box[1] + PAD * 2), cx = (box[0] + box[2]) / 2, cy = (box[1] + box[3]) / 2;
-    var k = Math.min(s.w / w, s.h / h);
-    g.clearRect(0, 0, s.w, s.h);
-    g.drawImage(pic, cx - s.w / k / 2, cy - s.h / k / 2, s.w / k, s.h / k, 0, 0, s.w, s.h);
+    HikeDraw.fit(c); // sizes the canvas to the tile in real screen pixels
+    var W = c.width, H = c.height, key = id + "@" + W + "x" + H, out = made[key];
+    if (!out) {
+      var w = Math.max(24, box[2] - box[0] + PAD * 2), h = Math.max(24, box[3] - box[1] + PAD * 2);
+      var k = Math.min(W / w, H / h), v = { W: W, H: H, k: k, x: (box[0] + box[2]) / 2 - W / k / 2, y: (box[1] + box[3]) / 2 - H / k / 2 };
+      out = weapon(id, v) || draw([id], v);
+      if (!weapon(id)) only(out, draw([], v));
+      if (boxes[id]) made[key] = out;
+    }
+    var g = /** @type {CanvasRenderingContext2D} */ (c.getContext("2d"));
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.drawImage(out, 0, 0);
   }
   return { show: show };
 })();
