@@ -61,7 +61,7 @@ var HikeSheet = (function () {
       pic.dataset.pack = k.id; pics.push(pic);
       var on = l.pack === k.id;
       return h("button", { type: "button", class: "gear-tile" + (on ? " on" : ""), "aria-pressed": String(on), title: k.what,
-        onclick: function () { HikeGear.setPack(k.id); redo(); } }, pic, h("b", null, k.name));
+        onclick: function () { HikeGear.setPack(k.id); redo(); } }, pic, h("b", null, HikeLines.name(k.id) || k.name)); // a name from the private sheet, if any
     }));
     requestAnimationFrame(function () { pics.forEach(function (c) { var id = c.dataset.pack || "fanny"; HikeHiker.packPreview(c, id, HikeGear.packColour(l, id)); }); });
     var colours = h("div", { class: "gear-colours" }, HikeItems.COLOURS.filter(HikeGear.colourOpen).map(function (k) {
@@ -122,7 +122,7 @@ var HikeSheet = (function () {
     /** the packs and colours still to unlock (not the free ones) @returns {Unlock[]} */
     function packUnlocks() {
       /** @type {Unlock[]} */ var pc = [];
-      HikeItems.PACKS.forEach(function (k) { if (k.need) pc.push({ name: k.name, kind: "Pack", by: k.by, need: k.need }); });
+      HikeItems.PACKS.forEach(function (k) { if (k.need) pc.push({ name: HikeLines.name(k.id) || k.name, kind: "Pack", by: k.by, need: k.need }); });
       HikeItems.COLOURS.forEach(function (k) { if (k.need) pc.push({ name: k.name, kind: "Pack colour", by: "steps", need: k.need }); });
       return pc;
     }

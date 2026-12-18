@@ -356,15 +356,26 @@ var HikePowers = (function () {
   // Fliers (hang glider, jet, balloon, eagle, dragon, UFO): drag a finger up or down the picture to fly higher or lower (owner, Dec 17 2026). Returns the
   // clean-up. 150 px of drag = the whole range (Claude's number).
   /** @param {HTMLElement} el @returns {() => void} */
+  // Circling the finger spins and flips the flier (owner, Dec 18 2026): every bit of finger movement (8 px or more) has
+  // a direction; the turn is how far that direction has swung round, added up. A straight drag up or down doesn't
+  // swing at all, and a sharp U-turn (over about 70 degrees at once) is a change of mind, not a circle, so it's skipped.
   function steerBy(el) {
-    var y0 = 0, v0 = 0, v = 0, down = false;
-    HikeRides.steer(0);
-    /** @param {PointerEvent} e */ function dn(e) { down = true; y0 = e.clientY; v0 = v; }
-    /** @param {PointerEvent} e */ function mv(e) { if (!down) return; v = Math.max(-1, Math.min(1, v0 + (y0 - e.clientY) / 150)); HikeRides.steer(v); }
-    function up() { down = false; }
+    var y0 = 0, v0 = 0, v = 0, down = false, lx = 0, ly = 0, dir = NaN, turn = 0;
+    HikeRides.steer(0); HikeRides.spinTo(0, true);
+    /** @param {PointerEvent} e */ function dn(e) { down = true; y0 = e.clientY; v0 = v; lx = e.clientX; ly = e.clientY; dir = NaN; }
+    /** @param {PointerEvent} e */ function mv(e) {
+      if (!down) return;
+      v = Math.max(-1, Math.min(1, v0 + (y0 - e.clientY) / 150)); HikeRides.steer(v);
+      var dx = e.clientX - lx, dy = e.clientY - ly;
+      if (dx * dx + dy * dy < 64) return;
+      var a = Math.atan2(dy, dx);
+      if (!isNaN(dir)) { var d = a - dir; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; if (Math.abs(d) < 1.2) { turn += d; HikeRides.spinTo(turn); } }
+      dir = a; lx = e.clientX; ly = e.clientY;
+    }
+    function up() { if (down) { HikeRides.settle(); turn = Math.round(turn / (Math.PI * 2)) * Math.PI * 2; } down = false; }
     el.addEventListener("pointerdown", dn); window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
     var was = el.style.touchAction; el.style.touchAction = "none";
-    return function () { el.removeEventListener("pointerdown", dn); window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); el.style.touchAction = was; HikeRides.steer(0); };
+    return function () { el.removeEventListener("pointerdown", dn); window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); el.style.touchAction = was; HikeRides.steer(0); HikeRides.spinTo(0, true); };
   }
   // Helicopter: straight to the next summit (or the car after the last one). The only Peak Power-up that stops the hike
   // counting for the badge (owner).

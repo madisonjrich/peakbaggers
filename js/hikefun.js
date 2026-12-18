@@ -283,23 +283,37 @@ var HikeFun = (function () {
   /** @param {CanvasRenderingContext2D} g @param {(ft: number) => [number, number]} xy @param {number} ftNow @param {string[]} wear @param {number} step */
   function follow(g, xy, ftNow, wear, step) {
     if (has(wear, "beaver") || has(wear, "partyshark")) { doodlePet(g, xy, ftNow, has(wear, "beaver") ? "beaver" : "partyshark", step); return; }
-    var who = has(wear, "loki") ? "loki" : has(wear, "llama") ? "llama" : has(wear, "babymoose") ? "babymoose" : "";
+    var poncho = has(wear, "lokiponcho"); // Little Loki in his tick poncho (owner, Dec 18 2026)
+    var who = has(wear, "loki") || poncho ? "loki" : has(wear, "llama") ? "llama" : has(wear, "babymoose") ? "babymoose" : "";
     if (!who) return;
     var back = who === "loki" ? 16 : who === "llama" ? 34 : 28, p = xy(ftNow - back), q = xy(ftNow - back + 3);
     g.save(); g.translate(p[0], p[1]); g.rotate(Math.atan2(q[1] - p[1], q[0] - p[0]));
     g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = INK;
     var s = step % 2 ? 3 : -3;
-    if (who === "loki") { // a little black and white cat, tail up (owner, Dec 17 2026: "Make Loki black and white"): black
-      // coat, white chest, white muzzle, white paws
-      var K = "#1d1d1d";
+    if (who === "loki") { // a little grey and white cat, tail up (owner, Dec 18 2026: "Little Loki needs to be a gray and
+      // white cat"; Dec 17 it was black and white): grey coat, white chest, white muzzle, white paws
+      var K = "#8a8f96";
       g.lineWidth = 1.6; g.beginPath(); g.moveTo(-6, -6); g.lineTo(-6 + s * 0.6, 0); g.moveTo(5, -6); g.lineTo(5 - s * 0.6, 0); g.stroke();
       g.fillStyle = PAPER; [[-6 + s * 0.6, 0], [5 - s * 0.6, 0]].forEach(function (f) { g.beginPath(); g.arc(f[0], f[1] - 0.6, 1.4, 0, Math.PI * 2); g.fill(); g.lineWidth = 0.6; g.stroke(); }); // white paws
       g.beginPath(); g.ellipse(0, -8, 8, 4, 0, 0, Math.PI * 2); paint(g, K, 1.2);
       g.beginPath(); g.ellipse(5.5, -7, 2.6, 2.8, 0, 0, Math.PI * 2); g.fillStyle = PAPER; g.fill(); // white chest
+      // a white patch on his back near the hips (owner, Dec 18 2026: "Loki needs another white spot towards the back"),
+      // clipped to his body so it stays inside the outline
+      g.save(); g.beginPath(); g.ellipse(0, -8, 8, 4, 0, 0, Math.PI * 2); g.clip();
+      g.beginPath(); g.ellipse(-4, -10.5, 2.8, 2.2, -0.2, 0, Math.PI * 2); g.fillStyle = PAPER; g.fill(); g.restore();
+      g.beginPath(); g.ellipse(0, -8, 8, 4, 0, 0, Math.PI * 2); g.lineWidth = 1.2; g.strokeStyle = INK; g.stroke();
       g.beginPath(); g.arc(9, -12, 3.6, 0, Math.PI * 2); paint(g, K, 1.2);
       g.fillStyle = K; g.beginPath(); g.moveTo(7, -15); g.lineTo(7.5, -19); g.lineTo(9.5, -15.5); g.moveTo(10, -15.5); g.lineTo(12, -18.5); g.lineTo(12, -14); g.fill(); g.stroke();
       g.fillStyle = PAPER; g.beginPath(); g.ellipse(10.8, -10.6, 1.9, 1.4, 0, 0, Math.PI * 2); g.fill(); // white muzzle
       g.strokeStyle = K; g.lineWidth = 2; g.beginPath(); g.moveTo(-7, -9); g.quadraticCurveTo(-14, -12, -12, -20); g.stroke();
+      if (poncho) { // owner, Dec 18 2026: "Little Loki but with a little mini cat plastic bag poncho (to keep the ticks off
+        // him)": a see-through plastic bag over his back, a hole for the head, crinkles, a tie at the neck
+        g.beginPath(); g.moveTo(7, -12); g.quadraticCurveTo(0, -15, -9, -11); g.lineTo(-10, -4); g.quadraticCurveTo(-1, -2.5, 7.5, -4.5); g.closePath();
+        g.fillStyle = "rgba(225, 235, 245, .7)"; g.fill(); g.strokeStyle = "#7d8590"; g.lineWidth = 0.9; g.stroke();
+        g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = 0.8; g.beginPath(); g.moveTo(-6, -11); g.lineTo(-4, -6); g.moveTo(-1, -12.5); g.lineTo(0, -7); g.moveTo(3.5, -12); g.lineTo(4.5, -7.5); g.stroke();
+        g.strokeStyle = "#7d8590"; g.lineWidth = 0.6; g.beginPath(); g.moveTo(-7.5, -4.2); g.lineTo(-8.5, -2.5); g.moveTo(-3, -3.4); g.lineTo(-3.5, -1.5); g.moveTo(2, -3.4); g.lineTo(2.5, -1.5); g.stroke(); // ragged hem
+        g.fillStyle = GOLD; g.beginPath(); g.arc(7, -9.5, 1, 0, Math.PI * 2); g.fill(); // the twist tie at the neck
+      }
     } else if (who === "llama") { // white llama, long neck, carrying your pack
       g.lineWidth = 2.2; g.beginPath(); g.moveTo(-10, -18); g.lineTo(-10 + s, 0); g.moveTo(-5, -18); g.lineTo(-5 - s, 0); g.moveTo(7, -18); g.lineTo(7 - s, 0); g.moveTo(11, -18); g.lineTo(11 + s, 0); g.stroke();
       g.beginPath(); g.ellipse(0, -21, 14, 6, 0, 0, Math.PI * 2); paint(g, "#f4efe2", 1.6);

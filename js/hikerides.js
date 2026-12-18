@@ -24,6 +24,21 @@ var HikeRides = (function () {
   var glide = 0; // the hang glider's height from your finger, -1 (low) .. 1 (high) (js/hikepowers.js sets it)
   /** @param {number} v */
   function steer(v) { glide = Math.max(-1, Math.min(1, v)); }
+  // Spins and flips (owner, Dec 18 2026: "The flying peak power-ups should spin around and flip based on your finger
+  // circles when you're dragging up and down"): circle your finger and the flier turns with it, the same way round
+  // (clockwise = a forward flip). Let go part way and it finishes the turn it's nearest to, so it always comes out
+  // upright. js/hikepowers.js sets the angle; each drawing eases toward it.
+  var turn = 0, turned = 0;
+  /** where your finger's circling has turned the flier (radians, + clockwise) @param {number} a @param {boolean} [now] jump there (a new ride) */
+  function spinTo(a, now) { turn = a; if (now) turned = a; }
+  /** finger lifted: finish the nearest whole turn */
+  function settle() { turn = Math.round(turn / (Math.PI * 2)) * Math.PI * 2; }
+  /** the flier's turn for this drawing, easing toward the finger @returns {number} */
+  function rollNow() { turned += (turn - turned) * 0.3; if (Math.abs(turn - turned) < 0.002) turned = turn; return turned; }
+  /** Turn the drawing about a point h px above where it is now (the middle of the flier). It rises by up to r px while
+   * it's turned (r = about its size), so the turning flier never swings down into the mountain (owner's rule: the
+   * mountain is solid ground). @param {CanvasRenderingContext2D} g @param {number} h @param {number} r */
+  function rollAt(g, h, r) { var a = rollNow(); if (a) { g.translate(0, -h - r * Math.abs(Math.sin(a / 2))); g.rotate(a); g.translate(0, h); } }
   var FUSE = 0.18; // the cannon's fuse: this much of the ride, before it fires
   // Rocket shoes (owner, Dec 17 2026: "shouldn't glide along the trail. Launch before you move forward, and stop moving
   // forward as soon as you land"): you only move while you're up, from lift-off (12% in) to touch-down (86%).
@@ -134,6 +149,7 @@ var HikeRides = (function () {
     // Everything that flies goes up and down the screen with a finger dragged up and down it, and still comes down on
     // time (owner, Dec 17 2026: "Up-down drag should move it up and down the screen"; env() is 0 at the start and end)
     if (FLY.indexOf(kind) >= 0 && kind !== "glider") g.translate(0, -env(f) * glide * 45);
+    if (FLY.indexOf(kind) >= 0 && f > 0.85) settle(); // coming in to land: finish the turn, upright for touch-down
     if (kind === "zip") { // hanging under the trolley (the cable itself: cable() below, drawn by js/hikedraw.js)
       g.strokeStyle = "#5b5f66"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, -HANG); g.lineTo(-3, -58); g.stroke();
       g.save(); g.translate(0, -HANG); g.beginPath(); g.arc(0, -4, 4, 0, Math.PI * 2); paint(g, "#F8BA0F", 1.2); g.restore();
@@ -167,7 +183,7 @@ var HikeRides = (function () {
     }
     if (kind === "jetpack") { // the Jetpack Peak Power-up (owner, Dec 17 2026): up off the trail on two big flames, along, and down
       var e = f < 0.2 ? f / 0.2 : f > 0.8 ? (1 - f) / 0.2 : 1; y = 80 * e * e * (3 - 2 * e);
-      g.translate(0, -y);
+      g.translate(0, -y); rollAt(g, 25, 40); // spins and flips with your finger circling (owner, Dec 18 2026)
       var fl = (y > 2 ? 16 : 6) + Math.sin(ms / 40) * 3; // the flames, big while flying
       [-24, -19].forEach(function (dx) {
         g.fillStyle = "#F07F1A"; g.beginPath(); g.moveTo(dx - 3, -26); g.lineTo(dx, -26 + fl); g.lineTo(dx + 3, -26); g.closePath(); g.fill();
@@ -187,6 +203,7 @@ var HikeRides = (function () {
       // down, but make sure it still lands back on time"): env() still brings you down to the trail as the time runs out.
       y = arc(Math.min(1, f * 1.6), 70) * (f > 0.6 ? 1 - (f - 0.6) / 0.4 : 1);
       g.translate(0, -env(f) * Math.max(8, Math.min(120, 60 + y * 0.6 + glide * 70))); // the wing is held over your head
+      rollAt(g, 60, 60); // loops with your finger circling
       g.beginPath(); g.moveTo(-50, -62); g.lineTo(54, -66); g.lineTo(6, -82); g.closePath(); paint(g, "#D21219", 1.6);
       g.lineWidth = 1.2; g.beginPath(); g.moveTo(4, -70); g.lineTo(4, -48); g.moveTo(-6, -48); g.lineTo(14, -48); g.stroke();
       me(g, { cheer: true, pose: 1 }); return;
@@ -199,7 +216,7 @@ var HikeRides = (function () {
     }
     if (kind === "hotair") { // in a basket under a striped balloon
       y = 12 + 48 * env(f) + arc(f, 110); // basket on the ground at the start and end (its floor is 12 px under you)
-      g.translate(0, -y);
+      g.translate(0, -y); rollAt(g, 45, 70); // spins and flips with your finger circling (owner, Dec 18 2026)
       g.beginPath(); g.rect(-14, -4, 28, 16); paint(g, "#b98b4e", 1.6);
       g.lineWidth = 1; g.beginPath(); g.moveTo(-13, -4); g.lineTo(-24, -70); g.moveTo(13, -4); g.lineTo(24, -70); g.stroke();
       g.beginPath(); g.arc(0, -104, 42, 0, Math.PI * 2); g.save(); g.clip();
@@ -218,7 +235,7 @@ var HikeRides = (function () {
       g.rotate(tilt); g.translate(0, -y); me(g, { cheer: true, pose: pose }); return;
     }
     if (kind === "eagle") { // an eagle has your pack in its feet
-      y = 40 * env(f) + arc(f, 120); g.translate(0, -y);
+      y = 40 * env(f) + arc(f, 120); g.translate(0, -y); rollAt(g, 40, 50); // spins and flips with your finger circling
       me(g, { cheer: false, pose: 1 });
       var flap = Math.sin(ms / 110) * 18;
       g.translate(-8, -72);
@@ -238,7 +255,7 @@ var HikeRides = (function () {
       return;
     }
     if (kind === "dragon") { // riding a green dragon, wings beating, flying along the slope (its tail stays out of the hill)
-      y = 40 * env(f) + arc(f, 120); g.rotate(tilt); g.translate(0, -y);
+      y = 40 * env(f) + arc(f, 120); g.rotate(tilt); g.translate(0, -y); rollAt(g, 25, 60); // spins and flips with your finger circling
       var w = Math.sin(ms / 140) * 22;
       g.beginPath(); g.moveTo(-60, -10); g.quadraticCurveTo(-30, -30, 0, -24); g.quadraticCurveTo(26, -22, 36, -40); g.lineTo(52, -42); g.lineTo(50, -34); g.lineTo(38, -32); g.quadraticCurveTo(26, -6, 0, -8); g.quadraticCurveTo(-30, -6, -60, -10); paint(g, "#047A3B", 1.8);
       g.beginPath(); g.moveTo(-10, -22); g.quadraticCurveTo(-26, -60 - w, -50, -64 - w); g.quadraticCurveTo(-30, -40, -20, -20); paint(g, "#2f8f55", 1.4);
@@ -257,7 +274,7 @@ var HikeRides = (function () {
     g.beginPath(); g.ellipse(0, 0, 40, 9, 0, 0, Math.PI * 2); paint(g, "#9aa0a8", 1.8);
     g.beginPath(); g.ellipse(0, -6, 16, 12, 0, Math.PI, 0); paint(g, "#cfe6f5", 1.4);
     g.restore();
-    g.translate(0, -up * 130); g.rotate(Math.sin(ms / 300) * 0.3 * up); me(g, { cheer: up > 0, pose: 0 });
+    g.translate(0, -up * 130); rollAt(g, 25, 30); g.rotate(Math.sin(ms / 300) * 0.3 * up); me(g, { cheer: up > 0, pose: 0 }); // you spin and flip in the beam with your finger
   }
   // The little green alien, up out of the UFO's dome (pop 0..1) and waving.
   /** @param {CanvasRenderingContext2D} g @param {number} pop @param {number} ms */
@@ -353,5 +370,5 @@ var HikeRides = (function () {
     }
     g.restore();
   }
-  return { flies: flies, glideNow: glideNow, steer: steer, fired: fired, cable: cable, shoes: shoes, worms: worms, has: has, draw: draw, lift: lift, spin: spin, under: under, unicycle: unicycle };
+  return { flies: flies, glideNow: glideNow, steer: steer, spinTo: spinTo, settle: settle, rollAt: rollAt, fired: fired, cable: cable, shoes: shoes, worms: worms, has: has, draw: draw, lift: lift, spin: spin, under: under, unicycle: unicycle };
 })();

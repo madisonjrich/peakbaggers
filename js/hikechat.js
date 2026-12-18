@@ -20,6 +20,10 @@ var HikeChat = (function () {
     { id: "bow", label: "Bow deeply", secs: 2.2, you: "bow", them: "bowlow" },
     { id: "salute", label: "Salute", secs: 2, you: "salute", them: "salute" },
     { id: "hug", label: "Hug", secs: 2.2, you: "reach", them: "reach", fx: "hearts" },
+    // owner, Dec 18 2026: "Add another output called "make it" but just make it a blurry sensor or a black bar sensor":
+    // the other hiker steps in close, then a black "CENSORED" bar covers you both. "Make it" read as "Make out"
+    // (dictation); the black bar (not a blur) is Claude's pick of the two.
+    { id: "makeout", label: "Make out", secs: 2.8, you: "reach", them: "close", fx: "censor" },
     { id: "rps", label: "Rock paper scissors", secs: 2.6, you: "pump", them: "pump", fx: "rps" },
     { id: "arm", label: "Arm wrestle", secs: 2.4, you: "reach", them: "cheer", say: [{ who: "you", text: "You lose. Again.", at: 1.2 }] },
     { id: "far", label: "How much farther?", secs: 2.4, say: [{ who: "them", text: "Just 10 more minutes!", at: 0.3 }, { who: "you", text: "(It isn't.)", at: 1.5 }] },
@@ -146,6 +150,7 @@ var HikeChat = (function () {
       case "wave": return { wave: true };
       case "dance": return groove(t, 1);
       case "five": return { arm: "five", pose: 1, dx: fiveStep(t) }; // steps in close so the hands can meet
+      case "close": return { arm: "reach", pose: 1, dx: fiveStep(t) * 1.2 }; // steps right up to you (Make out)
       case "cheer": return { cheer: true };
       case "reach": case "salute": return { arm: anim };
       case "pump": return { arm: t % 0.6 < 0.3 ? "reach" : "salute" };
@@ -203,6 +208,12 @@ var HikeChat = (function () {
     // the fist bump gets a small black burst where the fists meet instead of confetti, and the music notes are black.
     if (c.fx === "confetti" && t > 0.7 && t < 1.2) star(g, mid[0], mid[1] - 34);
     if (c.fx === "clap" && t > FIVE_HIT && t < FIVE_HIT + 0.5) { var hit = fivePoint(me, at, t); star(g, hit[0], hit[1]); } // where the hands meet
+    if (c.fx === "censor" && t > 0.45) { // a black bar over the two of you, heads to hips, from just after they step in
+      var cx = (me[0] + at[0] - fiveStep(t) * 1.2 * 0.9) / 2, cy = Math.min(me[1], at[1]) - 44;
+      g.fillStyle = INK; g.fillRect(cx - 34, cy - 18, 68, 30);
+      g.fillStyle = PAPER; g.font = "bold 10px Roboto, Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText("CENSORED", cx, cy - 3);
+    }
     if (c.fx === "hearts") for (j = 0; j < 3; j++) { var f = (t / 1.6 + j / 3) % 1; g.globalAlpha = 1 - f; heart(g, mid[0] - 8 + j * 8, mid[1] - 60 - f * 30); }
     if (c.fx === "blush") { g.fillStyle = "rgba(240, 120, 150, .6)"; g.beginPath(); g.arc(at[0] - 4, at[1] - 48, 3, 0, Math.PI * 2); g.fill(); }
     if (c.fx === "photo" && t > 0.9) { // one soft flash (it fades; no strobe), then the selfie Polaroid, big and kept on
