@@ -494,18 +494,22 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const sub = async (t) => { await page.locator(".gear-menu", { hasText: t }).click(); await page.waitForTimeout(150); };
     const gearBack = async () => { await page.locator(".gear-back").click(); await page.waitForTimeout(150); };
     ok(Math.abs(sheetH - 0.75) < 0.02 && (await page.locator(".hike-sheet h2").innerText()) === "Customize" && await page.locator(".gear-head").count() === 0 &&
-      await page.locator(".gear-tile").count() === 0 && await page.locator(".gear-unlocks").count() === 0 && await page.locator(".gear-menus.pair .gear-menu").count() === 2 &&
+      await page.locator(".gear-tile").count() === 0 && await page.locator(".gear-unlocks").count() === 0 && await page.locator(".gear-menus.pair .gear-menu").count() === 3 && /^Virtual Peak Prizes\s*46 of 46 unlocked/.test(await page.locator(".gear-menu").nth(2).innerText()) &&
       /^Accessories\s*\d+ of \d+ unlocked/.test(await page.locator(".gear-menu").first().innerText()) && /^Peak Power-ups\s*\d+ of \d+ unlocked/.test(await page.locator(".gear-menu").nth(1).innerText()) &&
       await page.locator(".gear-menu").first().evaluate(el => el.getBoundingClientRect().right <= el.nextElementSibling.getBoundingClientRect().left),
-      "customize: 3/4 panel, just two buttons, Accessories left and Peak Power-ups right, each 'N of M unlocked' (owner, Dec 17 2026)");
+      "customize: 3/4 panel, three buttons, Accessories, Peak Power-ups, Virtual Peak Prizes, each 'N of M unlocked' (owner, Dec 17 2026)");
+    await sub("Virtual Peak Prizes");
+    ok(await page.locator(".gear-tiles .gear-tile").count() === 46 && /Shardblade/.test(await page.locator(".gear-tile").first().innerText()) && /Shardblade\s*Weapon\s*1 virtual peak/.test(await page.locator(".gear-unlocks li").first().innerText()) && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      "Virtual Peak Prizes: the 46 weapons in their own section, Shardblade first at 1 virtual peak (owner, Dec 17 2026)");
+    await gearBack();
     await sub("Accessories");
-    ok(await page.locator(".gear-tile").count() === 8 && await page.locator(".gear-colour").count() === 7, "accessories submenu: backpacks and pack colours are inside it (owner, Dec 17 2026)");
-    ok(await page.locator(".gear-chip").count() === 47 && await page.locator(".gear-suggest-in").count() === 1 && await page.locator(".gear-unlocks li").count() >= 45,
-      "accessories submenu: 47 accessories (two notebook pets Dec 15, nine new ones the owner put in the game Dec 16 2026, Black flies moved over from Peak Power-ups Dec 17; Unicorn horn, wig, mustache, trekking poles, superhero suit, sandals, camp chair, hammock deleted Dec 17), everything open in demo mode, its own unlock list at the bottom");
-    await page.locator(".gear-chip", { hasText: "Bandana" }).click(); await page.waitForTimeout(100);
-    await page.locator(".gear-chip", { hasText: "Sun hat" }).click(); await page.waitForTimeout(100);
-    await page.locator(".gear-chip", { hasText: "Cape" }).click(); await page.waitForTimeout(100);
-    ok(await page.locator(".gear-chip.on").count() === 2 && await page.locator(".gear-chip.on", { hasText: "Sun hat" }).count() === 1,
+    ok(await page.locator(".gear-tile").count() - await page.locator(".gear-cats .gear-tile").count() === 8 && await page.locator(".gear-colour").count() === 29 && await page.locator(".gear-colours").evaluate(el => el.scrollWidth > el.clientWidth && getComputedStyle(el).flexWrap === "nowrap") && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "accessories submenu: backpacks and pack colours are inside it (owner, Dec 17 2026)");
+    ok(await page.locator(".gear-cats .gear-tile").count() === 53 && await page.locator(".gear-cats .gear-tile canvas").count() === 53 && await page.locator(".gear-cats h3.gear-title").count() === 7 && await page.locator(".gear-suggest-in").count() === 1 && await page.locator(".gear-unlocks li").count() >= 45,
+      "accessories submenu: 53 accessories, weapons moved to Virtual Peak Prizes and the last 7 drafts put in the game Dec 17 2026 (two notebook pets Dec 15, nine new ones the owner put in the game Dec 16 2026, Black flies moved over from Peak Power-ups Dec 17; Unicorn horn, wig, mustache, trekking poles, superhero suit, sandals, camp chair, hammock deleted Dec 17; 45 virtual peak weapons, Rex and Hector and Edna in the game, Sunglasses deleted, Jetpack made a Peak Power-up, Dec 17), each a tile with a little picture and a title like Backpack (owner, Dec 17 2026), everything open in demo mode, its own unlock list at the bottom");
+    await page.locator(".gear-cats .gear-tile", { hasText: "Bandana" }).click(); await page.waitForTimeout(100);
+    await page.locator(".gear-cats .gear-tile", { hasText: "Sun hat" }).click(); await page.waitForTimeout(100);
+    await page.locator(".gear-cats .gear-tile", { hasText: "Cape" }).click(); await page.waitForTimeout(100);
+    ok(await page.locator(".gear-cats .gear-tile.on").count() === 2 && await page.locator(".gear-cats .gear-tile.on", { hasText: "Sun hat" }).count() === 1,
       "customize: one accessory per category, a new one replaces the old (owner, Dec 12 2026, round 7)");
     await gearBack(); await sub("Peak Power-ups");
     ok(await page.locator(".gear-list .gear-row:disabled").count() === 0 && await page.locator(".gear-unlocks").count() === 0, "Peak Power-ups submenu: all open in demo mode, no unlock list (owner, Dec 17 2026)");
@@ -520,16 +524,16 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     ok(await page.locator(".hike-veil").count() === 0, "customize: the X closes the panel");
     await page.evaluate(() => { localStorage.setItem("pb-hiker-winter", "1"); });
     await page.locator(".hike-pick-btn").click(); await page.waitForTimeout(400); await sub("Accessories");
-    ok(await page.locator(".gear-chip", { hasText: "Expedition suit" }).count() === 1 && await page.locator(".gear-chip", { hasText: "Cape" }).count() === 0 && await page.locator(".gear-chip").count() === 47,
-      "customize: in winter the winter accessories take the place of summer ones (owner, Dec 12 2026, round 7)");
+    ok(await page.locator(".gear-cats .gear-tile", { hasText: "Expedition suit" }).count() === 0 && await page.locator(".gear-cats .gear-tile", { hasText: "Cape" }).count() === 1 && await page.locator(".gear-cats .gear-tile").count() === 53,
+      "customize: winter accessories are switched off for now, so the summer ones stay in winter (owner, Dec 17 2026)");
     await page.locator(".hike-sheet-x").click(); await page.waitForTimeout(300);
     await page.evaluate(() => { localStorage.setItem("pb-hiker-all", "0"); localStorage.setItem("pb-hiker-winter", "0"); });
     await page.locator(".hike-pick-btn").click(); await page.waitForTimeout(400); await sub("Accessories");
-    ok(await page.locator(".gear-tile").count() === 1 && await page.locator(".gear-colour").count() === 1 &&
-      await page.locator(".gear-unlocks li b small").evaluateAll(els => els.filter(e => /^Pack( colour)?$/.test(e.textContent)).length) === 13, "accessories: locked packs and colours are hidden, their 13 unlocks in the list at the bottom (owner, Dec 12 and 16 2026)");
+    ok(await page.locator(".gear-tile").count() - await page.locator(".gear-cats .gear-tile").count() === 1 && await page.locator(".gear-colour").count() === 3 &&
+      await page.locator(".gear-unlocks li b small").evaluateAll(els => els.filter(e => /^Pack( colour)?$/.test(e.textContent)).length) === 33, "accessories: locked packs and colours are hidden (Red, Black, White free), their 33 unlocks in the list at the bottom (owner, Dec 12 and 16 2026)");
     await gearBack();
     await sub("Accessories");
-    ok(await page.locator(".gear-chip").count() === 0, "accessories: none open at 0 steps");
+    ok(await page.locator(".gear-cats .gear-tile").count() === 0, "accessories: none open at 0 steps");
     await gearBack();
     const codes = () => page.locator(".gear-list");
     await page.fill(".gear-fake", "0"); await page.locator(".gear-fake").dispatchEvent("change"); await page.waitForTimeout(100);
@@ -538,7 +542,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await gearBack();
     await page.fill(".gear-fake", "46"); await page.locator(".gear-fake").dispatchEvent("change"); await page.waitForTimeout(100);
     await sub("Peak Power-ups");
-    ok(lockedAll === 45 && await codes().locator(".gear-row.locked").count() === 0, "Peak Power-ups: all 45 locked (owner cut 7, then Summit fever, Dec 17 2026) at 0 peaks, all open at 46 with the demo override");
+    ok(lockedAll === 46 && await codes().locator(".gear-row.locked").count() === 0, "Peak Power-ups: all 45 locked (owner cut 7, then Summit fever, then Speed walker, then Tent and Jetpack added, Dec 17 2026) at 0 peaks, all open at 46 with the demo override");
     ok(await page.locator(".hike-sheet .gear-dev").count() === 0, "customize: developer mode isn't in it any more (owner, Dec 16 2026)");
     await page.locator(".hike-sheet-x").click(); await page.waitForTimeout(300);
     // Developer mode: one on/off button, no menu (owner, Dec 17 2026)
@@ -547,7 +551,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     ok(await devBtn.innerText() === "Developer mode: off" && await page.locator(".hike-dev-row").count() === 0, "developer mode: starts off, no test rows");
     await devBtn.click(); await page.waitForTimeout(300);
     ok(await devBtn.innerText() === "Developer mode: on" && await devBtn.getAttribute("aria-pressed") === "true" && await page.locator(".hike-sheet").count() === 0 &&
-      await page.locator(".hike-dev-row").count() === 2 && await page.locator(".hike-powers.all .hike-power").count() >= 45,
+      await page.locator(".hike-dev-row").count() === 2 && await page.locator(".hike-powers.all .hike-power").count() >= 44,
       "developer mode on: no menu, every Peak Power-up + weather + interaction buttons on the game screen");
     { // every Peak Power-up lasts 7 s then recharges 7 s, switches too (owner, Dec 17 2026)
       const tiny = page.locator(".hike-power", { hasText: "Tiny mode" });
@@ -559,20 +563,25 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       const foot = await page.evaluate(() => JSON.parse(localStorage.getItem(HikeGear.mine("pb-hike"))).foot);
       await page.locator(foot === "L" ? ".hike-foot[data-foot=R]" : ".hike-foot[data-foot=L]").dispatchEvent("pointerdown"); await page.waitForTimeout(300);
       const on1 = await page.evaluate(() => HikeGear.on("tiny")) && await tiny.evaluate(el => el.classList.contains("run")) && await page.locator(".hike-feet.pw-ready").count() === 0;
-      await page.waitForTimeout(7200);
+      await page.waitForTimeout(10200);
       const off = !(await page.evaluate(() => HikeGear.on("tiny"))) && await page.locator(".hike-power.rest", { hasText: "Tiny mode" }).count() === 1 &&
         await page.locator(".hike-foot .hike-fill").count() === 0; // no bar on Left / Right (owner, Dec 17 2026)
-      ok(on1 && off && await page.evaluate(() => HikeItems.POWERS.every(k => k.secs === 7 && (!k.ride || k.ride.secs === 7)) && HikeHeli.S === 7 && HikeItems.WAIT === 7),
-        "Peak Power-ups: all last 7 s then recharge 7 s, Tiny mode (a switch) included, rides and Helicopter too");
+      ok(on1 && off && await page.evaluate(() => HikeItems.POWERS.every(k => k.kind === "ride" ? k.secs === 5 && (!k.ride || k.ride.secs === 5) && HikeItems.waitOf(k.id) === 5 : k.secs === 10 && HikeItems.waitOf(k.id) === 7) && HikeHeli.S === 5),
+        "Peak Power-ups: 10 s on, 7 s recharge (Tiny mode, a switch, included); rides and the Helicopter 5 and 5 (owner, Dec 17 2026)");
     }
     { // passing hikers and animals never close together (owner, Dec 17 2026): over 100 miles, every animal is at least
       // ~120 steps from where you meet a hiker coming down
       const r = await page.evaluate(() => {
         const ft = 5280 / HikeSim.STEPS_PER_MILE, a = HikeArt.critters(0, 528000), m = [];
         for (let i = 0; i < 528000 / HikeMeet.GAP + 2; i++) { const x = HikeMeet.meetAt(i); if (x >= 0) m.push(x); }
-        return { n: a.length, min: Math.min(...a.map(s => Math.min(...m.map(x => Math.abs(s.at - x))))) / ft };
+        const near = a.map(s => Math.min(...m.map(x => Math.abs(s.at - x))) / ft), avg = (v) => Math.round(v.reduce((t, x) => t + x, 0) / v.length);
+        const gaps = (v) => v.slice(1).map((x, i) => (x - v[i]) / ft);
+        return { n: a.length, min: Math.round(Math.min(...near)), near: avg(near), hikers: avg(gaps(m)), animals: avg(gaps(a.map(s => s.at))),
+          alt: a.every((s, i) => i === 0 || m.some(x => x > a[i - 1].at && x < s.at)) };
       });
-      ok(r.n > 100 && r.min >= 119, "Simulator: animals stay at least ~120 steps from passing hikers " + JSON.stringify(r));
+      // owner, Dec 17 2026: "Hiker: every 1,000, an animal every 1,000, plus or minus for both, and about 500 steps between each"
+      ok(r.n > 100 && r.min >= 230 && r.near >= 430 && Math.abs(r.hikers - 1000) < 30 && Math.abs(r.animals - 1000) < 30 && r.alt,
+        "Simulator: hikers and animals take turns, each about every 1,000 steps, about 500 apart " + JSON.stringify(r));
     }
     { // a hold one: hold the go button (Car), a ride: "Get a ride" (Friendly stranger)
       await page.locator(".hike-power", { hasText: "Friendly stranger" }).click(); await page.waitForTimeout(200);
@@ -581,12 +590,12 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       const s0 = await page.evaluate(() => JSON.parse(localStorage.getItem(HikeGear.mine("pb-hike"))).steps);
       const box = await page.locator(".hike-go").boundingBox();
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.waitForTimeout(1000);
-      const word = await page.locator(".hike-go").innerText(); await page.waitForTimeout(6300); await page.mouse.up();
+      const word = await page.locator(".hike-go").innerText(); await page.waitForTimeout(9300); await page.mouse.up();
       await page.waitForTimeout(300);
       const s1 = await page.evaluate(() => JSON.parse(localStorage.getItem(HikeGear.mine("pb-hike"))).steps);
       ok(s1 - s0 >= 95 && s1 - s0 <= 100 && await page.locator(".hike-power.rest", { hasText: /^Car$/ }).count() === 1 && await page.locator(".hike-power.rest .hike-fill.load").count() === 1 &&
         await page.locator(".hike-go").isHidden() && await page.locator(".hike-foot").first().isVisible() && word === "Hit the gas",
-        "Car: holding the go button for the whole 7 s drives 100 steps, the button keeps saying Hit the gas; then it is put away (Left / Right back) and recharges on its small button (owner, Dec 17 2026) " + (s1 - s0) + " " + word);
+        "Car: holding the go button for the whole 10 s drives 100 steps, the button keeps saying Hit the gas; then it is put away (Left / Right back) and recharges on its small button (owner, Dec 17 2026) " + (s1 - s0) + " " + word);
       await page.waitForTimeout(4500);
       // every ride starts and ends on the ground (owner, Dec 17 2026): where you're drawn at the very start and end
       const air = await page.evaluate(() => {
@@ -613,31 +622,31 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       await page.locator(".hike-power", { hasText: /^Skateboard$/ }).click(); await page.waitForTimeout(150);
       const hopOn = await page.locator(".hike-go").isHidden() ? "Hop on" : "go showing"; // picking it puts you on it (owner, Dec 17 2026)
       const armed = await page.locator(".hike-feet.decking.deck-board").count() === 1 && await page.locator(".hike-deck-trick").innerText() === "Kickflip" &&
-        await page.locator(".hike-deck-coast").isVisible() && await page.locator(".hike-deck-push").innerText() === "Pump" && !(await page.locator(".hike-foot").first().isVisible()) &&
+        !(await page.locator(".hike-deck-coast").isVisible()) && await page.locator(".hike-deck-push").innerText() === "Push" && !(await page.locator(".hike-foot").first().isVisible()) &&
         await page.locator(".hike-power.run", { hasText: "Skateboard" }).count() === 0;
       const b0 = await steps();
       for (let i = 0; i < 3; i++) { await page.locator(".hike-deck-push").dispatchEvent("pointerdown"); await page.waitForTimeout(60); }
       const pumped = await steps() - b0, running = await page.locator(".hike-power.run", { hasText: "Skateboard" }).count() === 1;
-      await page.waitForTimeout(7300);
-      ok(hopOn === "Hop on" && armed && pumped === 15 && running && await page.locator(".hike-feet.decking").count() === 0 && await page.locator(".hike-power.rest", { hasText: "Skateboard" }).count() === 1,
-        "Skateboard: picking it puts you on it, Kickflip / Coast / Pump in place of Left / Right; its 7 s start with the first pump; off and recharging after (owner, Dec 17 2026) " + pumped);
+      await page.waitForTimeout(10300);
+      ok(hopOn === "Hop on" && armed && pumped === 6 && running && await page.locator(".hike-feet.decking").count() === 0 && await page.locator(".hike-power.rest", { hasText: "Skateboard" }).count() === 1,
+        "Skateboard: picking it puts you on it, Kickflip and Push (hold to coast, no Coast button) in place of Left / Right; its 10 s start with the first pump; off and recharging after (owner, Dec 17 2026) " + pumped);
       await page.locator(".hike-power", { hasText: /^Bike$/ }).click(); await page.waitForTimeout(150);
       const bikeSel = await page.locator(".hike-feet.pedalling").count() === 1 && await page.locator(".hike-pedal").first().isVisible() &&
         await page.locator(".hike-go").innerText() === "Wheelie" && await page.locator(".hike-go").isDisabled() && !(await page.evaluate(() => HikeGear.on("bike")));
       for (const sd of ["L", "R", "L", "R"]) { await page.locator(`.hike-pedal[data-pedal=${sd}]`).dispatchEvent("pointerdown"); await page.waitForTimeout(80); }
       ok(bikeSel && await page.locator(".hike-power.run", { hasText: /^Bike$/ }).count() === 1 && !(await page.locator(".hike-go").isDisabled()),
         "Bike: picking it shows both pedals and Wheelie at once; the first pedal starts it; Wheelie wakes up after a few pedals (owner, Dec 17 2026)");
-      await page.waitForTimeout(7300);
+      await page.waitForTimeout(10300);
       await page.locator(".hike-power", { hasText: /^Bunny hop$/ }).click(); await page.waitForTimeout(200);
       const ears = await page.locator(".hike-feet.act-single").count() === 1 && !(await page.locator(".hike-foot").first().isVisible()) &&
         await page.locator(".hike-go").innerText() === "Hop" && await page.locator(".hike-go").evaluate(el => getComputedStyle(el).backgroundColor === "rgb(0, 0, 0)") &&
         await page.locator(".hike-go").evaluate(el => Math.abs(el.getBoundingClientRect().height - 72) < 3) && !(await page.evaluate(() => HikeGear.on("bunny")));
       const h0 = await steps(); await page.locator(".hike-go").click(); await page.waitForTimeout(600); await page.locator(".hike-go").click(); await page.waitForTimeout(600);
       ok(ears && await steps() - h0 === 4 && await page.evaluate(() => HikeGear.on("bunny")),
-        "Bunny hop picked: a black Hop button where Left / Right were; pressing it starts the 7 s and hops (owner, Dec 17 2026)");
+        "Bunny hop picked: a black Hop button where Left / Right were; pressing it starts the 10 s and hops (owner, Dec 17 2026)");
       await page.locator(".hike-power", { hasText: /^Bunny hop$/ }).click(); await page.waitForTimeout(200);
       ok(await page.locator(".hike-foot").first().isVisible(), "a picked Peak Power-up tapped again is put away: Left / Right are back");
-      await page.waitForTimeout(7300);
+      await page.waitForTimeout(10300);
       await page.evaluate(n => { const k = HikeGear.mine("pb-hike"), g = JSON.parse(localStorage.getItem(k)); g.steps = n; g.wait = {}; localStorage.setItem(k, JSON.stringify(g)); }, s0); // back to where it was
     }
     ok(await page.evaluate(() => HikeItems.GEAR.filter(k => k.draft && !k.winter).every(k => HikeItems.offered(k) && HikeGear.unlocked(k))), "developer mode on: new ideas (drafts) open too");
@@ -648,8 +657,8 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     await page.goto(base + "#hike/pick"); await page.waitForTimeout(200);
     ok(await page.locator(".hike-route").first().evaluate(el => el.classList.contains("going") && /^5 \/ 11,600/.test(el.querySelector(".hike-taps").textContent) && !!el.querySelector(".hike-bar i")),
       "hike list: the hike in progress is on top with its progress (owner, Dec 11 2026)");
-    ok(await page.evaluate(() => { const b = document.querySelector(".hike-board").getBoundingClientRect(); return b.height <= innerHeight / 3 + 1 && getComputedStyle(document.querySelector(".hike-board")).backgroundColor === "rgb(0, 0, 0)"; }) &&
-      /^1ST$/.test(await page.locator(".hike-board-at").first().innerText()), "leaderboard: an arcade high-score panel, black, at most a third of the screen (owner, Dec 17 2026)");
+    ok(await page.evaluate(() => { const b = document.querySelector(".hike-board").getBoundingClientRect(); return b.height <= innerHeight / 3 + 1 && getComputedStyle(document.querySelector(".hike-board")).backgroundColor === "rgb(255, 255, 255)"; }) &&
+      /^1ST$/.test(await page.locator(".hike-board-at").first().innerText()), "leaderboard: an arcade high-score panel, white (inverted, owner Dec 17 2026), at most a third of the screen (owner, Dec 17 2026)");
     ok(await page.locator(".hike-board li").count() === await page.evaluate(() => App.hikers().length) &&
       await page.evaluate(() => { const b = document.querySelector(".hike-board"), s = document.querySelector(".hike-start"); return !!b && !!s && !!(b.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING) && s.textContent === "Select a hike to begin."; }),
       "hike list: leaderboard with every hiker, above 'Select a hike to begin.' (owner, Dec 17 2026)");

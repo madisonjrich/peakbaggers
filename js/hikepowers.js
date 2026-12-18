@@ -2,7 +2,7 @@
 // HIKING SIMULATOR: PEAK POWER-UPS IN THE GAME (owner, Dec 12 2026). The buttons under the step buttons, one per Peak Power-up
 // picked on the "Pick your hiker" panel (up to 3; js/hikegear.js, list in js/hikeitems.js), and what they do:
 //  - Only one on at a time (owner): turning one on turns the others off.
-//  - Every one lasts 7 seconds, then recharges for 7 seconds (HikeItems.S, HikeItems.WAIT; 7 and 7 since Dec 17 2026) (owner, Dec 12 2026; since Dec 17 2026 the switches, the
+//  - Every one lasts 7 seconds, then recharges for 7 seconds (HikeItems.S, HikeItems.WAIT; 7 and 7 since Dec 17 2026; rides 5 and 5, HikeItems.RIDE_S) (owner, Dec 12 2026; since Dec 17 2026 the switches, the
 //    rides and the Helicopter too: "All peak power-ups last 5 seconds and then take 5 seconds to recharge."). The button is its own loading bar
 //    (owner: "Turn the button into a loading bar"): black running out while it's on, grey filling up while it recharges.
 //  - Boosts: more steps a tap (Bigfoot, Second wind, Angry bear, gummy worms...). Rides: the Friendly stranger's
@@ -20,7 +20,7 @@
 // The game (js/screens/hike.js) hands over its draw / move / tap / save / finish with bind().
 var HikePowers = (function () {
   "use strict";
-  var h = U.h, WAIT_MS = HikeItems.WAIT * 1000, SLIDE_GRADE = 10, CAP = 100, PEDAL_MS = 300, WHEELIE_TURNS = 4, FALL_MS = 1400; // FALL_MS = falling off the unicycle (Claude's timing)
+  var h = U.h, SLIDE_GRADE = 10, CAP = 100, PEDAL_MS = 300, WHEELIE_TURNS = 4, WHEELIE_RATE = 5, FALL_MS = 1400; // FALL_MS = falling off the unicycle (Claude's timing)
   // owner, Dec 17 2026: "Rethink the 50-step limit. I'm just trying to make these not too overpowered. But stuff like
   // giant mode, it should still last 5 seconds. Maybe we'll just make the recharge longer, like a 10-second recharge."
   // Tapping ones (Giant, Bigfoot, Bunny hop, boards...) have no step limit and run their whole 7 s; rides and
@@ -29,15 +29,17 @@ var HikePowers = (function () {
   // gas, Take off, Gallop, Mow, Launch, Jump, Spin, Boing, Push, Eat gummy worms; the rest Claude's).
   /** @type {Record<string, string>} */
   var ACT = { bunny: "Hop", bigfoot: "Stomp", moonwalk: "Moonwalk",
-    tiny: "Shrink", angry: "Run!", giant: "Grow", magic: "Get a ride",
-    sloth: "Slow down", pogo: "Boing", bike: "Pedal", zip: "Zip", skate: "Hop on", bushwhack: "Bushwhack", blades: "Lace up",
+    tiny: "Shrink", tent: "Pitch the tent", jetpack: "Blast off", angry: "Run!", giant: "Grow", magic: "Get a ride",
+    sloth: "Slow down", pogo: "Boing", tramp: "Bounce", bike: "Pedal", zip: "Zip", skate: "Hop on", bushwhack: "Bushwhack", blades: "Lace up",
     moosey: "Gallop", jump: "Jump", speed: "Speed walk", sugar: "Eat gummy worms", ninja: "Spin", cannon: "Light the fuse", glider: "Take off",
-    horse: "Gallop", tramp: "Jump", hotair: "Fire the burner", car: "Hit the gas", uni: "Pedal", rocket: "Launch",
+    horse: "Gallop", hotair: "Fire the burner", car: "Hit the gas", uni: "Pedal", rocket: "Launch",
     goat: "Climb", teleport: "Teleport", gravity: "Float", mule: "Giddy up", trex: "Stomp along", mower: "Mow",
-    golf: "Drive", parade: "Wave", eagle: "Fly", warp: "Warp", dragon: "Fly", ufo: "Beam me up",
+    golf: "Drive", parade: "Ride", eagle: "Fly", warp: "Warp", dragon: "Fly", ufo: "Beam me up",
     board: "Strap in", skates: "Lace up", slide: "Sit down", sled2: "Hit the throttle",
     scooter: "Hop on", dirtbike: "Rev it", atv: "Hit the throttle", boat: "Full throttle", jet: "Launch",
     calves: "Calf raises", heli: "Call the helicopter" };
+  /** @param {Power} k */
+  var HOPS = ["bunny", "pogo", "tramp", "ninja"]; // one action button you tap for each hop, boing, bounce or spin (Spin, was Ninja: owner, Dec 17 2026: "just have one action button that is called Spin")
   /** @param {Power} k */
   function act(k) { return ACT[k.id] || (k.kind === "hold" ? "Hold to go" : "Go"); }
   /** the selected Peak Power-up, if any (none to start with: you walk until you pick one) @param {Parts} p @param {Power[]} mine */
@@ -86,7 +88,7 @@ var HikePowers = (function () {
   // buttons so when it is selected ... load the graphic (turn the hiker around) but the action buttons do not change"):
   // Moonwalk, Tiny, Giant, Slow mode, Bigfoot, Ninja, Speed walker. Bunny hop and the pogo stick have their own Hop / Boing.
   /** @param {Power} k */
-  function walkType(k) { return (k.kind === "switch" || k.kind === "boost") && k.id !== "bunny" && k.id !== "pogo"; }
+  function walkType(k) { return (k.kind === "switch" || k.kind === "boost") && HOPS.indexOf(k.id) < 0; }
   /** @param {Parts} p @param {Power | undefined} sel @param {string} ph */
   function feetStyle(p, sel, ph) {
     if (!sel || walkType(sel)) return "walk";
@@ -95,7 +97,7 @@ var HikePowers = (function () {
     if (sel.kind === "pedal") return "pedal"; // Bike / Unicycle: the pedals (and Wheelie) show as soon as it's picked; the first pedal starts it
     if (ph !== "run") return "single";
     if (sel.kind === "hold" || sel.kind === "ride") return p.carry && p.carry.kind === "gravity" ? "walk" : "single";
-    if (sel.id === "bunny" || sel.id === "pogo") return "single";
+    if (HOPS.indexOf(sel.id) >= 0) return "single";
     return "walk";
   }
 
@@ -124,10 +126,9 @@ var HikePowers = (function () {
       var next = game.foot === "L" ? "R" : game.foot === "R" ? "L" : "";
       var dig = HikeDisaster.stuck(); // under an avalanche the step buttons dig (js/hikedisaster.js)
       var sel0 = selected(p, HikeGear.powers().filter(function (k) { return HikeGear.ready(k); }));
-      var ninja = live(game) && game.boostId === "ninja"; // Gravity off: still Left / Right (owner, Dec 17 2026: "Don't say kick")
       p.feet.querySelectorAll("[data-foot]").forEach(function (b) {
         b.classList.toggle("next", !dig && !!next && b.getAttribute("data-foot") === next);
-        var say = dig ? "Dig" : ninja || (!!sel && sel.id === "ninja" && ph0 === "") ? "Spin" : b.getAttribute("data-foot") === "L" ? "Left" : "Right"; // Ninja: two Spin buttons (owner, Dec 17 2026)
+        var say = dig ? "Dig" : b.getAttribute("data-foot") === "L" ? "Left" : "Right"; // Ninja: two Spin buttons (owner, Dec 17 2026)
         var lbl = b.querySelector(".hike-lbl") || b;
         if (lbl.textContent !== say) lbl.textContent = say;
       });
@@ -141,6 +142,21 @@ var HikePowers = (function () {
       // bar stays on the small Peak Power-up button only (owner, Dec 17 2026: "keep the loading bar within just the peak
       // power selection button").
       p.feet.classList.toggle("pw-ready", !!sel && walkType(sel) && ph0 === "");
+      // a walking one going (Moonwalk, Tiny, Giant...): its draining bar sits behind Left and Right, which are its
+      // buttons (owner, Dec 17 2026: "Items like Moonwalk that use the left-right buttons still need to have a
+      // depletion bar. Either layer it behind the left-right buttons or replace the small button with it.")
+      var ws = sel && walkType(sel) && ph0 === "run" && style === "walk" ? sel : undefined, walkRun = !!ws;
+      p.feet.classList.toggle("pw-run", walkRun);
+      p.feet.classList.toggle("slow", HikeGear.on("sloth")); // Slow mode: the feet fade from one to the other (css/hike.css)
+      p.feet.querySelectorAll(".hike-foot").forEach(function (b) {
+        var f0 = b.querySelector(".hike-fill");
+        if (!ws) { if (f0) f0.remove(); return; }
+        var tag = ws.id + endOf(p, ws);
+        if (f0 && f0.getAttribute("data-for") === tag) return; // already draining for this run
+        if (f0) f0.remove();
+        var nf = h("span", { class: "hike-fill", "aria-hidden": "true", "data-for": tag });
+        b.insertBefore(nf, b.firstChild); paintBar(p, ws, nf, "run", now);
+      });
       // Extra buttons (Trick / Coast, Wheelie) sit in one row over the bottom of the picture, where Customize and
       // Developer mode are (hidden meanwhile), so the picture never changes size (owner, Dec 17 2026: "When you add
       // more buttons, like for rollerblade, don't squish the hiker flat").
@@ -175,7 +191,7 @@ var HikePowers = (function () {
     var wheel = style === "pedal" && (sel ? sel.look || "bike" : "") === "bike", wheelOk = wheel && !!p.pedal && p.pedal.turn >= WHEELIE_TURNS;
     go.hidden = !sel || !(style === "single" || wheel);
     if (go.hidden || !sel) return;
-    var hold0 = sel.kind === "hold", hop = (sel.id === "bunny" || sel.id === "pogo") && ph0 === "run";
+    var hold0 = sel.kind === "hold", hop = HOPS.indexOf(sel.id) >= 0 && ph0 === "run";
     U.clear(go);
     var gofill = h("span", { class: "hike-fill", "aria-hidden": "true" }); // its loading bar too (owner, Dec 17 2026: "Let's try putting the loading bar back on the action button")
     go.append(gofill, h("span", { class: "hike-lbl" }, wheel ? "Wheelie" : act(sel)));
@@ -195,7 +211,7 @@ var HikePowers = (function () {
   function paintBar(p, k, fill, ph, now) {
     var wait = p.game.wait || {};
     if (ph === "run") bar(fill, k.kind === "ride" ? (k.ride ? k.ride.secs : HikeHeli.S) * 1000 : k.secs * 1000, endOf(p, k) - now, true);
-    if (ph === "rest") bar(fill, WAIT_MS, (wait[k.id] || 0) - now, false);
+    if (ph === "rest") bar(fill, HikeItems.waitOf(k.id) * 1000, (wait[k.id] || 0) - now, false);
   }
   /** what the go button does when pressed (hold ones) or tapped (the rest) @param {Parts} p @param {boolean} down pointerdown */
   function goPress(p, down) {
@@ -209,9 +225,9 @@ var HikePowers = (function () {
     var id = p.go && p.go.dataset.id, k = HikeGear.powers().filter(function (x) { return x.id === id; })[0];
     if (!k || (k.kind === "hold") !== down) return;
     if (down) { press(p, k); return; }
-    if (onNow(p, k)) { if (k.id === "bunny" || k.id === "pogo") C().first(p, k.id); return; } // going: the button is Hop / Boing
+    if (onNow(p, k)) { if (HOPS.indexOf(k.id) >= 0) C().first(p, k.id); return; } // going: the button is Hop / Boing
     use(p, k);
-    if (onNow(p, k) && ["bunny", "pogo", "ninja", "speed"].indexOf(k.id) >= 0) C().first(p, k.id); // the first hop, boing, spin or stride comes with it
+    if (onNow(p, k) && HOPS.concat(["ninja", "speed"]).indexOf(k.id) >= 0) C().first(p, k.id); // the first hop, boing, spin or stride comes with it
   }
   /** when k's run ends (ms) @param {Parts} p @param {Power} k */
   function endOf(p, k) { return k.kind === "switch" ? p.game.swEnd || 0 : p.deck && p.deck.id === k.id ? p.deck.end : p.carry && p.carry.id === k.id ? p.carry.end : p.pedal ? p.pedal.end : p.game.boostEnd || 0; }
@@ -278,7 +294,7 @@ var HikePowers = (function () {
     game.boostEnd = Date.now(); rest(game, game.boostId, game.boostEnd);
   }
   /** @param {Game} game @param {string} id @param {number} from when it ended (ms) */
-  function rest(game, id, from) { game.wait = Object.assign({}, game.wait || {}); game.wait[id] = from + WAIT_MS; }
+  function rest(game, id, from) { game.wait = Object.assign({}, game.wait || {}); game.wait[id] = from + HikeItems.waitOf(id) * 1000; }
   // The step limit for rides and holds (CAP above). puId / puFrom = the Peak Power-up last started and the step it started on.
   /** @param {Game} game @param {string} id */
   function begin(game, id) { game.puId = id; game.puFrom = game.steps; }
@@ -316,24 +332,39 @@ var HikePowers = (function () {
   /** @param {Parts} p @param {string} kind @param {string} id @param {number} n @param {number} secs */
   function carry(p, kind, id, n, secs) {
     var t0 = performance.now(), from = p.game.steps, c = C();
-    p.carry = { kind: kind, id: id, frac: 0, end: Date.now() + secs * 1000 };
+    var to = Math.min(p.r.steps, from + n); // where it lands (the zipline's cable is anchored there)
+    var unsteer = HikeRides.flies(kind) ? steerBy(p.scene) : function () { /* nothing to undo */ }; // fliers: drag up and down
+    p.carry = { kind: kind, id: id, frac: 0, end: Date.now() + secs * 1000, from: from, to: to };
     var end = p.carry.end;
     (function frame() {
-      if (!p.carry || p.carry.end !== end) { c.draw(p); return; } // stopped at a summit (halt)
+      if (!p.carry || p.carry.end !== end) { unsteer(); c.draw(p); return; } // stopped at a summit (halt)
       if (!p.scene.isConnected) { // left the screen mid-ride: you still get the whole ride, then the recharge (review, Dec 13 2026)
         var rest0 = Math.min(p.r.steps, from + n) - p.game.steps;
         if (rest0 > 0) c.move(p, rest0); // still carried, so no pop-ups; the finish waits for the game to open again
-        p.carry = undefined; rest(p.game, id, Date.now()); c.save(p.game); return;
+        unsteer(); p.carry = undefined; rest(p.game, id, Date.now()); c.save(p.game); return;
       }
-      var f = Math.min(1, (performance.now() - t0) / (secs * 1000)), go = kind === "heli" ? HikeHeli.go(f) : f;
-      p.carry = { kind: kind, id: id, frac: f, end: end };
+      var f = Math.min(1, (performance.now() - t0) / (secs * 1000)), go = kind === "heli" ? HikeHeli.go(f) : HikeRides.fired(kind, f); // the cannon: nowhere till it fires; rocket shoes: only while up
+      p.carry = { kind: kind, id: id, frac: f, end: end, from: from, to: to };
       var want = Math.min(p.r.steps, from + Math.round(n * go));
       if (want > p.game.steps) c.move(p, want - p.game.steps); else c.draw(p);
       if (f < 1) { requestAnimationFrame(frame); return; }
-      p.carry = undefined; rest(p.game, id, Date.now()); c.save(p.game); c.draw(p);
+      unsteer(); p.carry = undefined; rest(p.game, id, Date.now()); c.save(p.game); c.draw(p);
       if (id === "zip") HikeLines.zip(function () { if (p.scene.isConnected) c.draw(p); }); // landed: lines from the private sheet
       if (p.game.steps >= p.r.steps) c.finish(p);
     })();
+  }
+  // Fliers (hang glider, jet, balloon, eagle, dragon, UFO): drag a finger up or down the picture to fly higher or lower (owner, Dec 17 2026). Returns the
+  // clean-up. 150 px of drag = the whole range (Claude's number).
+  /** @param {HTMLElement} el @returns {() => void} */
+  function steerBy(el) {
+    var y0 = 0, v0 = 0, v = 0, down = false;
+    HikeRides.steer(0);
+    /** @param {PointerEvent} e */ function dn(e) { down = true; y0 = e.clientY; v0 = v; }
+    /** @param {PointerEvent} e */ function mv(e) { if (!down) return; v = Math.max(-1, Math.min(1, v0 + (y0 - e.clientY) / 150)); HikeRides.steer(v); }
+    function up() { down = false; }
+    el.addEventListener("pointerdown", dn); window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
+    var was = el.style.touchAction; el.style.touchAction = "none";
+    return function () { el.removeEventListener("pointerdown", dn); window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); el.style.touchAction = was; HikeRides.steer(0); };
   }
   // Helicopter: straight to the next summit (or the car after the last one). The only Peak Power-up that stops the hike
   // counting for the badge (owner).
@@ -373,7 +404,7 @@ var HikePowers = (function () {
   // Steps a second for a hold Peak Power-up. Most go at a fixed rate; a few go by the slope here (Claude's numbers):
   // Mountain goat 180 uphill (over 5%) and 40 elsewhere; Skateboard slower uphill; Snowboard faster downhill.
   /** @param {Parts} p @param {Power} k */
-  function rateOf(p, k) { return Math.min(CAP / k.secs, rawRate(p, k)); } // CAP steps spread over the whole 5 s (owner, Dec 17 2026)
+  function rateOf(p, k) { return HikeWorld.eating() ? 0 : Math.min(CAP / k.secs, rawRate(p, k)); } // the T. rex stops to eat (owner, Dec 17 2026) // CAP steps spread over the whole 5 s (owner, Dec 17 2026)
   /** @param {Parts} p @param {Power} k */
   function rawRate(p, k) {
     var gr = HikeSim.at(p.r, p.game.steps).grade, base = k.rate || 100;
@@ -443,9 +474,12 @@ var HikePowers = (function () {
   /** @param {Parts} p */
   function coast(p) {
     var pd = p.pedal;
-    if (!pd || pd.look !== "bike" || performance.now() - (pd.at || 0) < 400) return;
+    if (!pd || pd.look !== "bike" || (!pd.wheelie && performance.now() - (pd.at || 0) < 400)) return;
     var gr = HikeSim.at(p.r, p.game.steps).grade;
-    pd.owed = (pd.owed || 0) + Math.max(-6, Math.min(12, -gr * 1.2)) * 0.1;
+    // holding a wheelie: you keep rolling forward, uphill too (owner, Dec 17 2026: "The bike wheelie should continue to
+    // go forward"); WHEELIE_RATE steps a second, or the downhill coast if that's faster (Claude's number)
+    var rate = pd.wheelie ? Math.max(WHEELIE_RATE, -gr * 1.2) : -gr * 1.2;
+    pd.owed = (pd.owed || 0) + Math.max(-6, Math.min(12, rate)) * 0.1;
     var k = pd.owed > 0 ? Math.floor(pd.owed) : Math.ceil(pd.owed);
     if (!k) { C().draw(p); return; }
     pd.owed -= k; if (k > 0) k = Math.min(k, room(p));

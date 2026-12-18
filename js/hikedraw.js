@@ -4,7 +4,8 @@
 // vertical scale"), like a vertical exaggeration on a profile sheet. Numbers come from js/hikesim.js.
 /** @typedef {NonNullable<ReturnType<typeof HikeSim.route>>} HikeRoute */
 /** What the side-view helpers share: the pen, the route, where the hiker is, feet -> screen. @typedef {{ g: CanvasRenderingContext2D, r: HikeRoute, ftNow: number, px: number, xy: (ft: number) => [number, number] }} SceneView */
-/** An arm doing something (js/hikemeet.js): a wave or a slap, t seconds in. @typedef {{ kind: string, t: number }} Act */
+/** An arm doing something (js/hikemeet.js): a wave or a slap, t seconds in; to = where the hand goes, in the canvas's own
+ * pixels (the high five). @typedef {{ kind: string, t: number, to?: DOMPoint }} Act */
 var HikeDraw = (function () {
   "use strict";
   var INK = "#000000", TICK = "#d4d4d4";
@@ -28,7 +29,7 @@ var HikeDraw = (function () {
    * a bunny hop (-1 = none), ms = a clock, meet = a slap or wave going on (js/hikemeet.js), gone = bears that gave you
    * a ride, pedal = the bike's crank angle (-1 = not biking), chase = the Angry bear is after you, ski = holding Ski,
    * finale = seconds into driving off at the end (-1 = not yet).
-   * @typedef {{ big: boolean, carry: string, frac: number, float: number, popped: boolean, pose: number, hop: number, ms: number, meet?: { kind: string, i: number, choice: string, t: number } | null, gone?: number[], pedal?: number, chase?: boolean, ski?: boolean, scoot?: boolean, look?: string, uni?: boolean, finale?: number, tween?: number, spin?: number, wheelie?: boolean, pre?: string, low?: number, fall?: number }} Mode */
+   * @typedef {{ big: boolean, carry: string, frac: number, float: number, popped: boolean, pose: number, hop: number, ms: number, meet?: { kind: string, i: number, choice: string, t: number } | null, gone?: number[], pedal?: number, chase?: boolean, ski?: boolean, scoot?: boolean, look?: string, uni?: boolean, finale?: number, tween?: number, spin?: number, wheelie?: boolean, pre?: string, low?: number, fall?: number, span?: number[] }} Mode */
   /** @param {HTMLCanvasElement} c @param {HikeRoute} r @param {number} step @param {number} [party] @param {Mode} [mode] */
   function scene(c, r, step, party, mode) {
     var t = party === undefined || party < 0 || party >= HikeParty.S ? -1 : party;
@@ -43,7 +44,7 @@ var HikeDraw = (function () {
     var hy = (h - (md.low || 0)) * (0.6 + 0.2 * Math.max(-1, Math.min(1, slope))); // low = extra buttons over the bottom of the picture
     // The Helicopter climbs until almost the whole mountain shows (owner, Dec 12 2026): zoom out to fit the route,
     // and stretch the heights so the profile still reads at that size.
-    var far = heli ? HikeHeli.far(md.frac) : 0, zFit = Math.min(0.34, 0.95 * w / (end * px));
+    var far = heli ? HikeHeli.far(md.frac) : 0, zFit = Math.min(0.34, 1.4 * w / (end * px)); // not quite the whole route (owner, Dec 17 2026: "zooms out a little too far")
     var relief = Math.max(1, Math.max.apply(null, r.peaks.map(function (p) { return p.ft; })) - HikeSim.groundAt(r, 0));
     var vk = 1 + far * (Math.max(1, Math.min(10, 0.45 * h / (relief * px * VERT * zFit))) - 1);
     /** @param {number} ft feet along the trail @returns {[number, number]} */
@@ -51,7 +52,7 @@ var HikeDraw = (function () {
     g.clearRect(0, 0, w, h);
     if (t >= 0) HikeParty.back(g, w, h, t);
     // weather (js/hikeweather.js), but none up in the helicopter (owner, Dec 12 2026)
-    var wx = heli ? { kind: "", k: 0, bow: 0 } : HikeWeather.at(ftNow, cold), shk = HikeDisaster.shake(wx, md.ms);
+    var wx = heli ? { kind: "", k: 0, bow: 0 } : HikeDisaster.limit(HikeWeather.at(ftNow, cold), md.ms || performance.now()), shk = HikeDisaster.shake(wx, md.ms);
     var z = fl >= 0 ? HikeBalloon.zoom(fl) : heli ? Math.exp(Math.log(zFit) * far) : 1; // the balloon float and the helicopter zoom out around the hiker
     g.save(); g.translate(shk[0], shk[1]); // an earthquake shakes everything
     g.save(); sky(g, w, xy, ftNow, hx, hy, px, z); HikeWeather.back(g, w, h, wx, md.ms); g.restore(); // only above the mountain (owner, round 7)
@@ -71,6 +72,12 @@ var HikeDraw = (function () {
     HikePseudo.ships(g, xy, from, to, r.spots, md.ms); // Pirate hat: the ocean (js/hikepseudo.js)
     if (cold && near) HikeWear.snow(g, xy, from, to, ftNow, px); // winter: snow on the ground, packed down behind you
     line(v, from, to, INK, 2 / z, Math.max(4, 0.8 / (px * z))); // 2 px on screen however far out
+    if (heli) { // the start and end of the mountain never show (owner, Dec 17 2026): the line carries on off the screen, the way it was going
+      [[from, from + 400], [to, to - 400]].forEach(function (e) {
+        var a = xy(e[0]), b = xy(e[1]), dx = a[0] - b[0], dy = a[1] - b[1], n = Math.hypot(dx, dy) || 1, far2 = 4 * w / z;
+        g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(a[0] + dx / n * far2, a[1] + Math.max(0, dy / n) * far2); g.strokeStyle = INK; g.lineWidth = 2 / z; g.stroke();
+      });
+    }
     HikeWorld.waves(v, from, to, md.ms); // Boat: the trail turns into waves
     if (cold && near && HikeGear.wearing("shoes")) HikeWear.prints(g, xy, ftNow, px); // snowshoe prints
     if (md.big) HikeExtras.prints(g, xy, ftNow, px); // Bigfoot's footprints
@@ -94,9 +101,10 @@ var HikeDraw = (function () {
     var lift = fl >= 0 ? HikeBalloon.rise(fl) : t >= 0 ? HikeParty.hop(t) : md.hop >= 0 && md.hop < 0.5 ? Math.sin(Math.PI * md.hop / 0.5) * 34 : 0; // a springy bunny hop (owner: "more spring")
     // Meeting someone (js/hikemeet.js, js/hikechat.js): what you do, t seconds in
     var mt = md.meet || null, chat = mt ? HikeChat.find(mt.kind, mt.choice) : undefined, yo = chat && chat.you && mt ? HikeChat.you(chat.you, mt.t) : {}, gr = here.grade;
-    var act = mt && yo.arm ? { kind: yo.arm, t: mt.t } : undefined;
+    var act = mt && yo.arm ? { kind: yo.arm, t: mt.t, to: yo.arm === "five" && mt.kind === "passer" ? HikeChat.fiveTo(g, [hx, hy], xy(HikeMeet.stand(mt.i, ftNow)), mt.t) : undefined } : undefined;
     lift += yo.lift || 0;
     if ((md.look === "blades" || md.look === "skates") && md.spin !== undefined && md.spin >= 0) lift += Math.sin(Math.PI * md.spin) * 34; // a jumping 360 on skates
+    if (md.carry === "zip" && md.span && fin < 0) lift += HikeRides.cable(g, md.span[0] * 5280, md.span[1] * 5280, [hx, hy], xy); // hanging from the cable
     if (fin >= 0) HikeCar.finale(g, fin, md.ms, [hx, hy], function (gg, sit, pose) { HikeHiker.hiker(gg, 0, pose, false, Object.assign({}, me, { sit: sit, drive: sit, wx: undefined, pedal: undefined, ski: false, shoes: undefined })); });
     else if (!heli) {
       g.save(); g.translate(hx, hy - lift);
@@ -111,14 +119,18 @@ var HikeDraw = (function () {
       else if (HikeNewRides.has(md.carry)) HikeNewRides.draw(g, md.carry, md.ms, here.grade, md.frac, function (gg, o) { // scooter, dirt bike, ATV, boat, jet (js/hikenewrides.js)
         HikeHiker.hiker(gg, 0, o.pose === undefined ? md.pose : o.pose, !!o.cheer, Object.assign({}, me, { wx: undefined }, o.me || {}));
       });
-      else if (HikeRides.has(md.carry)) HikeRides.draw(g, md.carry, md.frac, md.ms, here.grade, md.pose, function (gg, o) { // the new rides (js/hikerides.js)
-        HikeHiker.hiker(gg, 0, o.pose === undefined ? md.pose : o.pose, !!o.cheer, Object.assign({}, me, { wx: undefined }, o.me || {}));
-      });
+      else if (HikeRides.has(md.carry)) { // the new rides (js/hikerides.js)
+        // the cannon stays where you lit it, square to the trail there (owner, Dec 17 2026: "Keep the cannon locked in place")
+        var c0 = md.carry === "cannon" && md.span ? xy(md.span[0] * 5280) : null, c1 = c0 && md.span ? xy(md.span[0] * 5280 + 3) : null;
+        HikeRides.draw(g, md.carry, md.frac, md.ms, here.grade, md.pose, function (gg, o) {
+          HikeHiker.hiker(gg, 0, o.pose === undefined ? md.pose : o.pose, !!o.cheer, Object.assign({}, me, { wx: undefined }, o.me || {}));
+        }, c0 && c1 ? [c0[0] - hx, c0[1] - hy + lift, Math.atan2(c1[1] - c0[1], c1[0] - c0[0])] : undefined);
+      }
       else {
-        var look = md.look || "", size = HikeGear.on("tiny") || md.pre === "tiny" ? 0.4 : HikeGear.on("giant") || md.pre === "giant" ? 2.4 : md.big ? 1.4 : 1, moon = HikeGear.on("moonwalk") || md.pre === "moonwalk"; // picked: the look shows already (owner, Dec 17 2026)
-        g.save(); g.rotate(-Math.atan(VERT * gr / 100)); g.scale(size * HikePseudo.spin(t), size); // Tiny mode, Giant mode: shrunk or grown from the boots; Bigfoot 1.4x taller (owner, Dec 17 2026)
+        var look = md.look || "", size = HikeGear.on("tiny") || md.pre === "tiny" ? 0.4 : HikeGear.on("giant") || md.pre === "giant" ? 2.4 : 1, moon = HikeGear.on("moonwalk") || md.pre === "moonwalk"; // picked: the look shows already (owner, Dec 17 2026)
+        g.save(); g.rotate(-Math.atan(VERT * gr / 100)); g.scale(size * HikePseudo.spin(t), size); // Tiny mode, Giant mode: shrunk or grown from the boots; Bigfoot: same body, long legs instead (js/hikehiker.js; owner, Dec 17 2026)
         var still = md.pre === "pogo" && look === "pogo", up0 = still ? 0 : HikeRides.lift(look, md.ms); // picked, not going: standing on the pogo stick, still
-        g.translate(0, -up0 - HikeNewRides.lift(look, md.ms)); HikeRides.under(g, look, md.ms, up0); // pogo stick, skates, rocket flames, tailwind
+        g.translate(0, -up0 - HikeNewRides.lift(look, md.ms)); HikeRides.under(g, look, md.ms, up0 + (look === "tramp" ? lift : 0)); // the trampoline stays on the trail as you bounce // pogo stick, skates, rocket flames, tailwind
         g.translate(0, -24); g.rotate(HikeRides.spin(look, md.ms, md.spin)); g.translate(0, 24); // Ninja flips round the hips; Speed walker's hips
         if (moon) g.scale(-1, 1); // Moonwalk: facing back, still going forward
         if (md.fall !== undefined && md.fall >= 0) { // off the unicycle: it rolls on ahead, you tip forward onto the trail and lie there a moment
@@ -130,8 +142,9 @@ var HikeDraw = (function () {
         if (me.pedal !== undefined) { if (md.uni) HikeRides.unicycle(g, me.pedal); else HikeKit.bike(g, me.pedal, me.colour); }
         g.translate(yo.dx || 0, 0); if (yo.bow) { g.translate(0, -24); g.rotate(yo.bow); g.translate(0, 24); } // backing away, bowing from the hips
         var running = md.carry === "run" || md.carry === "rush"; // Angry bear, Gummy worm rush: you run on your own (owner, Dec 17 2026)
-        if (md.carry === "rush") HikeRides.worms(g, md.ms, md.frac);
-        HikeHiker.hiker(g, 0, running ? Math.floor(md.ms / 80) : yo.pose !== undefined ? yo.pose : md.pose, t >= 0 || !!yo.cheer, me, act); // arms up to celebrate (or dance)
+        if (md.carry === "rush") me = Object.assign({}, me, { chomp: md.ms }); // the big head that eats them (js/hikehiker.js)
+        HikeHiker.hiker(g, 0, running ? Math.floor(md.ms / 80) : yo.pose !== undefined ? yo.pose : md.pose, t >= 0 || !!yo.cheer, me, act);
+        if (md.carry === "rush") HikeRides.worms(g, md.ms, md.frac); // flying in to the mouth, over the head // arms up to celebrate (or dance)
         HikeNewRides.over(g, look, md.ms, yo.pose !== undefined ? yo.pose : md.pose); // Say something's speech bubble, the Calf workout
         g.restore();
       }
@@ -154,7 +167,7 @@ var HikeDraw = (function () {
     HikeWeather.front(g, w, h, wx, md.ms, step, v);
     g.restore();
     g.restore(); // the shake
-    if (t >= 0) HikeParty.front(g, w, h, t);
+    if (t >= 0) { HikeParty.front(g, w, h, t); HikeParty.banner(g, w, h, t); } // confetti, then the peak's name on top
   }
 
   // Clip to the sky: everything above the mountain's outline as drawn (owner, Dec 12 2026, round 7: "Weather should not

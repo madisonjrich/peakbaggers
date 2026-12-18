@@ -10,7 +10,7 @@ var HikeSheet = (function () {
   var h = U.h;
   /** done = called after it closes (to redraw); play = the demo shows, only when opened from a hike.
    * Customize's submenus (owner, Dec 16 2026: "Add submenus within the Customize option for accessories and peak
-   * power-ups"): sub = "" (the main page), "gear" (Accessories) or "powers" (Peak Power-ups).
+   * power-ups"): sub = "" (the main page), "gear" (Accessories), "powers" (Peak Power-ups) or "prizes" (Virtual Peak Prizes).
    * @typedef {{ done?: () => void, play?: (kind: string) => void, sub?: string }} SheetOpts */
 
   /** @param {SheetOpts} [opts] */
@@ -71,20 +71,31 @@ var HikeSheet = (function () {
       return b;
     }));
     // Accessories in categories, one worn from each (owner, Dec 12 2026): only the unlocked ones, tap to put on or take off.
-    var offer = HikeGear.gearList();
-    var cats = HikeItems.CATS.map(function (c) {
+    // Tiles with a little picture, like the packs, and the same title font (owner, Dec 17 2026: "Accessory section: look
+    // like the backpack section with little previews, but only for the items that are unlocked", "Use the same title font").
+    var offer = HikeGear.gearList(), gearPics = /** @type {HTMLCanvasElement[]} */ ([]);
+    /** an accessory's tile: its picture and name, tap to put on or take off @param {Gear} k */
+    function tile(k) {
+      var worn = l.gear.indexOf(k.id) >= 0;
+      var pic = /** @type {HTMLCanvasElement} */ (h("canvas", { class: "gear-tile-pic", "aria-hidden": "true" }));
+      pic.dataset.gear = k.id; gearPics.push(pic);
+      return h("button", { type: "button", class: "gear-tile" + (worn ? " on" : ""), "aria-pressed": String(worn), title: k.what,
+        onclick: function () {
+          HikeGear.toggle("gear", k.id); redo();
+        } }, pic, h("b", null, k.name), k.draft ? h("small", { class: "gear-new" }, "New") : null);
+    }
+    // The weapons have their own section, Virtual Peak Prizes (owner, Dec 17 2026: "put them in their own section"),
+    // so Accessories leaves them out.
+    /** @param {Gear} k */ function prize(k) { return k.cat === "weapons"; }
+    var cats = HikeItems.CATS.filter(function (c) { return c[0] !== "weapons"; }).map(function (c) {
       var mine = offer.filter(function (k) { return k.cat === c[0] && HikeGear.unlocked(k); });
       if (!mine.length) return null;
-      return h("div", { class: "gear-cat" }, h("p", null, c[1]), h("div", { class: "gear-chips" }, mine.map(function (k) {
-        var worn = l.gear.indexOf(k.id) >= 0;
-        return h("button", { type: "button", class: "gear-chip" + (worn ? " on" : ""), "aria-pressed": String(worn), title: k.what,
-          onclick: function () {
-            // owner, Dec 16 2026: sunglasses one crew member can't use; who is set on the private sheet (SimConfig tab). Wording is Claude's.
-            if (k.id === "shades" && !worn && HikeGear.noShades()) { full.textContent = "Sunglasses don't work for you. Nobody knows why."; return; }
-            HikeGear.toggle("gear", k.id); redo();
-          } }, k.name, k.draft ? h("small", { class: "gear-new" }, "New") : null);
-      })));
+      return h("div", { class: "gear-cat" }, h("h3", { class: "gear-title" }, c[1]), h("div", { class: "gear-tiles" }, mine.map(tile)));
     });
+    var prizes = offer.filter(prize), prizesOpen = prizes.filter(HikeGear.unlocked);
+    prizes.sort(function (a, b) { return a.need - b.need; });
+    prizesOpen.sort(function (a, b) { return a.need - b.need; });
+    requestAnimationFrame(function () { gearPics.forEach(function (c) { HikePreview.show(c, c.dataset.gear || ""); }); });
     // Every unlock and what it takes, at the very bottom of Accessories (owner, Dec 16 2026: "Show the unlock lists at
     // the very bottom"): accessories, packs and colours. Peak Power-ups have none since Dec 17 2026 (each row says it).
     /** @typedef {{ name: string, kind: string, by: UnlockBy, need: number }} Unlock */
@@ -105,7 +116,7 @@ var HikeSheet = (function () {
         onclick: function () {
           HikeGear.toggle("pick", k.id); redo(); // a 4th pick drops the first one (owner, Dec 17 2026)
         } },
-        h("b", null, k.name, k.draft ? h("small", { class: "gear-new" }, "New") : null, h("small", { class: "gear-at" }, (k.winter ? "Winter · " : "") + HikeGear.rule(k))), h("span", null, k.what),
+        h("b", null, k.name, h("small", { class: "gear-at" }, (k.winter ? "Winter · " : "") + HikeGear.rule(k))), h("span", null, k.what),
         ok ? null : h("em", null, n(HikeGear.have(k)) + " so far"));
     }
     /** the packs and colours still to unlock (not the free ones) @returns {Unlock[]} */
@@ -129,8 +140,9 @@ var HikeSheet = (function () {
     var powers = HikeGear.powers();
     // "N of M unlocked" on each button (owner, Dec 17 2026). Accessories counts what's inside it: the accessories, the
     // packs and the pack colours (Claude's reading). Peak Power-ups: winter ones only count in winter, like the list.
-    var gearOpen = offer.filter(HikeGear.unlocked).length + HikeItems.PACKS.filter(HikeGear.packOpen).length + HikeItems.COLOURS.filter(HikeGear.colourOpen).length;
-    var gearAll = offer.length + HikeItems.PACKS.length + HikeItems.COLOURS.length;
+    var notPrize = offer.filter(function (k) { return !prize(k); });
+    var gearOpen = notPrize.filter(HikeGear.unlocked).length + HikeItems.PACKS.filter(HikeGear.packOpen).length + HikeItems.COLOURS.filter(HikeGear.colourOpen).length;
+    var gearAll = notPrize.length + HikeItems.PACKS.length + HikeItems.COLOURS.length;
     var powersOpen = powers.filter(HikeGear.unlocked).length;
     if (o.sub === "gear") {
       // Backpack and pack colour live inside Accessories (owner, Dec 17 2026)
@@ -139,10 +151,15 @@ var HikeSheet = (function () {
         h("div", { class: "gear-cats" }, cats.some(Boolean) ? cats : h("p", { class: "gear-none" }, "No accessories unlocked yet.")),
         suggest("accessory", "Suggest an accessory"));
       // packs and colours are mixed in with the accessories (owner, Dec 16 2026), so they're on this list too
-      body.append.apply(body, unlocks(offer.map(function (k) {
+      body.append.apply(body, unlocks(notPrize.map(function (k) {
         var c = HikeItems.CATS.filter(function (x) { return x[0] === k.cat; })[0];
         return /** @type {Unlock} */ ({ name: k.name, kind: (k.winter ? "Winter · " : "") + (c ? c[1] : ""), by: k.by, need: k.need });
       }).concat(packUnlocks())));
+    } else if (o.sub === "prizes") {
+      // one prize per virtual peak, the Shardblade first (owner, Dec 17 2026); worn on your back like an accessory
+      body.append.apply(body, head("Virtual Peak Prizes", prizesOpen.length + " of " + prizes.length + " unlocked"));
+      body.append(prizesOpen.length ? h("div", { class: "gear-tiles" }, prizesOpen.map(tile)) : h("p", { class: "gear-none" }, "Finish a virtual peak to win your first prize."));
+      body.append.apply(body, unlocks(prizes.map(function (k) { return /** @type {Unlock} */ ({ name: k.name, kind: "Weapon", by: k.by, need: k.need }); })));
     } else if (o.sub === "powers") {
       // no unlock list here: each row already says what unlocks it (owner, Dec 17 2026)
       body.append.apply(body, head("Peak Power-ups", "Select any three · " + HikeGear.picks().length + " of 3 picked"));
@@ -150,7 +167,8 @@ var HikeSheet = (function () {
     } else {
       body.append(h("div", { class: "gear-menus pair" },
         menu("gear", "Accessories", gearOpen + " of " + gearAll + " unlocked"),
-        menu("powers", "Peak Power-ups", powersOpen + " of " + powers.length + " unlocked")));
+        menu("powers", "Peak Power-ups", powersOpen + " of " + powers.length + " unlocked"),
+        menu("prizes", "Virtual Peak Prizes", prizesOpen.length + " of " + prizes.length + " unlocked")));
       var d = demoBox(redo, o);
       if (d) body.append(d);
     }

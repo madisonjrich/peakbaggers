@@ -58,8 +58,29 @@ var HikeParty = (function () {
     }
     g.restore();
   }
+  // The peak's name on a banner across the top while the party lasts (owner, Dec 17 2026: "A banner when you have a
+  // peak party to say which peak it is"). It drops in, then fades with the party. Look (white ribbon, black ink, tails
+  // folded behind) is Claude's call.
+  var name = "";
+  /** the summit being celebrated @param {string} peak */
+  function named(peak) { name = peak || ""; }
+  /** @param {CanvasRenderingContext2D} g @param {number} w @param {number} h @param {number} t */
+  function banner(g, w, h, t) {
+    if (!name) return;
+    var F = " Roboto, system-ui, sans-serif", H = 34, drop = Math.min(1, t / 0.35);
+    g.save(); g.globalAlpha = fade(t); g.font = "700 18px" + F;
+    var tw = Math.min(g.measureText(name).width, w - 90), bw = tw + 40, x = (w - bw) / 2, y = 14 + (1 - drop) * -60;
+    g.lineJoin = "round"; g.strokeStyle = "#000"; g.lineWidth = 2;
+    [[x - 14, x + 4], [x + bw + 14, x + bw - 4]].forEach(function (e) { // the tails, behind
+      var out = e[0], tail = [[e[1], y + 8], [out, y + 8], [out + (out < x ? 8 : -8), y + 8 + H / 2], [out, y + 8 + H], [e[1], y + 8 + H]];
+      g.fillStyle = "#d9d9d9"; g.beginPath(); tail.forEach(function (q, i) { if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.closePath(); g.fill(); g.stroke();
+    });
+    g.fillStyle = "#fff"; g.beginPath(); g.rect(x, y, bw, H); g.fill(); g.stroke();
+    g.fillStyle = "#000"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(name, w / 2, y + H / 2 + 1, w - 90);
+    g.restore();
+  }
   /** Jump height of the hiker t seconds in: big, bouncy, the whole time. @param {number} t */
   function hop(t) { return t >= S ? 0 : Math.abs(Math.sin(t * Math.PI * 2.4)) * 30 * fade(t); }
 
-  return { back: back, front: front, hop: hop, S: S };
+  return { back: back, front: front, banner: banner, named: named, hop: hop, S: S };
 })();
