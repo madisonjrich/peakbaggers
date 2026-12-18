@@ -153,8 +153,11 @@ var Trips = (function () {
       U.isPlan(t) ? h("span", { class: "plan-badge" }, planWord(t)) : finishPatch(t, personId, "on-tile"),
       h("span", { class: "peak-foot" },
         // Nickname first, the peaks climbed underneath (owner, Dec 9 2026, round 17); no nickname = just the peaks.
-        h("span", { class: "peak-info" }, t.title ? h("b", { class: "trip-nick wrap" }, nick(t)) : null,
-          h("span", { class: "peak-name wrap" + (t.title ? " under" : "") }, peakNames(t)), keyLines(t, personId), who.length ? Faces.row(who) : null)));
+        // Who went sits on the nickname's line when there's room, else wraps under it (owner, Dec 18 2026: thinner label).
+        h("span", { class: "peak-info" },
+          h("span", { class: "trip-line1" }, t.title ? h("b", { class: "trip-nick wrap" }, nick(t)) : h("span", { class: "peak-name wrap" }, peakNames(t)),
+            who.length ? Faces.row(who) : null),
+          t.title ? h("span", { class: "peak-name wrap under" }, peakNames(t)) : null, keyLines(t, personId))));
   }
 
   // The 46er patch on a trip that holds someone's 46th peak (owner, Dec 16 2026), on its button and on its card. The
