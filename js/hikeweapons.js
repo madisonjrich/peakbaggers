@@ -5,7 +5,7 @@
 // the Shard Blade should be the biggest"). One per virtual peak, smallest and plainest first; the Shardblade (drawn
 // in js/hikekit.js) is the biggest and, since Dec 17 2026, the FIRST one unlocked (owner); these are peaks 2 to 45. The list, order, taglines and shapes are Claude's first draft.
 // Each is strapped across the back like the Shardblade, behind the pack, in the hiker's own frame (js/hikehiker.js).
-// Sizes: every one is at most about 155 px end to end; the Shardblade is about 170, so it stays the biggest.
+// Sizes: every one is at most about 155 px end to end; the Shardblade is about 170, so it stays the biggest (all 15% bigger on the hiker since Dec 18 2026).
 // Shapes are built from a few numbers, so a weapon is changed by editing its line:
 //   t: "sword" (grip down, blade up) or "haft" (a wooden handle with a head on top: axes, hammer, polearms)
 //   L blade length, W blade width, bend [where it starts 0..1, total turn in radians; + curves back like a sabre,
@@ -163,6 +163,8 @@ var HikeWeapons = (function () {
     if (k.t === "haft") haft(g, k);
     else { blade(g, k); hilt(g, k); }
   }
+  // 15% bigger on the hiker, grip still at the shoulder (owner, Dec 18 2026: "Virtual peak weapons, 15% bigger")
+  var BIG = 1.15;
   /** the worn weapon, if any, strapped across the back like the Shardblade (js/hikekit.js)
    * @param {CanvasRenderingContext2D} g @param {number[]} neck @param {string[]} gear */
   function back(g, neck, gear) {
@@ -171,7 +173,7 @@ var HikeWeapons = (function () {
     var low = k.t === "haft" ? k.L * 0.2 : (k.grip || 16) + 5; // the end of the grip stops at the hip (the Shardblade's hilt height)
     // leaned back over the shoulder, flipped along its length so the edge faces forward (owner, Dec 18 2026: "Make sure all of
     // the weapons are facing forward", then "still be leaned back ... the front of the weapon should be towards the front")
-    g.save(); g.translate(neck[0] - 7, neck[1] + 8); g.rotate(-0.62); if (k.t !== "haft") g.scale(-1, 1); g.translate(0, Math.min(0, 18 - low)); // axes and pole arms already had their bit forward
+    g.save(); g.translate(neck[0] - 7, neck[1] + 8); g.rotate(-0.62); g.scale(BIG, BIG); if (k.t !== "haft") g.scale(-1, 1); g.translate(0, Math.min(0, 18 - low)); // axes and pole arms already had their bit forward
     shapeOf(g, k);
     g.restore();
   }

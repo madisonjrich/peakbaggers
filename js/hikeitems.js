@@ -257,6 +257,10 @@ var HikeItems = (function () {
   // back to 5 seconds on, 5 seconds off for the animations like Angry Bear, but keep 7 on, 7 off for action items like
   // Bunny Hop"). Holds (Car, Horse...) count as action items: you hold the button (Claude's reading).
   POWERS.forEach(function (k) { if (k.kind === "ride") { k.secs = RIDE_S; if (k.ride) k.ride.secs = RIDE_S; } });
+  // Flying rides last FLY_S instead (owner, Dec 18 2026: "Flying items last 10 seconds"); same 100 steps, so they go
+  // slower. Their recharge stays RIDE_S, and the Helicopter counts as flying (both Claude's reading).
+  var FLY_S = 10, FLYING = ["glider", "jet", "hotair", "eagle", "dragon", "ufo", "jetpack"];
+  POWERS.forEach(function (k) { if (k.ride && FLYING.indexOf(k.ride.kind) >= 0) k.secs = k.ride.secs = FLY_S; });
   /** seconds to recharge after power-up id @param {string | undefined} id */
   function waitOf(id) { var k = POWERS.filter(function (x) { return x.id === id; })[0]; return k && k.kind === "ride" ? RIDE_S : WAIT; }
 
@@ -309,5 +313,5 @@ var HikeItems = (function () {
       : GEAR.filter(function (k) { return k.id === id; })[0];
     if (hit) hit.need = need;
   });
-  return { WAIT: WAIT, RIDE_S: RIDE_S, waitOf: waitOf, PACKS: PACKS, COLOURS: COLOURS, CATS: CATS, GEAR: GEAR, POWERS: POWERS, gear: gear, codes: codes, S: S, offered: offered };
+  return { WAIT: WAIT, RIDE_S: RIDE_S, FLY_S: FLY_S, waitOf: waitOf, PACKS: PACKS, COLOURS: COLOURS, CATS: CATS, GEAR: GEAR, POWERS: POWERS, gear: gear, codes: codes, S: S, offered: offered };
 })();
