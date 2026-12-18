@@ -1,12 +1,12 @@
 // Trail tips, shown on the Crew page mixed in with the fun facts (owner, Dec 10 2026). The first 12 come from the
 // crew's own trip doc (names and trip details left out); the rest were pasted in by the owner on Dec 11 2026.
-// Each tip says who gave it with a letter, never a real name (this repo is public): by "A" is shown as "Tip from Sparky:",
-// by "B" as "Tip from Buzz:" (TIP_NAMES below). by "" (the owner's bonus tips) shows TIPS_LABEL.
+// Each tip says who gave it with a letter, never a real name (this repo is public): by "A" is shown as "Tip from Buzz:",
+// by "B" as "Tip from Sparky:" (TIP_NAMES below). by "" (the owner's bonus tips) shows TIPS_LABEL.
 var TIPS_LABEL = "Trail tip";
 // Who each letter is, by trail name (owner, Dec 17 2026; wording "Tip from Sparky:" Dec 18 2026), whatever the
-// sheet's Roster `tips` cells say. Trail names only, never real names. Kind "reminder" reads "Reminder from Sparky:".
+// sheet's Roster `tips` cells say. Trail names only, never real names. Kind "reminder" reads "Reminder from <name>:".
 /** @type {Record<string, string>} */
-var TIP_NAMES = { A: "Sparky", B: "Buzz" };
+var TIP_NAMES = { A: "Buzz", B: "Sparky" }; // owner, Dec 18 2026: A is Buzz, B is Sparky (had been swapped)
 var WS = "ADK Winter School";
 var WS_SRC = "https://www.winterschool.org/_files/ugd/954d1e_de6867afcac94d7b8b1068583dc47f98.pdf";
 var WS_NAME = "ADK Winter Mountaineering School handbook (2016)";
@@ -39,11 +39,11 @@ var TIPS = [
   { by: "", text: "Shorten your stride on steep terrain: take smaller, quicker steps uphill to save your quads, and keep your knees slightly bent with a shorter stride downhill to protect your joints and avoid slipping." },
   { by: "A", text: "Pack for the stops, not just the climb: keep a puffy jacket or wind shell at the top of your pack so you can put it on within 30 seconds of reaching a windy summit or stopping for lunch." },
   { by: "B", text: "Keep a dedicated dry sleep layer: in cold or wet weather, seal one pair of wool socks and a base layer in a dry bag or Ziploc. Never hike in them, so you always have warm, dry clothes at camp." },
-  // Owner, Dec 16 2026 (Sparky = letter A).
-  { by: "A", text: "Check the status of water crossings before you start the hike." },
-  { by: "A", text: "Always let people know where you'll be and when they can expect to hear from you." },
-  { by: "A", text: "Download the offline AllTrails map on everybody's phone in case you get separated." },
-  { by: "A", kind: "reminder", text: "Make sure to note the start and end time of your hike and take a photo at the summit." },
+  // Owner, Dec 16 2026: Sparky's tips (Sparky = letter B, Dec 18 2026).
+  { by: "B", text: "Check the status of water crossings before you start the hike." },
+  { by: "B", text: "Always let people know where you'll be and when they can expect to hear from you." },
+  { by: "B", text: "Download the offline AllTrails map on everybody's phone in case you get separated." },
+  { by: "B", kind: "reminder", text: "Make sure to note the start and end time of your hike and take a photo at the summit." },
   // ADK Winter School (owner, Dec 16 2026): put in Claude's own words, close to the ADK Winter Mountaineering School
   // Student Handbook (Version 5, Nov 2016, copyright the school), read Dec 16 2026. Paraphrased, not copied, because
   // this repo is public; each tip links the handbook.
@@ -56,7 +56,6 @@ var TIPS = [
   { section: WS, src: WS_SRC, srcName: WS_NAME, text: "Wear thin liner gloves almost all the time: they keep your skin off cold metal like stove parts and pots. Bring two pairs, since they rip and melt easily." },
   { section: WS, src: WS_SRC, srcName: WS_NAME, text: "Keep your mittens on a leash or cord. The best mittens do you no good if they blow away in the wind." },
   { section: WS, src: WS_SRC, srcName: WS_NAME, text: "For a puffy jacket or sleeping bag, thickness is what keeps you warm, not the fill-power number. Thick is good, thin is not." },
-  { section: WS, src: WS_SRC, srcName: WS_NAME, text: "Keep paper maps in a zip-lock bag, or they may not survive the first day." },
   { section: WS, src: WS_SRC, srcName: WS_NAME, text: "Wear a plastic whistle around your neck, for signaling and for being found." },
   { section: WS, src: WS_SRC, srcName: WS_NAME, text: "Skip the hydration bladder in winter: even insulated tubes freeze when it's very cold. Use wide-mouth bottles in insulated holders, or put a bottle in a spare wool sock and pack it upside down." },
   { section: WS, src: WS_SRC, srcName: WS_NAME, text: "Keep one water bottle where you can reach it without taking off your pack, so you keep drinking even when the group doesn't stop." },

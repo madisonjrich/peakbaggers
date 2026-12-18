@@ -149,7 +149,7 @@ var Crew = (function () {
     if (typeof x === "string") return { text: x, tip: true, by: "A" };
     return { text: x.text, tip: true, by: x.section ? "section:" + x.section : x.by || "", kind: x.kind, section: x.section, src: x.src, srcName: x.srcName };
   }
-  // "Tip from Sparky:" / "Tip from Buzz:" ("Reminder from Sparky:" for kind "reminder"), from the letter's trail name in
+  // "Tip from Buzz:" / "Tip from Sparky:" ("Reminder from Sparky:" for kind "reminder"), from the letter's trail name in
   // TIP_NAMES (data/tips.js; owner, Dec 18 2026). A letter not listed there falls back to the crew member whose Roster `tips`
   // cell holds it (an old "Y" = "A"), then to the plain label. Real names stay on the private sheet (owner, Dec 10 2026).
   /** @param {string | undefined} letter @param {string} [kind] */
