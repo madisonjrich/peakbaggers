@@ -25,14 +25,21 @@ var Stats = (function () {
   // Weather records (owner, Dec 18 2026): coldest (lowest summit low), hottest (highest summit high), wettest (most rain
   // and melted snow over the trip's days) and snowiest (most new snow) of this hiker's past trips with a full date, from
   // the same Open-Meteo summit estimates the trip cards show (Weather.forTrip; each trip's answer is kept on the phone,
-  // so this asks once per trip, 3 at a time). The rows fill in when the answers arrive; tap one to open that trip.
+  // so this asks once per trip, 3 at a time). Tap a row to open that trip.
+  // The four results are kept on the phone per hiker (owner, Dec 18 2026: "Just keep them on here, static"), with the
+  // list of trips they came from: they show at once, and are worked out again only when that list changes (a trip
+  // logged, edited or deleted). Key: pb.wxstats.<person id>.
   /** @typedef {{ t: Trip, v: number, peak: string }} Rec */
   /** @param {Id} personId @param {Id[]} tripIds @param {Record<"cold" | "hot" | "wet" | "snow", HTMLElement>} rows */
   function extremes(personId, tripIds, rows) {
     var list = tripIds.map(function (id) { return Data.state.trips.filter(function (t) { return t.id === id && t.deleted !== "Y"; })[0]; })
       .filter(function (t) { return !!t && !U.isPlan(t) && !!Weather.question(t); });
     /** @type {Record<string, Rec | null>} */ var best = { cold: null, hot: null, wet: null, snow: null };
-    var next = 0;
+    var KEY = "pb.wxstats." + personId;
+    var sig = list.map(function (t) { var x = /** @type {Trip} */ (t); return x.id + "@" + x.start + "-" + (x.end || ""); }).sort().join(",");
+    /** @type {{ sig: string, best: Record<string, { trip: Id, v: number, peak: string } | null> } | null} */ var kept = null;
+    try { kept = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { kept = null; }
+    var next = 0, asked = 0;
     /** @param {HTMLElement} rowEl @param {Rec | null} x @param {(v: number) => string} fmt */
     function show(rowEl, x, fmt) {
       var b = rowEl.querySelector("b");
@@ -54,6 +61,7 @@ var Stats = (function () {
       if (next >= list.length) return Promise.resolve();
       var t = /** @type {Trip} */ (list[next++]);
       return Weather.forTrip(t).then(function (w) {
+        asked++;
         var wet = 0, snow = 0;
         w.days.forEach(function (d) {
           offer("cold", t, d.lo, w.peak, true); offer("hot", t, d.hi, w.peak, false);
@@ -64,12 +72,27 @@ var Stats = (function () {
       }, function () { /* no answer for this trip (no signal): leave it out */ }).then(lane);
     }
     if (!list.length) { Object.keys(rows).forEach(function (k) { /** @type {Record<string, HTMLElement>} */ (rows)[k].remove(); }); return; }
-    var lanes = [];
-    for (var i = 0; i < Math.min(3, list.length); i++) lanes.push(lane());
     /** @param {number} v */ function deg(v) { return Math.round(v) + "°"; }
     /** @param {number} v */ function inch(v) { return (v < 10 ? v.toFixed(1) : String(Math.round(v))) + " in"; }
+    function showAll() { show(rows.cold, best.cold, deg); show(rows.hot, best.hot, deg); show(rows.wet, best.wet, inch); show(rows.snow, best.snow, inch); }
+    // Kept results for the same trips: show them now, ask nothing.
+    if (kept && kept.sig === sig && kept.best) {
+      var kb = kept.best;
+      Object.keys(best).forEach(function (k) {
+        var x = kb[k], t = x ? Data.state.trips.filter(function (tr) { return tr.id === /** @type {{ trip: Id }} */ (x).trip; })[0] : null;
+        best[k] = x && t ? { t: t, v: x.v, peak: x.peak } : null;
+      });
+      showAll();
+      return;
+    }
+    var lanes = [];
+    for (var i = 0; i < Math.min(3, list.length); i++) lanes.push(lane());
     Promise.all(lanes).then(function () {
-      show(rows.cold, best.cold, deg); show(rows.hot, best.hot, deg); show(rows.wet, best.wet, inch); show(rows.snow, best.snow, inch);
+      showAll();
+      /** @type {Record<string, { trip: Id, v: number, peak: string } | null>} */ var save = {};
+      Object.keys(best).forEach(function (k) { var x = best[k]; save[k] = x ? { trip: x.t.id, v: x.v, peak: x.peak } : null; });
+      // Only keep a full set: with no signal some trips had no answer, so work it out again next time.
+      if (asked === list.length) { try { localStorage.setItem(KEY, JSON.stringify({ sig: sig, best: save })); } catch (e) { /* storage full: fine */ } }
     });
   }
 
