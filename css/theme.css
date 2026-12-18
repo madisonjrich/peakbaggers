@@ -146,7 +146,12 @@ a.btn { text-align: center; text-decoration: none; } /* a link that looks like a
 .trip-tile .trip-line1 { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; row-gap: 2px; }
 :root .trip-tile .trip-line1 .faces { margin-top: 0; }
 :root .peak-tile.trip-tile .peak-info { gap: 0; }
-:root .peak-tile.trip-tile .peak-foot { width: fit-content; max-width: calc(100% - 20px); padding: 5px 10px 6px; background: rgba(33, 35, 43, .5);
+/* Owner, Dec 18 2026: what matters is the label's HEIGHT (width is fine): full width again, so the heads fit on the nickname's
+   line and the peaks rarely wrap; smaller peak and key-event lines, key events run on one line. */
+:root .peak-tile.trip-tile .peak-name.under { font-size: 13px; line-height: 16px; }
+:root .trip-tile .trip-keys { margin-top: 2px; font-size: 12px; line-height: 15px; }
+:root .trip-tile .trip-keys span { display: inline-flex; gap: 3px; margin-right: 10px; }
+:root .peak-tile.trip-tile .peak-foot { padding: 5px 10px 6px; background: rgba(33, 35, 43, .5);
   -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .trip-tile .peak-name.wrap { white-space: normal; overflow: visible; text-overflow: clip; }
 .trip-tile .faces { margin-top: 6px; }

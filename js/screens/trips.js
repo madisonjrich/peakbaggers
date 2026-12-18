@@ -211,7 +211,7 @@ var Trips = (function () {
       if (who && ev.kind !== "star" && label.indexOf(who.name + "'s ") === 0) label = U.possessive(who.trail || who.name) + label.slice(who.name.length + 2);
       else if (who && ev.kind !== "star" && label.indexOf(who.name + " ") === 0) label = (who.trail || who.name) + label.slice(who.name.length); // "Ash finished the winter 46"
       if (ev.kind !== "star") label = label.replace(/: [^:]*$/, "");
-      return h("span", null, U.star(true, 14), label); // the star is the line's bullet (round 19)
+      return h("span", null, U.star(true, 12), label); // the star is the line's bullet (round 19)
     }));
   }
 
