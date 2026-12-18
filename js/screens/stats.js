@@ -1,5 +1,6 @@
 // @ts-check
-// STATS: one hiker's numbers, all counted straight from their logged climbs (nothing estimated).
+// STATS: one hiker's numbers, counted straight from their logged climbs; only the coldest / hottest hike rows use
+// weather estimates (Open-Meteo, credited at the bottom).
 var Stats = (function () {
   "use strict";
   var h = U.h;
@@ -19,6 +20,45 @@ var Stats = (function () {
       out = [row("Together with " + others.join(" + "), t.count + " / 46"), row("Together in winter", t.winterCount + " / 46")];
     });
     return out;
+  }
+
+  // Coldest and hottest hike (owner, Dec 18 2026): of this hiker's past trips with a full date, the lowest summit low and
+  // the highest summit high, from the same Open-Meteo summit estimates the trip cards show (Weather.forTrip; each trip's
+  // answer is kept on the phone, so this asks once per trip). The rows fill in when the answers arrive; tap one to open
+  // that trip. Trips are asked 3 at a time.
+  /** @param {Id} personId @param {Id[]} tripIds @param {HTMLElement} coldRow @param {HTMLElement} hotRow */
+  function extremes(personId, tripIds, coldRow, hotRow) {
+    var list = tripIds.map(function (id) { return Data.state.trips.filter(function (t) { return t.id === id && t.deleted !== "Y"; })[0]; })
+      .filter(function (t) { return !!t && !U.isPlan(t) && !!Weather.question(t); });
+    /** @type {{ t: Trip, v: number, peak: string } | null} */ var cold = null;
+    /** @type {{ t: Trip, v: number, peak: string } | null} */ var hot = null;
+    var next = 0;
+    /** @param {HTMLElement} rowEl @param {{ t: Trip, v: number, peak: string } | null} x */
+    function show(rowEl, x) {
+      var b = rowEl.querySelector("b");
+      if (!b) return;
+      if (!x) { rowEl.remove(); return; }
+      var r = x;
+      b.textContent = Math.round(r.v) + "° · " + U.peak(r.peak).short + ", " + U.niceDate(r.t.start);
+      rowEl.onclick = function () { TripCard.open(r.t.id, personId); };
+      rowEl.classList.add("tappable"); rowEl.setAttribute("role", "button"); rowEl.tabIndex = 0;
+      rowEl.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); TripCard.open(r.t.id, personId); } };
+    }
+    /** @returns {Promise<void>} */
+    function lane() {
+      if (next >= list.length) return Promise.resolve();
+      var t = /** @type {Trip} */ (list[next++]);
+      return Weather.forTrip(t).then(function (w) {
+        w.days.forEach(function (d) {
+          if (!cold || d.lo < cold.v) cold = { t: t, v: d.lo, peak: w.peak };
+          if (!hot || d.hi > hot.v) hot = { t: t, v: d.hi, peak: w.peak };
+        });
+      }, function () { /* no answer for this trip (no signal): leave it out */ }).then(lane);
+    }
+    var lanes = [];
+    for (var i = 0; i < Math.min(3, list.length); i++) lanes.push(lane());
+    if (!list.length) { coldRow.remove(); hotRow.remove(); return; }
+    Promise.all(lanes).then(function () { show(coldRow, cold); show(hotRow, hot); });
   }
 
   /** @param {Id} personId */
@@ -46,6 +86,9 @@ var Stats = (function () {
     var yearList = Object.keys(years).sort();
     var maxC = Math.max.apply(null, yearList.map(function (y) { return years[y].climbs; }).concat([1]));
 
+    var coldRow = row("Coldest hike", "…"), hotRow = row("Hottest hike", "…");
+    extremes(personId, Object.keys(trips), coldRow, hotRow);
+
     return h("div", { class: "stats mt" },
       row("Peaks bagged", st.count + " / 46"),
       row("Winter peaks", st.winterCount + " / 46"),
@@ -58,12 +101,16 @@ var Stats = (function () {
       firstWinter ? row("First winter peak", peakOn(firstWinter)) : null,
       most && st.tally[most] > 1 ? row("Most climbed", U.peak(most).short + " ×" + st.tally[most]) : null,
       buddy ? row("Most trips with", App.person(buddy).name + " (" + Object.keys(partners[buddy]).length + ")") : null,
+      coldRow, hotRow,
       yearList.length ? h("h3", { class: "mt caps" }, "By year") : null,
       yearList.map(function (y) {
         return h("div", { class: "year-row" }, h("span", null, y),
           h("div", { class: "pbar" }, h("div", { class: "fill", style: "width:" + (years[y].climbs / maxC * 100).toFixed(1) + "%" })),
           h("b", null, years[y].firsts + " new · " + years[y].climbs + " climbs"));
-      }));
+      }),
+      // Open-Meteo's licence asks for this credit next to its data (coldest / hottest hike).
+      h("p", { class: "fine mt" }, "Coldest and hottest: summit estimates. ",
+        h("a", { href: "https://open-meteo.com/", target: "_blank", rel: "noopener" }, "Weather data by Open-Meteo.com")));
   }
   return { view: view };
 })();
