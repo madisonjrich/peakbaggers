@@ -90,25 +90,6 @@ var Stats = (function () {
     return { miles: miles, gain: gain };
   }
 
-  // Favorite month (owner, Dec 18 2026): the month with the most hiking days (dates that name a month); ties all show.
-  var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-  /** @param {Climb[]} cs @returns {string} */
-  function favMonth(cs) {
-    /** @type {Record<string, boolean>} */ var days = {};
-    /** @type {number[]} */ var n = MONTHS.map(function () { return 0; });
-    cs.forEach(function (c) {
-      var p = Rules.precisionOf(c.date);
-      if (p !== "day" && p !== "month") return;
-      var key = c.date + (p === "month" ? "|" + c.trip : ""); // a month-only date: one day per trip
-      if (days[key]) return;
-      days[key] = true; n[Number(c.date.slice(5, 7)) - 1]++;
-    });
-    var top = Math.max.apply(null, n);
-    if (!top) return "";
-    var names = MONTHS.filter(function (m, i) { return n[i] === top; });
-    return names.join(" and ") + " (" + top + " day" + (top > 1 ? "s" : "") + ")";
-  }
-
   /** @param {Id} personId */
   function view(personId) {
     var s = Data.state, st = Rules.personStats(s, personId), cs = Rules.climbsOf(s, personId);
@@ -136,7 +117,7 @@ var Stats = (function () {
 
     var wx = { cold: row("Coldest hike", "…"), hot: row("Hottest hike", "…"), wet: row("Wettest hike", "…"), snow: row("Snowiest hike", "…") };
     extremes(personId, Object.keys(trips), wx);
-    var far = distance(personId), fav = favMonth(cs);
+    var far = distance(personId);
 
     return h("div", { class: "stats mt" },
       row("Peaks bagged", st.count + " / 46"),
@@ -152,7 +133,6 @@ var Stats = (function () {
       buddy ? row("Most trips with", App.person(buddy).name + " (" + Object.keys(partners[buddy]).length + ")") : null,
       far.miles ? row("Miles hiked", "about " + Math.round(far.miles).toLocaleString("en-US")) : null,
       far.gain ? row("Feet climbed", "about " + (Math.round(far.gain / 100) * 100).toLocaleString("en-US")) : null,
-      fav ? row("Favorite month", fav) : null,
       wx.cold, wx.hot, wx.wet, wx.snow,
       yearList.length ? h("h3", { class: "mt caps" }, "By year") : null,
       yearList.map(function (y) {
