@@ -13,7 +13,7 @@ var HikeKit = (function () {
   function blade(g, neck) {
     // leaned back over the shoulder. Not flipped: the Dec 18 flip along its length was turned back (owner, Dec 18 2026:
     // "I think the shard blade needs turned around"); the other weapons keep their flip (js/hikeweapons.js)
-    g.save(); g.translate(neck[0] - 7, neck[1] + 8); g.rotate(-0.62);
+    g.save(); g.translate(neck[0] - 7, neck[1] + 8); g.rotate(-0.62); g.scale(1.15, 1.15); /* 15% bigger, like the other weapons (owner, Dec 18 2026) */
     g.strokeStyle = INK; g.lineJoin = "round"; g.lineWidth = 1.6;
     g.fillStyle = "#dfe4ea"; g.beginPath(); // the blade: long, wide, with a notched back edge and a hooked tip
     g.moveTo(-6, -4); g.lineTo(-7, -60); g.lineTo(-11, -66); g.lineTo(-7, -72); g.lineTo(-8, -118); g.lineTo(-14, -128); g.lineTo(-2, -150);
