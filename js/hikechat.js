@@ -97,10 +97,16 @@ var HikeChat = (function () {
   // option is always wave. The first time you see a hiker the first option is slap." So: the first hiker on each hike
   // offers Slap and Wave; after that, the next one from the pool in turn (kept on this phone, so it carries on from
   // hike to hike) and Wave. "First time" read as the first hiker of each hike (Claude's reading).
-  var TURN = "pb-sim-chat-turn";
+  var TURN = "pb-sim-chat-turn", MET = "pb-sim-met-hiker";
+  // Slap only for the very first hiker you ever meet on this phone, then it's one of the pool in turn (owner, Dec 19
+  // 2026: "it should just be the first time someone ever comes across a hiker, not every time that you open the app or
+  // start a new hike or resume your hike", "Shuffle the slap interaction")
+  function firstEver() {
+    try { if (localStorage.getItem(MET)) return false; localStorage.setItem(MET, "1"); return true; } catch (e) { return false; }
+  }
   /** the next pool choice in turn (never Wave, which is always there) @returns {Chat} */
   function nextUp() {
-    var pool = HIKER.slice(1), n = 0;
+    var pool = HIKER.slice(1).concat([SLAP]), n = 0;
     try { n = (Number(localStorage.getItem(TURN)) || 0) % pool.length; localStorage.setItem(TURN, String(n + 1)); } catch (e) { /* private mode */ }
     return pool[n];
   }
@@ -108,7 +114,7 @@ var HikeChat = (function () {
    * three (the bear always offers the ride). @param {string} kind "passer" or an animal @param {number} i
    * @param {boolean} [first] the first hiker you meet on this hike @returns {Chat[]} */
   function options(kind, i, first) {
-    if (kind === "passer") return [first ? SLAP : HikePseudo.on("boombox") ? HIKER[1] : nextUp(), HIKER[0]]; // Boombox: always Dance party (js/hikepseudo.js)
+    if (kind === "passer") return [first && firstEver() ? SLAP : HikePseudo.on("boombox") ? HIKER[1] : nextUp(), HIKER[0]]; // Boombox: always Dance party (js/hikepseudo.js)
     var wet = sea(kind);
     if (wet) return shuffled(wet, i).slice(0, 3);
     var all = ANIMALS[kind] || [];

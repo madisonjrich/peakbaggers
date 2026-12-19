@@ -23,7 +23,7 @@
  * @typedef {{ game: Game, r: SimRoute, scene: HTMLCanvasElement, steps: HTMLElement, time: HTMLElement, party: number, carry?: { kind: string, id: string, frac: number, end: number, from?: number, to?: number }, float?: number, hop?: number, holding?: boolean, pedal?: { end: number, turn: number, mult: number, side?: "L" | "R", look?: string, id?: string, at?: number, owed?: number, wheelie?: boolean }, ski?: boolean, fin?: number, powers?: HTMLElement, feet?: HTMLElement, go?: HTMLButtonElement, meet?: { kind: string, i: number, choice: string, t0: number }, met?: Record<string, boolean>, passed?: boolean, gone?: number[], owed?: number, slowAt?: number, spinAt?: number, auto?: number, deck?: Deck, fallAt?: number }} Parts */
 var Hike = (function () {
   "use strict";
-  var h = U.h, KEY = "pb-hike", IDLE_MS = 10000, SLOW_MS = 700, SPIN_MS = 450, AUTO_MS = 400, EXTRA_H = 58; // EXTRA_H = the extra-button row over the picture (48 px + gap) // Slow mode: each step takes 0.7 s (owner, Dec 17 2026)
+  var h = U.h, KEY = "pb-hike", IDLE_MS = 10000, SLOW_MS = 700, SPIN_MS = 450, AUTO_MS = 400; // Slow mode: each step takes 0.7 s (owner, Dec 17 2026)
   // Under the title on the list of hikes (owner, Dec 11 2026: option 4 of Claude's drafts of the owner's own line).
   var TAGLINE = "Hiking, but with your thumbs. Real routes, real waypoints, real summit-level determination.";
 
@@ -235,7 +235,7 @@ var Hike = (function () {
         pose: p.game.taps || 0, hop: p.hop ? (now - p.hop) / 1000 : -1, ms: now, meet: HikeMeet.now(p), gone: p.gone || [],
         chase: m.chase, pedal: m.pedal >= 0 ? m.pedal : m.pre === "bike" || m.pre === "uni" ? 0 : -1, ski: m.ski, scoot: m.scoot, look: m.deckLook || m.look || (m.pre === "pogo" || m.pre === "tramp" ? m.pre : ""), uni: m.uni || m.pre === "uni", finale: p.fin ? (now - p.fin) / 1000 : -1,
         tween: p.slowAt && now - p.slowAt < SLOW_MS ? (now - p.slowAt) / SLOW_MS : -1, wheelie: m.wheelie,
-        low: p.feet && p.feet.classList.contains("extras") ? EXTRA_H : 0, fall: p.fallAt ? (now - p.fallAt) / 1000 : -1,
+        fall: p.fallAt ? (now - p.fallAt) / 1000 : -1,
         spin: m.deckLook ? m.trick : p.spinAt && now - p.spinAt < SPIN_MS ? (now - p.spinAt) / SPIN_MS : -1 });
   }
 
@@ -347,12 +347,14 @@ var Hike = (function () {
     // rides and holds don't
     if (HikePseudo.mapStop(p.game.steps)) { draw(p); setTimeout(function () { draw(p); }, 2100); return; } // the Paper map: stopped to check it (js/hikepseudo.js)
     if (!base && p.game.steps < p.r.steps) unlockNote(p, HikeGear.news(HikeGear.addStep));
-    var game = p.game, now = Date.now(), slow = HikeGear.on("tiny") ? 0.25 : HikeGear.on("sloth") ? 0.5 : HikeGear.on("giant") ? 10 : 1; // Giant: 10 steps a step (owner, Dec 17 2026)
+    var game = p.game, now = Date.now(), slow = HikeGear.on("tiny") ? 0.25 : HikeGear.on("sloth") ? 0.5 : HikeGear.on("giant") ? giantMult() : 1; // Giant: its mult a step (10 until Dec 19 2026, now 2: owner "We need them all to be about the same") (was: owner, Dec 17 2026)
     if (HikeGear.on("tent")) slow = 0; // the Tent Peak Power-up: tents don't hike
     slow *= HikeWeather.drag(HikeWeather.at(HikeSim.at(p.r, game.steps).mi * 5280, HikeGear.winter())); // wind: half steps // the Tent look (new idea, Dec 16 2026): tents don't hike
     // a boost of 0 (the Calf workout: calf raises in place) really is 0, not "no boost"
     tap(p, (base || 1) * (game.boostEnd && game.boostEnd > now ? (typeof game.boost === "number" ? game.boost : 1) : 1) * slow);
   }
+  /** Giant mode's steps a step, from its list entry (js/hikeitems.js) */
+  function giantMult() { var k = HikeItems.POWERS.filter(function (x) { return x.id === "giant"; })[0]; return k ? k.mult : 1; }
   // One real tap (a step, a hop or a pedal) that moves you k steps.
   /** @param {Parts} p @param {number} k */
   function tap(p, k) {

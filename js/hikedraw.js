@@ -29,7 +29,7 @@ var HikeDraw = (function () {
    * a bunny hop (-1 = none), ms = a clock, meet = a slap or wave going on (js/hikemeet.js), gone = bears that gave you
    * a ride, pedal = the bike's crank angle (-1 = not biking), chase = the Angry bear is after you, ski = holding Ski,
    * finale = seconds into driving off at the end (-1 = not yet).
-   * @typedef {{ big: boolean, carry: string, frac: number, float: number, popped: boolean, pose: number, hop: number, ms: number, meet?: { kind: string, i: number, choice: string, t: number } | null, gone?: number[], pedal?: number, chase?: boolean, ski?: boolean, scoot?: boolean, look?: string, uni?: boolean, finale?: number, tween?: number, spin?: number, wheelie?: boolean, pre?: string, low?: number, fall?: number, span?: number[] }} Mode */
+   * @typedef {{ big: boolean, carry: string, frac: number, float: number, popped: boolean, pose: number, hop: number, ms: number, meet?: { kind: string, i: number, choice: string, t: number } | null, gone?: number[], pedal?: number, chase?: boolean, ski?: boolean, scoot?: boolean, look?: string, uni?: boolean, finale?: number, tween?: number, spin?: number, wheelie?: boolean, pre?: string, fall?: number, span?: number[] }} Mode */
   /** @param {HTMLCanvasElement} c @param {HikeRoute} r @param {number} step @param {number} [party] @param {Mode} [mode] */
   function scene(c, r, step, party, mode) {
     var t = party === undefined || party < 0 || party >= HikeParty.S ? -1 : party;
@@ -41,7 +41,7 @@ var HikeDraw = (function () {
     // Keep the trail ahead and behind in the frame: the hiker sits lower on the way up, higher on the way down,
     // going by the average slope across the view (smooth, so the picture doesn't jump at a bend).
     var slope = (HikeSim.groundAt(r, (ftNow + VIEW_FT / 2) / 5280) - HikeSim.groundAt(r, (ftNow - VIEW_FT / 2) / 5280)) / VIEW_FT * VERT;
-    var hy = (h - (md.low || 0)) * (0.6 + 0.2 * Math.max(-1, Math.min(1, slope))); // low = extra buttons over the bottom of the picture
+    var hy = h * (0.6 + 0.2 * Math.max(-1, Math.min(1, slope))); // the camera never moves for extra buttons over the bottom of the picture (owner, Dec 19 2026: "When the skateboard is turned on it shifts the whole mountain up. Make sure this doesn't happen for any of them")
     // The Helicopter climbs until almost the whole mountain shows (owner, Dec 12 2026): zoom out to fit the route,
     // and stretch the heights so the profile still reads at that size.
     var far = heli ? HikeHeli.far(md.frac) : 0, zFit = Math.min(0.34, 1.4 * w / (end * px)); // not quite the whole route (owner, Dec 17 2026: "zooms out a little too far")
