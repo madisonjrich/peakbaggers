@@ -70,7 +70,7 @@ var HikeKit = (function () {
   // up the side of the head, orange tip. Eye and mouth heights are where they sit on a usual head-and-shoulders photo.
   /** @param {CanvasRenderingContext2D} g @param {number} hx @param {number} hy @param {number} rad */
   function snorkel(g, hx, hy, rad) {
-    var ey = hy - rad * 0.2, my = hy + rad * 0.42, side = hx + rad + 2;
+    var ey = hy - rad * 0.2, my = hy + rad * 0.62, /* the mouth, lower than the nose (owner, Dec 19 2026: "it need to be lower to line up with the mouth"; was 0.42) */ side = hx + rad + 2;
     g.save(); g.strokeStyle = INK; g.lineJoin = "round"; g.lineCap = "round";
     g.lineWidth = 2.2; g.strokeStyle = "#F07F1A"; g.beginPath(); g.moveTo(hx + rad * 0.15, my); g.quadraticCurveTo(side, my + 2, side, hy - rad * 0.4); g.lineTo(side, hy - rad - 8); g.stroke(); // tube
     g.strokeStyle = INK; g.lineWidth = 1; g.beginPath(); g.moveTo(side - 1.5, hy - rad - 8); g.lineTo(side + 1.5, hy - rad - 8); g.stroke();
