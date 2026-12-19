@@ -32,7 +32,7 @@ var HikeNewRides = (function () {
       g.lineWidth = 2; g.beginPath(); g.moveTo(12, -5); g.lineTo(16, -38); g.moveTo(12, -38); g.lineTo(20, -38); g.stroke();
       g.restore();
       if (Math.floor(ms / 700) % 3 === 0) { g.lineWidth = 1; g.beginPath(); g.arc(22, -42, 4, -0.8, 0.8); g.arc(22, -42, 7, -0.8, 0.8); g.stroke(); } // ring ring
-      g.translate(0, -6); me(g, { pose: 0, me: { ski: true } });
+      g.translate(0, -6); me(g, { pose: 0, me: { ski: true, kick: tk < 0 ? HikeDeck.kick() : -1 } }); // a push kicks the trail (owner, Dec 19 2026)
     } else if (kind === "dirtbike") { // a dirt bike, smoke puffing out behind
       // owner, Dec 17 2026: "Dirt bike should automatically wheelie and spray dirt when you use it": up on the back
       // wheel (eased in over the first 0.4 s, Claude's timing), clods of dirt flying back off the back tyre

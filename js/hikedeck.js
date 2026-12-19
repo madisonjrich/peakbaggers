@@ -46,7 +46,7 @@ var HikeDeck = (function () {
     if (side) { if (d.side === side) return; d.side = side; } // skates: Left and Right take turns, like walking
     start(p, d);
     HikePowers.kit.tap(p, d.mult);
-    if (style(d.look) === "board") { // a push: your back foot kicks the trail (owner, Dec 18 2026: "Add a push animation for the skateboard")
+    if (style(d.look) !== "skate") { // a push (skateboard, snowboard, scooter): your back foot kicks the trail (owner, Dec 18 2026: "Add a push animation for the skateboard")
       var t0 = kickAt0 = performance.now();
       (function frame() { if (!p.scene.isConnected || p.deck !== d || kickAt0 !== t0) return; HikePowers.redraw(p); if (performance.now() - t0 < KICK_MS) requestAnimationFrame(frame); })();
     }
@@ -59,10 +59,11 @@ var HikeDeck = (function () {
   /** Coast: held @param {Parts} p */
   function coast(p) {
     var d0 = p.deck;
-    if (!d0 || HikePowers.held(p) || d0.coast || style(d0.look) === "scooter") return;
-    var d = d0; start(p, d); d.coast = true;
-    window.addEventListener("pointerup", function () { d.coast = false; }, { once: true });
-    window.addEventListener("pointercancel", function () { d.coast = false; }, { once: true });
+    if (!d0 || HikePowers.held(p) || d0.coast) return; // the scooter coasts too (owner, Dec 19 2026)
+    var d = d0; start(p, d); d.coast = true; paint(p); // the button now says Coast (owner, Dec 19 2026)
+    function off() { d.coast = false; paint(p); }
+    window.addEventListener("pointerup", off, { once: true });
+    window.addEventListener("pointercancel", off, { once: true });
     HikePowers.kit.glide(p, function () { return Math.max(-10, Math.min(10, -HikeSim.at(p.r, p.game.steps).grade * 1.5)); },
       function () { return p.deck === d && !!d.coast; }, function () { p.deck = undefined; HikePowers.kit.save(p); HikePowers.redraw(p); });
   }
@@ -102,7 +103,8 @@ var HikeDeck = (function () {
     ["skate", "board", "scooter"].forEach(function (s) { f.classList.toggle("deck-" + s, st === s); });
     if (!d) return;
     var pu = f.querySelector(".hike-deck-push"), tr = f.querySelector(".hike-deck-trick");
-    if (pu && pu.textContent !== pushWord(d.look)) pu.textContent = pushWord(d.look);
+    var pw = d.coast ? "Coast" : pushWord(d.look); // held past HOLD_MS: says Coast while you coast (owner, Dec 19 2026: "change action button to coast after .3 sec hold")
+    if (pu && pu.textContent !== pw) pu.textContent = pw;
     if (tr && tr.textContent !== trickWord(d.look)) tr.textContent = trickWord(d.look);
   }
 

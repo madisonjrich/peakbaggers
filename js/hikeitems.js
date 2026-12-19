@@ -238,7 +238,7 @@ var HikeItems = (function () {
   /** @param {any} k @returns {Power} */
   function newPower(k) { return Object.assign({ by: "peaks", secs: S, mult: 1, cheat: false, draft: true }, k); }
   POWERS.splice(POWERS.length - 1, 0,
-    newPower({ id: "scooter", name: "Scooter", need: 14, kind: "deck", mult: 2, rate: 80, look: "scooter", what: "Hop on: Push, and a Trick that spins the scooter round under you." }),
+    newPower({ id: "scooter", name: "Scooter", need: 14, kind: "deck", mult: 2, rate: 80, look: "scooter", what: "Hop on: Push (hold it to coast with the slope), and a Trick that spins the scooter round under you." }),
     newPower({ id: "dirtbike", name: "Dirt bike", need: 8, kind: "hold", rate: 110, look: "dirtbike", what: "Hold the button. Very loud. Every chipmunk in the High Peaks hates you now." }),
     newPower({ id: "atv", name: "ATV", need: 13, kind: "hold", rate: 140, look: "atv", what: "Hold the button. Not allowed on any of these trails. A ranger is on the way." }),
     newPower({ id: "boat", name: "Boat", need: 24, kind: "hold", rate: 170, look: "boat", what: "Hold the button: a powerboat, and the trail turns into waves. Hikers and animals you pass get inner tubes." }),
