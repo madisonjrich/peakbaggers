@@ -460,13 +460,22 @@ var HikePowers = (function () {
   /** sliding (true) or scooting (false) right now @param {Parts} p */
   function sliding(p) { return HikeSim.at(p.r, p.game.steps).grade <= -SLIDE_GRADE;
   }
+  /** fn() once finger pid lifts (any finger when pid is undefined) @param {number | undefined} pid @param {() => void} fn */
+  function lift(pid, fn) {
+    /** @param {PointerEvent} e */
+    function up(e) {
+      if (pid !== undefined && e.pointerId !== pid) return;
+      window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); fn();
+    }
+    window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+  }
   // Moving while a button is held: rate() steps a second (negative = backwards) until it's let go or ok() fails.
-  /** @param {Parts} p @param {() => number} rate @param {() => boolean} ok @param {() => void} [spent] a hold Peak Power-up: its steps are used up */
-  function glide(p, rate, ok, spent) {
+  /** @param {Parts} p @param {() => number} rate @param {() => boolean} ok @param {() => void} [spent] a hold Peak Power-up: its steps are used up
+   * @param {number} [pid] only this finger (pointerId) lifting lets go; other taps (a Trick) don't */
+  function glide(p, rate, ok, spent, pid) {
     var c = C(), last = performance.now(), owed = 0;
     p.holding = true;
-    function up() { p.holding = false; }
-    window.addEventListener("pointerup", up, { once: true }); window.addEventListener("pointercancel", up, { once: true });
+    lift(pid, function () { p.holding = false; });
     (function frame() {
       if (!p.scene.isConnected || !p.holding || !ok()) { p.holding = false; c.draw(p); return; }
       var now = performance.now();
@@ -578,7 +587,7 @@ var HikePowers = (function () {
   function redraw(p) { C().draw(p); }
 
   // what js/hikedeck.js needs from here
-  var kit = { stopOthers: function (/** @type {Game} */ g) { stopSwitch(g); stopBoost(g); }, begin: begin, rest: rest, glide: glide,
+  var kit = { stopOthers: function (/** @type {Game} */ g) { stopSwitch(g); stopBoost(g); }, begin: begin, rest: rest, glide: glide, lift: lift,
     tap: function (/** @type {Parts} */ p, /** @type {number} */ k) { C().tap(p, k); }, save: function (/** @type {Parts} */ p) { C().save(p.game); } };
 
   return { bar: bar, walkStart: walkStart, kit: kit, bind: bind, goPress: goPress, room: room, capCheck: capCheck, halt: halt, held: held, buttons: buttons, floatAway: floatAway, hop: hop, live: live, busy: busy, using: using, ride: carry, redraw: redraw, ski: ski, pedalOnce: pedalOnce, mode: mode };

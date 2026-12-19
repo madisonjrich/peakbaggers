@@ -39,10 +39,10 @@ var HikeDeck = (function () {
       setTimeout(tick, 100);
     })();
   }
-  /** a push or a skating stride @param {Parts} p @param {"L" | "R"} [side] */
-  function push(p, side) {
+  /** a push or a skating stride @param {Parts} p @param {"L" | "R"} [side] @param {number} [pid] the finger (pointerId) */
+  function push(p, side, pid) {
     var d = p.deck;
-    if (!d || HikePowers.held(p) || busyTrick(d)) return;
+    if (!d || HikePowers.held(p)) return; // pushing goes on during a trick (owner, Dec 19 2026: "trick should not stop forward progress")
     if (side) { if (d.side === side) return; d.side = side; } // skates: Left and Right take turns, like walking
     start(p, d);
     HikePowers.kit.tap(p, d.mult);
@@ -52,20 +52,18 @@ var HikeDeck = (function () {
     }
     // No Coast button on any of them (owner, Dec 17 2026: "Get rid of the coast button or anything else that has the
     // coast button. Just holding the action coasts. After you start"): a push or stride held past HOLD_MS coasts.
-    var t = setTimeout(function () { if (p.deck === d) coast(p); }, HOLD_MS);
-    window.addEventListener("pointerup", function () { clearTimeout(t); }, { once: true });
-    window.addEventListener("pointercancel", function () { clearTimeout(t); }, { once: true });
+    var t = setTimeout(function () { if (p.deck === d) coast(p, pid); }, HOLD_MS);
+    HikePowers.kit.lift(pid, function () { clearTimeout(t); });
   }
-  /** Coast: held @param {Parts} p */
-  function coast(p) {
+  /** Coast: held. Only lifting that same finger ends it, so a Trick tapped with another finger keeps you rolling
+   * (owner, Dec 19 2026). @param {Parts} p @param {number} [pid] */
+  function coast(p, pid) {
     var d0 = p.deck;
     if (!d0 || HikePowers.held(p) || d0.coast) return; // the scooter coasts too (owner, Dec 19 2026)
     var d = d0; start(p, d); d.coast = true; paint(p); // the button now says Coast (owner, Dec 19 2026)
-    function off() { d.coast = false; paint(p); }
-    window.addEventListener("pointerup", off, { once: true });
-    window.addEventListener("pointercancel", off, { once: true });
+    HikePowers.kit.lift(pid, function () { d.coast = false; paint(p); });
     HikePowers.kit.glide(p, function () { return Math.max(-10, Math.min(10, -HikeSim.at(p.r, p.game.steps).grade * 1.5)); },
-      function () { return p.deck === d && !!d.coast; }, function () { p.deck = undefined; HikePowers.kit.save(p); HikePowers.redraw(p); });
+      function () { return p.deck === d && !!d.coast; }, function () { p.deck = undefined; HikePowers.kit.save(p); HikePowers.redraw(p); }, pid);
   }
   /** a trick: a jump and a spin (skates), a kickflip (boards), the scooter spun round under you @param {Parts} p */
   function trick(p) {
@@ -88,9 +86,9 @@ var HikeDeck = (function () {
     var tr = h("button", { type: "button", class: "hike-deck hike-deck-trick no-swipe" }, "Trick");
     tr.addEventListener("pointerdown", function (e) { e.preventDefault(); trick(p); });
     var co = h("button", { type: "button", class: "hike-deck hike-deck-coast no-swipe" }, "Coast");
-    co.addEventListener("pointerdown", function (e) { e.preventDefault(); coast(p); });
+    co.addEventListener("pointerdown", function (e) { e.preventDefault(); coast(p, e.pointerId); });
     var pu = h("button", { type: "button", class: "hike-deck hike-deck-push no-swipe" }, h("span", { class: "hike-fill", "aria-hidden": "true" }), h("span", { class: "hike-lbl" }, "Pump"));
-    pu.addEventListener("pointerdown", function (e) { e.preventDefault(); push(p); }); // held: coasts (push())
+    pu.addEventListener("pointerdown", function (e) { e.preventDefault(); push(p, undefined, e.pointerId); }); // held: coasts (push())
     return [tr, co, pu];
   }
   /** the feet box's look while on a board @param {Parts} p */
