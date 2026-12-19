@@ -143,14 +143,16 @@ a.btn { text-align: center; text-decoration: none; } /* a link that looks like a
   background: rgba(24, 26, 33, .62); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 :root .peak-tile.trip-tile .peak-foot, .peak-tile.trip-tile .peak-foot { position: relative; margin: 150px 10px 10px; left: auto; right: auto; bottom: auto; }
 /* The label panel only as wide as its words, lighter and tighter, so it hides less of the photo and people's faces (owner, Dec 18 2026). */
-.trip-tile .trip-line1 { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; row-gap: 2px; }
+.trip-tile .trip-line1 { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 10px; row-gap: 2px; }
+:root .trip-tile .trip-line1 .faces { margin-left: auto; }
+:root .trip-tile .trip-line1 { align-self: stretch; }
 :root .trip-tile .trip-line1 .faces { margin-top: 0; }
-:root .peak-tile.trip-tile .peak-info { gap: 0; }
+:root .peak-tile.trip-tile .peak-info { gap: 0; flex: 1; }
 /* Owner, Dec 18 2026: what matters is the label's HEIGHT (width is fine): full width again, so the heads fit on the nickname's
    line and the peaks rarely wrap; smaller peak and key-event lines, key events run on one line. */
 :root .peak-tile.trip-tile .peak-name.under { font-size: 13px; line-height: 16px; }
 :root .trip-tile .trip-keys { margin-top: 2px; font-size: 12px; line-height: 15px; }
-:root .trip-tile .trip-keys span { display: inline-flex; gap: 3px; margin-right: 10px; }
+:root .trip-tile .trip-keys span { display: flex; gap: 3px; } /* one key event per line (owner, Dec 18 2026) */
 :root .peak-tile.trip-tile .peak-foot { padding: 5px 10px 6px; background: rgba(33, 35, 43, .5);
   -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .trip-tile .peak-name.wrap { white-space: normal; overflow: visible; text-overflow: clip; }
@@ -306,9 +308,9 @@ button.rate-line[aria-expanded="true"] .rating::after { content: "Drag"; }
 /* Trip buttons: nickname first, the peaks under it (round 17). */
 :root .trip-tile .trip-nick { display: block; font-weight: 400; font-size: 18px; line-height: 22px; color: #fff; white-space: normal; }
 /* Date with the nickname under it, top left of the photo (owner, Dec 18 2026); room kept for the 46er patches top right. */
-.trip-tile .trip-top { position: absolute; top: 10px; left: 12px; right: 84px; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; pointer-events: none; }
-:root .trip-tile .trip-top .peak-stamp { position: static; }
-:root .trip-tile .trip-top .trip-nick { text-shadow: 0 1px 3px rgba(0,0,0,.85), 0 0 8px rgba(0,0,0,.5); }
+.trip-tile .trip-top { position: absolute; top: 10px; left: 12px; right: 84px; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 0; pointer-events: none; }
+:root .trip-tile .trip-top .peak-stamp { position: static; font-size: 15px; font-weight: 400; }
+:root .trip-tile .trip-top .trip-nick { font-size: 19px; font-weight: 500; text-shadow: 0 1px 3px rgba(0,0,0,.85), 0 0 8px rgba(0,0,0,.5); }
 :root .trip-tile .peak-name.under { display: block; font-weight: 300; font-size: 14px; line-height: 18px; color: rgba(255,255,255,.85); }
 
 
@@ -496,3 +498,8 @@ ol.plan-lines.numbered .plan-line { display: inline-flex; }
 .pw-tile span:not(.pw-pics) { font-size: 12px; color: var(--j-muted); }
 /* Peaks line on trip buttons, smaller now the nickname moved up (owner, Dec 18 2026: keep the label short). */
 :root .trip-tile .trip-line1 .peak-name { font-size: 15px; line-height: 19px; }
+/* Trip buttons, layout option 3 (owner, Dec 18 2026): no box behind the bottom text; it sits on a dark fade at the
+   photo's bottom (and a lighter one at the top for the name and date), with a shadow on every letter. */
+:root .peak-tile.trip-tile .peak-foot { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; border: 0; box-shadow: none; padding: 0 4px; }
+:root .trip-tile .peak-foot .peak-name, :root .trip-tile .peak-foot .trip-keys { text-shadow: 0 1px 3px rgba(0,0,0,.85), 0 0 8px rgba(0,0,0,.5); }
+:root .trip-tile .peak-shade { background: linear-gradient(180deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,0) 55%, rgba(0,0,0,.75) 100%); }
