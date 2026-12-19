@@ -34,9 +34,9 @@ var HikeWeather = (function () {
     else if (!cold && (kind === "rain" || kind === "storm") && into > LEN && into < LEN + 700) out.bow = ease((into - LEN) / 150) * (1 - ease((into - LEN - 500) / 200)); // the rainbow after
     return out;
   }
-  /** how strong a weather word on screen is: full at the start, gone after LABEL ft (owner, Dec 19 2026: "weather labels
-   * should only show at the beginning"; LABEL is Claude's); the demo's picked weather keeps it @param {Wx} wx */
-  function label(wx) { var LABEL = 300; return wx.into === undefined ? wx.k : Math.min(wx.k, 1 - ease((wx.into - LABEL) / 60)); }
+  /** how strong a weather word on screen is: shown for the first 10 steps, then gone (owner, Dec 19 2026: "weather labels
+   * should only show at the beginning", "First 10 steps for the label is fine"); the demo's picked weather keeps it @param {Wx} wx */
+  function label(wx) { var ft = 5280 / HikeSim.STEPS_PER_MILE; return wx.into === undefined ? 1 : wx.into < 10 * ft ? 1 : wx.into < 12 * ft ? 1 - (wx.into - 10 * ft) / (2 * ft) : 0; }
   /** @param {Wx} wx */
   function wet(wx) { return wx.kind === "rain" || wx.kind === "storm" || wx.kind === "hurricane"; }
   /** @param {Wx} wx */
