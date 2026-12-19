@@ -184,7 +184,7 @@ var HikeItems = (function () {
     { id: "moonwalk", name: "Moonwalk", by: "peaks", need: 5, kind: "switch", what: "You walk backwards and still go forwards.", secs: S, mult: 1, cheat: false },
     { id: "tiny", name: "Tiny mode", by: "peaks", need: 21, kind: "switch", what: "You're very small. Every tap is a quarter of a step.", secs: S, mult: 0.25, cheat: false },
     { id: "angry", name: "Angry bear", by: "peaks", need: 1, kind: "ride", what: "An angry bear stands up behind you, claws out. No tapping: you just run.", secs: S, mult: 1, cheat: false, ride: { kind: "run", steps: 100, secs: S } }, // no tapping, just running (owner, Dec 17 2026)
-    { id: "giant", name: "Giant mode", by: "peaks", need: 11, kind: "switch", what: "You're very big. The trees come up to your knees, and every step is 10 steps.", secs: S, mult: 10, cheat: false },
+    { id: "giant", name: "Giant mode", by: "peaks", need: 11, kind: "switch", what: "You're very big. The trees come up to your knees, and every step is 2 steps.", secs: S, mult: 2, /* was 10: far ahead of the rest (owner, Dec 19 2026: "We need them all to be about the same") */ cheat: false },
     { id: "magic", name: "Friendly stranger", by: "peaks", need: 3, kind: "ride", what: "A friendly stranger gives you a piggyback ride 100 steps up the trail.", secs: S, mult: 1, cheat: false, ride: { kind: "stranger", steps: 500, secs: S } },
     { id: "sloth", name: "Slow mode", by: "peaks", need: 31, kind: "switch", what: "Very slow legs. Every tap is half a step.", secs: S, mult: 0.5, cheat: false },
     { id: "pogo", name: "Pogo stick", by: "peaks", need: 18, kind: "boost", what: "Boing, boing: every tap counts as 2 steps.", secs: S, mult: 2, cheat: false, look: "pogo" },
