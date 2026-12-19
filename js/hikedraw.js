@@ -140,7 +140,7 @@ var HikeDraw = (function () {
         }
         if (md.wheelie) { g.translate(-15, 0); g.rotate(-0.4); g.translate(15, 0); } // Bike: a wheelie, up on the back wheel (owner, Dec 17 2026)
         if (me.pedal !== undefined) { if (md.uni) HikeRides.unicycle(g, me.pedal); else HikeKit.bike(g, me.pedal, me.colour); }
-        g.translate(yo.dx || 0, 0); if (yo.bow) { g.translate(0, -24); g.rotate(yo.bow); g.translate(0, 24); } // backing away, bowing from the hips
+        g.translate(yo.dx || 0, 0); if (yo.bow) HikeHiker.bend(yo.bow); // backing away; a bow bends at the waist (js/hikehiker.js)
         var running = md.carry === "run" || md.carry === "rush"; // Angry bear, Gummy worm rush: you run on your own (owner, Dec 17 2026)
         if (md.carry === "rush") me = Object.assign({}, me, { chomp: md.ms }); // the big head that eats them (js/hikehiker.js)
         HikeHiker.hiker(g, 0, running ? Math.floor(md.ms / 80) : yo.pose !== undefined ? yo.pose : md.pose, t >= 0 || !!yo.cheer, me, act);
