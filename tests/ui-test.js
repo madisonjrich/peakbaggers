@@ -503,8 +503,8 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       await page.locator(".gear-menu").first().evaluate(el => el.getBoundingClientRect().right <= el.nextElementSibling.getBoundingClientRect().left),
       "customize: 3/4 panel, three buttons, Accessories, Peak Power-ups, Virtual Peak Prizes, each 'N of M unlocked' (owner, Dec 17 2026)");
     await sub("Virtual Peak Prizes");
-    ok(await page.locator(".gear-tiles .gear-tile").count() === 46 && /Shardblade/.test(await page.locator(".gear-tile").first().innerText()) && /Shardblade\s*Weapon\s*1 virtual peak/.test(await page.locator(".gear-unlocks li").first().innerText()) && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-      "Virtual Peak Prizes: the 46 weapons in their own section, Shardblade first at 1 virtual peak (owner, Dec 17 2026)");
+    ok(await page.locator(".gear-tiles .gear-tile").count() === 46 && /Shardblade/.test(await page.locator(".gear-tile").first().innerText()) && /^Shardblade\s*1 virtual peak/.test(await page.locator(".gear-unlocks li").first().innerText()) && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      "Virtual Peak Prizes: the 46 weapons in their own section, Shardblade first at 1 virtual peak, no Weapon label (owner, Dec 17 and 18 2026)");
     await gearBack();
     await sub("Accessories");
     ok(await page.locator(".gear-tile").count() - await page.locator(".gear-cats .gear-tile").count() === 9 && await page.locator(".gear-colour").count() === 29 && await page.locator(".gear-colours").evaluate(el => el.scrollWidth > el.clientWidth && getComputedStyle(el).flexWrap === "nowrap") && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "accessories submenu: backpacks and pack colours are inside it (owner, Dec 17 2026)");
@@ -570,8 +570,8 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       await page.waitForTimeout(10200);
       const off = !(await page.evaluate(() => HikeGear.on("tiny"))) && await page.locator(".hike-power.rest", { hasText: "Tiny mode" }).count() === 1 &&
         await page.locator(".hike-foot .hike-fill").count() === 0; // no bar on Left / Right (owner, Dec 17 2026)
-      ok(on1 && off && await page.evaluate(() => HikeItems.POWERS.every(k => k.kind === "ride" ? k.secs === 5 && (!k.ride || k.ride.secs === 5) && HikeItems.waitOf(k.id) === 5 : k.secs === 10 && HikeItems.waitOf(k.id) === 7) && HikeHeli.S === 5),
-        "Peak Power-ups: 10 s on, 7 s recharge (Tiny mode, a switch, included); rides and the Helicopter 5 and 5 (owner, Dec 17 2026)");
+      ok(on1 && off && await page.evaluate(() => HikeItems.POWERS.every(k => { const fly = !!k.ride && HikeRides.flies(k.ride.kind), want = fly ? 10 : 5; return k.kind === "ride" ? (k.id === "heli" || k.secs === want) && (!k.ride || k.ride.secs === want) && HikeItems.waitOf(k.id) === 5 : k.secs === 10 && HikeItems.waitOf(k.id) === 7; }) && HikeHeli.S === 10),
+        "Peak Power-ups: 10 s on, 7 s recharge (Tiny mode, a switch, included); rides 5 and 5; flying rides and the Helicopter 10 on, 5 recharge (owner, Dec 17 and 18 2026)");
     }
     { // passing hikers and animals never close together (owner, Dec 17 2026): over 100 miles, every animal is at least
       // ~120 steps from where you meet a hiker coming down
@@ -630,10 +630,11 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
         await page.locator(".hike-power.run", { hasText: "Skateboard" }).count() === 0;
       const b0 = await steps();
       for (let i = 0; i < 3; i++) { await page.locator(".hike-deck-push").dispatchEvent("pointerdown"); await page.waitForTimeout(60); }
+      await page.waitForTimeout(1000); // speed carries over: the pushes roll you on (owner, Dec 19 2026)
       const pumped = await steps() - b0, running = await page.locator(".hike-power.run", { hasText: "Skateboard" }).count() === 1;
-      await page.waitForTimeout(10300);
-      ok(hopOn === "Hop on" && armed && pumped === 6 && running && await page.locator(".hike-feet.decking").count() === 0 && await page.locator(".hike-power.rest", { hasText: "Skateboard" }).count() === 1,
-        "Skateboard: picking it puts you on it, Kickflip and Push (hold to coast, no Coast button) in place of Left / Right; its 10 s start with the first pump; off and recharging after (owner, Dec 17 2026) " + pumped);
+      await page.waitForTimeout(9300);
+      ok(hopOn === "Hop on" && armed && pumped >= 3 && running && await page.locator(".hike-feet.decking").count() === 0 && await page.locator(".hike-power.rest", { hasText: "Skateboard" }).count() === 1,
+        "Skateboard: picking it puts you on it, Kickflip and Push (no Coast button; letting go rolls on, Dec 19 2026) in place of Left / Right; its 10 s start with the first pump; off and recharging after (owner, Dec 17 2026) " + pumped);
       await page.locator(".hike-power", { hasText: /^Bike$/ }).click(); await page.waitForTimeout(150);
       const bikeSel = await page.locator(".hike-feet.pedalling").count() === 1 && await page.locator(".hike-pedal").first().isVisible() &&
         await page.locator(".hike-go").innerText() === "Wheelie" && await page.locator(".hike-go").isDisabled() && !(await page.evaluate(() => HikeGear.on("bike")));

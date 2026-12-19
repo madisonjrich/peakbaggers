@@ -45,9 +45,10 @@ var HikeMeet = (function () {
         g.rotate(-0.45 * k);
         if (mine.t > 0.5 && mine.t < 1.1) star(g, 4, -50);
       }
-      if (o.bow) { g.translate(0, -24); g.rotate(o.bow); g.translate(0, 24); } // bowing from the hips
+      
       var arm = mine && o.wave && mine.t > 0.25 ? { kind: "wave", t: mine.t - 0.25 } : mine && o.arm ? { kind: o.arm, t: mine.t, to: o.arm === "five" ? five : undefined } : undefined;
       g.save(); if (w.size < 1) { g.translate(0, -44); g.scale(w.size, w.size); g.translate(0, 44); } // swallowed: shrinking into the jaws (they stay full size)
+      if (o.bow) HikeHiker.bend(o.bow); // bowing: bends at the waist, legs stay put (owner, Dec 19 2026)
       HikeHiker.hiker(g, o.cheer || o.bow ? 0 : -gr, o.pose !== undefined ? o.pose : step + i, !!o.cheer, undefined, arm);
       g.restore();
       w.over(g, (at - v.ftNow) * v.px / 0.9); // golf club and ball, inner tube, the T. rex's jaws (reaching back to you)
@@ -98,7 +99,7 @@ var HikeMeet = (function () {
       met["p" + i] = true;
       if (gap > 16 && (start - NEAR) / 2 > a) return ask(p, { kind: "passer", i: i }); // only if they're still in front of you
     }
-    if (HikeGear.wearing("snorkel")) return; // sea creatures don't stop to chat (and a shark won't give you a ride)
+    // sea creatures ask too, with their own choices (owner, Dec 19 2026; js/hikechat.js SEA); no shark rides
     HikeArt.critters(a, b + 45).forEach(function (x) {
       if (p.meet || met["a" + x.i] || x.at - b > 45 || (p.gone || []).indexOf(x.i) >= 0) return;
       met["a" + x.i] = true;

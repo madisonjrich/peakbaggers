@@ -20,7 +20,7 @@
 // The game (js/screens/hike.js) hands over its draw / move / tap / save / finish with bind().
 var HikePowers = (function () {
   "use strict";
-  var h = U.h, SLIDE_GRADE = 10, CAP = 100, PEDAL_MS = 300, WHEELIE_TURNS = 4, WHEELIE_RATE = 5, FALL_MS = 1400; // FALL_MS = falling off the unicycle (Claude's timing)
+  var h = U.h, WIND_BACK = 15, SLIDE_GRADE = 10, CAP = 100, PEDAL_MS = 300, WHEELIE_TURNS = 4, WHEELIE_RATE = 5, FALL_MS = 1400; // FALL_MS = falling off the unicycle (Claude's timing)
   // owner, Dec 17 2026: "Rethink the 50-step limit. I'm just trying to make these not too overpowered. But stuff like
   // giant mode, it should still last 5 seconds. Maybe we'll just make the recharge longer, like a 10-second recharge."
   // Tapping ones (Giant, Bigfoot, Bunny hop, boards...) have no step limit and run their whole 7 s; rides and
@@ -145,7 +145,22 @@ var HikePowers = (function () {
       // a walking one going (Moonwalk, Tiny, Giant...): its draining bar sits behind Left and Right, which are its
       // buttons (owner, Dec 17 2026: "Items like Moonwalk that use the left-right buttons still need to have a
       // depletion bar. Either layer it behind the left-right buttons or replace the small button with it.")
-      var ws = sel && walkType(sel) && ph0 === "run" && style === "walk" ? sel : undefined, walkRun = !!ws;
+      // Skates (Left / Right are strides) get it the same way; the pedals of the Bike and Unicycle too (owner, Dec 19 2026:
+      // "Check that all of the peak power-ups have a discharge bar right now. The bike doesn't show that it is being used up")
+      var skating = !!sel && sel.kind === "deck" && !!p.deck && !!p.deck.end && HikeDeck.style(p.deck.look) === "skate";
+      var ws = sel && ph0 === "run" && ((walkType(sel) && style === "walk") || skating || (!!p.carry && p.carry.kind === "gravity")) ? sel : undefined, walkRun = !!ws; // Gravity off: Left / Right kick your legs, so its bar is there
+      var ps = sel && ph0 === "run" && sel.kind === "pedal" && !!p.pedal ? sel : undefined;
+      p.feet.classList.toggle("pd-run", !!ps);
+      p.feet.querySelectorAll(".hike-pedal").forEach(function (b) {
+        var f0 = b.querySelector(".hike-fill");
+        if (!ps) { if (f0) f0.remove(); return; }
+        var tag = ps.id + endOf(p, ps);
+        if (f0 && f0.getAttribute("data-for") === tag) return;
+        if (f0) f0.remove();
+        if (!b.querySelector(".hike-lbl")) { var t = b.textContent || ""; b.textContent = ""; b.appendChild(h("span", { class: "hike-lbl" }, t)); }
+        var nf = h("span", { class: "hike-fill", "aria-hidden": "true", "data-for": tag });
+        b.insertBefore(nf, b.firstChild); paintBar(p, ps, nf, "run", now);
+      });
       p.feet.classList.toggle("pw-run", walkRun);
       p.feet.classList.toggle("slow", HikeGear.on("sloth")); // Slow mode: the feet fade from one to the other (css/hike.css)
       p.feet.querySelectorAll(".hike-foot").forEach(function (b) {
@@ -178,7 +193,12 @@ var HikePowers = (function () {
       var b = h("button", { type: "button", class: "hike-power no-swipe" + (on ? " on" : "") + (ph ? " " + ph : "") + (isSel ? " sel" : ""),
         "aria-pressed": String(isSel) }, fill, h("span", { class: "hike-lbl" }, k.name));
       if (ph === "rest") paintBar(p, k, fill, ph, now);
-      b.addEventListener("click", function () { p.game.sel = p.game.sel === k.id ? undefined : k.id; C().save(p.game); C().draw(p); });
+      b.addEventListener("click", function () {
+        // tapped while it's going: it stops now, wherever you are, and its recharge starts (owner, Dec 19 2026: "I need to
+        // be able to turn the scooter off", then "make sure you can turn on and off every peak power up")
+        if (isOn(k)) { if (k.kind === "switch") stopSwitch(p.game); halt(p); p.game.sel = k.id; }
+        p.game.sel = p.game.sel === k.id ? undefined : k.id; C().save(p.game); C().draw(p);
+      });
       box.appendChild(b);
     });
     box.scrollLeft = x;
@@ -335,7 +355,7 @@ var HikePowers = (function () {
     var to = Math.min(p.r.steps, from + n); // where it lands (the zipline's cable is anchored there)
     var unsteer = HikeRides.flies(kind) ? steerBy(p.scene) : function () { /* nothing to undo */ }; // fliers: drag up and down
     p.carry = { kind: kind, id: id, frac: 0, end: Date.now() + secs * 1000, from: from, to: to };
-    var end = p.carry.end;
+    var end = p.carry.end, blown = 0, last = t0, flying = HikeRides.flies(kind) || kind === "heli";
     (function frame() {
       if (!p.carry || p.carry.end !== end) { unsteer(); c.draw(p); return; } // stopped at a summit (halt)
       if (!p.scene.isConnected) { // left the screen mid-ride: you still get the whole ride, then the recharge (review, Dec 13 2026)
@@ -345,8 +365,14 @@ var HikePowers = (function () {
       }
       var f = Math.min(1, (performance.now() - t0) / (secs * 1000)), go = kind === "heli" ? HikeHeli.go(f) : HikeRides.fired(kind, f); // the cannon: nowhere till it fires; rocket shoes: only while up
       p.carry = { kind: kind, id: id, frac: f, end: end, from: from, to: to };
-      var want = Math.min(p.r.steps, from + Math.round(n * go));
-      if (want > p.game.steps) c.move(p, want - p.game.steps); else c.draw(p);
+      // Flying in the wind (wind, blizzard, hurricane): blown backwards, WIND_BACK steps a second at full strength, so a
+      // whole flight in a full gale ends up behind where it started (owner, Dec 19 2026: "flight items during windstorms
+      // should be blown backwards"; the rate is Claude's)
+      var tn = performance.now();
+      if (flying) { var wx = HikeWeather.at(HikeSim.at(p.r, p.game.steps).mi * 5280, HikeGear.winter()); if (HikeWeather.windy(wx)) blown += WIND_BACK * wx.k * (tn - last) / 1000; }
+      last = tn;
+      var want = Math.max(0, Math.min(p.r.steps, from + Math.round(n * go - blown)));
+      if (want > p.game.steps || (blown && want < p.game.steps)) c.move(p, want - p.game.steps); else c.draw(p); // only the wind takes you back
       if (f < 1) { requestAnimationFrame(frame); return; }
       unsteer(); p.carry = undefined; rest(p.game, id, Date.now()); c.save(p.game); c.draw(p);
       if (id === "zip") HikeLines.zip(function () { if (p.scene.isConnected) c.draw(p); }); // landed: lines from the private sheet
@@ -434,13 +460,22 @@ var HikePowers = (function () {
   /** sliding (true) or scooting (false) right now @param {Parts} p */
   function sliding(p) { return HikeSim.at(p.r, p.game.steps).grade <= -SLIDE_GRADE;
   }
+  /** fn() once finger pid lifts (any finger when pid is undefined) @param {number | undefined} pid @param {() => void} fn */
+  function lift(pid, fn) {
+    /** @param {PointerEvent} e */
+    function up(e) {
+      if (pid !== undefined && e.pointerId !== pid) return;
+      window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); fn();
+    }
+    window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+  }
   // Moving while a button is held: rate() steps a second (negative = backwards) until it's let go or ok() fails.
-  /** @param {Parts} p @param {() => number} rate @param {() => boolean} ok @param {() => void} [spent] a hold Peak Power-up: its steps are used up */
-  function glide(p, rate, ok, spent) {
+  /** @param {Parts} p @param {() => number} rate @param {() => boolean} ok @param {() => void} [spent] a hold Peak Power-up: its steps are used up
+   * @param {number} [pid] only this finger (pointerId) lifting lets go; other taps (a Trick) don't */
+  function glide(p, rate, ok, spent, pid) {
     var c = C(), last = performance.now(), owed = 0;
     p.holding = true;
-    function up() { p.holding = false; }
-    window.addEventListener("pointerup", up, { once: true }); window.addEventListener("pointercancel", up, { once: true });
+    lift(pid, function () { p.holding = false; });
     (function frame() {
       if (!p.scene.isConnected || !p.holding || !ok()) { p.holding = false; c.draw(p); return; }
       var now = performance.now();
@@ -552,8 +587,8 @@ var HikePowers = (function () {
   function redraw(p) { C().draw(p); }
 
   // what js/hikedeck.js needs from here
-  var kit = { stopOthers: function (/** @type {Game} */ g) { stopSwitch(g); stopBoost(g); }, begin: begin, rest: rest, glide: glide,
+  var kit = { stopOthers: function (/** @type {Game} */ g) { stopSwitch(g); stopBoost(g); }, begin: begin, rest: rest, glide: glide, lift: lift, move: function (/** @type {Parts} */ p, /** @type {number} */ k) { C().move(p, k); },
     tap: function (/** @type {Parts} */ p, /** @type {number} */ k) { C().tap(p, k); }, save: function (/** @type {Parts} */ p) { C().save(p.game); } };
 
-  return { walkStart: walkStart, kit: kit, bind: bind, goPress: goPress, room: room, capCheck: capCheck, halt: halt, held: held, buttons: buttons, floatAway: floatAway, hop: hop, live: live, busy: busy, using: using, ride: carry, redraw: redraw, ski: ski, pedalOnce: pedalOnce, mode: mode };
+  return { bar: bar, walkStart: walkStart, kit: kit, bind: bind, goPress: goPress, room: room, capCheck: capCheck, halt: halt, held: held, buttons: buttons, floatAway: floatAway, hop: hop, live: live, busy: busy, using: using, ride: carry, redraw: redraw, ski: ski, pedalOnce: pedalOnce, mode: mode };
 })();

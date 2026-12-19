@@ -41,22 +41,24 @@ ok(S.mph(0) === 3 && S.mph(5) === 3 && S.mph(-30) === 1 && S.mph(25) === 1 && S.
 ok(Math.abs(totMi / totH - 2) < 0.1, "the 19 routes average about 2 mph (" + (totMi / totH).toFixed(2) + ")");
 ok(S.dur(0.01) === "36 s" && S.dur(0.5) === "30 min" && S.dur(3.0833) === "3 h 05 min", "durations read plainly");
 
-// Who you meet (js/hikechat.js): a passing hiker offers two choices: Slap for the first hiker of a hike, else the next
-// one from the pool in turn, then always Wave (owner, Dec 16 2026); a bear always offers the ride.
+// Who you meet (js/hikechat.js): a passing hiker offers two choices: Slap for the very first hiker ever met on this
+// phone (owner, Dec 19 2026), else the next one from the pool in turn (Slap is in the pool too), then always Wave
+// (owner, Dec 16 2026); a bear always offers the ride.
 globalThis.HikeArt = { noise: n => { const x = Math.sin(n * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); } };
 globalThis.HikePseudo = { on: () => false };
 const store = {}; globalThis.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } };
 const C = new Function(load("js/hikechat.js") + "; return HikeChat;")();
 const f0 = C.options("passer", 0, true).map(c => c.id);
-ok(f0.join() === "slap,wave", "first hiker of a hike: Slap, Wave");
+ok(f0.join() === "slap,wave", "first hiker ever: Slap, Wave");
+ok(C.options("passer", 1, true)[0].id !== "slap", "first hiker of a later hike: not Slap again (owner, Dec 19 2026)");
 const firsts = [];
 for (let i = 0; i < 40; i++) {
   const o = C.options("passer", i, false), ids = o.map(c => c.id);
-  ok(o.length === 2 && ids[1] === "wave" && ids[0] !== "slap" && ids[0] !== "wave" && ids.every(id => C.find("passer", id)), "passer " + i + ": one in turn, then Wave");
+  ok(o.length === 2 && ids[1] === "wave" && ids[0] !== "wave" && ids.every(id => C.find("passer", id)), "passer " + i + ": one in turn, then Wave");
   firsts.push(ids[0]);
   C.KINDS.forEach(k => { const a = C.options(k, i); ok(a.length === 3 && new Set(a.map(c => c.id)).size === 3 && (k !== "bear" || a[0].id === "ride"), k + " " + i + ": 3 choices" + (k === "bear" ? ", ride first" : "")); });
 }
-ok(new Set(firsts.slice(0, 19)).size === 19 && firsts[19] === firsts[0], "the first choice goes through all 19 others in turn, then starts over");
+ok(new Set(firsts.slice(0, 20)).size === 20 && firsts.includes("slap") && firsts[20] === firsts[0], "the first choice goes through all 20 others in turn (Slap among them), then starts over");
 
 console.log(fails ? fails + " FAILED" : "ALL GOOD");
 process.exit(fails ? 1 : 0);
