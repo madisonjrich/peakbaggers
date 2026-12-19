@@ -138,5 +138,5 @@ var HikeDeck = (function () {
     if (tr && tr.textContent !== trickWord(d.look)) tr.textContent = trickWord(d.look);
   }
 
-  return { kick: kick, arm: arm, push: push, trick: trick, trickAt: trickAt, controls: controls, paint: paint, style: style };
+  return { speedAfter: speedAfter, G: G, kick: kick, arm: arm, push: push, trick: trick, trickAt: trickAt, controls: controls, paint: paint, style: style };
 })();
