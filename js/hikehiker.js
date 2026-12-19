@@ -6,7 +6,7 @@
  * (Bunny hop), bigfoot = Bigfoot feet, sit = sitting on someone's back (legs still), slide = a butt slide (sitting, legs out).
  * wx = the weather (umbrella, sunglasses, leaning into the wind); pedal = the bike's crank angle (on the Bike);
  * flies = Black flies round the head; name / from = the names on the million dollar check.
- * @typedef {{ head: { img: HTMLImageElement, round: boolean } | null, pack: string, colour: string, gear: string[], big?: boolean, bunny?: boolean, bigfoot?: boolean, sit?: boolean, slide?: boolean, wx?: Wx, pedal?: number, flies?: boolean, name?: string, from?: string, ski?: boolean, pogo?: boolean, tween?: number, shoes?: string, fire?: boolean, drive?: boolean, chomp?: number }} Me */
+ * @typedef {{ head: { img: HTMLImageElement, round: boolean } | null, pack: string, colour: string, gear: string[], big?: boolean, bunny?: boolean, bigfoot?: boolean, sit?: boolean, slide?: boolean, wx?: Wx, pedal?: number, flies?: boolean, name?: string, from?: string, ski?: boolean, kick?: number, pogo?: boolean, tween?: number, shoes?: string, fire?: boolean, drive?: boolean, chomp?: number }} Me */
 var HikeHiker = (function () {
   "use strict";
   var CHOMP_R = 20, PAPER_W = "#ffffff", HAT_TAN = "#d2b48c"; // the Gummy worm rush head: radius (px), eye white
@@ -50,7 +50,7 @@ var HikeHiker = (function () {
     var gear = me ? me.gear : [], check = gear.indexOf("check") >= 0 && !act, bike = !!me && me.pedal !== undefined;
     var legs = me && me.pogo ? [[[3, -12], [4, 0]], [[1, -12], [2, 0]]] : me && me.slide ? [[[11, -24], [22, -22]], [[10, -23], [21, -20]]] :
       me && me.drive ? [[[10, -27], [18, -26]], [[8, -26], [16, -25]]] : // in the car: legs forward under the dash, all inside the car (owner, Dec 17 2026: "make sure on the car that the feet don't hang out the bottom")
-      me && me.sit ? [[[9, -23], [10, -12]], [[6, -22], [6, -12]]] : me && me.pedal !== undefined ? HikeKit.pedalLegs(me.pedal) : me && me.bunny ? [[[4, -12], [6, 0]], [[-1, -12], [1, 0]]] : me && me.ski ? [[[7, -12], [4, 0]], [[2, -12], [-2, 0]]] :
+      me && me.sit ? [[[9, -23], [10, -12]], [[6, -22], [6, -12]]] : me && me.pedal !== undefined ? HikeKit.pedalLegs(me.pedal) : me && me.bunny ? [[[4, -12], [6, 0]], [[-1, -12], [1, 0]]] : me && me.ski && me.kick !== undefined && me.kick >= 0 ? HikeKit.kickLegs(me.kick) : me && me.ski ? [[[7, -12], [4, 0]], [[2, -12], [-2, 0]]] :
       stride > 0 ? [[[X(12), -20], [X(15), -8]], [[X(-4), -11], [X(-13), -1]]] : [[[X(7), -12], [X(14), 0]], [[X(3), -16], [X(-5), -9]]];
     // Slow mode: part way between the last stride and this one (owner, Dec 17 2026)
     if (me && me.tween !== undefined && me.tween < 1 && !me.sit && !me.slide && !me.bunny && !me.ski && !me.pogo && !bike) {

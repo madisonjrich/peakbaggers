@@ -9,6 +9,13 @@ var HikeKit = (function () {
   "use strict";
   var INK = "#000000";
 
+  // A skateboard push: the front foot stays on the board, the back foot swings down past the board's tail to the trail
+  // and back up (owner, Dec 18 2026: "Add a push animation for the skateboard"). k = 0..1 through the kick.
+  /** @param {number} k @returns {number[][][]} */
+  function kickLegs(k) {
+    var s = Math.sin(Math.PI * k), y = 6 * (k < 0.5 ? s : s * s * s); // 6 = the trail under the wheels // on the way back the foot lifts off first
+    return [[[7, -12], [4, 0]], [[2 - 9 * s, -12 + 3 * s], [-2 - 22 * s, y]]];
+  }
   /** @param {CanvasRenderingContext2D} g @param {number[]} neck */
   function blade(g, neck) {
     // leaned back over the shoulder. Not flipped: the Dec 18 flip along its length was turned back (owner, Dec 18 2026:
@@ -115,5 +122,5 @@ var HikeKit = (function () {
     });
   }
 
-  return { blade: blade, check: check, checkArms: checkArms, snorkel: snorkel, feet: feet, bike: bike, pedalLegs: pedalLegs };
+  return { blade: blade, check: check, checkArms: checkArms, snorkel: snorkel, feet: feet, bike: bike, pedalLegs: pedalLegs, kickLegs: kickLegs };
 })();
