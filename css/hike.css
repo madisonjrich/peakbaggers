@@ -292,6 +292,10 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 #app .hike-deck:active { background: #000; color: #fff; }
 #app .hike-deck-push { min-height: 72px; background: #000; color: #fff; font-size: 24px; }
 #app .hike-deck-push:active { scale: .97; }
+#app .hike-deck-push { position: relative; overflow: hidden; isolation: isolate; }
+#app .hike-deck-push .hike-lbl { position: relative; }
+#app .hike-deck-push.run { background: #fff; color: #fff; } /* going: white, the black bar drains (owner, Dec 19 2026) */
+#app .hike-deck-push.run .hike-lbl { mix-blend-mode: difference; }
 .hike-feet.decking { grid-template-columns: 1fr 1fr; }
 #app .hike-feet.decking .hike-go, #app .hike-feet.decking .hike-hop, #app .hike-feet.decking .hike-ski, #app .hike-feet.decking .hike-pedal { display: none; }
 #app .hike-feet.decking .hike-deck-trick,

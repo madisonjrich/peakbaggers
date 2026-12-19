@@ -11,6 +11,9 @@
 /** @typedef {{ id: string, look: string, mult: number, end: number, armed: number, trickAt?: number, coast?: boolean, side?: "L" | "R", owed?: number }} Deck */
 var HikeDeck = (function () {
   "use strict";
+  var KICK_MS = 420, kickAt0 = 0; // a push's kick, start time of the last one (Claude's length)
+  /** 0..1 through the last push's kick on a board, or -1 */
+  function kick() { var t = (performance.now() - kickAt0) / KICK_MS; return kickAt0 && t < 1 ? t : -1; }
   var TRICK_MS = 600, HOLD_MS = 300; // HOLD_MS: Push held this long starts a coast (Claude's number)
   /** which set of controls @param {string} look @returns {"skate" | "board" | "scooter"} */
   function style(look) { return look === "blades" || look === "skates" ? "skate" : look === "scooter" ? "scooter" : "board"; }
@@ -43,6 +46,10 @@ var HikeDeck = (function () {
     if (side) { if (d.side === side) return; d.side = side; } // skates: Left and Right take turns, like walking
     start(p, d);
     HikePowers.kit.tap(p, d.mult);
+    if (style(d.look) !== "skate") { // a push (skateboard, snowboard, scooter): your back foot kicks the trail (owner, Dec 18 2026: "Add a push animation for the skateboard")
+      var t0 = kickAt0 = performance.now();
+      (function frame() { if (!p.scene.isConnected || p.deck !== d || kickAt0 !== t0) return; HikePowers.redraw(p); if (performance.now() - t0 < KICK_MS) requestAnimationFrame(frame); })();
+    }
     // No Coast button on any of them (owner, Dec 17 2026: "Get rid of the coast button or anything else that has the
     // coast button. Just holding the action coasts. After you start"): a push or stride held past HOLD_MS coasts.
     var t = setTimeout(function () { if (p.deck === d) coast(p); }, HOLD_MS);
@@ -52,10 +59,11 @@ var HikeDeck = (function () {
   /** Coast: held @param {Parts} p */
   function coast(p) {
     var d0 = p.deck;
-    if (!d0 || HikePowers.held(p) || d0.coast || style(d0.look) === "scooter") return;
-    var d = d0; start(p, d); d.coast = true;
-    window.addEventListener("pointerup", function () { d.coast = false; }, { once: true });
-    window.addEventListener("pointercancel", function () { d.coast = false; }, { once: true });
+    if (!d0 || HikePowers.held(p) || d0.coast) return; // the scooter coasts too (owner, Dec 19 2026)
+    var d = d0; start(p, d); d.coast = true; paint(p); // the button now says Coast (owner, Dec 19 2026)
+    function off() { d.coast = false; paint(p); }
+    window.addEventListener("pointerup", off, { once: true });
+    window.addEventListener("pointercancel", off, { once: true });
     HikePowers.kit.glide(p, function () { return Math.max(-10, Math.min(10, -HikeSim.at(p.r, p.game.steps).grade * 1.5)); },
       function () { return p.deck === d && !!d.coast; }, function () { p.deck = undefined; HikePowers.kit.save(p); HikePowers.redraw(p); });
   }
@@ -81,7 +89,7 @@ var HikeDeck = (function () {
     tr.addEventListener("pointerdown", function (e) { e.preventDefault(); trick(p); });
     var co = h("button", { type: "button", class: "hike-deck hike-deck-coast no-swipe" }, "Coast");
     co.addEventListener("pointerdown", function (e) { e.preventDefault(); coast(p); });
-    var pu = h("button", { type: "button", class: "hike-deck hike-deck-push no-swipe" }, "Pump");
+    var pu = h("button", { type: "button", class: "hike-deck hike-deck-push no-swipe" }, h("span", { class: "hike-fill", "aria-hidden": "true" }), h("span", { class: "hike-lbl" }, "Pump"));
     pu.addEventListener("pointerdown", function (e) { e.preventDefault(); push(p); }); // held: coasts (push())
     return [tr, co, pu];
   }
@@ -94,10 +102,19 @@ var HikeDeck = (function () {
     f.classList.toggle("decking", !!d);
     ["skate", "board", "scooter"].forEach(function (s) { f.classList.toggle("deck-" + s, st === s); });
     if (!d) return;
-    var pu = f.querySelector(".hike-deck-push"), tr = f.querySelector(".hike-deck-trick");
-    if (pu && pu.textContent !== pushWord(d.look)) pu.textContent = pushWord(d.look);
+    var pu = /** @type {HTMLElement | null} */ (f.querySelector(".hike-deck-push")), tr = f.querySelector(".hike-deck-trick");
+    var pw = d.coast ? "Coast" : pushWord(d.look); // held past HOLD_MS: says Coast while you coast (owner, Dec 19 2026: "change action button to coast after .3 sec hold")
+    var lbl = pu && pu.querySelector(".hike-lbl"), fill = pu && /** @type {HTMLElement | null} */ (pu.querySelector(".hike-fill"));
+    if (lbl && lbl.textContent !== pw) lbl.textContent = pw;
+    // its 10 s drain once you've started, like every other action button (owner, Dec 19 2026: "The depletion bar also
+    // isn't working for the scooter")
+    if (pu && fill && pu.dataset.run !== String(d.end)) {
+      pu.dataset.run = String(d.end); pu.classList.toggle("run", !!d.end);
+      fill.className = "hike-fill"; void fill.offsetWidth; // restart the animation
+      if (d.end) HikePowers.bar(fill, HikeItems.S * 1000, d.end - Date.now(), true);
+    }
     if (tr && tr.textContent !== trickWord(d.look)) tr.textContent = trickWord(d.look);
   }
 
-  return { arm: arm, push: push, coast: coast, trick: trick, trickAt: trickAt, controls: controls, paint: paint, style: style };
+  return { kick: kick, arm: arm, push: push, coast: coast, trick: trick, trickAt: trickAt, controls: controls, paint: paint, style: style };
 })();

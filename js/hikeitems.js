@@ -184,7 +184,7 @@ var HikeItems = (function () {
     { id: "moonwalk", name: "Moonwalk", by: "peaks", need: 5, kind: "switch", what: "You walk backwards and still go forwards.", secs: S, mult: 1, cheat: false },
     { id: "tiny", name: "Tiny mode", by: "peaks", need: 21, kind: "switch", what: "You're very small. Every tap is a quarter of a step.", secs: S, mult: 0.25, cheat: false },
     { id: "angry", name: "Angry bear", by: "peaks", need: 1, kind: "ride", what: "An angry bear stands up behind you, claws out. No tapping: you just run.", secs: S, mult: 1, cheat: false, ride: { kind: "run", steps: 100, secs: S } }, // no tapping, just running (owner, Dec 17 2026)
-    { id: "giant", name: "Giant mode", by: "peaks", need: 11, kind: "switch", what: "You're very big. The trees come up to your knees, and every step is 10 steps.", secs: S, mult: 10, cheat: false },
+    { id: "giant", name: "Giant mode", by: "peaks", need: 11, kind: "switch", what: "You're very big. The trees come up to your knees, and every step is 2 steps.", secs: S, mult: 2, /* was 10: far ahead of the rest (owner, Dec 19 2026: "We need them all to be about the same") */ cheat: false },
     { id: "magic", name: "Friendly stranger", by: "peaks", need: 3, kind: "ride", what: "A friendly stranger gives you a piggyback ride 100 steps up the trail.", secs: S, mult: 1, cheat: false, ride: { kind: "stranger", steps: 500, secs: S } },
     { id: "sloth", name: "Slow mode", by: "peaks", need: 31, kind: "switch", what: "Very slow legs. Every tap is half a step.", secs: S, mult: 0.5, cheat: false },
     { id: "pogo", name: "Pogo stick", by: "peaks", need: 18, kind: "boost", what: "Boing, boing: every tap counts as 2 steps.", secs: S, mult: 2, cheat: false, look: "pogo" },
@@ -238,7 +238,7 @@ var HikeItems = (function () {
   /** @param {any} k @returns {Power} */
   function newPower(k) { return Object.assign({ by: "peaks", secs: S, mult: 1, cheat: false, draft: true }, k); }
   POWERS.splice(POWERS.length - 1, 0,
-    newPower({ id: "scooter", name: "Scooter", need: 14, kind: "deck", mult: 2, rate: 80, look: "scooter", what: "Hop on: Push, and a Trick that spins the scooter round under you." }),
+    newPower({ id: "scooter", name: "Scooter", need: 14, kind: "deck", mult: 2, rate: 80, look: "scooter", what: "Hop on: Push (hold it to coast with the slope), and a Trick that spins the scooter round under you." }),
     newPower({ id: "dirtbike", name: "Dirt bike", need: 8, kind: "hold", rate: 110, look: "dirtbike", what: "Hold the button. Very loud. Every chipmunk in the High Peaks hates you now." }),
     newPower({ id: "atv", name: "ATV", need: 13, kind: "hold", rate: 140, look: "atv", what: "Hold the button. Not allowed on any of these trails. A ranger is on the way." }),
     newPower({ id: "boat", name: "Boat", need: 24, kind: "hold", rate: 170, look: "boat", what: "Hold the button: a powerboat, and the trail turns into waves. Hikers and animals you pass get inner tubes." }),

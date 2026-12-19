@@ -9,6 +9,13 @@ var HikeKit = (function () {
   "use strict";
   var INK = "#000000";
 
+  // A skateboard push: the front foot stays on the board, the back foot swings down past the board's tail to the trail
+  // and back up (owner, Dec 18 2026: "Add a push animation for the skateboard"). k = 0..1 through the kick.
+  /** @param {number} k @returns {number[][][]} */
+  function kickLegs(k) {
+    var s = Math.sin(Math.PI * k), y = 6 * (k < 0.5 ? s : s * s * s); // 6 = the trail under the wheels // on the way back the foot lifts off first
+    return [[[7, -12], [4, 0]], [[2 - 9 * s, -12 + 3 * s], [-2 - 22 * s, y]]];
+  }
   /** @param {CanvasRenderingContext2D} g @param {number[]} neck */
   function blade(g, neck) {
     // leaned back over the shoulder. Not flipped: the Dec 18 flip along its length was turned back (owner, Dec 18 2026:
@@ -63,7 +70,7 @@ var HikeKit = (function () {
   // up the side of the head, orange tip. Eye and mouth heights are where they sit on a usual head-and-shoulders photo.
   /** @param {CanvasRenderingContext2D} g @param {number} hx @param {number} hy @param {number} rad */
   function snorkel(g, hx, hy, rad) {
-    var ey = hy - rad * 0.2, my = hy + rad * 0.42, side = hx + rad + 2;
+    var ey = hy - rad * 0.2, my = hy + rad * 0.62, /* the mouth, lower than the nose (owner, Dec 19 2026: "it need to be lower to line up with the mouth"; was 0.42) */ side = hx + rad + 2;
     g.save(); g.strokeStyle = INK; g.lineJoin = "round"; g.lineCap = "round";
     g.lineWidth = 2.2; g.strokeStyle = "#F07F1A"; g.beginPath(); g.moveTo(hx + rad * 0.15, my); g.quadraticCurveTo(side, my + 2, side, hy - rad * 0.4); g.lineTo(side, hy - rad - 8); g.stroke(); // tube
     g.strokeStyle = INK; g.lineWidth = 1; g.beginPath(); g.moveTo(side - 1.5, hy - rad - 8); g.lineTo(side + 1.5, hy - rad - 8); g.stroke();
@@ -115,5 +122,5 @@ var HikeKit = (function () {
     });
   }
 
-  return { blade: blade, check: check, checkArms: checkArms, snorkel: snorkel, feet: feet, bike: bike, pedalLegs: pedalLegs };
+  return { blade: blade, check: check, checkArms: checkArms, snorkel: snorkel, feet: feet, bike: bike, pedalLegs: pedalLegs, kickLegs: kickLegs };
 })();

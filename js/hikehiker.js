@@ -6,7 +6,7 @@
  * (Bunny hop), bigfoot = Bigfoot feet, sit = sitting on someone's back (legs still), slide = a butt slide (sitting, legs out).
  * wx = the weather (umbrella, sunglasses, leaning into the wind); pedal = the bike's crank angle (on the Bike);
  * flies = Black flies round the head; name / from = the names on the million dollar check.
- * @typedef {{ head: { img: HTMLImageElement, round: boolean } | null, pack: string, colour: string, gear: string[], big?: boolean, bunny?: boolean, bigfoot?: boolean, sit?: boolean, slide?: boolean, wx?: Wx, pedal?: number, flies?: boolean, name?: string, from?: string, ski?: boolean, pogo?: boolean, tween?: number, shoes?: string, fire?: boolean, drive?: boolean, chomp?: number }} Me */
+ * @typedef {{ head: { img: HTMLImageElement, round: boolean } | null, pack: string, colour: string, gear: string[], big?: boolean, bunny?: boolean, bigfoot?: boolean, sit?: boolean, slide?: boolean, wx?: Wx, pedal?: number, flies?: boolean, name?: string, from?: string, ski?: boolean, kick?: number, pogo?: boolean, tween?: number, shoes?: string, fire?: boolean, drive?: boolean, chomp?: number }} Me */
 var HikeHiker = (function () {
   "use strict";
   var CHOMP_R = 20, PAPER_W = "#ffffff", HAT_TAN = "#d2b48c"; // the Gummy worm rush head: radius (px), eye white
@@ -27,7 +27,7 @@ var HikeHiker = (function () {
   /** @param {CanvasRenderingContext2D} g @param {number} grade @param {number} step @param {boolean} [cheer] arms up (summit party) @param {Me} [me] @param {Act} [act] a wave or a slap */
   function hiker(g, grade, step, cheer, me, act) {
     if (cheer) grade = 0; // stands up straight to celebrate
-    if (me && HikeGear.on("tent")) { g.save(); g.rotate(-Math.atan(VERT * grade / 100)); HikeNew.tent(g); g.restore(); return; } // you are a tent (the Tent Peak Power-up, owner Dec 17 2026: "Move tent to a peak power-up.")
+    if (me && HikeGear.on("tent")) { bendNext = 0; g.save(); g.rotate(-Math.atan(VERT * grade / 100)); HikeNew.tent(g); g.restore(); return; } // you are a tent (the Tent Peak Power-up, owner Dec 17 2026: "Move tent to a peak power-up.")
     var lean = 0, stride = step % 2 ? 1 : -1;
     var wx = me && me.wx && !cheer ? me.wx : null;
     g.save(); g.rotate(-Math.atan(VERT * grade / 100) + (wx ? HikeWeather.lean(wx) : 0)); // square to the trail as drawn, leaning into any wind
@@ -50,7 +50,7 @@ var HikeHiker = (function () {
     var gear = me ? me.gear : [], check = gear.indexOf("check") >= 0 && !act, bike = !!me && me.pedal !== undefined;
     var legs = me && me.pogo ? [[[3, -12], [4, 0]], [[1, -12], [2, 0]]] : me && me.slide ? [[[11, -24], [22, -22]], [[10, -23], [21, -20]]] :
       me && me.drive ? [[[10, -27], [18, -26]], [[8, -26], [16, -25]]] : // in the car: legs forward under the dash, all inside the car (owner, Dec 17 2026: "make sure on the car that the feet don't hang out the bottom")
-      me && me.sit ? [[[9, -23], [10, -12]], [[6, -22], [6, -12]]] : me && me.pedal !== undefined ? HikeKit.pedalLegs(me.pedal) : me && me.bunny ? [[[4, -12], [6, 0]], [[-1, -12], [1, 0]]] : me && me.ski ? [[[7, -12], [4, 0]], [[2, -12], [-2, 0]]] :
+      me && me.sit ? [[[9, -23], [10, -12]], [[6, -22], [6, -12]]] : me && me.pedal !== undefined ? HikeKit.pedalLegs(me.pedal) : me && me.bunny ? [[[4, -12], [6, 0]], [[-1, -12], [1, 0]]] : me && me.ski && me.kick !== undefined && me.kick >= 0 ? HikeKit.kickLegs(me.kick) : me && me.ski ? [[[7, -12], [4, 0]], [[2, -12], [-2, 0]]] :
       stride > 0 ? [[[X(12), -20], [X(15), -8]], [[X(-4), -11], [X(-13), -1]]] : [[[X(7), -12], [X(14), 0]], [[X(3), -16], [X(-5), -9]]];
     // Slow mode: part way between the last stride and this one (owner, Dec 17 2026)
     if (me && me.tween !== undefined && me.tween < 1 && !me.sit && !me.slide && !me.bunny && !me.ski && !me.pogo && !bike) {
@@ -78,6 +78,7 @@ var HikeHiker = (function () {
     if (me) HikeIdeas.feet(g, legs.map(function (lg) { return lg[1]; }), gear, step, legs, hip); // the Dec 18 2026 ideas (js/hikeideas.js)
     if (me && me.shoes) HikeRides.shoes(g, me.shoes, legs.map(function (lg) { return lg[1]; }), performance.now(), !!me.fire); // skates, rocket shoes: on the feet
     if (me && !me.sit && !bike) HikeKit.feet(g, legs.map(function (lg) { return lg[1]; }), gear); // fins, skis
+    var bent = !!bendNext; if (bent) { g.save(); g.translate(hip[0], hip[1]); g.rotate(bendNext); g.translate(-hip[0], -hip[1]); } bendNext = 0; // a bow: from the waist up
     if (gear.indexOf("blade") >= 0) HikeKit.blade(g, neck); // the Shardblade, on the back behind the pack
     HikeWeapons.back(g, neck, gear); // the other virtual peak weapons, the same way
     if (gear.indexOf("cape") >= 0) HikeWear.cape(g, hip, neck, step); // behind the pack
@@ -102,7 +103,7 @@ var HikeHiker = (function () {
     else if (wx && wx.kind === "hurricane" && wx.k > 0) { /* the arm holds the inside-out umbrella (drawn with the head) */ }
     else { g.beginPath(); g.moveTo(neck[0] + 1, neck[1] + 5); g.lineTo(neck[0] + 4 - stride * 6, neck[1] + 16); if (!cheer && !rock && !hand) HikeWear.limb(g, sleeve); } // arm, swinging against the front leg
     g.lineWidth = 1.4;
-    if (bike || check || canoe || (me && me.slide) || seated || (me && me.pogo)) { /* no pole */ }
+    if (bike || check || canoe || (me && me.slide) || seated || (me && me.pogo) || bent) { /* no pole (bowing: it would go into the trail) */ }
     else if (cheer) { // both arms up, pole held high
       var other = suit ? sleeve : HikeNew.rain(gear, step, 4) || sleeve; // rainbow suit: the other arm its own colour
       g.lineWidth = 3.2; g.beginPath(); g.moveTo(neck[0] - 12, neck[1] - 16); g.lineTo(neck[0], neck[1] + 3); HikeWear.limb(g, other);
@@ -177,8 +178,14 @@ var HikeHiker = (function () {
     if (me && me.bunny) HikeExtras.ears(g, hx, top - (wear.indexOf("hat") >= 0 || wear.indexOf("woolhat") >= 0 ? 5 : 0), step); // on top of any hat
     if (me && me.flies) flies(g, step, hx, hy); // round the head, so they tip with it on a slope (owner, Dec 12 2026)
     if (check) HikeKit.check(g, neck, "You", me && me.from || "Sparky"); // in front of everything (owner); always "Pay to the order of You", signed by Sparky (owner, Dec 17 2026)
+    if (bent) g.restore();
     g.restore();
   }
+  // A bow: everything above the hips tips forward, the legs stay standing (owner, Dec 19 2026: "Bow deeply interaction
+  // should bend at the waist"). Set just before a hiker() call; that call uses it up. a = radians, forward is +.
+  var bendNext = 0;
+  /** @param {number} a */
+  function bend(a) { bendNext = a; }
 
   // The free arm waving (hand up, rocking side to side), saluting, reaching out, or slapping (wound back, then swung out to head height).
   /** @param {CanvasRenderingContext2D} g @param {number[]} neck @param {Act} act @param {string} sleeve */
@@ -294,5 +301,5 @@ var HikeHiker = (function () {
 
   /** Set the hiker's line colour (the previews only), giving back the old one. @param {string} c @returns {string} */
   function ink(c) { var was = INK; INK = c; return was; }
-  return { hiker: hiker, pack: pack, packPreview: packPreview, balloons: balloons, ink: ink };
+  return { bend: bend, hiker: hiker, pack: pack, packPreview: packPreview, balloons: balloons, ink: ink };
 })();

@@ -90,7 +90,7 @@ var HikeRides = (function () {
       g.beginPath(); g.moveTo(-14, -3); g.lineTo(18, -3); g.quadraticCurveTo(23, -3, 23, -7); g.lineTo(-17, -7); g.quadraticCurveTo(-18, -3, -14, -3); paint(g, kind === "board" ? "#3A9FD8" : "#8a5a2b", 1.4);
       if (kind === "skate") { g.fillStyle = INK; [-9, 14].forEach(function (x) { g.beginPath(); g.arc(x, -1, 2.4, 0, Math.PI * 2); g.fill(); }); }
       g.restore();
-      g.translate(0, -5 - jmp); me(g, { pose: 0, me: { ski: true } });
+      g.translate(0, -5 - jmp); me(g, { pose: 0, me: { ski: true, kick: tk < 0 ? HikeDeck.kick() : -1 } }); // a push kicks the trail (js/hikedeck.js)
     } else air(g, kind, frac, ms, tilt, pose, me, at);
     g.restore();
   }

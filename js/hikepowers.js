@@ -20,7 +20,7 @@
 // The game (js/screens/hike.js) hands over its draw / move / tap / save / finish with bind().
 var HikePowers = (function () {
   "use strict";
-  var h = U.h, SLIDE_GRADE = 10, CAP = 100, PEDAL_MS = 300, WHEELIE_TURNS = 4, WHEELIE_RATE = 5, FALL_MS = 1400; // FALL_MS = falling off the unicycle (Claude's timing)
+  var h = U.h, WIND_BACK = 15, SLIDE_GRADE = 10, CAP = 100, PEDAL_MS = 300, WHEELIE_TURNS = 4, WHEELIE_RATE = 5, FALL_MS = 1400; // FALL_MS = falling off the unicycle (Claude's timing)
   // owner, Dec 17 2026: "Rethink the 50-step limit. I'm just trying to make these not too overpowered. But stuff like
   // giant mode, it should still last 5 seconds. Maybe we'll just make the recharge longer, like a 10-second recharge."
   // Tapping ones (Giant, Bigfoot, Bunny hop, boards...) have no step limit and run their whole 7 s; rides and
@@ -178,7 +178,12 @@ var HikePowers = (function () {
       var b = h("button", { type: "button", class: "hike-power no-swipe" + (on ? " on" : "") + (ph ? " " + ph : "") + (isSel ? " sel" : ""),
         "aria-pressed": String(isSel) }, fill, h("span", { class: "hike-lbl" }, k.name));
       if (ph === "rest") paintBar(p, k, fill, ph, now);
-      b.addEventListener("click", function () { p.game.sel = p.game.sel === k.id ? undefined : k.id; C().save(p.game); C().draw(p); });
+      b.addEventListener("click", function () {
+        // tapped again while riding a scooter, board or skates: you step off now and its recharge starts (owner, Dec 19 2026:
+        // "I need to be able to turn the scooter off")
+        if (p.game.sel === k.id && p.deck && p.deck.id === k.id && p.deck.end) { rest(p.game, k.id, Date.now()); p.deck = undefined; p.holding = false; }
+        p.game.sel = p.game.sel === k.id ? undefined : k.id; C().save(p.game); C().draw(p);
+      });
       box.appendChild(b);
     });
     box.scrollLeft = x;
@@ -335,7 +340,7 @@ var HikePowers = (function () {
     var to = Math.min(p.r.steps, from + n); // where it lands (the zipline's cable is anchored there)
     var unsteer = HikeRides.flies(kind) ? steerBy(p.scene) : function () { /* nothing to undo */ }; // fliers: drag up and down
     p.carry = { kind: kind, id: id, frac: 0, end: Date.now() + secs * 1000, from: from, to: to };
-    var end = p.carry.end;
+    var end = p.carry.end, blown = 0, last = t0, flying = HikeRides.flies(kind) || kind === "heli";
     (function frame() {
       if (!p.carry || p.carry.end !== end) { unsteer(); c.draw(p); return; } // stopped at a summit (halt)
       if (!p.scene.isConnected) { // left the screen mid-ride: you still get the whole ride, then the recharge (review, Dec 13 2026)
@@ -345,8 +350,14 @@ var HikePowers = (function () {
       }
       var f = Math.min(1, (performance.now() - t0) / (secs * 1000)), go = kind === "heli" ? HikeHeli.go(f) : HikeRides.fired(kind, f); // the cannon: nowhere till it fires; rocket shoes: only while up
       p.carry = { kind: kind, id: id, frac: f, end: end, from: from, to: to };
-      var want = Math.min(p.r.steps, from + Math.round(n * go));
-      if (want > p.game.steps) c.move(p, want - p.game.steps); else c.draw(p);
+      // Flying in the wind (wind, blizzard, hurricane): blown backwards, WIND_BACK steps a second at full strength, so a
+      // whole flight in a full gale ends up behind where it started (owner, Dec 19 2026: "flight items during windstorms
+      // should be blown backwards"; the rate is Claude's)
+      var tn = performance.now();
+      if (flying) { var wx = HikeWeather.at(HikeSim.at(p.r, p.game.steps).mi * 5280, HikeGear.winter()); if (HikeWeather.windy(wx)) blown += WIND_BACK * wx.k * (tn - last) / 1000; }
+      last = tn;
+      var want = Math.max(0, Math.min(p.r.steps, from + Math.round(n * go - blown)));
+      if (want > p.game.steps || (blown && want < p.game.steps)) c.move(p, want - p.game.steps); else c.draw(p); // only the wind takes you back
       if (f < 1) { requestAnimationFrame(frame); return; }
       unsteer(); p.carry = undefined; rest(p.game, id, Date.now()); c.save(p.game); c.draw(p);
       if (id === "zip") HikeLines.zip(function () { if (p.scene.isConnected) c.draw(p); }); // landed: lines from the private sheet
@@ -555,5 +566,5 @@ var HikePowers = (function () {
   var kit = { stopOthers: function (/** @type {Game} */ g) { stopSwitch(g); stopBoost(g); }, begin: begin, rest: rest, glide: glide,
     tap: function (/** @type {Parts} */ p, /** @type {number} */ k) { C().tap(p, k); }, save: function (/** @type {Parts} */ p) { C().save(p.game); } };
 
-  return { walkStart: walkStart, kit: kit, bind: bind, goPress: goPress, room: room, capCheck: capCheck, halt: halt, held: held, buttons: buttons, floatAway: floatAway, hop: hop, live: live, busy: busy, using: using, ride: carry, redraw: redraw, ski: ski, pedalOnce: pedalOnce, mode: mode };
+  return { bar: bar, walkStart: walkStart, kit: kit, bind: bind, goPress: goPress, room: room, capCheck: capCheck, halt: halt, held: held, buttons: buttons, floatAway: floatAway, hop: hop, live: live, busy: busy, using: using, ride: carry, redraw: redraw, ski: ski, pedalOnce: pedalOnce, mode: mode };
 })();
