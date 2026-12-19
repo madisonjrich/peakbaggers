@@ -145,7 +145,22 @@ var HikePowers = (function () {
       // a walking one going (Moonwalk, Tiny, Giant...): its draining bar sits behind Left and Right, which are its
       // buttons (owner, Dec 17 2026: "Items like Moonwalk that use the left-right buttons still need to have a
       // depletion bar. Either layer it behind the left-right buttons or replace the small button with it.")
-      var ws = sel && walkType(sel) && ph0 === "run" && style === "walk" ? sel : undefined, walkRun = !!ws;
+      // Skates (Left / Right are strides) get it the same way; the pedals of the Bike and Unicycle too (owner, Dec 19 2026:
+      // "Check that all of the peak power-ups have a discharge bar right now. The bike doesn't show that it is being used up")
+      var skating = !!sel && sel.kind === "deck" && !!p.deck && !!p.deck.end && HikeDeck.style(p.deck.look) === "skate";
+      var ws = sel && ph0 === "run" && ((walkType(sel) && style === "walk") || skating || (!!p.carry && p.carry.kind === "gravity")) ? sel : undefined, walkRun = !!ws; // Gravity off: Left / Right kick your legs, so its bar is there
+      var ps = sel && ph0 === "run" && sel.kind === "pedal" && !!p.pedal ? sel : undefined;
+      p.feet.classList.toggle("pd-run", !!ps);
+      p.feet.querySelectorAll(".hike-pedal").forEach(function (b) {
+        var f0 = b.querySelector(".hike-fill");
+        if (!ps) { if (f0) f0.remove(); return; }
+        var tag = ps.id + endOf(p, ps);
+        if (f0 && f0.getAttribute("data-for") === tag) return;
+        if (f0) f0.remove();
+        if (!b.querySelector(".hike-lbl")) { var t = b.textContent || ""; b.textContent = ""; b.appendChild(h("span", { class: "hike-lbl" }, t)); }
+        var nf = h("span", { class: "hike-fill", "aria-hidden": "true", "data-for": tag });
+        b.insertBefore(nf, b.firstChild); paintBar(p, ps, nf, "run", now);
+      });
       p.feet.classList.toggle("pw-run", walkRun);
       p.feet.classList.toggle("slow", HikeGear.on("sloth")); // Slow mode: the feet fade from one to the other (css/hike.css)
       p.feet.querySelectorAll(".hike-foot").forEach(function (b) {
@@ -179,9 +194,9 @@ var HikePowers = (function () {
         "aria-pressed": String(isSel) }, fill, h("span", { class: "hike-lbl" }, k.name));
       if (ph === "rest") paintBar(p, k, fill, ph, now);
       b.addEventListener("click", function () {
-        // tapped again while riding a scooter, board or skates: you step off now and its recharge starts (owner, Dec 19 2026:
-        // "I need to be able to turn the scooter off")
-        if (p.game.sel === k.id && p.deck && p.deck.id === k.id && p.deck.end) { rest(p.game, k.id, Date.now()); p.deck = undefined; p.holding = false; }
+        // tapped while it's going: it stops now, wherever you are, and its recharge starts (owner, Dec 19 2026: "I need to
+        // be able to turn the scooter off", then "make sure you can turn on and off every peak power up")
+        if (isOn(k)) { if (k.kind === "switch") stopSwitch(p.game); halt(p); p.game.sel = k.id; }
         p.game.sel = p.game.sel === k.id ? undefined : k.id; C().save(p.game); C().draw(p);
       });
       box.appendChild(b);
