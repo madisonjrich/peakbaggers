@@ -8,10 +8,11 @@
 // drawings are Claude's calls. Half the weather is absurd (js/hikedisaster.js: hurricane, sharknado, avalanche,
 // earthquake; owner, Dec 12 2026; mudslide deleted Dec 17 2026). Lightning flashes are single and at least 3 seconds apart (no strobe).
 /** what the sky is doing here: kind, k = how strong (0..1, ramps in and out), bow = rainbow strength (0..1)
- * @typedef {{ kind: string, k: number, bow: number }} Wx */
+ * into = feet since it started (labels show only near the start)
+ * @typedef {{ kind: string, k: number, bow: number, into?: number }} Wx */
 var HikeWeather = (function () {
   "use strict";
-  var INK = "#000000", ZONE = 2500, START = 300, LEN = 1700, RAMP = 200;
+  var INK = "#000000", ZONE = 2500, START = 300, LEN = 850, RAMP = 150; // LEN was 1,700 ft (owner, Dec 19 2026: "Weather should not last as long"; half is Claude's pick)
   var KINDS = ["rain", "storm", "wind", "fog", "sun"];
   /** @param {number} n */
   function noise(n) { return HikeArt.noise(n + 0.613); }
@@ -20,7 +21,7 @@ var HikeWeather = (function () {
 
   /** The weather at ft feet along the trail. @param {number} ft @param {boolean} cold winter @returns {Wx} */
   function at(ft, cold) {
-    var z = Math.floor(ft / ZONE), into = ft - z * ZONE - START, out = { kind: "", k: 0, bow: 0 };
+    var z = Math.floor(ft / ZONE), into = ft - z * ZONE - START, out = /** @type {Wx} */ ({ kind: "", k: 0, bow: 0 });
     var forced = HikeDemo.wx(); // the demo's weather picker (owner, Dec 12 2026: "turn on each weather event for the demo")
     if (forced === "none") return out;
     if (forced === "rainbow") { out.bow = 1; return out; }
@@ -29,10 +30,13 @@ var HikeWeather = (function () {
     if (z < 1 || noise(z) > 0.5) return out; // never right at the trailhead
     var odd = HikeDisaster.KINDS, kind = noise(z + 0.53) < 0.5 ? odd[(z * 3) % odd.length] : KINDS[Math.floor(noise(z + 0.3) * KINDS.length)]; // half of it absurd
     if (cold && (kind === "rain" || kind === "storm")) kind = "blizzard"; else if (cold && kind === "sun") kind = "wind"; // storms were thundersnow, deleted (owner, Dec 17 2026)
-    if (into >= 0 && into <= LEN) { out.kind = kind; out.k = ease(Math.min(into, LEN - into) / RAMP); }
+    if (into >= 0 && into <= LEN) { out.kind = kind; out.k = ease(Math.min(into, LEN - into) / RAMP); out.into = into; }
     else if (!cold && (kind === "rain" || kind === "storm") && into > LEN && into < LEN + 700) out.bow = ease((into - LEN) / 150) * (1 - ease((into - LEN - 500) / 200)); // the rainbow after
     return out;
   }
+  /** how strong a weather word on screen is: full at the start, gone after LABEL ft (owner, Dec 19 2026: "weather labels
+   * should only show at the beginning"; LABEL is Claude's); the demo's picked weather keeps it @param {Wx} wx */
+  function label(wx) { var LABEL = 300; return wx.into === undefined ? wx.k : Math.min(wx.k, 1 - ease((wx.into - LABEL) / 60)); }
   /** @param {Wx} wx */
   function wet(wx) { return wx.kind === "rain" || wx.kind === "storm" || wx.kind === "hurricane"; }
   /** @param {Wx} wx */
@@ -139,5 +143,5 @@ var HikeWeather = (function () {
   /** the sun hat blows away in the wind @param {Wx} wx */
   function hatOff(wx) { return windy(wx) && wx.k > 0.5; }
 
-  return { drag: drag, at: at, back: back, front: front, gear: gear, lean: lean, hatOff: hatOff, wet: wet };
+  return { drag: drag, at: at, back: back, front: front, gear: gear, lean: lean, hatOff: hatOff, wet: wet, label: label };
 })();

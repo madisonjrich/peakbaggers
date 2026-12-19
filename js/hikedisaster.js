@@ -98,7 +98,7 @@ var HikeDisaster = (function () {
     // labelled like the earthquake, top middle (owner, Dec 17 2026: "Label Avalanche and Sharknado. On screen"); the
     // avalanche label taken off again (owner, Dec 18 2026: "Avalanche doesn't need to be labeled.")
     if (wx.kind === "sharknado") {
-      g.save(); g.globalAlpha = Math.min(1, k * 2); g.font = "700 15px Roboto, system-ui, sans-serif"; g.textAlign = "center"; g.fillStyle = INK;
+      g.save(); g.globalAlpha = Math.min(1, HikeWeather.label(wx) * 2); g.font = "700 15px Roboto, system-ui, sans-serif"; g.textAlign = "center"; g.fillStyle = INK;
       g.fillText("Sharknado", w / 2, 26); g.restore();
     }
     if (wx.kind === "earthquake") { // a crack opening in the ground at your feet, rocks hopping
@@ -107,7 +107,7 @@ var HikeDisaster = (function () {
       g.stroke();
       // the word, so it's clear what's going on (owner, Dec 17 2026: "it is not obvious what's happening, so put a
       // little text that says earthquake"); shaking with the picture, top middle
-      g.save(); g.globalAlpha = k; g.font = "700 15px Roboto, system-ui, sans-serif"; g.textAlign = "center"; g.fillStyle = INK;
+      g.save(); g.globalAlpha = HikeWeather.label(wx); g.font = "700 15px Roboto, system-ui, sans-serif"; g.textAlign = "center"; g.fillStyle = INK; // only at the start (owner, Dec 19 2026)
       g.fillText("Earthquake", w / 2 + Math.sin(ms / 40) * 2, 26); g.restore();
       g.fillStyle = PAPER; g.lineWidth = 1.4;
       for (i = 0; i < 4; i++) {
