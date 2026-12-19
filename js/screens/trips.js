@@ -155,12 +155,12 @@ var Trips = (function () {
         t.title ? h("b", { class: "trip-nick wrap" }, nick(t)) : null,
         h("span", { class: "peak-stamp" }, t.start ? U.niceDate(t.start) : "Date unknown", winter(t) ? h("span", { class: "stamp-snow" }, snow(16)) : null)),
       U.isPlan(t) ? h("span", { class: "plan-badge" }, planWord(t)) : finishPatch(t, personId, "on-tile"),
+      // Peaks with the key events under them on the left; who went always in the bottom right corner (owner, Dec 19 2026).
       h("span", { class: "peak-foot" },
-        // Peaks on the left, who went on the right of the same line (wraps under when there's no room; owner, Dec 18 2026).
         h("span", { class: "peak-info" },
-          h("span", { class: "trip-line1" }, h("span", { class: "peak-name wrap" }, peakNames(t)),
-            who.length ? Faces.row(who) : null),
-          keyLines(t, personId))));
+          h("span", { class: "trip-line1" }, h("span", { class: "peak-name wrap" }, peakNames(t))),
+          keyLines(t, personId)),
+        who.length ? Faces.row(who) : null));
   }
 
   // The 46er patch on a trip that holds someone's 46th peak (owner, Dec 16 2026), on its button and on its card. The

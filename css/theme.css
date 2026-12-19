@@ -503,3 +503,5 @@ ol.plan-lines.numbered .plan-line { display: inline-flex; }
 :root .peak-tile.trip-tile .peak-foot { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; border: 0; box-shadow: none; padding: 0 4px; }
 :root .trip-tile .peak-foot .peak-name, :root .trip-tile .peak-foot .trip-keys { text-shadow: 0 1px 3px rgba(0,0,0,.85), 0 0 8px rgba(0,0,0,.5); }
 :root .trip-tile .peak-shade { background: linear-gradient(180deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,0) 55%, rgba(0,0,0,.75) 100%); }
+:root .peak-tile.trip-tile .peak-foot { display: flex; align-items: flex-end; column-gap: 10px; }
+:root .trip-tile .peak-foot > .faces { flex: none; margin: 0 0 1px auto; }
