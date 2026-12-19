@@ -337,10 +337,9 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 /* Extra buttons in one row over the bottom of the picture (owner, Dec 17 2026: "don't squish the hiker flat"): the
    picture keeps its size; Customize and Developer mode step aside while they show (js/hikepowers.js "extras"). */
 #app .hike-feet { position: relative; }
-#app .hike-feet.extras .hike-deck-trick, #app .hike-feet.extras .hike-deck-coast, #app .hike-feet.extras .hike-go.extra {
+#app .hike-feet.extras .hike-deck-trick, #app .hike-feet.extras .hike-go.extra {
   position: absolute; bottom: calc(100% + 10px); min-height: 48px; height: 48px; }
 #app .hike-feet.extras .hike-deck-trick { left: 0; width: calc(50% - 5px); }
-#app .hike-feet.extras .hike-deck-coast { right: 0; width: calc(50% - 5px); }
 #app .hike-feet.extras .hike-deck-trick { width: 100%; } /* no Coast button any more: hold Push or a stride to coast (owner, Dec 17 2026) */
 #app .hike-feet.extras .hike-go.extra { left: 0; right: 0; }
 #app .screen.hike:has(.hike-feet.extras) .hike-pick-btn, #app .screen.hike:has(.hike-feet.extras) .hike-dev-btn { visibility: hidden; }

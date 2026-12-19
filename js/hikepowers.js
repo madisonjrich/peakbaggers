@@ -587,7 +587,7 @@ var HikePowers = (function () {
   function redraw(p) { C().draw(p); }
 
   // what js/hikedeck.js needs from here
-  var kit = { stopOthers: function (/** @type {Game} */ g) { stopSwitch(g); stopBoost(g); }, begin: begin, rest: rest, glide: glide, lift: lift,
+  var kit = { stopOthers: function (/** @type {Game} */ g) { stopSwitch(g); stopBoost(g); }, begin: begin, rest: rest, glide: glide, lift: lift, move: function (/** @type {Parts} */ p, /** @type {number} */ k) { C().move(p, k); },
     tap: function (/** @type {Parts} */ p, /** @type {number} */ k) { C().tap(p, k); }, save: function (/** @type {Parts} */ p) { C().save(p.game); } };
 
   return { bar: bar, walkStart: walkStart, kit: kit, bind: bind, goPress: goPress, room: room, capCheck: capCheck, halt: halt, held: held, buttons: buttons, floatAway: floatAway, hop: hop, live: live, busy: busy, using: using, ride: carry, redraw: redraw, ski: ski, pedalOnce: pedalOnce, mode: mode };

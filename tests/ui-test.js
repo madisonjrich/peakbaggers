@@ -630,10 +630,11 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
         await page.locator(".hike-power.run", { hasText: "Skateboard" }).count() === 0;
       const b0 = await steps();
       for (let i = 0; i < 3; i++) { await page.locator(".hike-deck-push").dispatchEvent("pointerdown"); await page.waitForTimeout(60); }
+      await page.waitForTimeout(1000); // speed carries over: the pushes roll you on (owner, Dec 19 2026)
       const pumped = await steps() - b0, running = await page.locator(".hike-power.run", { hasText: "Skateboard" }).count() === 1;
-      await page.waitForTimeout(10300);
-      ok(hopOn === "Hop on" && armed && pumped === 6 && running && await page.locator(".hike-feet.decking").count() === 0 && await page.locator(".hike-power.rest", { hasText: "Skateboard" }).count() === 1,
-        "Skateboard: picking it puts you on it, Kickflip and Push (hold to coast, no Coast button) in place of Left / Right; its 10 s start with the first pump; off and recharging after (owner, Dec 17 2026) " + pumped);
+      await page.waitForTimeout(9300);
+      ok(hopOn === "Hop on" && armed && pumped >= 3 && running && await page.locator(".hike-feet.decking").count() === 0 && await page.locator(".hike-power.rest", { hasText: "Skateboard" }).count() === 1,
+        "Skateboard: picking it puts you on it, Kickflip and Push (no Coast button; letting go rolls on, Dec 19 2026) in place of Left / Right; its 10 s start with the first pump; off and recharging after (owner, Dec 17 2026) " + pumped);
       await page.locator(".hike-power", { hasText: /^Bike$/ }).click(); await page.waitForTimeout(150);
       const bikeSel = await page.locator(".hike-feet.pedalling").count() === 1 && await page.locator(".hike-pedal").first().isVisible() &&
         await page.locator(".hike-go").innerText() === "Wheelie" && await page.locator(".hike-go").isDisabled() && !(await page.evaluate(() => HikeGear.on("bike")));
