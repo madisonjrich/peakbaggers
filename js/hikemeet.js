@@ -99,7 +99,7 @@ var HikeMeet = (function () {
       met["p" + i] = true;
       if (gap > 16 && (start - NEAR) / 2 > a) return ask(p, { kind: "passer", i: i }); // only if they're still in front of you
     }
-    if (HikeGear.wearing("snorkel")) return; // sea creatures don't stop to chat (and a shark won't give you a ride)
+    // sea creatures ask too, with their own choices (owner, Dec 19 2026; js/hikechat.js SEA); no shark rides
     HikeArt.critters(a, b + 45).forEach(function (x) {
       if (p.meet || met["a" + x.i] || x.at - b > 45 || (p.gone || []).indexOf(x.i) >= 0) return;
       met["a" + x.i] = true;
