@@ -143,5 +143,5 @@ var HikeWeather = (function () {
   /** the sun hat blows away in the wind @param {Wx} wx */
   function hatOff(wx) { return windy(wx) && wx.k > 0.5; }
 
-  return { drag: drag, at: at, back: back, front: front, gear: gear, lean: lean, hatOff: hatOff, wet: wet, label: label };
+  return { drag: drag, at: at, back: back, front: front, gear: gear, lean: lean, hatOff: hatOff, wet: wet, windy: windy, label: label };
 })();
