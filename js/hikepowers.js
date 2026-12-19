@@ -178,7 +178,12 @@ var HikePowers = (function () {
       var b = h("button", { type: "button", class: "hike-power no-swipe" + (on ? " on" : "") + (ph ? " " + ph : "") + (isSel ? " sel" : ""),
         "aria-pressed": String(isSel) }, fill, h("span", { class: "hike-lbl" }, k.name));
       if (ph === "rest") paintBar(p, k, fill, ph, now);
-      b.addEventListener("click", function () { p.game.sel = p.game.sel === k.id ? undefined : k.id; C().save(p.game); C().draw(p); });
+      b.addEventListener("click", function () {
+        // tapped again while riding a scooter, board or skates: you step off now and its recharge starts (owner, Dec 19 2026:
+        // "I need to be able to turn the scooter off")
+        if (p.game.sel === k.id && p.deck && p.deck.id === k.id && p.deck.end) { rest(p.game, k.id, Date.now()); p.deck = undefined; p.holding = false; }
+        p.game.sel = p.game.sel === k.id ? undefined : k.id; C().save(p.game); C().draw(p);
+      });
       box.appendChild(b);
     });
     box.scrollLeft = x;
