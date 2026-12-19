@@ -89,7 +89,7 @@ var HikeDeck = (function () {
     tr.addEventListener("pointerdown", function (e) { e.preventDefault(); trick(p); });
     var co = h("button", { type: "button", class: "hike-deck hike-deck-coast no-swipe" }, "Coast");
     co.addEventListener("pointerdown", function (e) { e.preventDefault(); coast(p); });
-    var pu = h("button", { type: "button", class: "hike-deck hike-deck-push no-swipe" }, "Pump");
+    var pu = h("button", { type: "button", class: "hike-deck hike-deck-push no-swipe" }, h("span", { class: "hike-fill", "aria-hidden": "true" }), h("span", { class: "hike-lbl" }, "Pump"));
     pu.addEventListener("pointerdown", function (e) { e.preventDefault(); push(p); }); // held: coasts (push())
     return [tr, co, pu];
   }
@@ -102,9 +102,17 @@ var HikeDeck = (function () {
     f.classList.toggle("decking", !!d);
     ["skate", "board", "scooter"].forEach(function (s) { f.classList.toggle("deck-" + s, st === s); });
     if (!d) return;
-    var pu = f.querySelector(".hike-deck-push"), tr = f.querySelector(".hike-deck-trick");
+    var pu = /** @type {HTMLElement | null} */ (f.querySelector(".hike-deck-push")), tr = f.querySelector(".hike-deck-trick");
     var pw = d.coast ? "Coast" : pushWord(d.look); // held past HOLD_MS: says Coast while you coast (owner, Dec 19 2026: "change action button to coast after .3 sec hold")
-    if (pu && pu.textContent !== pw) pu.textContent = pw;
+    var lbl = pu && pu.querySelector(".hike-lbl"), fill = pu && /** @type {HTMLElement | null} */ (pu.querySelector(".hike-fill"));
+    if (lbl && lbl.textContent !== pw) lbl.textContent = pw;
+    // its 10 s drain once you've started, like every other action button (owner, Dec 19 2026: "The depletion bar also
+    // isn't working for the scooter")
+    if (pu && fill && pu.dataset.run !== String(d.end)) {
+      pu.dataset.run = String(d.end); pu.classList.toggle("run", !!d.end);
+      fill.className = "hike-fill"; void fill.offsetWidth; // restart the animation
+      if (d.end) HikePowers.bar(fill, HikeItems.S * 1000, d.end - Date.now(), true);
+    }
     if (tr && tr.textContent !== trickWord(d.look)) tr.textContent = trickWord(d.look);
   }
 
