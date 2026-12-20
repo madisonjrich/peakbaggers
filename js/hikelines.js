@@ -51,5 +51,13 @@ var HikeLines = (function () {
     var hit = lines("name").filter(function (t) { return t.split(":")[0].trim().toLowerCase() === id; })[0];
     return hit ? hit.slice(hit.indexOf(":") + 1).trim().slice(0, 60) : "";
   }
-  return { car: car, zip: zip, draw: draw, name: name };
+  /** Stomp, stomp, clap (hidden extra 34): singing. Words only from the private sheet: SimLines rows of kind "song",
+   * one line each, sung in turn, a new line every 2.5 s while the song lasts (owner, Dec 20 2026: the words can't be in
+   * this public code). No rows: just the music notes. @param {number} secs @param {() => void} redraw */
+  function sing(secs, redraw) {
+    var all = lines("song"); if (!all.length) return;
+    var n = Math.max(1, Math.floor(secs / 2.5));
+    for (var j = 0; j < n; j++) (function (j) { setTimeout(function () { say(next("song"), "you", 2.4, redraw); }, j * 2500); })(j);
+  }
+  return { car: car, zip: zip, draw: draw, name: name, sing: sing };
 })();

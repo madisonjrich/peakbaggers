@@ -27,6 +27,12 @@ var HikeArt = (function () {
     }
   }
 
+  /** is a rock between a and b ft from ft? (the Dirt bike's big jump, js/hikesecrets2.js) @param {number} ft @param {number} a @param {number} b */
+  function rockNear(ft, a, b) {
+    for (var i = Math.floor((ft + a) / 80) - 1; i <= (ft + b) / 80; i++) { var at = i * 80 + noise(i + 0.11) * 50; if (noise(i + 0.5) <= 0.2 && at - ft >= a && at - ft <= b) return true; }
+    return false;
+  }
+
   // Trail signs (owner, Dec 11 2026): a post with an arrow-shaped board every so often (about one in three 1,200 ft
   // stretches) and always at the trailhead. No words on them (the game has no extra text): two lines stand for the writing.
   /** @param {CanvasRenderingContext2D} g @param {XY} xy @param {number} px @param {number} a @param {number} b @param {number} end */
@@ -171,17 +177,26 @@ var HikeArt = (function () {
       if (c && c.them === "climb" && m && m.t >= 1) continue; // it's on your head now (js/hikechat.js draws it there)
       // square to the trail as drawn, like the hiker (owner, Dec 16 2026: "Make sure all the animals are perpendicular
       // to the slope"); the birds fly overhead, so they stay level
-      var q = xy(s.at + 3);
-      g.save(); g.translate(p[0], p[1]); if (kind !== 2) g.rotate(Math.atan2(q[1] - p[1], q[0] - p[0])); g.translate(d[0], d[1]);
+      var q = xy(s.at + 3), dist = s.at - (opts.here === undefined ? 1e9 : opts.here);
+      if (kind === 1 && HikeSecrets2.gone(i)) continue; // it gave you a ride and went off (hidden extra 16)
+      if (HikeSecrets4.rare(i)) { g.save(); g.translate(p[0], p[1]); g.rotate(Math.atan2(xy(s.at + 3)[1] - p[1], xy(s.at + 3)[0] - p[0])); pen(g, 1.6); HikeSecrets4.rareAnimal(g, k, i); g.restore(); continue; } // a cougar or a lynx slips past (hidden extra 41)
+      var bolt = kind === 0 ? HikeSecrets5.bolt(i) : 0; if (bolt < 0) continue; // poked: the deer bolted (hidden extra 42)
+      if (kind === 2 && HikeSecrets2.joins(dist)) continue; // flying in a V with your Hang glider now (hidden extra 10)
+      var up = HikeSecrets2.lift(i) + HikeSecrets5.stomp(i); // the UFO takes them / Gravity off floats them; stomping along to your song (hidden extras 12, 14, 34)
+      g.save(); g.translate(p[0], p[1]); HikeSecrets2.beam(g, up); g.translate(bolt * k, -up); if (up) g.rotate(HikeSecrets2.turn(i)); if (bolt) g.scale(-1, 1);
+      HikeSecrets5.mark(g, s.kind, i, 0, -6 * k, 9 * k); // poke it (hidden extra 42) if (kind !== 2) g.rotate(Math.atan2(q[1] - p[1], q[0] - p[0])); g.translate(d[0], d[1]);
       if (c && (c.them === "leave" || c.them === "dash" || (c.them === "grab" && m && m.t > 0.8))) g.scale(-1, 1); // turns and goes
       if (c && c.them === "face" && m && m.t > 0.3) g.scale(-1, 1); // turns round to face you (the deer's staring contest)
+      var jump = kind === 2 ? 0 : HikeSecrets.cheer(i) + HikeSecrets.shake(s.at - (opts.here === undefined ? 1e9 : opts.here)) * 8; if (jump) g.translate(0, -jump * k); // cheering 5 wheelies; Giant footsteps (hidden extras 2, 15)
       pen(g, 1.6);
       // virtual peak accessories (js/hikepseudo.js): birds scatter from the Viking helmet, moose bow to the baby moose's
       // friend, and the Wizard hat turns everything but the birds into frogs
       var near = opts.here === undefined ? 1e9 : s.at - opts.here;
       if (kind === 2 && HikePseudo.on("viking") && near < 120) { var up = Math.max(0, 120 - near); g.translate(up * 0.6, -up * 0.9); }
       if (kind === 3 && HikePseudo.on("babymoose") && Math.abs(near) < 60) { g.translate(10 * k, 0); g.rotate(0.3 * (1 - Math.abs(near) / 60)); g.translate(-10 * k, 0); }
-      if (opts.sea) HikeSea.draw(g, k, kind, i); else if (kind !== 2 && HikePseudo.on("wizard")) HikePseudo.frog(g, k); else [deer, chipmunk, birds, moose, bear][kind](g, k);
+      if (opts.sea) HikeSea.draw(g, k, kind, i); else if (kind !== 2 && HikePseudo.on("wizard")) HikePseudo.frog(g, k); else if (kind === 0 && HikeSecrets2.hiding(dist)) { g.save(); g.translate(-9 * k, 0); g.scale(1, 0.75); deer(g, k); g.restore(); HikeSecrets2.hideTree(g, k); } // ducked behind a tree from the T. rex (hidden extra 8)
+      else [deer, chipmunk, birds, moose, bear][kind](g, k);
+      if (kind === 1 && HikeSecrets5.acorn(i)) HikeSecrets5.drawAcorn(g, k); // poked: it dropped an acorn
       if (c && c.them === "grab" && m && m.t > 0.8) { g.lineWidth = 1.2; g.strokeRect(2 * k, -7 * k, 4 * k, 5 * k); } // the trail mix bag
       if (kind !== 2) wd.over(g); // Boat: an inner tube
       g.restore();
@@ -191,7 +206,7 @@ var HikeArt = (function () {
   /** @param {number} a @param {number} b @returns {{ i: number, at: number, kind: string }[]} */
   function critters(a, b) {
     var out = [];
-    for (var r = range(a, b), i = Math.max(0, r[0]); i <= r[1]; i++) { var s = spot(i); if (s && s.at >= a && s.at <= b) out.push(s); }
+    for (var r = range(a, b), i = Math.max(0, r[0]); i <= r[1]; i++) { var s = spot(i); if (s && s.at >= a && s.at <= b && !HikeSecrets4.rare(i)) out.push(s); } // a rare cougar or lynx never stops to meet you
     return out;
   }
   /** just the bears @param {number} a @param {number} b */
@@ -277,5 +292,5 @@ var HikeArt = (function () {
     });
   }
 
-  return { places: places, lakes: lakes, signs: signs, noise: noise, zoo: [deer, chipmunk, birds, moose, bear], bear: bear, bears: bears, critters: critters, spot: spot, rocks: rocks, animals: animals, flags: flags };
+  return { places: places, lakes: lakes, signs: signs, noise: noise, zoo: [deer, chipmunk, birds, moose, bear], bear: bear, bears: bears, critters: critters, spot: spot, rocks: rocks, rockNear: rockNear, animals: animals, flags: flags };
 })();

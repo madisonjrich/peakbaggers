@@ -116,8 +116,11 @@ var HikeDeck = (function () {
   /** a trick: a jump and a spin (skates), a kickflip (boards), the scooter spun round under you @param {Parts} p */
   function trick(p) {
     var d = p.deck;
-    if (!d || HikePowers.held(p) || busyTrick(d)) return;
-    start(p, d);
+    if (!d || HikePowers.held(p)) return;
+    // Scooter combo tricks (hidden extra 4, owner Dec 20 2026): tap Trick again fast, in the first half of a Trick: 2 taps
+    // spin the handlebars too, 3 spin you and the scooter round together (js/hikesecrets2.js, js/hikenewrides.js)
+    if (busyTrick(d)) { if (style(d.look) === "scooter" && performance.now() - (d.trickAt || 0) < TRICK_MS / 2) HikeSecrets2.setCombo(HikeSecrets2.combo() + 1); return; }
+    start(p, d); HikeSecrets2.setCombo(1);
     var t0 = d.trickAt = performance.now();
     (function frame() { if (!p.scene.isConnected || p.deck !== d) return; HikePowers.redraw(p); if (performance.now() - t0 < TRICK_MS) requestAnimationFrame(frame); })();
     HikePowers.kit.tap(p, 2); // 2 steps on top of your rolling (owner, Dec 17 2026: "Reduce most of the step power-ups to 2-to-1 steps")

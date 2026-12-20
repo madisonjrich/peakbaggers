@@ -46,10 +46,16 @@ var HikeRides = (function () {
   /** how far along a ride has moved you, f through it: the cannon nothing till it fires, rocket shoes only in the air
    * @param {string} kind @param {number} f */
   function fired(kind, f) {
+    if (kind === "stranger") return Math.max(0, (f - RUN_IN) / (1 - RUN_IN)); // carried only once they've run in and picked you up
     if (kind === "cannon") return Math.max(0, (f - FUSE) / (1 - FUSE));
     if (kind === "rocket") return Math.max(0, Math.min(1, (f - ROCKET_UP) / (ROCKET_DOWN - ROCKET_UP)));
     return f;
   }
+  // The Friendly stranger runs in from the right edge of the screen to pick you up (owner, Dec 20 2026: "have him run in
+  // from the right side of the screen to pick you up"): the first RUN_IN of the 5 s ride (1 s, Claude's length).
+  var RUN_IN = 0.2;
+  /** 0..1 through the stranger's run in, or -1 (not running in) @param {string} kind @param {number} f */
+  function runIn(kind, f) { return kind === "stranger" && f < RUN_IN ? f / RUN_IN : -1; }
   /** @param {number} f 0..1 @param {number} hgt */
   function arc(f, hgt) { return Math.sin(Math.PI * Math.max(0, Math.min(1, f))) * hgt; }
   // Every ride starts and ends on the ground (owner, Dec 17 2026: "Every peak power-up should start and end at the
@@ -206,6 +212,7 @@ var HikeRides = (function () {
       rollAt(g, 60, 60); // loops with your finger circling
       g.beginPath(); g.moveTo(-50, -62); g.lineTo(54, -66); g.lineTo(6, -82); g.closePath(); paint(g, "#D21219", 1.6);
       g.lineWidth = 1.2; g.beginPath(); g.moveTo(4, -70); g.lineTo(4, -48); g.moveTo(-6, -48); g.lineTo(14, -48); g.stroke();
+      HikeSecrets2.formation(g); // the flock flying in a V with you (hidden extra 10)
       me(g, { cheer: true, pose: 1 }); return;
     }
     if (kind === "tramp") { // a trampoline that comes with you
@@ -364,7 +371,7 @@ var HikeRides = (function () {
   // Gummy worm rush (owner, Dec 17 2026: "colorful gummy worms flashing on the screen behind him", then "replace the
   // head with a big head that actually eats the gummy worms"): worms in the ADK colours fly in from ahead, wriggling,
   // and into the big head's open mouth (js/hikehiker.js). Each one moves smoothly (no strobing). In the hiker's frame.
-  var MOUTH = [30, -62]; // about where the big head's mouth is when you run (px from your boots)
+  var MOUTH = [6, -54]; // about where the big head's mouth is when you run (px from your boots); the face looks out of the screen since Dec 20 2026
   /** @param {CanvasRenderingContext2D} g @param {number} ms @param {number} f 0..1 through the rush */
   function worms(g, ms, f) {
     var cols = ["#D21219", "#F8BA0F", "#047A3B", "#3A9FD8", "#F07F1A", "#8B4FB0"];
@@ -378,5 +385,5 @@ var HikeRides = (function () {
     }
     g.restore();
   }
-  return { flies: flies, glideNow: glideNow, steer: steer, spinTo: spinTo, settle: settle, rollAt: rollAt, fired: fired, cable: cable, shoes: shoes, worms: worms, has: has, draw: draw, lift: lift, spin: spin, twirl: twirl, under: under, unicycle: unicycle };
+  return { runIn: runIn, flies: flies, glideNow: glideNow, steer: steer, spinTo: spinTo, settle: settle, rollAt: rollAt, fired: fired, cable: cable, shoes: shoes, worms: worms, has: has, draw: draw, lift: lift, spin: spin, twirl: twirl, under: under, unicycle: unicycle };
 })();

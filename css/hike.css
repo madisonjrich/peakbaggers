@@ -342,5 +342,8 @@ body:has(#app .hike), body:has(#app .hike-pick), #app:has(.hike), #app:has(.hike
 #app .hike-feet.extras .hike-deck-trick { left: 0; width: calc(50% - 5px); }
 #app .hike-feet.extras .hike-deck-trick { width: 100%; } /* no Coast button any more: hold Push or a stride to coast (owner, Dec 17 2026) */
 #app .hike-feet.extras .hike-go.extra { left: 0; right: 0; }
+/* the Dirt bike's Jump button (hidden extra 6): in the extras row once the Dirt bike is picked, awake while riding */
+#app .hike-feet.dirt .hike-jump { display: block; position: absolute; bottom: calc(100% + 10px); left: 0; right: 0; min-height: 48px; height: 48px; }
+#app .hike-jump:disabled { border-color: #dcdcdc; color: #9a9a9a; } /* like a sleeping action button */
 #app .screen.hike:has(.hike-feet.extras) .hike-pick-btn, #app .screen.hike:has(.hike-feet.extras) .hike-dev-btn { visibility: hidden; }
 #app .hike-go.run:active:not(:disabled) { background: #fff; color: #fff; } /* held down (Car, ATV...): its bar stays visible */

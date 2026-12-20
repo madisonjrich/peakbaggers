@@ -10,6 +10,7 @@ var HikeLive = (function () {
   var EVERY_MS = 30000;
   var sent = -1, sentAt = 0, wait = 0, want = { route: "", steps: 0 };
   /** @type {Record<string, number>} */ var steps = {}; // person -> steps on their hike in progress
+  /** @type {Record<string, string>} */ var routes = {}; // person -> the route of that hike (crew on the trail, js/hikesecrets4.js)
   var fetchedAt = 0;
 
   function live() { return !Data.demo && Data.signedIn(); }
@@ -43,7 +44,9 @@ var HikeLive = (function () {
   /** @param {SimLive[]} rows */
   function read(rows) {
     /** @type {Record<string, number>} */ var next = {};
-    rows.forEach(function (x) { var s = Number(x.steps); if (s > 0) next[x.person] = Math.round(s); });
+    /** @type {Record<string, string>} */ var rt = {};
+    rows.forEach(function (x) { var s = Number(x.steps); if (s > 0) { next[x.person] = Math.round(s); rt[x.person] = String(x.route || ""); } });
+    routes = rt;
     if (Data.state.me && Object.prototype.hasOwnProperty.call(steps, Data.state.me)) next[Data.state.me] = steps[Data.state.me] || 0; // this phone knows its own best
     steps = next;
   }
@@ -59,5 +62,10 @@ var HikeLive = (function () {
     function tick() { if (!el.isConnected) return; if (!document.hidden) fetch(redraw); setTimeout(tick, EVERY_MS); }
     setTimeout(tick, Date.now() - fetchedAt < 5000 ? EVERY_MS : 0);
   }
-  return { mine: mine, of: of, watch: watch };
+  /** Crew on the same route right now, not you: where each last was (hidden extra 46, owner Dec 20 2026). @param {string} route */
+  function others(route) {
+    of(""); // read the last full load if nothing fetched yet
+    return Object.keys(routes).filter(function (k) { return routes[k] === route && k !== Data.state.me && steps[k] > 0; }).map(function (k) { return { person: k, steps: steps[k] }; });
+  }
+  return { mine: mine, of: of, watch: watch, others: others };
 })();
