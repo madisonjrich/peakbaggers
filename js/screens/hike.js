@@ -20,7 +20,7 @@
  * (Moose friend, Car, Ski); pedal = the Bike going (until end, pedal turns, steps a pedal); ski = holding Ski;
  * fin = when the drive home began (performance.now() ms), 0 = not yet. meet = a hiker or bear stopping you (js/hikemeet.js): which,
  * what you chose, when it began; met = who you've already met; gone = bears that gave you a ride. All kept on screen only.
- * @typedef {{ game: Game, r: SimRoute, scene: HTMLCanvasElement, steps: HTMLElement, time: HTMLElement, party: number, carry?: { kind: string, id: string, frac: number, end: number, from?: number, to?: number }, float?: number, hop?: number, holding?: boolean, pedal?: { end: number, turn: number, mult: number, side?: "L" | "R", look?: string, id?: string, at?: number, owed?: number, wheelie?: boolean, v?: number, from?: number }, ski?: boolean, fin?: number, powers?: HTMLElement, feet?: HTMLElement, go?: HTMLButtonElement, meet?: { kind: string, i: number, choice: string, t0: number }, met?: Record<string, boolean>, passed?: boolean, gone?: number[], owed?: number, slowAt?: number, spinAt?: number, auto?: number, deck?: Deck, fallAt?: number }} Parts */
+ * @typedef {{ game: Game, r: SimRoute, scene: HTMLCanvasElement, steps: HTMLElement, time: HTMLElement, party: number, carry?: { kind: string, id: string, frac: number, end: number, from?: number, to?: number }, float?: number, hop?: number, hopAt?: number, hopLen?: number, holding?: boolean, pedal?: { end: number, turn: number, mult: number, side?: "L" | "R", look?: string, id?: string, at?: number, owed?: number, wheelie?: boolean, v?: number, from?: number, len?: number }, ski?: boolean, fin?: number, powers?: HTMLElement, feet?: HTMLElement, go?: HTMLButtonElement, meet?: { kind: string, i: number, choice: string, t0: number }, met?: Record<string, boolean>, passed?: boolean, gone?: number[], owed?: number, slowAt?: number, spinAt?: number, spinLen?: number, auto?: number, deck?: Deck, fallAt?: number }} Parts */
 var Hike = (function () {
   "use strict";
   var h = U.h, KEY = "pb-hike", IDLE_MS = 10000, SLOW_MS = 700, SPIN_MS = 450, AUTO_MS = 400; // Slow mode: each step takes 0.7 s (owner, Dec 17 2026)
@@ -232,11 +232,11 @@ var Hike = (function () {
     var now = performance.now(), m = HikePowers.mode(p);
     HikeDraw.scene(p.scene, p.r, p.game.steps, p.party ? (now - p.party) / 1000 : -1,
       { big: m.big || m.pre === "bigfoot", pre: m.pre, carry: p.carry ? p.carry.kind : m.deckCarry, frac: p.carry ? p.carry.frac : m.deckCarry ? m.trick : 0, span: p.carry && (p.carry.kind === "zip" || p.carry.kind === "cannon") && p.carry.to !== undefined ? [HikeSim.at(p.r, p.carry.from || 0).mi, HikeSim.at(p.r, p.carry.to).mi] : undefined, float: p.float ? (now - p.float) / 1000 : -1, popped: !!p.game.popped,
-        pose: p.game.taps || 0, hop: p.hop ? (now - p.hop) / 1000 : -1, ms: now, meet: HikeMeet.now(p), gone: p.gone || [],
+        pose: p.game.taps || 0, hop: p.hop ? (now - p.hop) / (p.hopLen || 500) * 0.5 : -1, /* 0..0.5 through the hop, however long it is (HikePowers.fit) */ ms: now, meet: HikeMeet.now(p), gone: p.gone || [],
         chase: m.chase, pedal: m.pedal >= 0 ? m.pedal : m.pre === "bike" || m.pre === "uni" ? 0 : -1, ski: m.ski, scoot: m.scoot, glide: m.glide, look: m.deckLook || m.look || (m.pre === "pogo" || m.pre === "tramp" ? m.pre : ""), uni: m.uni || m.pre === "uni", finale: p.fin ? (now - p.fin) / 1000 : -1,
         tween: p.slowAt && now - p.slowAt < SLOW_MS ? (now - p.slowAt) / SLOW_MS : -1, wheelie: m.wheelie,
         fall: p.fallAt ? (now - p.fallAt) / 1000 : -1,
-        spin: m.deckLook ? m.trick : p.spinAt && now - p.spinAt < SPIN_MS ? (now - p.spinAt) / SPIN_MS : -1 });
+        spin: m.deckLook ? m.trick : p.spinAt && now - p.spinAt < (p.spinLen || SPIN_MS) ? (now - p.spinAt) / (p.spinLen || SPIN_MS) : -1 });
   }
 
   // A tap on a foot button: a step only if it's the other foot from last time.
@@ -284,9 +284,11 @@ var Hike = (function () {
   /** @param {Parts} p */
   function spinTap(p) {
     if (!HikePowers.live(p.game) || p.game.boostId !== "ninja" || p.carry || p.float || p.meet || p.pedal || p.fin) return;
-    if (p.spinAt && performance.now() - p.spinAt < SPIN_MS) return;
-    var s0 = p.spinAt = performance.now();
-    (function frame() { if (!p.scene.isConnected) return; draw(p); if (performance.now() - s0 < SPIN_MS) requestAnimationFrame(frame); })();
+    // every tap counts, the spin shortens to fit before your next tap (HikePowers.fit; owner, Dec 20 2026: taps used to be
+    // ignored for 0.45 s, so fast tapping lost most of them)
+    var now = performance.now(), len = p.spinLen = HikePowers.fit(p.spinAt || 0, now, SPIN_MS);
+    var s0 = p.spinAt = now;
+    (function frame() { if (!p.scene.isConnected || p.spinAt !== s0) return; draw(p); if (performance.now() - s0 < len) requestAnimationFrame(frame); })();
     step(p); HikeDisaster.maybe(p);
   }
   // A tap on Hop (Bunny hop on): one springy hop, one step.
