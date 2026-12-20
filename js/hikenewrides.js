@@ -25,11 +25,16 @@ var HikeNewRides = (function () {
     var jig = Math.sin(ms / 45) * 0.8;
     if (kind === "scooter") { // standing on a kick scooter, a little bell ringing now and then
       // frac = 0..1 through a Trick (js/hikedeck.js), else -1: you jump and the scooter spins round under you (a tailwhip)
-      var tk = frac > 0 && frac < 1 ? frac : -1, jmp = tk >= 0 ? Math.sin(Math.PI * tk) * 28 : 0;
-      g.translate(0, -jmp); g.save(); if (tk >= 0) { g.translate(0, 4); g.scale(Math.cos(tk * Math.PI * 2), 1); g.translate(0, -4); }
+      // Combo tricks (hidden extra 4): tap Trick fast for 2 (the handlebars spin too) or 3 (you and the scooter spin round
+      // together), and the jump goes higher (js/hikesecrets2.js)
+      var tk = frac > 0 && frac < 1 ? frac : -1, cb = tk >= 0 ? HikeSecrets2.combo() : 1, jmp = tk >= 0 ? Math.sin(Math.PI * tk) * 28 * (1 + (cb - 1) * 0.25) : 0;
+      var sp = Math.cos(tk * Math.PI * 2);
+      g.translate(0, -jmp); if (cb === 3) { g.translate(0, -20); g.scale(sp, 1); g.translate(0, 20); }
+      g.save(); if (tk >= 0 && cb < 3) { g.translate(0, 4); g.scale(sp, 1); g.translate(0, -4); }
       g.beginPath(); g.rect(-12, -6, 24, 3); paint(g, "#3A9FD8", 1.2);
       wheel(g, -10, -2.5, 2.5, ms); wheel(g, 12, -2.5, 2.5, ms);
-      g.lineWidth = 2; g.beginPath(); g.moveTo(12, -5); g.lineTo(16, -38); g.moveTo(12, -38); g.lineTo(20, -38); g.stroke();
+      g.lineWidth = 2; g.beginPath(); g.moveTo(12, -5); g.lineTo(16, -38); g.stroke();
+      g.save(); g.translate(16, -38); if (cb >= 2) g.scale(Math.cos(tk * Math.PI * 4), 1); g.beginPath(); g.moveTo(-4, 0); g.lineTo(4, 0); g.stroke(); g.restore(); // the handlebars (spun twice round in a 2 or 3)
       g.restore();
       if (Math.floor(ms / 700) % 3 === 0) { g.lineWidth = 1; g.beginPath(); g.arc(22, -42, 4, -0.8, 0.8); g.arc(22, -42, 7, -0.8, 0.8); g.stroke(); } // ring ring
       g.translate(0, -6); me(g, { pose: 0, me: { ski: true, kick: tk < 0 ? HikeDeck.kick() : -1 } }); // a push kicks the trail (owner, Dec 19 2026)
@@ -41,7 +46,8 @@ var HikeNewRides = (function () {
         g.globalAlpha = 1 - d * 0.7; g.fillStyle = j % 2 ? "#6b4a2b" : "#8a6a44"; g.beginPath(); g.arc(dx, dy, 1.6 + (j % 3) * 0.8, 0, Math.PI * 2); g.fill(); } // dirt spray
       for (var i = 0; i < 4; i++) { var f = (ms / 600 + i / 4) % 1; g.globalAlpha = (1 - f) * 0.5; g.beginPath(); g.arc(-22 - f * 30, -10 - f * 12, 3 + f * 8, 0, Math.PI * 2); g.fillStyle = "#9aa0a8"; g.fill(); }
       g.globalAlpha = 1;
-      g.translate(-14, 0); g.rotate(-wh); g.translate(14, 0); // pivot on the back wheel's contact point
+      var jp = HikeSecrets2.jumpNow(); g.translate(0, -jp.y); // the Jump button: a hop, or a big jump off a rock or log (hidden extra 6)
+      g.translate(-14, 0); g.rotate(-wh - jp.tilt); g.translate(14, 0); // pivot on the back wheel's contact point
       wheel(g, -14, -7, 7, ms); wheel(g, 15, -7, 7, ms);
       g.beginPath(); g.moveTo(-14, -7); g.lineTo(-4, -18 + jig); g.lineTo(10, -18 + jig); g.lineTo(15, -7); g.lineWidth = 2; g.stroke();
       g.beginPath(); g.moveTo(-8, -21 + jig); g.lineTo(8, -21 + jig); g.lineTo(12, -16 + jig); g.lineTo(-6, -15 + jig); g.closePath(); paint(g, "#F07F1A", 1.2);

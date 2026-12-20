@@ -212,6 +212,7 @@ var HikeRides = (function () {
       rollAt(g, 60, 60); // loops with your finger circling
       g.beginPath(); g.moveTo(-50, -62); g.lineTo(54, -66); g.lineTo(6, -82); g.closePath(); paint(g, "#D21219", 1.6);
       g.lineWidth = 1.2; g.beginPath(); g.moveTo(4, -70); g.lineTo(4, -48); g.moveTo(-6, -48); g.lineTo(14, -48); g.stroke();
+      HikeSecrets2.formation(g); // the flock flying in a V with you (hidden extra 10)
       me(g, { cheer: true, pose: 1 }); return;
     }
     if (kind === "tramp") { // a trampoline that comes with you

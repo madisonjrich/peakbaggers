@@ -153,12 +153,15 @@ var Hike = (function () {
     var touched = false;
     goBtn.addEventListener("pointerdown", function (e) {
       e.preventDefault();
-      if (goBtn.classList.contains("hold")) { HikePowers.goPress(parts, true); return; }
+      if (goBtn.classList.contains("hold")) { HikePowers.goPress(parts, true, e.pointerId); return; }
       touched = true; HikePowers.goPress(parts, false);
     });
     goBtn.addEventListener("click", function () { if (touched) { touched = false; return; } HikePowers.goPress(parts, false); });
     parts.go = goBtn;
-    var feet = h("div", { class: "hike-feet" }, goBtn, ...HikeDeck.controls(parts), foot("L", "Left"), foot("R", "Right"), hopBtn, pedalBtn("L"), pedalBtn("R"), skiBtn);
+    // the Dirt bike's Jump button (hidden extra 6, owner Dec 20 2026): a hop, or a big jump right at a rock or log
+    var jumpBtn = /** @type {HTMLButtonElement} */ (h("button", { type: "button", class: "hike-deck hike-jump no-swipe", disabled: true }, "Jump"));
+    jumpBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); if (parts.carry && parts.carry.kind === "dirtbike") HikeSecrets2.jump(HikeSim.at(parts.r, parts.game.steps).mi * 5280); });
+    var feet = h("div", { class: "hike-feet" }, goBtn, jumpBtn, ...HikeDeck.controls(parts), foot("L", "Left"), foot("R", "Right"), hopBtn, pedalBtn("L"), pedalBtn("R"), skiBtn);
     parts.feet = feet;
     // a light tap you feel on every step / action button press (owner, Dec 17 2026; js/hikehaptic.js)
     feet.addEventListener("pointerdown", function (e) {
@@ -375,6 +378,8 @@ var Hike = (function () {
     if (!base && p.game.steps < p.r.steps) unlockNote(p, HikeGear.news(HikeGear.addStep));
     var game = p.game, now = Date.now(), slow = HikeGear.on("tiny") ? 0.25 : HikeGear.on("sloth") ? 0.5 : HikeGear.on("giant") ? giantMult() : 1; // Giant: its mult a step (10 until Dec 19 2026, now 2: owner "We need them all to be about the same") (was: owner, Dec 17 2026)
     if (HikeGear.on("giant")) HikeSecrets.stomp(); // the trees and animals nearby shake (js/hikesecrets.js)
+    // Tiny mode and a chipmunk right there on the trail: it gives you a quick ride (hidden extra 16; once per chipmunk)
+    if (HikeGear.on("tiny") && !p.carry && !p.pedal && !p.deck && HikeSecrets2.chipmunk(p.r.name, HikeSim.at(p.r, p.game.steps).mi * 5280)) { HikePowers.ride(p, "chip", "chipride", HikeSecrets2.CHIP_STEPS, HikeSecrets2.CHIP_S); return; }
     if (HikeGear.on("tent")) slow = 0; // the Tent Peak Power-up: tents don't hike
     slow *= HikeWeather.drag(HikeWeather.at(HikeSim.at(p.r, game.steps).mi * 5280, HikeGear.winter())); // wind: half steps // the Tent look (new idea, Dec 16 2026): tents don't hike
     // a boost of 0 (the Calf workout: calf raises in place) really is 0, not "no boost"

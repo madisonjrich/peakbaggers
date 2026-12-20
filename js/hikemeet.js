@@ -39,7 +39,9 @@ var HikeMeet = (function () {
         if (gt.bow || gt.wave) { o = gt.bow ? { bow: gt.bow } : { wave: true }; mine = { kind: "passer", i: i, choice: "", t: 0.25 + (performance.now() / 1000) % 1.6 }; }
       }
       var five = mine && c && c.them === "five" ? HikeChat.fiveTo(g, v.xy(v.ftNow), p, mine.t) : undefined; // the high five: where the hands meet
-      g.save(); g.translate(p[0], p[1]); g.scale(-0.9, 0.9); g.translate(o.dx || 0, -(o.lift || 0) - w.lift);
+      var up = HikeSecrets2.lift(i + 0.5); // the UFO takes them / Gravity off floats them; a fallen log they step over (hidden extras 12, 14, 3)
+      g.save(); g.translate(p[0], p[1]); HikeSecrets2.beam(g, up); g.translate(0, -up); if (up) g.rotate(HikeSecrets2.turn(i));
+      g.scale(-0.9, 0.9); g.translate(o.dx || 0, -(o.lift || 0) - w.lift - HikeSecrets2.over(at) * v.px / 0.9);
       if (mine && c && c.them === "knocked") { // knocked back after the hand lands (0.55 s), then straightens up
         var k = mine.t < 0.55 ? 0 : mine.t < 0.75 ? (mine.t - 0.55) / 0.2 : Math.max(0, 1 - (mine.t - 0.75) / 0.85);
         g.rotate(-0.45 * k);
