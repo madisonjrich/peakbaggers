@@ -521,13 +521,13 @@ var HikePowers = (function () {
   //    speed); friction and drag slow it. If that ever leaves you behind where walking would have got you (one step a
   //    tap since you got on, e.g. in the first second while speed builds), the pedal tops you up to it: never slower.
   //  - while you're pedalling (a pedal in the last 0.5 s) the hill doesn't slow you, it only helps downhill: walking
-  //    isn't slowed by hills either, so the bike stays ahead of walking (about 20-30% once up to speed).
+  //    isn't slowed by hills either, so the bike stays ahead of walking: tested about 20% ahead at the owner's measured 10.6 taps a second, 26% at 4 (Dec 20 2026, owner: "Yes tone down" from ~50%).
   //  - stop pedalling and the bike coasts with the slope like the boards (real gravity, js/hikedeck.js ROLLING): rolls on,
   //    faster downhill, stops and rolls back uphill (owner, Dec 17 2026: "coast back or forward by the slope when not
   //    pedalling"). The unicycle can't coast: it stops quickly.
   //  - holding a wheelie keeps you rolling forward at WHEELIE_RATE at least (owner, Dec 17 2026).
   // PEDAL_V, BIKE and UNI_STOP are Claude's numbers.
-  var PEDAL_V = 0.45, BIKE = { fr: 0.1, drag: 0.45 }, UNI_STOP = { fr: 3, drag: 2 };
+  var PEDAL_V = 1.3, BIKE = { fr: 0.1, drag: 1.5 }, UNI_STOP = { fr: 3, drag: 2 };
   /** @param {Parts} p */
   function coast(p) {
     var pd = p.pedal;
@@ -557,8 +557,9 @@ var HikePowers = (function () {
     if (!p.pedal || held(p) || p.pedal.side === side) return;
     p.pedal.side = side;
     p.pedal.turn += 1;
-    var t0 = p.pedal.at = performance.now(), c = C(); // the legs go round with the cranks, smoothly (owner, Dec 17 2026: "Legs pedal")
-    (function frame() { if (!p.scene.isConnected || !p.pedal) return; c.draw(p); if (performance.now() - t0 < PEDAL_MS) requestAnimationFrame(frame); })();
+    var now = performance.now(), len = p.pedal.len = fit(p.pedal.at || 0, now, PEDAL_MS); // a half turn fits before your next pedal
+    var t0 = p.pedal.at = now, c = C(); // the legs go round with the cranks, smoothly (owner, Dec 17 2026: "Legs pedal")
+    (function frame() { if (!p.scene.isConnected || !p.pedal) return; c.draw(p); if (performance.now() - t0 < len) requestAnimationFrame(frame); })();
     p.pedal.v = Math.min(20, (p.pedal.v || 0) + PEDAL_V); // speed that carries over (see Bike ROLLING)
     var behind = p.pedal.turn - (p.game.steps - (p.pedal.from || 0)); // walking would be this many steps further on
     c.tap(p, Math.max(0.5, behind)); // half a step at once, or catch up with walking
@@ -576,15 +577,21 @@ var HikePowers = (function () {
       c.draw(p); requestAnimationFrame(frame);
     })();
   }
-  // One bunny hop: plays for half a second.
+  // Tap animations keep up with fast tapping (owner, Dec 20 2026: "Are the other animations updated for the tap speed?";
+  // her measured rate is about 10.6 taps a second, ~95 ms apart): each one plays its full length when you tap slowly,
+  // and shrinks to 0.9 of the time since your last tap (at least MIN_MS) when you tap fast, so every tap gets a whole one.
+  var MIN_MS = 75;
+  /** how long this tap's animation lasts @param {number} last the previous tap's time (0 = none) @param {number} now @param {number} full its normal length (ms) */
+  function fit(last, now, full) { return last ? Math.max(MIN_MS, Math.min(full, (now - last) * 0.9)) : full; }
+  // One bunny hop: plays for half a second, shorter when you hop fast (fit).
   /** @param {Parts} p */
   function hop(p) {
-    var c = C();
-    p.hop = performance.now();
+    var c = C(), now = performance.now(), len = p.hopLen = fit(p.hopAt || 0, now, 520);
+    var t0 = p.hop = p.hopAt = now;
     (function frame() {
-      if (!p.scene.isConnected) return;
+      if (!p.scene.isConnected || p.hop !== t0) return;
       c.draw(p);
-      if (performance.now() - (p.hop || 0) < 520) requestAnimationFrame(frame); else { p.hop = 0; c.draw(p); }
+      if (performance.now() - t0 < len) requestAnimationFrame(frame); else { p.hop = 0; c.draw(p); }
     })();
   }
 
@@ -596,7 +603,7 @@ var HikePowers = (function () {
     // graphic/skin/items (bunny ears). Wait until the action button is selected to trigger the animation")
     var pre = !busy(p) && !HikeGear.look().on.length && game.sel && HikeGear.powers().some(function (k) { return k.id === game.sel && HikeGear.ready(k); }) &&
       !(game.sel === "uni" && (p.fallAt || ((game.wait || {}).uni || 0) > Date.now())) ? game.sel : ""; // you fell off: no unicycle under you till it's charged again
-    return { pre: pre, deckCarry: d && dst !== "skate" ? d.look : "", trick: HikeDeck.trickAt(p), glide: !!d && dst === "skate" && !!d.end && (!!d.held || performance.now() - (d.at || 0) > 350), deckLook: d && dst === "skate" ? d.look : "", big: run && game.boostId === "bigfoot", chase: !!p.carry && p.carry.kind === "run", pedal: p.pedal ? (p.pedal.turn - 1 + (p.pedal.at ? Math.min(1, (performance.now() - p.pedal.at) / PEDAL_MS) : 1)) * Math.PI : -1, wheelie: !!p.pedal && !!p.pedal.wheelie, ski: !!p.ski, scoot: !!p.carry && p.carry.kind === "slide" && !sliding(p),
+    return { pre: pre, deckCarry: d && dst !== "skate" ? d.look : "", trick: HikeDeck.trickAt(p), glide: !!d && dst === "skate" && !!d.end && (!!d.held || performance.now() - (d.at || 0) > 350), deckLook: d && dst === "skate" ? d.look : "", big: run && game.boostId === "bigfoot", chase: !!p.carry && p.carry.kind === "run", pedal: p.pedal ? (p.pedal.turn - 1 + (p.pedal.at ? Math.min(1, (performance.now() - p.pedal.at) / (p.pedal.len || PEDAL_MS)) : 1)) * Math.PI : -1, wheelie: !!p.pedal && !!p.pedal.wheelie, ski: !!p.ski, scoot: !!p.carry && p.carry.kind === "slide" && !sliding(p),
       look: run && game.boostId ? (HikeItems.POWERS.filter(function (k) { return k.id === game.boostId; })[0] || { look: "" }).look || "" : "", uni: !!p.pedal && p.pedal.look === "uni" };
   }
 
@@ -607,5 +614,5 @@ var HikePowers = (function () {
   var kit = { stopOthers: function (/** @type {Game} */ g) { stopSwitch(g); stopBoost(g); }, begin: begin, rest: rest, glide: glide, lift: lift, move: function (/** @type {Parts} */ p, /** @type {number} */ k) { C().move(p, k); },
     tap: function (/** @type {Parts} */ p, /** @type {number} */ k) { C().tap(p, k); }, save: function (/** @type {Parts} */ p) { C().save(p.game); } };
 
-  return { bar: bar, walkStart: walkStart, kit: kit, bind: bind, goPress: goPress, room: room, capCheck: capCheck, halt: halt, held: held, buttons: buttons, floatAway: floatAway, hop: hop, live: live, busy: busy, using: using, ride: carry, redraw: redraw, ski: ski, pedalOnce: pedalOnce, mode: mode };
+  return { fit: fit, bar: bar, walkStart: walkStart, kit: kit, bind: bind, goPress: goPress, room: room, capCheck: capCheck, halt: halt, held: held, buttons: buttons, floatAway: floatAway, hop: hop, live: live, busy: busy, using: using, ride: carry, redraw: redraw, ski: ski, pedalOnce: pedalOnce, mode: mode };
 })();
