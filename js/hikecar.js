@@ -49,6 +49,49 @@ var HikeCar = (function () {
     g.restore();
   }
 
+  // Bumps and jumps (owner, Dec 20 2026: "Car should bump over rocks and launch off slope changes"). air() is called
+  // each frame the car is drawn and keeps its own state: h = how high the car is off the trail (px), vz = how fast it
+  // is going up (px a second). On the trail it rides the slope; where the trail drops away faster than ONSET (a crest)
+  // it leaves the ground with a KICK and falls with gravity G until it lands. Each wheel rides up over a rock, so the
+  // car rocks over it, and the front wheel hitting one at speed gives a little hop. All numbers are Claude's.
+  var G = 700, ONSET = 140, KICK = 170, HOP = 90, BACK = -32, FRONT = 35, WHEEL = 9; // BACK/FRONT = the wheels, px from you; WHEEL = their radius
+  var st = { t: -1, ft: 0, h: 0, vz: 0, gv: 0, v: 0, rock: false, down: 0 }, last = { y: 0, tilt: 0 }, queued = false;
+  /** @param {(ft: number) => [number, number]} xy @param {number} ft @param {number} px @param {() => void} redraw
+   * @returns {{ y: number, tilt: number }} lift (px) and extra nose-down turn (radians) */
+  function air(xy, ft, px, redraw) {
+    var now = performance.now(), dt = (now - st.t) / 1000;
+    /** how high the trail is at f (px, up) @param {number} f */
+    function A(f) { return -xy(f)[1]; }
+    if (st.t >= 0 && dt < 0.008 && dt >= 0) return last; // drawn twice in one frame
+    if (st.t < 0 || dt > 0.3) { st = { t: now, ft: ft, h: 0, vz: 0, gv: 0, v: 0, rock: false, down: 0 }; dt = 0; }
+    var slope = (A(ft + 6) - A(ft - 6)) / 12, bend = ((A(ft) - A(ft - 14)) - (A(ft + 14) - A(ft))) / 196; // px up a foot; how sharply the trail tips over here
+    if (dt > 0) {
+      st.v += ((ft - st.ft) / dt - st.v) * Math.min(1, dt * 3); // ft a second, smoothed (steps come in whole ones)
+      var gv = slope * st.v, dA = A(ft) - A(st.ft);
+      if (st.h <= 0) { // on the trail
+        st.vz = gv; st.down += dt;
+        if (st.v * st.v * bend > ONSET && st.v > 20 && st.down > 0.4) { st.vz = Math.max(gv, 0) + KICK; st.h = 0.5; } // over a crest: off it goes
+      } else {
+        st.h += st.vz * dt - dA; st.vz -= G * dt;
+        if (st.h <= 0) { st.h = 0; st.vz = gv; st.down = 0; } // landed
+      }
+      st.gv = gv;
+    }
+    st.t = now; st.ft = ft;
+    /** a wheel's height on whatever rock is under it (round, so it meets a rock's face before its middle does) @param {number} x */
+    function wheel(x) { var f = ft + x / px, r = WHEEL / px; return Math.max(HikeArt.rockUnder(f - r * 0.7, px), HikeArt.rockUnder(f, px), HikeArt.rockUnder(f + r * 0.7, px)); }
+    var hb = wheel(BACK), hf = wheel(FRONT);
+    if (hf > 0 && !st.rock && st.h <= 0 && st.v > 20 && st.down > 0.4) { st.vz = st.gv + HOP; st.h = 0.5; } // the front wheel hits a rock
+    st.rock = hf > 0;
+    var rocky = (hb + hf) / 2, y = Math.max(st.h, rocky);
+    var tilt = st.h > rocky ? Math.max(-0.35, Math.min(0.3, -(st.vz - st.gv) / 900)) : -Math.atan2(hf - hb, FRONT - BACK);
+    if (st.h > 0 && !queued) { queued = true; requestAnimationFrame(function () { queued = false; redraw(); }); } // keep falling after the button is let go
+    last = { y: y, tilt: tilt };
+    return last;
+  }
+  /** is the car in the air? */
+  function flying() { return st.h > 0; }
+
   // The end of the hike, t seconds in: walk to the car parked at the trailhead, hop in, and speed off out of the
   // picture. at = the trailhead on screen. hiker(g, sit, pose) draws you.
   /** @param {CanvasRenderingContext2D} g @param {number} t @param {number} ms @param {[number, number]} at @param {(g: CanvasRenderingContext2D, sit: boolean, pose: number) => void} hiker */
@@ -101,5 +144,5 @@ var HikeCar = (function () {
     g.restore();
   }
 
-  return { S: S, drive: drive, finale: finale, chaser: chaser };
+  return { S: S, drive: drive, air: air, flying: flying, finale: finale, chaser: chaser };
 })();

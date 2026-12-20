@@ -154,6 +154,7 @@ var HikeDraw = (function () {
         var seat = HikeExtras.under(g, md.carry === "slide" && md.scoot ? "scoot" : md.carry, md.ms, function (gg) { HikeHiker.hiker(gg, 0, step); });
         g.translate(seat[0], seat[1]);
       }
+      if (md.carry === "car") { var ca = HikeCar.air(xy, ftNow, px, function () { scene(c, r, step, party, mode); }); g.translate(0, -ca.y); g.rotate(ca.tilt); } // bumps over rocks, jumps off crests
       if (md.carry === "car") HikeCar.drive(g, md.ms, here.grade, function (gg) { HikeHiker.hiker(gg, 0, md.pose, false, Object.assign({}, me, { drive: true, shoes: undefined })); });
       else if (HikeNewRides.has(md.carry)) HikeNewRides.draw(g, md.carry, md.ms, here.grade, md.frac, function (gg, o) { // scooter, dirt bike, ATV, boat, jet (js/hikenewrides.js)
         HikeHiker.hiker(gg, 0, o.pose === undefined ? md.pose : o.pose, !!o.cheer, Object.assign({}, me, { wx: undefined }, o.me || {}));
