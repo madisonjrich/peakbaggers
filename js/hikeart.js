@@ -175,6 +175,7 @@ var HikeArt = (function () {
       g.save(); g.translate(p[0], p[1]); if (kind !== 2) g.rotate(Math.atan2(q[1] - p[1], q[0] - p[0])); g.translate(d[0], d[1]);
       if (c && (c.them === "leave" || c.them === "dash" || (c.them === "grab" && m && m.t > 0.8))) g.scale(-1, 1); // turns and goes
       if (c && c.them === "face" && m && m.t > 0.3) g.scale(-1, 1); // turns round to face you (the deer's staring contest)
+      var jump = kind === 2 ? 0 : HikeSecrets.cheer(i) + HikeSecrets.shake(s.at - (opts.here === undefined ? 1e9 : opts.here)) * 8; if (jump) g.translate(0, -jump * k); // cheering 5 wheelies; Giant footsteps (hidden extras 2, 15)
       pen(g, 1.6);
       // virtual peak accessories (js/hikepseudo.js): birds scatter from the Viking helmet, moose bow to the baby moose's
       // friend, and the Wizard hat turns everything but the birds into frogs

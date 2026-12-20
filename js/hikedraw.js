@@ -29,7 +29,7 @@ var HikeDraw = (function () {
    * a bunny hop (-1 = none), ms = a clock, meet = a slap or wave going on (js/hikemeet.js), gone = bears that gave you
    * a ride, pedal = the bike's crank angle (-1 = not biking), chase = the Angry bear is after you, ski = holding Ski,
    * finale = seconds into driving off at the end (-1 = not yet).
-   * @typedef {{ big: boolean, carry: string, frac: number, float: number, popped: boolean, pose: number, hop: number, ms: number, meet?: { kind: string, i: number, choice: string, t: number } | null, gone?: number[], pedal?: number, chase?: boolean, ski?: boolean, scoot?: boolean, look?: string, uni?: boolean, finale?: number, tween?: number, spin?: number, wheelie?: boolean, pre?: string, glide?: boolean, fall?: number, span?: number[] }} Mode */
+   * @typedef {{ big: boolean, carry: string, frac: number, float: number, popped: boolean, pose: number, hop: number, ms: number, meet?: { kind: string, i: number, choice: string, t: number } | null, gone?: number[], pedal?: number, chase?: boolean, ski?: boolean, scoot?: boolean, look?: string, uni?: boolean, finale?: number, tween?: number, spin?: number, wheelie?: boolean, pre?: string, glide?: boolean, fall?: number, span?: number[], mj?: boolean }} Mode */
   /** @param {HTMLCanvasElement} c @param {HikeRoute} r @param {number} step @param {number} [party] @param {Mode} [mode] */
   function scene(c, r, step, party, mode) {
     var t = party === undefined || party < 0 || party >= HikeParty.S ? -1 : party;
@@ -55,7 +55,7 @@ var HikeDraw = (function () {
     var wx = heli ? { kind: "", k: 0, bow: 0 } : HikeDisaster.limit(HikeWeather.at(ftNow, cold), md.ms || performance.now()), shk = HikeDisaster.shake(wx, md.ms);
     var z = fl >= 0 ? HikeBalloon.zoom(fl) : heli ? Math.exp(Math.log(zFit) * far) : 1; // the balloon float and the helicopter zoom out around the hiker
     g.save(); g.translate(shk[0], shk[1]); // an earthquake shakes everything
-    g.save(); sky(g, w, xy, ftNow, hx, hy, px, z); HikeWeather.back(g, w, h, wx, md.ms); g.restore(); // only above the mountain (owner, round 7)
+    g.save(); sky(g, w, xy, ftNow, hx, hy, px, z); if (md.carry === "warp") HikeSecrets.warpSky(g, w, h, md.frac); /* Time warp: day, night, day (hidden extra 13) */ HikeWeather.back(g, w, h, wx, md.ms); g.restore(); // only above the mountain (owner, round 7)
     g.save(); g.translate(hx, hy); g.scale(z, z); g.translate(-hx, -hy);
     /** @type {SceneView} */ var v = { g: g, r: r, ftNow: ftNow, px: px, xy: xy };
     var from = Math.max(-200, ftNow - VIEW_FT / z), to = Math.min(end + 200, ftNow + VIEW_FT / z), near = z > 0.15; // tiny things only up close
@@ -93,6 +93,14 @@ var HikeDraw = (function () {
       bigfoot: md.big, wx: wx, flies: HikeGear.wearing("flies"), name: you ? you.trail || you.name : "You", from: HikeGear.checkFrom(),
       pedal: md.pedal !== undefined && md.pedal >= 0 ? md.pedal : undefined, sit: md.carry === "moose" || md.carry === "stranger" || md.carry === "bear" || md.carry === "car" || md.carry === "slide" };
     if (md.carry === "slide") me.slide = true;
+    // Hidden extras (js/hikesecrets.js, owner Dec 20 2026): Bike downhill (the hat blows off, "Wheee", no hands in a
+    // wheelie), Moonwalk spotlight glove and pose, the Shardblade hit by lightning, pinwheel arms in an earthquake
+    var dh = HikeSecrets.downhill(md.pedal !== undefined && md.pedal >= 0 && !md.uni && !md.pre, here.grade, me.gear);
+    me.gear = dh.gear; if (md.wheelie && dh.steep) me.noHands = true;
+    var spot = HikeGear.on("moonwalk") && HikeSecrets.spotlight(); if (spot) { me.glove = true; if (md.mj) me.mj = true; }
+    var bl = HikeSecrets.blade(me.gear.indexOf("blade") >= 0 && wx.kind === "storm" ? wx.k : 0); if (bl.glow) me.glow = true;
+    var onDeck = me.pedal !== undefined || ["skate", "scooter", "board", "blades", "skates"].indexOf(md.look || md.carry) >= 0;
+    if (wx.kind === "earthquake" && wx.k > 0 && onDeck) me.pin = (md.ms || 0) / 70;
     // The Friendly stranger running in along the trail from the right edge, facing you; you stand and wait, then ride
     // (owner, Dec 20 2026; js/hikerides.js runIn)
     var runK = HikeRides.runIn(md.carry, md.frac);
@@ -117,7 +125,7 @@ var HikeDraw = (function () {
     if (md.carry === "zip" && md.span && fin < 0) lift += HikeRides.cable(g, md.span[0] * 5280, md.span[1] * 5280, [hx, hy], xy); // hanging from the cable
     if (fin >= 0) HikeCar.finale(g, fin, md.ms, [hx, hy], function (gg, sit, pose) { HikeHiker.hiker(gg, 0, pose, false, Object.assign({}, me, { sit: sit, drive: sit, wx: undefined, pedal: undefined, ski: false, shoes: undefined })); });
     else if (!heli) {
-      g.save(); g.translate(hx, hy - lift);
+      g.save(); g.translate(hx, hy - lift); if (me.pin !== undefined) g.rotate(Math.sin((md.ms || 0) / 120) * 0.1); // wobbling in the earthquake, but staying on
       if (me.sit && md.carry !== "car") { // carried: the Moose friend, the Friendly stranger or a bear underneath, or a butt slide
         // square to the trail like the hiker (owner, Dec 12 2026: "align the moose so the moose is also perpendicular
         // with the profile"): the ride tips with the slope and you sit square on it
@@ -131,6 +139,7 @@ var HikeDraw = (function () {
       });
       else if (HikeRides.has(md.carry)) { // the new rides (js/hikerides.js)
         // the cannon stays where you lit it, square to the trail there (owner, Dec 17 2026: "Keep the cannon locked in place")
+        var rr = md.carry === "horse" ? HikeSecrets.rear() : 0; if (rr) { g.translate(-18, 0); g.rotate(-rr); g.translate(18, 0); } // the Horse rears up (hidden extra 7)
         var c0 = md.carry === "cannon" && md.span ? xy(md.span[0] * 5280) : null, c1 = c0 && md.span ? xy(md.span[0] * 5280 + 3) : null;
         HikeRides.draw(g, md.carry, md.frac, md.ms, here.grade, md.pose, function (gg, o) {
           HikeHiker.hiker(gg, 0, o.pose === undefined ? md.pose : o.pose, !!o.cheer, Object.assign({}, me, { wx: undefined }, o.me || {}));
@@ -153,6 +162,7 @@ var HikeDraw = (function () {
         g.translate(yo.dx || 0, 0); if (yo.bow) HikeHiker.bend(yo.bow); // backing away; a bow bends at the waist (js/hikehiker.js)
         var running = md.carry === "run" || md.carry === "rush"; // Angry bear, Gummy worm rush: you run on your own (owner, Dec 17 2026)
         if (md.carry === "rush") me = Object.assign({}, me, { chomp: md.ms }); // the big head that eats them (js/hikehiker.js)
+        var tk = HikeSecrets.tuck(!!md.glide, here.grade); if (tk && !yo.bow) HikeHiker.bend(0.75 * tk); // coasting downhill on skates: the speed skater's tuck (hidden extra 5)
         HikeHiker.hiker(g, 0, running ? Math.floor(md.ms / 80) : yo.pose !== undefined ? yo.pose : md.pose, t >= 0 || !!yo.cheer, me, act);
         if (md.carry === "rush") HikeRides.worms(g, md.ms, md.frac); // flying in to the mouth, over the head // arms up to celebrate (or dance)
         HikeNewRides.over(g, look, md.ms, yo.pose !== undefined ? yo.pose : md.pose); // Say something's speech bubble, the Calf workout
@@ -160,6 +170,10 @@ var HikeDraw = (function () {
       }
       if (fl >= 0) HikeBalloon.bird(g, fl);
       g.restore();
+      if (dh.wheee) { g.save(); g.font = "700 15px Roboto, sans-serif"; g.textAlign = "center"; g.lineWidth = 4; g.strokeStyle = "#ffffff"; g.strokeText("Wheee!", hx + 14, hy - lift - 82); g.fillStyle = INK; g.fillText("Wheee!", hx + 14, hy - lift - 82); g.restore(); }
+      if (dh.fly) { var ft = dh.fly.t; g.save(); g.translate(hx - ft * 150, hy - lift - 58 - ft * 50 + ft * ft * 22); g.rotate(-ft * 7); HikeHiker.hats(g, [dh.fly.id], 0, 0, 11); g.restore(); } // the hat blowing away behind you
+      if (bl.bolt) HikeSecrets.bolt(g, hx - 30, hy - lift - 82); // lightning hits the Shardblade's tip
+      if (wx.kind === "sharknado" && wx.k > 0 && md.carry === "boat") HikeSecrets.shark(g, hx, hy - lift, md.ms || 0); // a shark jumps right over the Boat (hidden extra 32)
       if (!heli) HikePseudo.party(g, t, hx, hy); // trophy podium, SKÅL, bagpipes, the jetpack sputtering
       HikeLines.draw(g, hx, hy, w); // a line from the private sheet in a speech bubble (js/hikelines.js)
       if (chat && mt) HikeChat.fx(g, chat, mt.t, [hx + (yo.dx || 0), hy], xy(mt.kind === "passer" ? HikeMeet.stand(mt.i, ftNow) : (HikeArt.spot(mt.i) || { at: ftNow + 30 }).at), mt.i); // notes, bubbles
@@ -177,6 +191,7 @@ var HikeDraw = (function () {
     HikeWeather.front(g, w, h, wx, md.ms, step, v);
     g.restore();
     g.restore(); // the shake
+    if (spot && !heli) HikeSecrets.stage(g, w, h, hx, hy - lift); // the Moonwalk spotlight (hidden extra 17)
     if (t >= 0) { HikeParty.front(g, w, h, t); HikeParty.banner(g, w, h, t); } // confetti, then the peak's name on top
   }
 
@@ -201,10 +216,11 @@ var HikeDraw = (function () {
       var p = v.xy(at), tall = (30 + noise(i + 0.7) * 30) * v.px, wide = tall * 0.28;
       if (HikePseudo.felled(g, p, tall, wide, at < v.ftNow - 10)) continue; // the Shardblade cut it in half (js/hikepseudo.js)
       if (HikeWorld.tree(g, p, tall, wide, i, at)) continue; // knocked over by the Bushwhack, set alight by the Dragon (js/hikeworld.js)
+      var wob = HikeSecrets.wobble(at - v.ftNow, i); g.save(); if (wob) { g.translate(p[0], p[1]); g.rotate(wob); g.translate(-p[0], -p[1]); } // Giant footsteps shake it (hidden extra 15)
       g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(p[0], p[1] - tall); // trunk
       for (var k = 0; k < 3; k++) { var y = p[1] - tall * (0.25 + k * 0.27), w = wide * (1 - k * 0.28); // three tiers of branches
         g.moveTo(p[0] - w, y + w * 0.6); g.lineTo(p[0], y - w * 0.35); g.lineTo(p[0] + w, y + w * 0.6); }
-      g.stroke();
+      g.stroke(); g.restore();
     }
   }
   // Same made-up number every time for the same spot (trees don't move between taps).

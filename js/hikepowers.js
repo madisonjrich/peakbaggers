@@ -243,7 +243,7 @@ var HikePowers = (function () {
   function goPress(p, down) {
     if (p.pedal && p.pedal.look === "bike") { // the go button is Wheelie while you bike: hold it (owner, Dec 17 2026)
       var pd = p.pedal;
-      if (down && !pd.wheelie) { pd.wheelie = true; var c = C();
+      if (down && !pd.wheelie) { pd.wheelie = true; HikeSecrets.wheelie(pd); var c = C(); // 5 in one ride: the animals cheer (js/hikesecrets.js)
         window.addEventListener("pointerup", function () { pd.wheelie = false; c.draw(p); }, { once: true });
         (function frame() { if (!p.scene.isConnected || !pd.wheelie || p.pedal !== pd) return; c.draw(p); requestAnimationFrame(frame); })(); }
       return;
@@ -424,7 +424,7 @@ var HikePowers = (function () {
   // moose or car is yours for k.secs from the first press; you move k.rate steps a second while the button is held.
   /** @param {Parts} p @param {Power} k */
   function press(p, k) {
-    var c = C(), kind = k.look || "moose";
+    var c = C(), kind = k.look || "moose", again = !!p.carry;
     if (!p.carry) { // first press: it starts
       if ((p.game.wait && (p.game.wait[k.id] || 0) > Date.now()) || p.float || p.pedal || held(p)) return;
       stopSwitch(p.game); stopBoost(p.game); begin(p.game, k.id);
@@ -440,6 +440,7 @@ var HikePowers = (function () {
       })();
     }
     if (!p.carry || p.carry.id !== k.id) return;
+    if (again) HikeSecrets.pressed(kind); // let go and pressed again quickly: the Horse rears up (js/hikesecrets.js)
     glide(p, function () { return rateOf(p, k); }, function () { return !!p.carry && p.carry.id === k.id; }, function () { // its steps are used up
       p.carry = undefined; p.holding = false; rest(p.game, k.id, Date.now()); c.save(p.game); c.draw(p);
     });
@@ -481,7 +482,7 @@ var HikePowers = (function () {
   function glide(p, rate, ok, spent, pid) {
     var c = C(), last = performance.now(), owed = 0;
     p.holding = true;
-    lift(pid, function () { p.holding = false; });
+    lift(pid, function () { p.holding = false; HikeSecrets.released(); });
     (function frame() {
       if (!p.scene.isConnected || !p.holding || !ok()) { p.holding = false; c.draw(p); return; }
       var now = performance.now();

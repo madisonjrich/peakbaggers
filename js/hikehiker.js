@@ -6,7 +6,7 @@
  * (Bunny hop), bigfoot = Bigfoot feet, sit = sitting on someone's back (legs still), slide = a butt slide (sitting, legs out).
  * wx = the weather (umbrella, sunglasses, leaning into the wind); pedal = the bike's crank angle (on the Bike);
  * flies = Black flies round the head; name / from = the names on the million dollar check.
- * @typedef {{ head: { img: HTMLImageElement, round: boolean } | null, pack: string, colour: string, gear: string[], big?: boolean, bunny?: boolean, bigfoot?: boolean, sit?: boolean, slide?: boolean, wx?: Wx, pedal?: number, flies?: boolean, name?: string, from?: string, ski?: boolean, kick?: number, glide?: boolean, pogo?: boolean, tween?: number, shoes?: string, fire?: boolean, drive?: boolean, chomp?: number }} Me */
+ * @typedef {{ head: { img: HTMLImageElement, round: boolean } | null, pack: string, colour: string, gear: string[], big?: boolean, bunny?: boolean, bigfoot?: boolean, sit?: boolean, slide?: boolean, wx?: Wx, pedal?: number, flies?: boolean, name?: string, from?: string, ski?: boolean, kick?: number, glide?: boolean, pogo?: boolean, tween?: number, shoes?: string, fire?: boolean, drive?: boolean, chomp?: number, noHands?: boolean, glove?: boolean, glow?: boolean, mj?: boolean, pin?: number }} Me */
 var HikeHiker = (function () {
   "use strict";
   var CHOMP_R = 20, PAPER_W = "#ffffff", HAT_TAN = "#d2b48c"; // the Gummy worm rush head: radius (px), eye white
@@ -80,7 +80,7 @@ var HikeHiker = (function () {
     if (me && me.shoes) HikeRides.shoes(g, me.shoes, legs.map(function (lg) { return lg[1]; }), performance.now(), !!me.fire); // skates, rocket shoes: on the feet
     if (me && !me.sit && !bike) HikeKit.feet(g, legs.map(function (lg) { return lg[1]; }), gear); // fins, skis
     var bent = !!bendNext; if (bent) { g.save(); g.translate(hip[0], hip[1]); g.rotate(bendNext); g.translate(-hip[0], -hip[1]); } bendNext = 0; // a bow: from the waist up
-    if (gear.indexOf("blade") >= 0) HikeKit.blade(g, neck); // the Shardblade, on the back behind the pack
+    if (gear.indexOf("blade") >= 0) { if (me && me.glow) { g.save(); g.shadowColor = "#66ffff"; g.shadowBlur = 16; } HikeKit.blade(g, neck); if (me && me.glow) g.restore(); } // hit by lightning: it glows (js/hikesecrets.js) // the Shardblade, on the back behind the pack
     HikeWeapons.back(g, neck, gear); // the other virtual peak weapons, the same way
     if (gear.indexOf("cape") >= 0) HikeWear.cape(g, hip, neck, step); // behind the pack
     packStep = step; if (!(me && gear.indexOf("llama") >= 0)) pack(g, neck, me ? me.pack : "day", me ? me.gear : [], me ? HikeNew.rain(gear, step, 5) || me.colour : PAPER); // the rainbow suit changes the pack colour too g.lineWidth = 3.2; // with the Pack llama your pack rides on the llama (js/hikefun.js)
@@ -99,12 +99,23 @@ var HikeHiker = (function () {
     if (check) { HikeKit.checkArms(g, neck, sleeve, INK); cheer = true; } // both hands holding up the million dollar check
     var canoe = !!me && gear.indexOf("canoe") >= 0 && !cheer && !check && !bike && !act && !seated; // both hands up holding the canoe (owner, Dec 17 2026)
     if (canoe) { g.beginPath(); g.moveTo(neck[0] - 9, neck[1] - 22); g.lineTo(neck[0] - 7, neck[1] - 6); g.lineTo(neck[0] + 1, neck[1] + 5); g.lineTo(neck[0] + 9, neck[1] - 6); g.lineTo(neck[0] + 13, neck[1] - 23); HikeWear.limb(g, sleeve); }
+    else if (me && me.pin !== undefined) { // an earthquake on a board or bike: both arms pinwheel (hidden extra 31)
+      [0, Math.PI].forEach(function (o) { var a = (me && me.pin || 0) + o; g.beginPath(); g.moveTo(neck[0] + 1, neck[1] + 5); g.lineTo(neck[0] + 1 + Math.cos(a) * 15, neck[1] + 5 + Math.sin(a) * 15); HikeWear.limb(g, sleeve); });
+    }
+    else if (me && me.mj) { // the Moonwalk spotlight pose (hidden extra 17): one hand to the belt, the other straight up, gloved
+      g.beginPath(); g.moveTo(neck[0] + 1, neck[1] + 5); g.lineTo(neck[0] + 6, neck[1] + 13); g.lineTo(neck[0] + 4, neck[1] + 21); HikeWear.limb(g, sleeve);
+      g.beginPath(); g.moveTo(neck[0] + 1, neck[1] + 5); g.lineTo(neck[0] + 5, neck[1] - 8); g.lineTo(neck[0] + 6, neck[1] - 22); HikeWear.limb(g, sleeve);
+      glove(g, neck[0] + 6, neck[1] - 22);
+    }
+    else if (bike && me && me.noHands) { // Bike downhill in a wheelie: no hands, both arms up (hidden extra 1)
+      g.beginPath(); g.moveTo(neck[0] - 10, neck[1] - 18); g.lineTo(neck[0] + 1, neck[1] + 4); g.lineTo(neck[0] + 13, neck[1] - 18); HikeWear.limb(g, sleeve);
+    }
     else if (bike) { g.beginPath(); g.moveTo(neck[0] + 1, neck[1] + 5); g.lineTo(neck[0] + 8, neck[1] + 11); g.lineTo(neck[0] + 13, neck[1] + 17); HikeWear.limb(g, sleeve); } // hands on the handlebars
     else if (act) arm(g, neck, act, sleeve); // waving or slapping, with the free arm
     else if (wx && wx.kind === "hurricane" && wx.k > 0) { /* the arm holds the inside-out umbrella (drawn with the head) */ }
-    else { g.beginPath(); g.moveTo(neck[0] + 1, neck[1] + 5); g.lineTo(neck[0] + 4 - stride * 6, neck[1] + 16); if (!cheer && !rock && !hand) HikeWear.limb(g, sleeve); } // arm, swinging against the front leg
+    else { g.beginPath(); g.moveTo(neck[0] + 1, neck[1] + 5); g.lineTo(neck[0] + 4 - stride * 6, neck[1] + 16); if (!cheer && !rock && !hand) HikeWear.limb(g, sleeve); if (me && me.glove && !cheer && !rock && !hand) glove(g, neck[0] + 4 - stride * 6, neck[1] + 16); } // arm, swinging against the front leg; the Moonwalk spotlight's glove
     g.lineWidth = 1.4;
-    if (bike || check || canoe || (me && me.slide) || seated || (me && me.pogo) || bent) { /* no pole (bowing: it would go into the trail) */ }
+    if (bike || check || canoe || (me && me.slide) || seated || (me && me.pogo) || bent || (me && (me.mj || me.pin !== undefined))) { /* no pole (bowing: it would go into the trail) */ }
     else if (cheer) { // both arms up, pole held high
       var other = suit ? sleeve : HikeNew.rain(gear, step, 4) || sleeve; // rainbow suit: the other arm its own colour
       g.lineWidth = 3.2; g.beginPath(); g.moveTo(neck[0] - 12, neck[1] - 16); g.lineTo(neck[0], neck[1] + 3); HikeWear.limb(g, other);
@@ -178,12 +189,7 @@ var HikeHiker = (function () {
       g.beginPath(); g.moveTo(hx + rad - 1, hy - rad * 0.4); g.lineTo(hx + rad + L, hy - rad - L * 0.22); g.lineTo(hx + rad + L, hy + L * 0.16); g.closePath(); g.fill();
       g.fillStyle = "#F8BA0F"; g.strokeStyle = OUTLINE; g.lineWidth = 1; g.beginPath(); g.arc(hx + rad - 1, hy - rad * 0.4, 2.2, 0, Math.PI * 2); g.fill(); g.stroke();
     }
-    if (wear.indexOf("hat") >= 0) { // wide-brimmed sun hat: the brim well past the head (owner, Dec 17 2026: "Sun hat looks too small. Needs a bigger brim")
-      g.fillStyle = HAT_TAN; g.strokeStyle = OUTLINE; g.lineWidth = 1.4; // tan, outlined (owner, Dec 17 2026: "Make the sun hat tan.")
-      g.beginPath(); g.ellipse(hx, top + 2, 21, 3, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-      g.beginPath(); g.roundRect(hx - 8, top - 8, 16, 10, 4); g.fill(); g.stroke();
-      g.fillStyle = "#6b4f2a"; g.fillRect(hx - 8, top - 1, 16, 2.5); // a darker band
-    }
+    if (wear.indexOf("hat") >= 0) sunHat(g, hx, top);
     if (suit) HikeWear.hood(g, hx, hy, rad);
     HikeFun.face(g, wear, hx, hy, rad); // bug net, balaclava (fake mustache deleted, owner Dec 17 2026)
     HikeFun.head(g, wear, hx, hy, rad, top); // cowboy hat, viking helmet, pirate hat, wizard hat, crown, canoe
@@ -204,6 +210,22 @@ var HikeHiker = (function () {
   // A bow: everything above the hips tips forward, the legs stay standing (owner, Dec 19 2026: "Bow deeply interaction
   // should bend at the waist"). Set just before a hiker() call; that call uses it up. a = radians, forward is +.
   var bendNext = 0;
+  /** one sparkly white glove (the Moonwalk spotlight, hidden extra 17) @param {CanvasRenderingContext2D} g @param {number} x @param {number} y */
+  function glove(g, x, y) { g.save(); g.fillStyle = "#ffffff"; g.strokeStyle = INK; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, 3.6, 0, Math.PI * 2); g.fill(); g.stroke(); g.restore(); }
+  function sunHat(/** @type {CanvasRenderingContext2D} */ g, /** @type {number} */ hx, /** @type {number} */ top) { // wide-brimmed sun hat: the brim well past the head (owner, Dec 17 2026: "Sun hat looks too small. Needs a bigger brim")
+    g.fillStyle = HAT_TAN; g.strokeStyle = OUTLINE; g.lineWidth = 1.4; // tan, outlined (owner, Dec 17 2026: "Make the sun hat tan.")
+    g.beginPath(); g.ellipse(hx, top + 2, 21, 3, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.beginPath(); g.roundRect(hx - 8, top - 8, 16, 10, 4); g.fill(); g.stroke();
+    g.fillStyle = "#6b4f2a"; g.fillRect(hx - 8, top - 1, 16, 2.5); // a darker band
+  }
+  /** Just the hats in wear, on a head at (hx, hy) of radius rad (the Bike downhill's hat flying off, hidden extra 1)
+   * @param {CanvasRenderingContext2D} g @param {string[]} wear @param {number} hx @param {number} hy @param {number} rad */
+  function hats(g, wear, hx, hy, rad) {
+    var top = hy - rad;
+    if (wear.indexOf("hat") >= 0) sunHat(g, hx, top);
+    HikeFun.head(g, wear, hx, hy, rad, top); HikeIdeas.head(g, wear, hx, hy, rad, top); HikeNew.head(g, wear, hx, hy, rad, top);
+    if (wear.indexOf("woolhat") >= 0) HikeWear.woolhat(g, hx, top, rad);
+  }
   /** @param {number} a */
   function bend(a) { bendNext = a; }
 
@@ -321,5 +343,5 @@ var HikeHiker = (function () {
 
   /** Set the hiker's line colour (the previews only), giving back the old one. @param {string} c @returns {string} */
   function ink(c) { var was = INK; INK = c; return was; }
-  return { bend: bend, hiker: hiker, pack: pack, packPreview: packPreview, balloons: balloons, ink: ink };
+  return { bend: bend, hats: hats, hiker: hiker, pack: pack, packPreview: packPreview, balloons: balloons, ink: ink };
 })();
