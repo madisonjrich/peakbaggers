@@ -147,8 +147,16 @@ var Hike = (function () {
     skiBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); HikePowers.ski(parts); });
     // The go button above Left / Right starts the selected Peak Power-up (owner, Dec 17 2026; js/hikepowers.js)
     var goBtn = /** @type {HTMLButtonElement} */ (h("button", { type: "button", class: "hike-go no-swipe", hidden: true }));
-    goBtn.addEventListener("pointerdown", function (e) { if (goBtn.classList.contains("hold")) { e.preventDefault(); HikePowers.goPress(parts, true); } });
-    goBtn.addEventListener("click", function () { HikePowers.goPress(parts, false); });
+    // Every action button goes the moment your finger touches it, not when you lift it (owner, Dec 20 2026: "Angry Bear,
+    // start when the button is pushed, not released"); the click that follows the same touch is then skipped. A keyboard
+    // Enter or Space (a click with no touch before it) still works.
+    var touched = false;
+    goBtn.addEventListener("pointerdown", function (e) {
+      e.preventDefault();
+      if (goBtn.classList.contains("hold")) { HikePowers.goPress(parts, true); return; }
+      touched = true; HikePowers.goPress(parts, false);
+    });
+    goBtn.addEventListener("click", function () { if (touched) { touched = false; return; } HikePowers.goPress(parts, false); });
     parts.go = goBtn;
     var feet = h("div", { class: "hike-feet" }, goBtn, ...HikeDeck.controls(parts), foot("L", "Left"), foot("R", "Right"), hopBtn, pedalBtn("L"), pedalBtn("R"), skiBtn);
     parts.feet = feet;

@@ -197,6 +197,12 @@ var HikePowers = (function () {
         // tapped while it's going: it stops now, wherever you are, and its recharge starts (owner, Dec 19 2026: "I need to
         // be able to turn the scooter off", then "make sure you can turn on and off every peak power up")
         if (isOn(k)) { if (k.kind === "switch") stopSwitch(p.game); halt(p); p.game.sel = k.id; }
+        // picked a different one: whatever else is going stops at once and recharges (owner, Dec 20 2026: "when you have
+        // three peak powers on screen, if you select a different one, it turns the others off right away")
+        else if (mine.some(function (o) { return o.id !== k.id && isOn(o); })) {
+          if (mine.some(function (o) { return o.kind === "switch" && isOn(o); })) stopSwitch(p.game);
+          halt(p);
+        }
         p.game.sel = p.game.sel === k.id ? undefined : k.id; C().save(p.game); C().draw(p);
       });
       box.appendChild(b);

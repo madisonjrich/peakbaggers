@@ -124,11 +124,30 @@ var HikeHiker = (function () {
     if (me && me.chomp !== undefined) { // Gummy worm rush: a big head that eats the worms (owner, Dec 17 2026: "replace
       // the head with a big head that actually eats the gummy worms"); the mouth opens and shuts on the worms coming in
       rad = CHOMP_R; hy = neck[1] - rad + 4;
-      var open = 0.12 + 0.5 * Math.abs(Math.sin(me.chomp / 110));
-      g.fillStyle = "#7a1010"; g.beginPath(); g.arc(hx, hy, rad - 1, -open, open); g.lineTo(hx, hy); g.fill(); // inside the mouth
-      g.fillStyle = INK; g.beginPath(); g.moveTo(hx, hy); g.arc(hx, hy, rad, open, Math.PI * 2 - open); g.closePath(); g.fill(); // the head, mouth open to the front
-      g.fillStyle = PAPER_W; g.beginPath(); g.arc(hx + rad * 0.3, hy - rad * 0.5, 4.2, 0, Math.PI * 2); g.fill(); // eye
-      g.fillStyle = INK; g.beginPath(); g.arc(hx + rad * 0.3 + 1.5, hy - rad * 0.5, 2, 0, Math.PI * 2); g.fill();
+      // A cartoon face looking out of the screen (owner, Dec 20 2026: "Make the eat gummy worm head less Pac-Man-y, just
+      // a cartoon head"; photo heads face the screen, owner Dec 17 2026): big eyes watching the worms come in from the
+      // right, eyebrows, and a round mouth in the middle that opens and shuts on them.
+      var cx = hx, cy = neck[1] - CHOMP_R + 4, cr = CHOMP_R; // same as hy, rad (typed for the closures below)
+      var open = Math.abs(Math.sin(me.chomp / 110)); // 0 shut .. 1 wide
+      g.save(); g.lineWidth = 2; g.strokeStyle = INK;
+      [-1, 1].forEach(function (sd) { g.beginPath(); g.arc(cx + sd * cr, cy + 1, 4, 0, Math.PI * 2); g.fillStyle = PAPER_W; g.fill(); g.stroke(); }); // ears
+      g.beginPath(); g.arc(cx, cy, cr, 0, Math.PI * 2); g.fillStyle = PAPER_W; g.fill(); g.stroke(); // the head
+      g.beginPath(); [-5, 0, 5].forEach(function (d) { g.moveTo(cx + d, cy - cr + 1); g.lineTo(cx + d + 2, cy - cr - 5); }); g.stroke(); // a tuft of hair
+      [-1, 1].forEach(function (sd) {
+        var ex = cx + sd * 7, ey = cy - 5;
+        g.beginPath(); g.ellipse(ex, ey, 4.2, 5.4, 0, 0, Math.PI * 2); g.fillStyle = PAPER_W; g.fill(); g.lineWidth = 1.4; g.stroke(); // eye
+        g.beginPath(); g.arc(ex + 1.6, ey - 1, 2.1, 0, Math.PI * 2); g.fillStyle = INK; g.fill(); // pupil, looking at the worms
+        g.lineWidth = 1.6; g.beginPath(); g.moveTo(ex - 4, ey - 8 - sd * 0.5); g.lineTo(ex + 4, ey - 9 + sd * 0.5); g.stroke(); // eyebrow
+      });
+      var mw = 7 + open * 2, mh = 1.5 + open * 6, my = cy + 8;
+      g.beginPath(); g.ellipse(cx, my, mw, mh, 0, 0, Math.PI * 2); g.fillStyle = "#7a1010"; g.fill(); g.lineWidth = 1.6; g.stroke(); // mouth
+      if (open > 0.3) {
+        g.save(); g.beginPath(); g.ellipse(cx, my, mw, mh, 0, 0, Math.PI * 2); g.clip();
+        g.fillStyle = PAPER_W; g.fillRect(cx - mw, my - mh, mw * 2, 2.2); // top teeth
+        g.fillStyle = "#e06a7a"; g.beginPath(); g.ellipse(cx, my + mh * 0.7, mw * 0.6, mh * 0.5, 0, 0, Math.PI * 2); g.fill(); // tongue
+        g.restore();
+      }
+      g.restore();
     } else if (me && me.head) { // a crew member's picture for a head (owner, Dec 11 2026), a bit bigger than the stick head
       var S = 22, y0 = neck[1] - 7 - S / 2 - 2;
       hy = neck[1] - 9; rad = S / 2;

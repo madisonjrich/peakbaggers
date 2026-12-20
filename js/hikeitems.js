@@ -20,7 +20,9 @@
  * @typedef {{ id: string, name: string, by: UnlockBy, need: number, kind: "switch" | "boost" | "ride" | "hold" | "pedal" | "deck", what: string, secs: number, mult: number, cheat: boolean, ride?: { kind: string, steps: number, secs: number }, rate?: number, look?: string, winter?: boolean, swap?: string, draft?: boolean, todo?: boolean }} Power */
 var HikeItems = (function () {
   "use strict";
-  var S = 10, WAIT = 7, RIDE_S = 5; // action ones 10 s on (owner, Dec 17 2026: "Extend action items like bunny hop to 10 seconds"; recharge left at 7, Claude's reading); rides RIDE_S on and RIDE_S to recharge, see below seconds on, and seconds to recharge (owner, Dec 17 2026: "Let's try 7 seconds on, 7 seconds off"; before that 5 on, 10 off:
+  // EVERY Peak Power-up is 7 s on, 7 s recharge now (owner, Dec 20 2026: "7 on, 7 off for all of them."): S, RIDE_S,
+  // FLY_S and DECK_S are all 7. The history below is kept for the record.
+  var S = 7, WAIT = 7, RIDE_S = 4; // action ones 10 s on (owner, Dec 17 2026: "Extend action items like bunny hop to 10 seconds"; recharge left at 7, Claude's reading); rides RIDE_S on and RIDE_S to recharge, see below seconds on, and seconds to recharge (owner, Dec 17 2026: "Let's try 7 seconds on, 7 seconds off"; before that 5 on, 10 off:
   // "Maybe we'll just make the recharge longer, like a 10-second recharge"). Every Peak Power-up, rides, switches and the
   // Helicopter too (owner, Dec 17 2026: "All peak power-ups last 5 seconds and then take 5 seconds to recharge.")
   // The unlock list as the owner approved it (Dec 13 2026, on the unlock list page): packs and colours early in the
@@ -256,13 +258,19 @@ var HikeItems = (function () {
   // recharge; the ones you work with a button (Bunny hop, holds, bikes, boards...) keep 7 and 7 (owner, Dec 17 2026: "Go
   // back to 5 seconds on, 5 seconds off for the animations like Angry Bear, but keep 7 on, 7 off for action items like
   // Bunny Hop"). Holds (Car, Horse...) count as action items: you hold the button (Claude's reading).
-  POWERS.forEach(function (k) { if (k.kind === "ride") { k.secs = RIDE_S; if (k.ride) k.ride.secs = RIDE_S; } });
+  // Dec 20 2026 balance (owner: "Adjust up and down as needed. For example, dirt bike feels too slow, so make it go
+  // faster, but for less time. Same with the jet plane"): every ride and hold, fliers too, is the same 100 steps in
+  // RIDE_S = 4 s instead of 7 (25 steps a second; the owner walks about 10.6 taps a second). Gravity off keeps 7: it
+  // floats and gives only 10 steps. Every recharge stays WAIT = 7. 4 s is Claude's number.
+  POWERS.forEach(function (k) {
+    if ((k.kind === "ride" || k.kind === "hold") && k.id !== "gravity") { k.secs = RIDE_S; if (k.ride) k.ride.secs = RIDE_S; }
+  });
   // Flying rides last FLY_S instead (owner, Dec 18 2026: "Flying items last 10 seconds"); same 100 steps, so they go
   // slower. Their recharge stays RIDE_S, and the Helicopter counts as flying (both Claude's reading).
-  var FLY_S = 10, FLYING = ["glider", "jet", "hotair", "eagle", "dragon", "ufo", "jetpack"];
+  var FLY_S = RIDE_S, FLYING = ["glider", "jet", "hotair", "eagle", "dragon", "ufo", "jetpack"];
   POWERS.forEach(function (k) { if (k.ride && FLYING.indexOf(k.ride.kind) >= 0) k.secs = k.ride.secs = FLY_S; });
   /** seconds to recharge after power-up id @param {string | undefined} id */
-  function waitOf(id) { var k = POWERS.filter(function (x) { return x.id === id; })[0]; return k && k.kind === "ride" ? RIDE_S : WAIT; }
+  function waitOf(id) { return WAIT; } // every recharge is 7 s (owner, Dec 20 2026: "7 off for all of them")
 
   // The order, unlocks and taglines are the ones in this file. Since Dec 17 2026 the owner sets them outside the app
   // (the unlock list page) and they're written in here; developer mode is only an on/off switch (js/hikedev.js), so
@@ -315,7 +323,9 @@ var HikeItems = (function () {
   });
   // Boards, scooter and skates last DECK_S = 7 s (owner, Dec 20 2026: "we can limit the powerup duration to 7 seconds",
   // with pushes made stronger in js/hikedeck.js)
-  var DECK_S = 7;
+  // Dec 20 2026 balance: decks were far ahead of everything (about 266 steps a ride at the owner's 10.6 taps a second,
+  // vs 74 walking and 100 to 150 for the rest), so they keep their speed but last 5 s (Claude's number).
+  var DECK_S = 5;
   POWERS.forEach(function (k) { if (k.kind === "deck") k.secs = DECK_S; });
   return { DECK_S: DECK_S, WAIT: WAIT, RIDE_S: RIDE_S, FLY_S: FLY_S, waitOf: waitOf, PACKS: PACKS, COLOURS: COLOURS, CATS: CATS, GEAR: GEAR, POWERS: POWERS, gear: gear, codes: codes, S: S, offered: offered };
 })();

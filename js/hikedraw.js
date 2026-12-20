@@ -93,6 +93,15 @@ var HikeDraw = (function () {
       bigfoot: md.big, wx: wx, flies: HikeGear.wearing("flies"), name: you ? you.trail || you.name : "You", from: HikeGear.checkFrom(),
       pedal: md.pedal !== undefined && md.pedal >= 0 ? md.pedal : undefined, sit: md.carry === "moose" || md.carry === "stranger" || md.carry === "bear" || md.carry === "car" || md.carry === "slide" };
     if (md.carry === "slide") me.slide = true;
+    // The Friendly stranger running in along the trail from the right edge, facing you; you stand and wait, then ride
+    // (owner, Dec 20 2026; js/hikerides.js runIn)
+    var runK = HikeRides.runIn(md.carry, md.frac);
+    if (runK >= 0) {
+      me.sit = false;
+      var eK = 1 - (1 - runK) * (1 - runK), ftR = ftNow + (w - hx + 40) / px * (1 - eK), pR = xy(ftR), qR = xy(ftR + 3);
+      g.save(); g.translate(pR[0], pR[1]); g.rotate(Math.atan2(qR[1] - pR[1], qR[0] - pR[0])); g.scale(-1, 1);
+      HikeHiker.hiker(g, 0, Math.floor((md.ms || 0) / 80)); g.restore(); // running legs
+    }
     if (near && !heli && fin < 0) { HikeFun.follow(g, xy, ftNow, me.gear, md.pose); HikeNew.follow(g, xy, ftNow, me.gear); HikeIdeas2.follow(g, xy, ftNow, me.gear, md.pose); } // Little Loki, the llama, the baby moose walking behind; Rex the ghost
     if (md.ski) me.ski = true;
     if (md.tween !== undefined && md.tween >= 0) me.tween = md.tween; // Slow mode: the legs part way through a step

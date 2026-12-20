@@ -570,8 +570,8 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
       await page.waitForTimeout(10200);
       const off = !(await page.evaluate(() => HikeGear.on("tiny"))) && await page.locator(".hike-power.rest", { hasText: "Tiny mode" }).count() === 1 &&
         await page.locator(".hike-foot .hike-fill").count() === 0; // no bar on Left / Right (owner, Dec 17 2026)
-      ok(on1 && off && await page.evaluate(() => HikeItems.POWERS.every(k => { const fly = !!k.ride && HikeRides.flies(k.ride.kind), want = fly ? 10 : 5; return k.kind === "ride" ? (k.id === "heli" || k.secs === want) && (!k.ride || k.ride.secs === want) && HikeItems.waitOf(k.id) === 5 : k.secs === (k.kind === "deck" ? 7 : 10) && HikeItems.waitOf(k.id) === 7; }) && HikeHeli.S === 10),
-        "Peak Power-ups: 10 s on, 7 s recharge (Tiny mode, a switch, included); boards, scooter and skates 7 s on (Dec 20 2026); rides 5 and 5; flying rides and the Helicopter 10 on, 5 recharge (owner, Dec 17 and 18 2026)");
+      ok(on1 && off && await page.evaluate(() => HikeItems.POWERS.every(k => { const want = k.kind === "deck" ? 5 : (k.kind === "ride" || k.kind === "hold") && k.id !== "gravity" ? 4 : 7; return k.secs === want && (!k.ride || k.ride.secs === want) && HikeItems.waitOf(k.id) === 7; }) && HikeHeli.S === 4),
+        "Peak Power-ups: 7 s recharge for all; 7 s on, rides and holds 4 s, decks 5 s (owner, Dec 20 2026: \"7 on, 7 off\", then faster but shorter)");
     }
     { // passing hikers and animals never close together (owner, Dec 17 2026): over 100 miles, every animal is at least
       // ~120 steps from where you meet a hiker coming down
