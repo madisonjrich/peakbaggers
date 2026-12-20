@@ -128,7 +128,7 @@ var Hike = (function () {
       // plain Left / Right buttons (owner, Dec 12 2026: footprints and boots tried, then "just the buttons for steps")
       var b = h("button", { type: "button", class: "hike-foot no-swipe", "data-foot": f, "aria-label": label + " foot" },
         h("span", { class: "hike-lbl" }, label));
-      b.addEventListener("pointerdown", function (e) { e.preventDefault(); tapFoot(parts, f); });
+      b.addEventListener("pointerdown", function (e) { e.preventDefault(); tapFoot(parts, f, e.pointerId); });
       b.addEventListener("keydown", function (e) { if (e.key === " " || e.key === "Enter") { e.preventDefault(); tapFoot(parts, f); } });
       return b;
     }
@@ -240,13 +240,13 @@ var Hike = (function () {
   }
 
   // A tap on a foot button: a step only if it's the other foot from last time.
-  /** @param {Parts} p @param {"L" | "R"} f */
-  function tapFoot(p, f) {
+  /** @param {Parts} p @param {"L" | "R"} f @param {number} [pid] the finger (pointerId) */
+  function tapFoot(p, f, pid) {
     if (p.carry && p.carry.kind === "gravity") { // Gravity off: Left / Right only kick your legs (owner, Dec 17 2026)
       if (p.game.foot !== f) { p.game.foot = f; p.game.taps = (p.game.taps || 0) + 1; draw(p); }
       return;
     }
-    if (p.deck) { HikeDeck.push(p, f); return; } // on skates: Left and Right are skating strides (js/hikedeck.js)
+    if (p.deck) { HikeDeck.push(p, f, pid); return; } // on skates: Left and Right are skating strides (js/hikedeck.js)
     if (p.carry || p.float || p.meet || p.pedal || p.ski || p.fin) return; // carried, up in the air, stopped, biking, skiing, driving home
     if (HikeDisaster.stuck()) { // under an avalanche: every tap digs (js/hikedisaster.js)
       if (HikeDisaster.dig()) p.game.taps = (p.game.taps || 0) + 1; // digging out isn't a step toward unlocks

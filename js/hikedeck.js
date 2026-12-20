@@ -18,17 +18,21 @@
 //  - The scooter rolls farthest, then the skateboard, then rollerblades (smaller wheels). Snowboard and ice skates
 //    use their summer partner's numbers.
 // G is physics; PUSH, TOP, fr and drag are Claude's numbers, to tune with the owner (no reliable published rolling
-// friction figures for boards or skates were found, Dec 19 2026). No more hold-to-coast: letting go IS coasting.
-/** @typedef {{ id: string, look: string, mult: number, end: number, armed: number, trickAt?: number, v?: number, side?: "L" | "R" }} Deck */
+// friction figures for boards or skates were found, Dec 19 2026). Letting go IS coasting; holding a push or stride past
+// HOLD_MS turns that button's word to "Coast" until you let go (owner, Dec 20 2026: "action button should change to
+// 'coast' after a short hold"). Holding doesn't change the speed: you roll on the same either way (Claude's call).
+// Faster (owner, Dec 20 2026: "the speed feels too limited right now, you should be able to go faster especially on flat
+// or downhill"): TOP 20 -> 30 from pushing, MAX 45 with a downhill, about a third of the drag (Claude's numbers).
+/** @typedef {{ id: string, look: string, mult: number, end: number, armed: number, trickAt?: number, v?: number, side?: "L" | "R", held?: string }} Deck */
 var HikeDeck = (function () {
   "use strict";
   var KICK_MS = 420, kickAt0 = 0; // a push's kick, start time of the last one (Claude's length)
   /** 0..1 through the last push's kick on a board, or -1 */
   function kick() { var t = (performance.now() - kickAt0) / KICK_MS; return kickAt0 && t < 1 ? t : -1; }
   var TRICK_MS = 600;
-  var G = 12, PUSH = 3, TOP = 20, BACK = -15; // see ROLLING above; BACK = fastest you roll backwards
+  var G = 12, PUSH = 3, TOP = 30, MAX = 45, BACK = -15, HOLD_MS = 300; // see ROLLING above; BACK = fastest you roll backwards
   /** @type {Record<string, { fr: number, drag: number }>} */
-  var FEEL = { scooter: { fr: 0.7, drag: 0.4 }, board: { fr: 1, drag: 0.5 }, skate: { fr: 1.3, drag: 0.6 } };
+  var FEEL = { scooter: { fr: 0.5, drag: 0.12 }, board: { fr: 0.7, drag: 0.15 }, skate: { fr: 0.9, drag: 0.2 } };
   /** which set of controls @param {string} look @returns {"skate" | "board" | "scooter"} */
   function style(look) { return look === "blades" || look === "skates" ? "skate" : look === "scooter" ? "scooter" : "board"; }
   /** the push button's word @param {string} look */
@@ -75,10 +79,10 @@ var HikeDeck = (function () {
     var dir = v !== 0 ? Math.sign(v) : Math.sign(a);
     var nv = v + (a - dir * f.fr - f.drag * v) * dt;
     if (v !== 0 && Math.sign(nv) !== Math.sign(v)) nv = 0; // slowed to a stop: stop first, roll back next frame (if it's steep enough)
-    return Math.max(BACK, Math.min(TOP + 5, nv)); // downhill can take you a little past TOP
+    return Math.max(BACK, Math.min(MAX, nv)); // downhill can take you past TOP
   }
-  /** a push or a skating stride: adds speed (see ROLLING) @param {Parts} p @param {"L" | "R"} [side] */
-  function push(p, side) {
+  /** a push or a skating stride: adds speed (see ROLLING) @param {Parts} p @param {"L" | "R"} [side] @param {number} [pid] the finger (pointerId) */
+  function push(p, side, pid) {
     var d = p.deck;
     if (!d || HikePowers.held(p)) return; // pushing goes on during a trick (owner, Dec 19 2026: "trick should not stop forward progress")
     if (side) { if (d.side === side) return; d.side = side; } // skates: Left and Right take turns, like walking
@@ -90,6 +94,10 @@ var HikeDeck = (function () {
       var t0 = kickAt0 = performance.now();
       (function frame() { if (!p.scene.isConnected || p.deck !== d || kickAt0 !== t0) return; HikePowers.redraw(p); if (performance.now() - t0 < KICK_MS) requestAnimationFrame(frame); })();
     }
+    // held past HOLD_MS: that button says Coast until this finger lifts
+    var which = side || "push", up = false, dk = d;
+    var t = setTimeout(function () { if (!up && p.deck === dk) { dk.held = which; HikePowers.redraw(p); } }, HOLD_MS); // skates: js/hikepowers.js words Left / Right
+    HikePowers.kit.lift(pid, function () { up = true; clearTimeout(t); if (dk.held === which) { dk.held = undefined; HikePowers.redraw(p); } });
   }
   /** a trick: a jump and a spin (skates), a kickflip (boards), the scooter spun round under you @param {Parts} p */
   function trick(p) {
@@ -112,7 +120,7 @@ var HikeDeck = (function () {
     var tr = h("button", { type: "button", class: "hike-deck hike-deck-trick no-swipe" }, "Trick");
     tr.addEventListener("pointerdown", function (e) { e.preventDefault(); trick(p); });
     var pu = h("button", { type: "button", class: "hike-deck hike-deck-push no-swipe" }, h("span", { class: "hike-fill", "aria-hidden": "true" }), h("span", { class: "hike-lbl" }, "Pump"));
-    pu.addEventListener("pointerdown", function (e) { e.preventDefault(); push(p); });
+    pu.addEventListener("pointerdown", function (e) { e.preventDefault(); push(p, undefined, e.pointerId); });
     return [tr, pu];
   }
   /** the feet box's look while on a board @param {Parts} p */
@@ -125,7 +133,7 @@ var HikeDeck = (function () {
     ["skate", "board", "scooter"].forEach(function (s) { f.classList.toggle("deck-" + s, st === s); });
     if (!d) return;
     var pu = /** @type {HTMLElement | null} */ (f.querySelector(".hike-deck-push")), tr = f.querySelector(".hike-deck-trick");
-    var pw = pushWord(d.look);
+    var pw = d.held === "push" ? "Coast" : pushWord(d.look);
     var lbl = pu && pu.querySelector(".hike-lbl"), fill = pu && /** @type {HTMLElement | null} */ (pu.querySelector(".hike-fill"));
     if (lbl && lbl.textContent !== pw) lbl.textContent = pw;
     // its 10 s drain once you've started, like every other action button (owner, Dec 19 2026: "The depletion bar also

@@ -128,7 +128,7 @@ var HikePowers = (function () {
       var sel0 = selected(p, HikeGear.powers().filter(function (k) { return HikeGear.ready(k); }));
       p.feet.querySelectorAll("[data-foot]").forEach(function (b) {
         b.classList.toggle("next", !dig && !!next && b.getAttribute("data-foot") === next);
-        var say = dig ? "Dig" : b.getAttribute("data-foot") === "L" ? "Left" : "Right"; // Ninja: two Spin buttons (owner, Dec 17 2026)
+        var say = dig ? "Dig" : p.deck && p.deck.held === b.getAttribute("data-foot") ? "Coast" : b.getAttribute("data-foot") === "L" ? "Left" : "Right"; // skates held: Coast (owner, Dec 20 2026). Ninja: two Spin buttons (owner, Dec 17 2026)
         var lbl = b.querySelector(".hike-lbl") || b;
         if (lbl.textContent !== say) lbl.textContent = say;
       });
