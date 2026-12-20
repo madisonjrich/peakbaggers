@@ -62,12 +62,16 @@ var HikeDraw = (function () {
     var sea = HikeGear.wearing("snorkel");
     HikeWorld.frame(r, md.carry || md.look || "", ftNow); // what the world does about a running Peak Power-up (js/hikeworld.js)
     HikeSecrets2.frame(md.carry || "", md.frac, ftNow); // hidden extras batch 2: UFO, Gravity off, T. rex, Hang glider
+    var worn = HikeItems.GEAR.filter(function (k) { return HikeGear.wearing(k.id); }).map(function (k) { return k.id; });
+    HikeSecrets3.frame({ hop: md.hop, wet: HikeWeather.wet(wx), bow: wx.bow > 0, summit: t >= 0 || r.peaks.some(function (pk) { return Math.abs(pk.mi * 5280 - ftNow) < 150; }), // batch 3
+      bear: HikeArt.bears(ftNow - 200, ftNow + 250).some(function (b) { return (md.gone || []).indexOf(b.i) < 0; }), ft: ftNow });
+    var seaK = HikeSecrets3.sea(worn, step); // 3 of the 4 under-the-sea slots: the trail is sea floor for 50 steps (hidden extra 27)
     HikeArt.lakes(g, xy, px, from, to, r.spots);
     if (near) {
       dots(v, from, to); trees(v, from, to); HikeWorld.brush(v); HikeWorld.grass(v);
       HikeArt.rocks(g, xy, px, from, to, end);
       HikeSecrets2.logs(g, xy, px, from, to, end); // fallen logs across the trail (hidden extra 3)
-      HikeArt.animals(g, xy, px, from, to, end, { gone: md.gone || [], sea: sea, meet: md.meet, here: ftNow });
+      HikeArt.animals(g, xy, px, from, to, end, { gone: md.gone || [], sea: sea || seaK > 0, meet: md.meet, here: ftNow });
       HikeArt.signs(g, xy, px, from, to, end);
       HikeArt.places(g, xy, px, from, to, r.spots);
     }
@@ -91,7 +95,7 @@ var HikeDraw = (function () {
     HikeHiker.balloons(fl >= 0 ? (HikeBalloon.popped(fl) ? "air" : "up") : md.popped ? "drag" : "up");
     var you = HikeGear.me();
     /** @type {Me} */ var me = { head: HikeGear.head(function () { scene(c, r, step, party, mode); }), pack: HikeGear.look().pack, colour: HikeGear.packColour(),
-      gear: HikeItems.GEAR.filter(function (k) { return HikeGear.wearing(k.id); }).map(function (k) { return k.id; }), big: md.big, bunny: HikeGear.on("bunny") || md.pre === "bunny", // picked: the ears show already (owner, Dec 17 2026)
+      gear: worn, big: md.big, bunny: HikeGear.on("bunny") || md.pre === "bunny", // picked: the ears show already (owner, Dec 17 2026)
       bigfoot: md.big, wx: wx, flies: HikeGear.wearing("flies"), name: you ? you.trail || you.name : "You", from: HikeGear.checkFrom(),
       pedal: md.pedal !== undefined && md.pedal >= 0 ? md.pedal : undefined, sit: md.carry === "moose" || md.carry === "stranger" || md.carry === "bear" || md.carry === "car" || md.carry === "slide" };
     if (md.carry === "slide") me.slide = true;
@@ -112,6 +116,7 @@ var HikeDraw = (function () {
       g.save(); g.translate(pR[0], pR[1]); g.rotate(Math.atan2(qR[1] - pR[1], qR[0] - pR[0])); g.scale(-1, 1);
       HikeHiker.hiker(g, 0, Math.floor((md.ms || 0) / 80)); g.restore(); // running legs
     }
+    HikeSecrets3.under(g, w, h, seaK, xy, from, to, hx, hy); // under the sea: water, seaweed, bubbles (hidden extra 27)
     var petUp = HikeSecrets2.lift(7); // Gravity off / the UFO: the pets go up too (hidden extras 12, 14)
     if (near && !heli && fin < 0) { g.save(); g.translate(0, -petUp); HikeFun.follow(g, xy, ftNow, me.gear, md.pose); HikeNew.follow(g, xy, ftNow, me.gear); HikeIdeas2.follow(g, xy, ftNow, me.gear, md.pose); g.restore(); } // Little Loki, the llama, the baby moose walking behind; Rex the ghost
     if (md.ski) me.ski = true;
@@ -165,6 +170,7 @@ var HikeDraw = (function () {
         g.translate(0, -up0 - HikeNewRides.lift(look, md.ms)); g.scale(HikeRides.twirl(look, md.spin), 1); /* skates' Trick: a 360 spin on the spot, skates and all */ HikeRides.under(g, look, md.ms, up0 + (look === "tramp" ? lift : 0)); // the trampoline stays on the trail as you bounce // pogo stick, skates, rocket flames, tailwind
         g.translate(0, -24); g.rotate(md.glide ? 0 : HikeRides.spin(look, md.ms, md.spin)); g.translate(0, 24); // coasting on skates: no lean, so both skates lie flat along the trail (owner, Dec 20 2026: "They need to both be flat against the ground even when it's not level"). Ninja flips round the hips; Speed walker's hips
         if (md.carry === "chip") { g.translate(0, -HikeSecrets2.chipSeat(g, 3 * px / size, md.ms)); me = Object.assign({}, me, { sit: true }); } // riding the chipmunk (hidden extra 16)
+        if (!md.carry && !look && me.pedal === undefined && HikeSecrets3.napping(me.gear)) { HikeSecrets3.napBits(g); g.translate(4, -12); g.rotate(-Math.PI / 2); me = Object.assign({}, me, { sit: false }); } // Pillow nap in Slow mode (hidden extra 24)
         if (moon) g.scale(-1, 1); // Moonwalk: facing back, still going forward
         if (md.fall !== undefined && md.fall >= 0) { // off the unicycle: it rolls on ahead, you tip forward onto the trail and lie there a moment
           var fk = Math.min(1, md.fall / 0.45), fk2 = fk * fk;

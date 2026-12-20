@@ -23,7 +23,7 @@ var HikeNew = (function () {
    * different color that all change, and the backpack color should change also with every step"). part: 0 and 1 the
    * legs, 2 the body, 3 the front arm, 4 the other arm, 5 the pack. "" if not worn.
    * @param {string[]} wear @param {number} step @param {number} part */
-  function rain(wear, step, part) { return has(wear, "rainbow") ? RAINBOW[(step + part) % 7] : ""; }
+  function rain(wear, step, part) { return has(wear, "rainbow") ? RAINBOW[(step + part + HikeSecrets3.shimmer()) % 7] : ""; } // under a rainbow the colours run and shimmer (hidden extra 26)
   /** @param {string[]} wear @param {number} step */
   function sleeve(wear, step) { return rain(wear, step, 3); }
   /** @param {string[]} wear @param {number} step */
@@ -231,23 +231,29 @@ var HikeNew = (function () {
       // flat body with spiky sides, a broad triangular head with a spiny beard under the jaw and spikes at the back of
       // the head, four sprawled legs, a long tapering tail. Pale and see-through.
       var p = xy(ftNow - 26), bob = Math.sin(t * 2.5) * 2, wag = Math.sin(t * 3) * 2; // higher and further back, floating like a ghost (owner, Dec 17 2026)
-      g.save(); g.translate(p[0] + 2, p[1] - 80 + bob); g.scale(1.4, 1.4); g.globalAlpha = 0.65; g.lineJoin = "round"; g.lineCap = "round";
-      g.strokeStyle = "#8a7a5a"; g.lineWidth = 1.1; g.fillStyle = "#efe4c8";
+      var rx = HikeSecrets3.rex(ftNow - 26); // at a summit he puffs up and goes dark; passing a tree he fades (hidden extra 43)
+      g.save(); g.translate(p[0] + 2, p[1] - 80 + bob); g.scale(1.4, 1.4); g.globalAlpha = rx.alpha; g.lineJoin = "round"; g.lineCap = "round";
+      g.strokeStyle = "#8a7a5a"; g.lineWidth = 1.1; g.fillStyle = rx.puff ? "#5a4a30" : "#efe4c8";
       g.beginPath(); [[-7, 2], [-3, 3], [4, 2], [8, 3]].forEach(function (l, i) { g.moveTo(l[0], l[1] - 1); g.lineTo(l[0] + (i % 2 ? 3 : -3), l[1] + 4); g.lineTo(l[0] + (i % 2 ? 5 : -1), l[1] + 4); }); g.stroke(); // sprawled legs
       g.beginPath(); g.moveTo(-10, 0); g.quadraticCurveTo(-22, 1 + wag, -32, 3 + wag); g.quadraticCurveTo(-21, -2 + wag * 0.5, -10, -3); g.closePath(); g.fill(); g.stroke(); // long tail
       g.beginPath(); g.ellipse(0, -1, 11, 4.5, 0, 0, Math.PI * 2); g.fill(); g.stroke(); // wide flat body
       g.beginPath(); for (var k = -8; k <= 7; k += 3) { g.moveTo(k - 1, -5); g.lineTo(k + 0.5, -7.5); g.lineTo(k + 2, -5); } g.fill(); g.stroke(); // spikes along the back
       g.beginPath(); g.moveTo(9, -4); g.lineTo(19, -2.5); g.quadraticCurveTo(21, -1, 19, 0.5); g.lineTo(10, 2.5); g.closePath(); g.fill(); g.stroke(); // triangular head
-      g.beginPath(); for (var j = 0; j < 4; j++) { g.moveTo(11 + j * 2, 2); g.lineTo(10.5 + j * 2, 5.5); g.lineTo(12.5 + j * 2, 1.5); } g.fill(); g.stroke(); // the spiny beard under the jaw
+      var bd = rx.puff ? 3.5 : 1; // the beard puffed right out (hidden extra 43)
+      g.beginPath(); for (var j = 0; j < 4; j++) { g.moveTo(11 + j * 2, 2); g.lineTo(10.5 + j * 2 - (bd - 1), 2 + 3.5 * bd); g.lineTo(12.5 + j * 2, 1.5); } g.fill(); g.stroke(); // the spiny beard under the jaw
       g.beginPath(); g.moveTo(10, -4); g.lineTo(9, -7); g.lineTo(12, -4.2); g.moveTo(12.5, -4); g.lineTo(12.5, -6.5); g.lineTo(14.5, -3.7); g.stroke(); // spikes behind the head
-      g.globalAlpha = 0.9; g.fillStyle = INK; g.beginPath(); g.arc(16, -1.8, 0.9, 0, Math.PI * 2); g.fill();
+      g.globalAlpha = Math.min(0.9, rx.alpha + 0.25); g.fillStyle = rx.puff ? GOLD : INK; g.beginPath(); g.arc(16, -1.8, 0.9, 0, Math.PI * 2); g.fill();
       g.restore();
     }
-    if (has(wear, "hectoredna")) [[24, 1, false], [40, 0.8, true]].forEach(function (c) {
-      var back = /** @type {number} */ (c[0]), k = /** @type {number} */ (c[1]), p2 = xy(ftNow - back), q = xy(ftNow - back + 3), s2 = Math.sin(t * 9 + back) * 2.5;
-      g.save(); g.translate(p2[0], p2[1]); g.rotate(Math.atan2(q[1] - p2[1], q[0] - p2[0])); g.scale(k, k); g.lineCap = "round"; g.lineJoin = "round";
-      g.strokeStyle = INK; g.lineWidth = 1.8; g.beginPath(); g.moveTo(-6, -6); g.lineTo(-6 + s2, 0); g.moveTo(5, -6); g.lineTo(5 - s2, 0); g.stroke(); // legs
-      g.fillStyle = "#111"; g.beginPath(); g.ellipse(0, -8, 9, 4.4, 0, 0, Math.PI * 2); g.fill();
+    // now and then they chase each other round your feet; a bear near and they arch their backs and hiss (hidden extra 44)
+    if (has(wear, "hectoredna")) [[24, 1, false], [40, 0.8, true]].forEach(function (c, ci) {
+      var ch = HikeSecrets3.chase(ci), hs = HikeSecrets3.hiss();
+      var back = ch ? ch.back : /** @type {number} */ (c[0]), k = /** @type {number} */ (c[1]), p2 = xy(ftNow - back), q = xy(ftNow - back + 3), s2 = Math.sin(t * (ch ? 20 : 9) + ci * 7) * (hs ? 0 : 2.5);
+      g.save(); g.translate(p2[0], p2[1]); g.rotate(Math.atan2(q[1] - p2[1], q[0] - p2[0])); g.scale(ch && ch.flip ? -k : k, k); g.lineCap = "round"; g.lineJoin = "round";
+      var lg = hs ? 9 : 6; // arched: up on straight legs
+      g.strokeStyle = INK; g.lineWidth = 1.8; g.beginPath(); g.moveTo(-6, -lg); g.lineTo(-6 + s2, 0); g.moveTo(5, -lg); g.lineTo(5 - s2, 0); g.stroke(); // legs
+      if (hs) { g.translate(0, -3); HikeSecrets3.hissWords(g); }
+      g.fillStyle = "#111"; g.beginPath(); if (hs) { g.moveTo(-9, -8); g.quadraticCurveTo(0, -20, 9, -8); g.quadraticCurveTo(0, -4, -9, -8); } else g.ellipse(0, -8, 9, 4.4, 0, 0, Math.PI * 2); g.fill();
       g.beginPath(); g.arc(10, -12, 3.8, 0, Math.PI * 2); g.fill();
       g.beginPath(); g.moveTo(8, -15); g.lineTo(8.5, -19.5); g.lineTo(10.5, -15.5); g.moveTo(11, -15.5); g.lineTo(13, -19); g.lineTo(13, -14); g.fill(); // ears
       g.strokeStyle = "#111"; g.lineWidth = 2; g.beginPath(); g.moveTo(-8, -9); g.quadraticCurveTo(-15, -12, -13, -20); g.stroke(); // tail up

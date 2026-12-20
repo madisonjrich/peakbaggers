@@ -274,10 +274,10 @@ var HikeHiker = (function () {
       ln(x - 16, y - 26, x - 6, y - 26); ln(x - 16, y - 12, x - 6, y - 12); // stuff sacks stacked up
     } else if (kind === "carrier") { // a baby carrier: a frame pack with a fabric seat and the baby looking out
       // over your shoulder (owner, Dec 18 2026; sun shade removed, owner Dec 18 2026: "Delete the sun cover on the baby carrier"). The baby's face is a crew member's photo (HikeGear.babyHead) or drawn.
-      var by = y - 6, bx = x - 11;
+      var by = y - 6 - HikeSecrets3.babyUp(), bx = x - 11, wv = HikeSecrets3.babyWave(); // bouncing with your Bunny hops; waving at hikers (hidden extras 23, 45)
       ln(x - 4, y - 2, x - 4, y + 27); ln(x - 4, y + 27, x - 10, y + 27); // the frame (top cut down with the shade gone) and kickstand
       g.strokeStyle = INK; g.lineWidth = 2;
-      g.beginPath(); g.moveTo(bx - 3, by + 6); g.lineTo(bx - 4, by + 14); g.moveTo(bx + 3, by + 6); g.lineTo(bx + 4, by + 12); g.stroke(); // little arms on the rim
+      g.beginPath(); g.moveTo(bx - 3, by + 6); if (wv > -2) g.lineTo(bx - 9 + wv * 2.5, by - 3); else g.lineTo(bx - 4, by + 14); g.moveTo(bx + 3, by + 6); g.lineTo(bx + 4, by + 12); g.stroke(); // little arms on the rim (the outer one up, waving)
       var bh = typeof HikeGear !== "undefined" ? HikeGear.babyHead() : null, br = 5.5;
       if (bh) { var im = bh.img, sq = br * 2.4, kk = Math.max(sq / im.naturalWidth, sq / im.naturalHeight);
         g.save(); if (bh.round) { g.beginPath(); g.arc(bx, by, br, 0, Math.PI * 2); g.clip(); }
@@ -289,6 +289,7 @@ var HikeHiker = (function () {
         g.beginPath(); g.arc(bx + 0.5, by - br - 0.5, 1.3, Math.PI * 0.2, Math.PI * 1.6); g.stroke();
         g.lineWidth = 2;
       }
+      HikeSecrets3.laugh(g, bx, by); // "ha ha" after a Bunny hop
       box(x - 18, y + 4, 14, 17, 4); // the seat, in the pack's colour
       ln(x - 18, y + 9, x - 4, y + 9); // the rim
       [-1, 1].forEach(function (s) { g.lineWidth = 2; g.beginPath(); g.moveTo(x - 11 + s * 3, y + 20); g.lineTo(x - 11 + s * 4 + (packStep % 2 ? s : -s), y + 27); g.stroke(); }); // little legs kicking

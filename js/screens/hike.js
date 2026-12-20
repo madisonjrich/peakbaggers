@@ -191,7 +191,7 @@ var Hike = (function () {
         if (!scene.isConnected) { clearInterval(tick); return; }
         var h0 = scene.getBoundingClientRect().height;
         HikePowers.buttons(parts);
-        if (Math.abs(scene.getBoundingClientRect().height - h0) > 0.5) draw(parts);
+        if (Math.abs(scene.getBoundingClientRect().height - h0) > 0.5 || HikeSecrets3.asleep()) draw(parts); // a Pillow nap's z's keep floating up
       }, 250);
       // Weather and winter snow keep moving between taps: redraw about 30 times a second while there's any.
       var odd = false;
@@ -378,6 +378,7 @@ var Hike = (function () {
     if (!base && p.game.steps < p.r.steps) unlockNote(p, HikeGear.news(HikeGear.addStep));
     var game = p.game, now = Date.now(), slow = HikeGear.on("tiny") ? 0.25 : HikeGear.on("sloth") ? 0.5 : HikeGear.on("giant") ? giantMult() : 1; // Giant: its mult a step (10 until Dec 19 2026, now 2: owner "We need them all to be about the same") (was: owner, Dec 17 2026)
     if (HikeGear.on("giant")) HikeSecrets.stomp(); // the trees and animals nearby shake (js/hikesecrets.js)
+    HikeSecrets3.stepped(); // wakes you from a Pillow nap (js/hikesecrets3.js)
     // Tiny mode and a chipmunk right there on the trail: it gives you a quick ride (hidden extra 16; once per chipmunk)
     if (HikeGear.on("tiny") && !p.carry && !p.pedal && !p.deck && HikeSecrets2.chipmunk(p.r.name, HikeSim.at(p.r, p.game.steps).mi * 5280)) { HikePowers.ride(p, "chip", "chipride", HikeSecrets2.CHIP_STEPS, HikeSecrets2.CHIP_S); return; }
     if (HikeGear.on("tent")) slow = 0; // the Tent Peak Power-up: tents don't hike

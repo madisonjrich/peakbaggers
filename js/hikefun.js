@@ -289,7 +289,8 @@ var HikeFun = (function () {
     var back = who === "loki" ? 16 : who === "llama" ? 34 : 28, p = xy(ftNow - back), q = xy(ftNow - back + 3);
     g.save(); g.translate(p[0], p[1]); g.rotate(Math.atan2(q[1] - p[1], q[0] - p[0]));
     g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = INK;
-    var s = step % 2 ? 3 : -3;
+    var s = step % 2 ? 3 : -3, wet = who === "loki" ? HikeSecrets3.shakeOff() : 0; // the rain stopped: Loki shakes the water off (hidden extra 25)
+    if (wet) { HikeSecrets3.drops(g); g.translate(0, -8); g.rotate(Math.sin(performance.now() / 35) * 0.18 * wet); g.translate(0, 8); }
     if (who === "loki") { // a little grey and white cat, tail up (owner, Dec 18 2026: "Little Loki needs to be a gray and
       // white cat"; Dec 17 it was black and white): grey coat, white chest, white muzzle, white paws
       var K = "#8a8f96";

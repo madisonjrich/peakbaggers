@@ -37,6 +37,7 @@ var HikeMeet = (function () {
       if (!mine && at - v.ftNow < 70) { // Tuxedo: they bow as they pass; Crown: they wave first (js/hikepseudo.js)
         var gt = HikePseudo.greet();
         if (gt.bow || gt.wave) { o = gt.bow ? { bow: gt.bow } : { wave: true }; mine = { kind: "passer", i: i, choice: "", t: 0.25 + (performance.now() / 1000) % 1.6 }; }
+        else if (HikeGear.look().pack === "carrier" && at - v.ftNow > -20) { HikeSecrets3.waved(); o = { wave: true }; mine = { kind: "passer", i: i, choice: "", t: 0.25 + (performance.now() / 1000) % 1.6 }; } // the baby waves and they wave back (hidden extra 45)
       }
       var five = mine && c && c.them === "five" ? HikeChat.fiveTo(g, v.xy(v.ftNow), p, mine.t) : undefined; // the high five: where the hands meet
       var up = HikeSecrets2.lift(i + 0.5); // the UFO takes them / Gravity off floats them; a fallen log they step over (hidden extras 12, 14, 3)
