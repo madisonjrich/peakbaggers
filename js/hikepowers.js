@@ -521,13 +521,13 @@ var HikePowers = (function () {
   //    speed); friction and drag slow it. If that ever leaves you behind where walking would have got you (one step a
   //    tap since you got on, e.g. in the first second while speed builds), the pedal tops you up to it: never slower.
   //  - while you're pedalling (a pedal in the last 0.5 s) the hill doesn't slow you, it only helps downhill: walking
-  //    isn't slowed by hills either, so the bike stays ahead of walking (about 20-30% once up to speed).
+  //    isn't slowed by hills either, so the bike stays ahead of walking: tested about 20% ahead at the owner's measured 10.6 taps a second, 26% at 4 (Dec 20 2026, owner: "Yes tone down" from ~50%).
   //  - stop pedalling and the bike coasts with the slope like the boards (real gravity, js/hikedeck.js ROLLING): rolls on,
   //    faster downhill, stops and rolls back uphill (owner, Dec 17 2026: "coast back or forward by the slope when not
   //    pedalling"). The unicycle can't coast: it stops quickly.
   //  - holding a wheelie keeps you rolling forward at WHEELIE_RATE at least (owner, Dec 17 2026).
   // PEDAL_V, BIKE and UNI_STOP are Claude's numbers.
-  var PEDAL_V = 0.45, BIKE = { fr: 0.1, drag: 0.45 }, UNI_STOP = { fr: 3, drag: 2 };
+  var PEDAL_V = 1.3, BIKE = { fr: 0.1, drag: 1.5 }, UNI_STOP = { fr: 3, drag: 2 };
   /** @param {Parts} p */
   function coast(p) {
     var pd = p.pedal;
