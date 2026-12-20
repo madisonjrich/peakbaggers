@@ -191,7 +191,7 @@ var HikeArt = (function () {
       var near = opts.here === undefined ? 1e9 : s.at - opts.here;
       if (kind === 2 && HikePseudo.on("viking") && near < 120) { var up = Math.max(0, 120 - near); g.translate(up * 0.6, -up * 0.9); }
       if (kind === 3 && HikePseudo.on("babymoose") && Math.abs(near) < 60) { g.translate(10 * k, 0); g.rotate(0.3 * (1 - Math.abs(near) / 60)); g.translate(-10 * k, 0); }
-      if (opts.sea) HikeSea.draw(g, k, kind, i); else if (kind !== 2 && HikePseudo.on("wizard")) HikePseudo.frog(g, k); else if (kind === 0 && HikeSecrets2.hiding(dist)) { g.save(); g.translate(-4 * k, 0); g.scale(1, 0.7); deer(g, k); g.restore(); HikeSecrets2.hideTree(g, k); } // ducked behind a tree from the T. rex (hidden extra 8)
+      if (opts.sea) HikeSea.draw(g, k, kind, i); else if (kind !== 2 && HikePseudo.on("wizard")) HikePseudo.frog(g, k); else if (kind === 0 && HikeSecrets2.hiding(dist)) { g.save(); g.translate(-9 * k, 0); g.scale(1, 0.75); deer(g, k); g.restore(); HikeSecrets2.hideTree(g, k); } // ducked behind a tree from the T. rex (hidden extra 8)
       else [deer, chipmunk, birds, moose, bear][kind](g, k);
       if (c && c.them === "grab" && m && m.t > 0.8) { g.lineWidth = 1.2; g.strokeRect(2 * k, -7 * k, 4 * k, 5 * k); } // the trail mix bag
       if (kind !== 2) wd.over(g); // Boat: an inner tube
