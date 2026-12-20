@@ -313,5 +313,9 @@ var HikeItems = (function () {
       : GEAR.filter(function (k) { return k.id === id; })[0];
     if (hit) hit.need = need;
   });
-  return { WAIT: WAIT, RIDE_S: RIDE_S, FLY_S: FLY_S, waitOf: waitOf, PACKS: PACKS, COLOURS: COLOURS, CATS: CATS, GEAR: GEAR, POWERS: POWERS, gear: gear, codes: codes, S: S, offered: offered };
+  // Boards, scooter and skates last DECK_S = 7 s (owner, Dec 20 2026: "we can limit the powerup duration to 7 seconds",
+  // with pushes made stronger in js/hikedeck.js)
+  var DECK_S = 7;
+  POWERS.forEach(function (k) { if (k.kind === "deck") k.secs = DECK_S; });
+  return { DECK_S: DECK_S, WAIT: WAIT, RIDE_S: RIDE_S, FLY_S: FLY_S, waitOf: waitOf, PACKS: PACKS, COLOURS: COLOURS, CATS: CATS, GEAR: GEAR, POWERS: POWERS, gear: gear, codes: codes, S: S, offered: offered };
 })();
