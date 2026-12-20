@@ -596,7 +596,7 @@ var HikePowers = (function () {
     // graphic/skin/items (bunny ears). Wait until the action button is selected to trigger the animation")
     var pre = !busy(p) && !HikeGear.look().on.length && game.sel && HikeGear.powers().some(function (k) { return k.id === game.sel && HikeGear.ready(k); }) &&
       !(game.sel === "uni" && (p.fallAt || ((game.wait || {}).uni || 0) > Date.now())) ? game.sel : ""; // you fell off: no unicycle under you till it's charged again
-    return { pre: pre, deckCarry: d && dst !== "skate" ? d.look : "", trick: HikeDeck.trickAt(p), deckLook: d && dst === "skate" ? d.look : "", big: run && game.boostId === "bigfoot", chase: !!p.carry && p.carry.kind === "run", pedal: p.pedal ? (p.pedal.turn - 1 + (p.pedal.at ? Math.min(1, (performance.now() - p.pedal.at) / PEDAL_MS) : 1)) * Math.PI : -1, wheelie: !!p.pedal && !!p.pedal.wheelie, ski: !!p.ski, scoot: !!p.carry && p.carry.kind === "slide" && !sliding(p),
+    return { pre: pre, deckCarry: d && dst !== "skate" ? d.look : "", trick: HikeDeck.trickAt(p), glide: !!d && dst === "skate" && !!d.end && (!!d.held || performance.now() - (d.at || 0) > 350), deckLook: d && dst === "skate" ? d.look : "", big: run && game.boostId === "bigfoot", chase: !!p.carry && p.carry.kind === "run", pedal: p.pedal ? (p.pedal.turn - 1 + (p.pedal.at ? Math.min(1, (performance.now() - p.pedal.at) / PEDAL_MS) : 1)) * Math.PI : -1, wheelie: !!p.pedal && !!p.pedal.wheelie, ski: !!p.ski, scoot: !!p.carry && p.carry.kind === "slide" && !sliding(p),
       look: run && game.boostId ? (HikeItems.POWERS.filter(function (k) { return k.id === game.boostId; })[0] || { look: "" }).look || "" : "", uni: !!p.pedal && p.pedal.look === "uni" };
   }
 

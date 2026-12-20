@@ -29,7 +29,7 @@ var HikeDraw = (function () {
    * a bunny hop (-1 = none), ms = a clock, meet = a slap or wave going on (js/hikemeet.js), gone = bears that gave you
    * a ride, pedal = the bike's crank angle (-1 = not biking), chase = the Angry bear is after you, ski = holding Ski,
    * finale = seconds into driving off at the end (-1 = not yet).
-   * @typedef {{ big: boolean, carry: string, frac: number, float: number, popped: boolean, pose: number, hop: number, ms: number, meet?: { kind: string, i: number, choice: string, t: number } | null, gone?: number[], pedal?: number, chase?: boolean, ski?: boolean, scoot?: boolean, look?: string, uni?: boolean, finale?: number, tween?: number, spin?: number, wheelie?: boolean, pre?: string, fall?: number, span?: number[] }} Mode */
+   * @typedef {{ big: boolean, carry: string, frac: number, float: number, popped: boolean, pose: number, hop: number, ms: number, meet?: { kind: string, i: number, choice: string, t: number } | null, gone?: number[], pedal?: number, chase?: boolean, ski?: boolean, scoot?: boolean, look?: string, uni?: boolean, finale?: number, tween?: number, spin?: number, wheelie?: boolean, pre?: string, glide?: boolean, fall?: number, span?: number[] }} Mode */
   /** @param {HTMLCanvasElement} c @param {HikeRoute} r @param {number} step @param {number} [party] @param {Mode} [mode] */
   function scene(c, r, step, party, mode) {
     var t = party === undefined || party < 0 || party >= HikeParty.S ? -1 : party;
@@ -97,6 +97,7 @@ var HikeDraw = (function () {
     if (md.ski) me.ski = true;
     if (md.tween !== undefined && md.tween >= 0) me.tween = md.tween; // Slow mode: the legs part way through a step
     if (md.look === "blades" || md.look === "skates") me.shoes = md.look; // on the feet, wherever the legs go (owner, Dec 17 2026)
+    if (md.glide && (md.spin === undefined || md.spin < 0)) me.glide = true; // coasting on skates: both feet down
     if (md.look === "pogo") me.pogo = true; // feet together on the pegs, knees still (owner, Dec 17 2026)
     var lift = fl >= 0 ? HikeBalloon.rise(fl) : t >= 0 ? HikeParty.hop(t) : md.hop >= 0 && md.hop < 0.5 ? Math.sin(Math.PI * md.hop / 0.5) * 34 : 0; // a springy bunny hop (owner: "more spring")
     // Meeting someone (js/hikemeet.js, js/hikechat.js): what you do, t seconds in

@@ -23,7 +23,7 @@
 // 'coast' after a short hold"). Holding doesn't change the speed: you roll on the same either way (Claude's call).
 // Faster (owner, Dec 20 2026: "the speed feels too limited right now, you should be able to go faster especially on flat
 // or downhill"): TOP 20 -> 30 from pushing, MAX 45 with a downhill, about a third of the drag (Claude's numbers).
-/** @typedef {{ id: string, look: string, mult: number, end: number, armed: number, trickAt?: number, v?: number, side?: "L" | "R", held?: string }} Deck */
+/** @typedef {{ id: string, look: string, mult: number, end: number, armed: number, trickAt?: number, v?: number, side?: "L" | "R", held?: string, at?: number }} Deck */
 var HikeDeck = (function () {
   "use strict";
   var KICK_MS = 420, kickAt0 = 0; // a push's kick, start time of the last one (Claude's length)
@@ -87,6 +87,7 @@ var HikeDeck = (function () {
     if (!d || HikePowers.held(p)) return; // pushing goes on during a trick (owner, Dec 19 2026: "trick should not stop forward progress")
     if (side) { if (d.side === side) return; d.side = side; } // skates: Left and Right take turns, like walking
     start(p, d);
+    d.at = performance.now(); // last stride: skates coast with both feet down 0.35 s later (js/hikepowers.js mode)
     var v = d.v || 0;
     if (v < TOP) d.v = Math.min(TOP, v + PUSH);
     HikePowers.kit.tap(p, 0); // counts as a tap (time spent tapping); the steps come from rolling
