@@ -49,13 +49,13 @@ var HikeDraw = (function () {
     var vk = 1 + far * (Math.max(1, Math.min(10, 0.45 * h / (relief * px * VERT * zFit))) - 1);
     /** @param {number} ft feet along the trail @returns {[number, number]} */
     function xy(ft) { return [hx + (ft - ftNow) * px, hy - (HikeSim.groundAt(r, ft / 5280) - here.ft) * px * VERT * vk]; }
-    g.clearRect(0, 0, w, h);
+    g.clearRect(0, 0, w, h); HikeSecrets5.clear(); // where tappable things are: found again as they're drawn (js/hikesecrets5.js)
     if (t >= 0) HikeParty.back(g, w, h, t);
     // weather (js/hikeweather.js), but none up in the helicopter (owner, Dec 12 2026)
     var wx = heli ? { kind: "", k: 0, bow: 0 } : HikeDisaster.limit(HikeWeather.at(ftNow, cold), md.ms || performance.now()), shk = HikeDisaster.shake(wx, md.ms);
     var z = fl >= 0 ? HikeBalloon.zoom(fl) : heli ? Math.exp(Math.log(zFit) * far) : 1; // the balloon float and the helicopter zoom out around the hiker
     g.save(); g.translate(shk[0], shk[1]); // an earthquake shakes everything
-    g.save(); sky(g, w, xy, ftNow, hx, hy, px, z); if (md.carry === "warp") HikeSecrets.warpSky(g, w, h, md.frac); /* Time warp: day, night, day (hidden extra 13) */ HikeWeather.back(g, w, h, wx, md.ms); g.restore(); // only above the mountain (owner, round 7)
+    g.save(); sky(g, w, xy, ftNow, hx, hy, px, z); if (md.carry === "warp") HikeSecrets.warpSky(g, w, h, md.frac); /* Time warp: day, night, day (hidden extra 13) */ HikeSecrets4.night(g, w, h); /* midnight to 5 am (hidden extra 29) */ HikeWeather.back(g, w, h, wx, md.ms); g.restore(); // only above the mountain (owner, round 7)
     g.save(); g.translate(hx, hy); g.scale(z, z); g.translate(-hx, -hy);
     /** @type {SceneView} */ var v = { g: g, r: r, ftNow: ftNow, px: px, xy: xy };
     var from = Math.max(-200, ftNow - VIEW_FT / z), to = Math.min(end + 200, ftNow + VIEW_FT / z), near = z > 0.15; // tiny things only up close
@@ -88,6 +88,11 @@ var HikeDraw = (function () {
     if (cold && near && HikeGear.wearing("shoes")) HikeWear.prints(g, xy, ftNow, px); // snowshoe prints
     if (md.big) HikeExtras.prints(g, xy, ftNow, px); // Bigfoot's footprints
     if (near) { HikeMeet.passers(v, step, end, md.meet || null); HikeWorld.crowd(v); HikeWorld.ranger(v); } // Parade: the crowd
+    if (near && !heli) { // hidden extras: crew on the trail (46), snowmen you built (30), dropped snacks (38)
+      HikeSecrets4.crew(g, r, xy, ftNow, step, function () { scene(c, r, step, party, mode); });
+      HikeSecrets4.idleFrame(r.id, ftNow, cold); HikeSecrets4.drawSnowmen(g, xy, r.id); HikeSecrets5.drawSnacks(g, xy, r.id);
+      r.peaks.forEach(function (pk, j) { var sp = xy(pk.mi * 5280); HikeSecrets5.mark(g, "summit", j, sp[0], sp[1] - 18, 26); }); // double-tap the summit for a selfie (39)
+    }
     if (near && !heli && fin < 0) HikePseudo.trail(g, xy, ftNow, hx, hy, md.ms, step, HikeWeather.wet(wx)); // bubbles, gold prints, bills, honks (js/hikepseudo.js)
     HikeArt.flags(g, xy, r.peaks, here.mi, t < 0 ? 1 : Math.min(1, t * 2));
     if (md.chase) HikeCar.chaser(g, xy(ftNow - 62), md.ms, xy(ftNow - 59)); // the Angry bear, right behind you
@@ -139,6 +144,8 @@ var HikeDraw = (function () {
     else if (!md.carry && !md.look && me.pedal === undefined && fl < 0) lift += HikeSecrets2.over(ftNow) * px;
     if (fin >= 0) HikeCar.finale(g, fin, md.ms, [hx, hy], function (gg, sit, pose) { HikeHiker.hiker(gg, 0, pose, false, Object.assign({}, me, { sit: sit, drive: sit, wx: undefined, pedal: undefined, ski: false, shoes: undefined })); });
     else if (!heli) {
+      HikeSecrets5.mark(g, "hiker", 0, hx, hy - lift - 34, 32); // poke your hiker (37)
+      var pk5 = HikeSecrets5.hiker(); if (!act && pk5.wave >= 0) act = { kind: "wave", t: pk5.wave, to: undefined };
       g.save(); g.translate(hx, hy - lift); if (me.pin !== undefined) g.rotate(Math.sin((md.ms || 0) / 120) * 0.1); // wobbling in the earthquake, but staying on
       if (me.sit && md.carry !== "car") { // carried: the Moose friend, the Friendly stranger or a bear underneath, or a butt slide
         // square to the trail like the hiker (owner, Dec 12 2026: "align the moose so the moose is also perpendicular
@@ -171,6 +178,7 @@ var HikeDraw = (function () {
         g.translate(0, -24); g.rotate(md.glide ? 0 : HikeRides.spin(look, md.ms, md.spin)); g.translate(0, 24); // coasting on skates: no lean, so both skates lie flat along the trail (owner, Dec 20 2026: "They need to both be flat against the ground even when it's not level"). Ninja flips round the hips; Speed walker's hips
         if (md.carry === "chip") { g.translate(0, -HikeSecrets2.chipSeat(g, 3 * px / size, md.ms)); me = Object.assign({}, me, { sit: true }); } // riding the chipmunk (hidden extra 16)
         if (!md.carry && !look && me.pedal === undefined && HikeSecrets3.napping(me.gear)) { HikeSecrets3.napBits(g); g.translate(4, -12); g.rotate(-Math.PI / 2); me = Object.assign({}, me, { sit: false }); } // Pillow nap in Slow mode (hidden extra 24)
+        var munch = !md.carry && !look && me.pedal === undefined && !HikeSecrets3.napping(me.gear) && HikeSecrets4.snacking(cold); if (munch) me = Object.assign({}, me, { sit: true }); // a snack break after 60 s standing still (hidden extra 35)
         if (moon) g.scale(-1, 1); // Moonwalk: facing back, still going forward
         if (md.fall !== undefined && md.fall >= 0) { // off the unicycle: it rolls on ahead, you tip forward onto the trail and lie there a moment
           var fk = Math.min(1, md.fall / 0.45), fk2 = fk * fk;
@@ -185,6 +193,8 @@ var HikeDraw = (function () {
         var tk = HikeSecrets.tuck(!!md.glide, here.grade); if (tk && !yo.bow) HikeHiker.bend(0.75 * tk); // coasting downhill on skates: the speed skater's tuck (hidden extra 5)
         HikeHiker.hiker(g, 0, running ? Math.floor(md.ms / 80) : yo.pose !== undefined ? yo.pose : md.pose, t >= 0 || !!yo.cheer, me, act);
         if (md.carry === "rush") HikeRides.worms(g, md.ms, md.frac); // flying in to the mouth, over the head // arms up to celebrate (or dance)
+        if (munch) HikeSecrets4.snack(g);
+        HikeSecrets5.notes(g); HikeSecrets5.hikerOver(g, w, h); // singing (34); "Hey!" and the summit selfie (37, 39)
         HikeNewRides.over(g, look, md.ms, yo.pose !== undefined ? yo.pose : md.pose); // Say something's speech bubble, the Calf workout
         g.restore();
       }
@@ -197,6 +207,7 @@ var HikeDraw = (function () {
       if (wx.kind === "sharknado" && wx.k > 0 && md.carry === "boat") HikeSecrets.shark(g, hx, hy - lift, md.ms || 0); // a shark jumps right over the Boat (hidden extra 32)
       if (!heli) HikePseudo.party(g, t, hx, hy); // trophy podium, SKÅL, bagpipes, the jetpack sputtering
       HikeLines.draw(g, hx, hy, w); // a line from the private sheet in a speech bubble (js/hikelines.js)
+      HikeSecrets4.bigParty(g, w, h, t, [hx, hy]); // your 46th summit: confetti and the animals you've met (hidden extra 33)
       if (chat && mt) HikeChat.fx(g, chat, mt.t, [hx + (yo.dx || 0), hy], xy(mt.kind === "passer" ? HikeMeet.stand(mt.i, ftNow) : (HikeArt.spot(mt.i) || { at: ftNow + 30 }).at), mt.i); // notes, bubbles
     }
     g.restore(); // the zoom
@@ -213,6 +224,7 @@ var HikeDraw = (function () {
     g.restore();
     g.restore(); // the shake
     if (spot && !heli) HikeSecrets.stage(g, w, h, hx, hy - lift); // the Moonwalk spotlight (hidden extra 17)
+    if (!heli) { HikeSecrets4.owl(g, w, xy(ftNow + 110)); HikeSecrets5.drawCloud(g); } // late night owl and label (29); a tapped cloud raining (42)
     if (t >= 0) { HikeParty.front(g, w, h, t); HikeParty.banner(g, w, h, t); } // confetti, then the peak's name on top
   }
 
@@ -253,6 +265,7 @@ var HikeDraw = (function () {
       for (var k = 0; k < 3; k++) { var y = p[1] - tall * (0.25 + k * 0.27), w = wide * (1 - k * 0.28); // three tiers of branches
         g.moveTo(p[0] - w, y + w * 0.6); g.lineTo(p[0], y - w * 0.35); g.lineTo(p[0] + w, y + w * 0.6); }
       g.stroke(); g.restore();
+      HikeSecrets5.mark(g, "tree", i, p[0], p[1] - tall * 0.5, Math.max(14, tall * 0.4)); HikeSecrets5.cone(g, i, p, tall); // tap a tree: a pine cone drops (hidden extra 42)
     }
   }
   // Same made-up number every time for the same spot (trees don't move between taps).

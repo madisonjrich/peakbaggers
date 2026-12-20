@@ -120,6 +120,17 @@ var Hike = (function () {
     var steps = h("b", null), time = h("p", { class: "hike-time" });
     var pad = h("div", { class: "hike-pad" }, scene);
     /** @type {Parts} */ var parts = { game: game, r: r, scene: scene, steps: steps, time: time, party: 0 };
+    // Hidden extras (owner, Dec 20 2026; js/hikesecrets5.js): a quick tap on the picture pokes whatever is under your
+    // finger (your hiker, a passing hiker, a deer, a chipmunk, a tree, the summit, the sky). A drag (steering a flier) isn't a tap.
+    var downAt = 0, downX = 0, downY = 0;
+    scene.addEventListener("pointerdown", function (e) { downAt = performance.now(); downX = e.clientX; downY = e.clientY; });
+    scene.addEventListener("pointerup", function (e) {
+      if (performance.now() - downAt > 350 || Math.hypot(e.clientX - downX, e.clientY - downY) > 12) return;
+      var b = scene.getBoundingClientRect(), d = scene.width / (b.width || 1);
+      if (!HikeSecrets5.poke((e.clientX - b.left) * d, (e.clientY - b.top) * d, r.id)) return;
+      (function frame() { if (!scene.isConnected) return; draw(parts); if (HikeSecrets5.busy()) requestAnimationFrame(frame); })();
+    });
+    HikeLive.watch(scene, function () { draw(parts); }); // crew on the same hike, where they last were (hidden extra 46): every 30 s while you hike
     HikeDisaster.reset();
     // Left and right step buttons (owner, Dec 12 2026). Feet take turns, like real walking: the same foot twice in a
     // row doesn't move you (Claude's call), and the foot to tap next is the filled one.
@@ -191,7 +202,7 @@ var Hike = (function () {
         if (!scene.isConnected) { clearInterval(tick); return; }
         var h0 = scene.getBoundingClientRect().height;
         HikePowers.buttons(parts);
-        if (Math.abs(scene.getBoundingClientRect().height - h0) > 0.5 || HikeSecrets3.asleep()) draw(parts); // a Pillow nap's z's keep floating up
+        if (Math.abs(scene.getBoundingClientRect().height - h0) > 0.5 || HikeSecrets3.asleep() || HikeSecrets4.late() || (HikeSecrets3.idle() > 29000 && HikeSecrets3.idle() < 120000)) draw(parts); // a Pillow nap's z's; the late night owl; a snowman being built, a snack break
       }, 250);
       // Weather and winter snow keep moving between taps: redraw about 30 times a second while there's any.
       var odd = false;
@@ -379,12 +390,15 @@ var Hike = (function () {
     var game = p.game, now = Date.now(), slow = HikeGear.on("tiny") ? 0.25 : HikeGear.on("sloth") ? 0.5 : HikeGear.on("giant") ? giantMult() : 1; // Giant: its mult a step (10 until Dec 19 2026, now 2: owner "We need them all to be about the same") (was: owner, Dec 17 2026)
     if (HikeGear.on("giant")) HikeSecrets.stomp(); // the trees and animals nearby shake (js/hikesecrets.js)
     HikeSecrets3.stepped(); // wakes you from a Pillow nap (js/hikesecrets3.js)
+    if (HikeSecrets5.beat()) { HikeLines.sing(8, function () { draw(p); }); (function frame() { if (!p.scene.isConnected) return; draw(p); if (HikeSecrets5.singing()) requestAnimationFrame(frame); })(); } // stomp, stomp, clap x3: you sing (hidden extra 34)
+    var ft0 = HikeSim.at(p.r, p.game.steps).mi * 5280;
     // Tiny mode and a chipmunk right there on the trail: it gives you a quick ride (hidden extra 16; once per chipmunk)
     if (HikeGear.on("tiny") && !p.carry && !p.pedal && !p.deck && HikeSecrets2.chipmunk(p.r.name, HikeSim.at(p.r, p.game.steps).mi * 5280)) { HikePowers.ride(p, "chip", "chipride", HikeSecrets2.CHIP_STEPS, HikeSecrets2.CHIP_S); return; }
     if (HikeGear.on("tent")) slow = 0; // the Tent Peak Power-up: tents don't hike
     slow *= HikeWeather.drag(HikeWeather.at(HikeSim.at(p.r, game.steps).mi * 5280, HikeGear.winter())); // wind: half steps // the Tent look (new idea, Dec 16 2026): tents don't hike
     // a boost of 0 (the Calf workout: calf raises in place) really is 0, not "no boost"
     tap(p, (base || 1) * (game.boostEnd && game.boostEnd > now ? (typeof game.boost === "number" ? game.boost : 1) : 1) * slow);
+    var ate = HikeSecrets5.eat(p.r.id, ft0, HikeSim.at(p.r, p.game.steps).mi * 5280); if (ate && p.game.steps < p.r.steps) move(p, ate); // walked over a dropped snack: +10 steps (hidden extra 38)
   }
   /** Giant mode's steps a step, from its list entry (js/hikeitems.js) */
   function giantMult() { var k = HikeItems.POWERS.filter(function (x) { return x.id === "giant"; })[0]; return k ? k.mult : 1; }

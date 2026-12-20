@@ -40,9 +40,10 @@ var HikeMeet = (function () {
         else if (HikeGear.look().pack === "carrier" && at - v.ftNow > -20) { HikeSecrets3.waved(); o = { wave: true }; mine = { kind: "passer", i: i, choice: "", t: 0.25 + (performance.now() / 1000) % 1.6 }; } // the baby waves and they wave back (hidden extra 45)
       }
       var five = mine && c && c.them === "five" ? HikeChat.fiveTo(g, v.xy(v.ftNow), p, mine.t) : undefined; // the high five: where the hands meet
-      var up = HikeSecrets2.lift(i + 0.5); // the UFO takes them / Gravity off floats them; a fallen log they step over (hidden extras 12, 14, 3)
+      var up = HikeSecrets2.lift(i + 0.5) + HikeSecrets5.stomp(i); // the UFO takes them / Gravity off floats them; a fallen log they step over; stomping along to your song (hidden extras 12, 14, 3, 34)
       g.save(); g.translate(p[0], p[1]); HikeSecrets2.beam(g, up); g.translate(0, -up); if (up) g.rotate(HikeSecrets2.turn(i));
       g.scale(-0.9, 0.9); g.translate(o.dx || 0, -(o.lift || 0) - w.lift - HikeSecrets2.over(at) * v.px / 0.9);
+      HikeSecrets5.mark(g, "passer", i, 0, -40, 30, at); // tap them 3 times and they drop a snack (hidden extra 38)
       if (mine && c && c.them === "knocked") { // knocked back after the hand lands (0.55 s), then straightens up
         var k = mine.t < 0.55 ? 0 : mine.t < 0.75 ? (mine.t - 0.55) / 0.2 : Math.max(0, 1 - (mine.t - 0.75) / 0.85);
         g.rotate(-0.45 * k);
@@ -124,6 +125,7 @@ var HikeMeet = (function () {
     var opts = HikeChat.options(m.kind, m.i, m.kind === "passer" && !p.passed);
     if (m.kind === "passer") p.passed = true;
     p.meet = { kind: m.kind, i: m.i, choice: "", t0: 0 };
+    HikeSecrets4.met(m.kind); // the animals you've met come to your 46th summit party (hidden extra 33)
     /** @param {Chat} c */
     function pick(c) {
       box.remove();
