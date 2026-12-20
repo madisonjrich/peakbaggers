@@ -27,6 +27,20 @@ var HikeArt = (function () {
     }
   }
 
+  // How high the rock under the trail is at ft (px; 0 = no rock there), from the same outline rocks() draws: the Car
+  // bumps over it (js/hikecar.js).
+  var ROCK = [[-1, 0], [-0.8, 0.6], [-0.1, 0.9], [0.7, 0.55], [1, 0]];
+  /** @param {number} ft @param {number} px */
+  function rockUnder(ft, px) {
+    for (var i = Math.floor(ft / 80) - 1; i <= ft / 80 + 1; i++) {
+      if (noise(i + 0.5) > 0.2) continue;
+      var at = i * 80 + noise(i + 0.11) * 50, s = 7 + noise(i + 0.9) * 9, d = (ft - at) / s;
+      if (d <= -1 || d >= 1) continue;
+      for (var j = 1; j < ROCK.length; j++) if (d <= ROCK[j][0]) { var a = ROCK[j - 1], b = ROCK[j], f = (d - a[0]) / (b[0] - a[0]); return (a[1] + (b[1] - a[1]) * f) * s * px; }
+    }
+    return 0;
+  }
+
   /** is a rock between a and b ft from ft? (the Dirt bike's big jump, js/hikesecrets2.js) @param {number} ft @param {number} a @param {number} b */
   function rockNear(ft, a, b) {
     for (var i = Math.floor((ft + a) / 80) - 1; i <= (ft + b) / 80; i++) { var at = i * 80 + noise(i + 0.11) * 50; if (noise(i + 0.5) <= 0.2 && at - ft >= a && at - ft <= b) return true; }
@@ -292,5 +306,5 @@ var HikeArt = (function () {
     });
   }
 
-  return { places: places, lakes: lakes, signs: signs, noise: noise, zoo: [deer, chipmunk, birds, moose, bear], bear: bear, bears: bears, critters: critters, spot: spot, rocks: rocks, rockNear: rockNear, animals: animals, flags: flags };
+  return { places: places, lakes: lakes, signs: signs, noise: noise, zoo: [deer, chipmunk, birds, moose, bear], bear: bear, bears: bears, critters: critters, spot: spot, rocks: rocks, rockNear: rockNear, rockUnder: rockUnder, animals: animals, flags: flags };
 })();

@@ -140,7 +140,7 @@ var HikeDraw = (function () {
     // along the top in sparks instead of spinning
     var deckTrick = (["skate", "board", "scooter"].indexOf(md.carry) >= 0 && md.frac > 0 && md.frac < 1) || ((md.look === "blades" || md.look === "skates") && md.spin !== undefined && md.spin >= 0);
     var grind = deckTrick && HikeSecrets2.onLog(ftNow) >= 0;
-    if (grind) { md = Object.assign({}, md, { frac: -1, spin: -1 }); lift += HikeSecrets2.LOG_R * 2 * px; }
+    if (grind) { md = Object.assign({}, md, { frac: -1, spin: -1 }); if (!HikeCar.spec(md.carry)) lift += HikeSecrets2.LOG_R * 2 * px; } // a springy ride already rolls up onto the log (js/hikecar.js)
     else if (!md.carry && !md.look && me.pedal === undefined && fl < 0) lift += HikeSecrets2.over(ftNow) * px;
     if (fin >= 0) HikeCar.finale(g, fin, md.ms, [hx, hy], function (gg, sit, pose) { HikeHiker.hiker(gg, 0, pose, false, Object.assign({}, me, { sit: sit, drive: sit, wx: undefined, pedal: undefined, ski: false, shoes: undefined })); });
     else if (!heli) {
@@ -154,15 +154,22 @@ var HikeDraw = (function () {
         var seat = HikeExtras.under(g, md.carry === "slide" && md.scoot ? "scoot" : md.carry, md.ms, function (gg) { HikeHiker.hiker(gg, 0, step); });
         g.translate(seat[0], seat[1]);
       }
-      if (md.carry === "car") HikeCar.drive(g, md.ms, here.grade, function (gg) { HikeHiker.hiker(gg, 0, md.pose, false, Object.assign({}, me, { drive: true, shoes: undefined })); });
-      else if (HikeNewRides.has(md.carry)) HikeNewRides.draw(g, md.carry, md.ms, here.grade, md.frac, function (gg, o) { // scooter, dirt bike, ATV, boat, jet (js/hikenewrides.js)
+      // Rides with wheels or a board are a springy physics model (js/hikecar.js air/place): they bump over rocks and logs,
+      // jump off crests and land on their springs; drawn with no slope of their own after place() turns them
+      var again = function () { scene(c, r, step, party, mode); }, springy = !!HikeCar.spec(md.carry);
+      if (md.carry === "car") {
+        var sq = HikeCar.place(g, xy, ftNow, px, again, "car");
+        HikeCar.drive(g, md.ms, 0, function (gg) { HikeHiker.hiker(gg, 0, md.pose, false, Object.assign({}, me, { drive: true, shoes: undefined })); }, sq);
+      }
+      else if (HikeNewRides.has(md.carry)) HikeNewRides.draw(g, md.carry, md.ms, springy ? (HikeCar.place(g, xy, ftNow, px, again, md.carry), 0) : here.grade, md.frac, function (gg, o) { // scooter, dirt bike, ATV, boat, jet (js/hikenewrides.js)
         HikeHiker.hiker(gg, 0, o.pose === undefined ? md.pose : o.pose, !!o.cheer, Object.assign({}, me, { wx: undefined }, o.me || {}));
       });
       else if (HikeRides.has(md.carry)) { // the new rides (js/hikerides.js)
         // the cannon stays where you lit it, square to the trail there (owner, Dec 17 2026: "Keep the cannon locked in place")
         var rr = md.carry === "horse" ? HikeSecrets.rear() : 0; if (rr) { g.translate(-18, 0); g.rotate(-rr); g.translate(18, 0); } // the Horse rears up (hidden extra 7)
         var c0 = md.carry === "cannon" && md.span ? xy(md.span[0] * 5280) : null, c1 = c0 && md.span ? xy(md.span[0] * 5280 + 3) : null;
-        HikeRides.draw(g, md.carry, md.frac, md.ms, here.grade, md.pose, function (gg, o) {
+        var rg = springy ? (HikeCar.place(g, xy, ftNow, px, again, md.carry), 0) : here.grade;
+        HikeRides.draw(g, md.carry, md.frac, md.ms, rg, md.pose, function (gg, o) {
           var pose = o.pose === undefined ? md.pose : o.pose, dr = HikeSecrets2.drift(); // Gravity off: hat, face and hand things float off (hidden extra 14)
           var loose = dr.k > 0 ? me.gear.filter(function (id) { return dr.cats.indexOf(catOf(id)) >= 0; }) : [];
           HikeHiker.hiker(gg, 0, pose, !!o.cheer, Object.assign({}, me, { wx: undefined, gear: me.gear.filter(function (id) { return loose.indexOf(id) < 0; }) }, o.me || {}));
@@ -172,7 +179,9 @@ var HikeDraw = (function () {
       }
       else {
         var look = md.look || "", size = HikeGear.on("tiny") || md.pre === "tiny" || md.carry === "chip" ? 0.4 : HikeGear.on("giant") || md.pre === "giant" ? 2.4 : 1, moon = HikeGear.on("moonwalk") || md.pre === "moonwalk"; // picked: the look shows already (owner, Dec 17 2026)
-        g.save(); g.rotate(-Math.atan(VERT * gr / 100)); g.scale(size * HikePseudo.spin(t), size); // Tiny mode, Giant mode: shrunk or grown from the boots; Bigfoot: same body, long legs instead (js/hikehiker.js; owner, Dec 17 2026)
+        g.save();
+        if (me.pedal !== undefined && !md.uni && !(md.fall !== undefined && md.fall >= 0)) { HikeCar.place(g, xy, ftNow, px, again, "bike", size); gr = 0; } // the Bike: springy too (js/hikecar.js)
+        g.rotate(-Math.atan(VERT * gr / 100)); g.scale(size * HikePseudo.spin(t), size); // Tiny mode, Giant mode: shrunk or grown from the boots; Bigfoot: same body, long legs instead (js/hikehiker.js; owner, Dec 17 2026)
         var still = md.pre === "pogo" && look === "pogo", up0 = still ? 0 : HikeRides.lift(look, md.ms); // picked, not going: standing on the pogo stick, still
         g.translate(0, -up0 - HikeNewRides.lift(look, md.ms)); g.scale(HikeRides.twirl(look, md.spin), 1); /* skates' Trick: a 360 spin on the spot, skates and all */ HikeRides.under(g, look, md.ms, up0 + (look === "tramp" ? lift : 0)); // the trampoline stays on the trail as you bounce // pogo stick, skates, rocket flames, tailwind
         g.translate(0, -24); g.rotate(md.glide ? 0 : HikeRides.spin(look, md.ms, md.spin)); g.translate(0, 24); // coasting on skates: no lean, so both skates lie flat along the trail (owner, Dec 20 2026: "They need to both be flat against the ground even when it's not level"). Ninja flips round the hips; Speed walker's hips
