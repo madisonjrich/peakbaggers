@@ -291,7 +291,7 @@ var HikeRides = (function () {
 
   // What the speed boosts and the size switches look like, drawn on top of the hiker-frame (before or after you).
   /** pogo stick bounce height for the hiker @param {string} look @param {number} ms */
-  function lift(look, ms) { return look === "pogo" ? Math.abs(Math.sin(ms / 130)) * 22 : look === "blades" ? 7 : look === "skates" ? 5 : 0; } // skates and blades stand you on them, not in the trail
+  function lift(look, ms) { return look === "pogo" ? Math.abs(Math.sin(ms / 130)) * 22 : look === "blades" ? 5 : look === "skates" ? 5 : 0; } // skates and blades stand you on them, not in the trail (blades 7 -> 5 Dec 20 2026: wheels touch the trail)
   /** Ninja: one clean turn per Spin tap, starting and ending upright (owner, Dec 17 2026); sp = 0..1 through it, or -1
    * @param {string} look @param {number} ms @param {number} [sp] */
   function spin(look, ms, sp) { var turn = sp !== undefined && sp >= 0 ? sp * sp * (3 - 2 * sp) * Math.PI * 2 : -1;
