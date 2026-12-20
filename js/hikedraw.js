@@ -29,7 +29,7 @@ var HikeDraw = (function () {
    * a bunny hop (-1 = none), ms = a clock, meet = a slap or wave going on (js/hikemeet.js), gone = bears that gave you
    * a ride, pedal = the bike's crank angle (-1 = not biking), chase = the Angry bear is after you, ski = holding Ski,
    * finale = seconds into driving off at the end (-1 = not yet).
-   * @typedef {{ big: boolean, carry: string, frac: number, float: number, popped: boolean, pose: number, hop: number, ms: number, meet?: { kind: string, i: number, choice: string, t: number } | null, gone?: number[], pedal?: number, chase?: boolean, ski?: boolean, scoot?: boolean, look?: string, uni?: boolean, finale?: number, tween?: number, spin?: number, wheelie?: boolean, pre?: string, fall?: number, span?: number[] }} Mode */
+   * @typedef {{ big: boolean, carry: string, frac: number, float: number, popped: boolean, pose: number, hop: number, ms: number, meet?: { kind: string, i: number, choice: string, t: number } | null, gone?: number[], pedal?: number, chase?: boolean, ski?: boolean, scoot?: boolean, look?: string, uni?: boolean, finale?: number, tween?: number, spin?: number, wheelie?: boolean, pre?: string, glide?: boolean, fall?: number, span?: number[] }} Mode */
   /** @param {HTMLCanvasElement} c @param {HikeRoute} r @param {number} step @param {number} [party] @param {Mode} [mode] */
   function scene(c, r, step, party, mode) {
     var t = party === undefined || party < 0 || party >= HikeParty.S ? -1 : party;
@@ -97,6 +97,7 @@ var HikeDraw = (function () {
     if (md.ski) me.ski = true;
     if (md.tween !== undefined && md.tween >= 0) me.tween = md.tween; // Slow mode: the legs part way through a step
     if (md.look === "blades" || md.look === "skates") me.shoes = md.look; // on the feet, wherever the legs go (owner, Dec 17 2026)
+    if (md.glide && (md.spin === undefined || md.spin < 0)) me.glide = true; // coasting on skates: both feet down
     if (md.look === "pogo") me.pogo = true; // feet together on the pegs, knees still (owner, Dec 17 2026)
     var lift = fl >= 0 ? HikeBalloon.rise(fl) : t >= 0 ? HikeParty.hop(t) : md.hop >= 0 && md.hop < 0.5 ? Math.sin(Math.PI * md.hop / 0.5) * 34 : 0; // a springy bunny hop (owner: "more spring")
     // Meeting someone (js/hikemeet.js, js/hikechat.js): what you do, t seconds in
@@ -131,7 +132,7 @@ var HikeDraw = (function () {
         g.save(); g.rotate(-Math.atan(VERT * gr / 100)); g.scale(size * HikePseudo.spin(t), size); // Tiny mode, Giant mode: shrunk or grown from the boots; Bigfoot: same body, long legs instead (js/hikehiker.js; owner, Dec 17 2026)
         var still = md.pre === "pogo" && look === "pogo", up0 = still ? 0 : HikeRides.lift(look, md.ms); // picked, not going: standing on the pogo stick, still
         g.translate(0, -up0 - HikeNewRides.lift(look, md.ms)); g.scale(HikeRides.twirl(look, md.spin), 1); /* skates' Trick: a 360 spin on the spot, skates and all */ HikeRides.under(g, look, md.ms, up0 + (look === "tramp" ? lift : 0)); // the trampoline stays on the trail as you bounce // pogo stick, skates, rocket flames, tailwind
-        g.translate(0, -24); g.rotate(HikeRides.spin(look, md.ms, md.spin)); g.translate(0, 24); // Ninja flips round the hips; Speed walker's hips
+        g.translate(0, -24); g.rotate(md.glide ? 0 : HikeRides.spin(look, md.ms, md.spin)); g.translate(0, 24); // coasting on skates: no lean, so both skates lie flat along the trail (owner, Dec 20 2026: "They need to both be flat against the ground even when it's not level"). Ninja flips round the hips; Speed walker's hips
         if (moon) g.scale(-1, 1); // Moonwalk: facing back, still going forward
         if (md.fall !== undefined && md.fall >= 0) { // off the unicycle: it rolls on ahead, you tip forward onto the trail and lie there a moment
           var fk = Math.min(1, md.fall / 0.45), fk2 = fk * fk;

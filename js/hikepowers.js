@@ -128,7 +128,7 @@ var HikePowers = (function () {
       var sel0 = selected(p, HikeGear.powers().filter(function (k) { return HikeGear.ready(k); }));
       p.feet.querySelectorAll("[data-foot]").forEach(function (b) {
         b.classList.toggle("next", !dig && !!next && b.getAttribute("data-foot") === next);
-        var say = dig ? "Dig" : b.getAttribute("data-foot") === "L" ? "Left" : "Right"; // Ninja: two Spin buttons (owner, Dec 17 2026)
+        var say = dig ? "Dig" : p.deck && p.deck.held === b.getAttribute("data-foot") ? "Coast" : b.getAttribute("data-foot") === "L" ? "Left" : "Right"; // skates held: Coast (owner, Dec 20 2026). Ninja: two Spin buttons (owner, Dec 17 2026)
         var lbl = b.querySelector(".hike-lbl") || b;
         if (lbl.textContent !== say) lbl.textContent = say;
       });
@@ -497,12 +497,12 @@ var HikePowers = (function () {
     window.addEventListener("pointerup", function () { p.ski = false; }, { once: true });
   }
   // Bike (owner, Dec 12 2026: "a bike that you have to pedal but is faster than walking"): for k.secs a Pedal button
-  // replaces the step buttons; every pedal is k.mult steps.
+  // replaces the step buttons; each pedal is a step plus speed that carries over (see Bike ROLLING below).
   /** @param {Parts} p @param {Power} k */
   function pedal(p, k) {
     var c = C(), end = Date.now() + k.secs * 1000;
     begin(p.game, k.id);
-    p.pedal = { end: end, turn: 0, mult: k.mult, look: k.look || "bike", id: k.id };
+    p.pedal = { end: end, turn: 0, mult: k.mult, look: k.look || "bike", id: k.id, from: p.game.steps };
     (function tick() {
       if (!p.pedal || p.pedal.end !== end) { c.draw(p); return; } // stopped at a summit (halt)
       if (!p.scene.isConnected) { p.pedal = undefined; rest(p.game, k.id, end); c.save(p.game); return; } // left: the recharge still runs
@@ -514,18 +514,33 @@ var HikePowers = (function () {
       }
     })();
   }
-  // Bike: stop pedalling and you coast with the slope (owner, Dec 17 2026: "coast back or forward by the slope when not
-  // pedalling"), checked every 0.1 s. Claude's numbers: after 0.4 s without a pedal, 1.2 steps a second per % of grade
-  // downhill (at most 12), backwards uphill (at most 6).
+  // Bike and Unicycle ROLLING (owner, Dec 19 2026: "there should be some physics to the pedaling where you can just
+  // pedal as fast as you want but it shouldn't be any slower than walking as fast as you want. It should be slightly
+  // faster. The more you pedal, you kind of increase and coast a little bit"), checked every 0.1 s:
+  //  - every pedal is half a step at once and adds PEDAL_V steps/s of speed that carries over (up to the boards' top
+  //    speed); friction and drag slow it. If that ever leaves you behind where walking would have got you (one step a
+  //    tap since you got on, e.g. in the first second while speed builds), the pedal tops you up to it: never slower.
+  //  - while you're pedalling (a pedal in the last 0.5 s) the hill doesn't slow you, it only helps downhill: walking
+  //    isn't slowed by hills either, so the bike stays ahead of walking (about 20-30% once up to speed).
+  //  - stop pedalling and the bike coasts with the slope like the boards (real gravity, js/hikedeck.js ROLLING): rolls on,
+  //    faster downhill, stops and rolls back uphill (owner, Dec 17 2026: "coast back or forward by the slope when not
+  //    pedalling"). The unicycle can't coast: it stops quickly.
+  //  - holding a wheelie keeps you rolling forward at WHEELIE_RATE at least (owner, Dec 17 2026).
+  // PEDAL_V, BIKE and UNI_STOP are Claude's numbers.
+  var PEDAL_V = 0.45, BIKE = { fr: 0.1, drag: 0.45 }, UNI_STOP = { fr: 3, drag: 2 };
   /** @param {Parts} p */
   function coast(p) {
     var pd = p.pedal;
-    if (!pd || pd.look !== "bike" || (!pd.wheelie && performance.now() - (pd.at || 0) < 400)) return;
-    var gr = HikeSim.at(p.r, p.game.steps).grade;
-    // holding a wheelie: you keep rolling forward, uphill too (owner, Dec 17 2026: "The bike wheelie should continue to
-    // go forward"); WHEELIE_RATE steps a second, or the downhill coast if that's faster (Claude's number)
-    var rate = pd.wheelie ? Math.max(WHEELIE_RATE, -gr * 1.2) : -gr * 1.2;
-    pd.owed = (pd.owed || 0) + Math.max(-6, Math.min(12, rate)) * 0.1;
+    if (!pd) return;
+    if (held(p)) { pd.v = 0; pd.owed = 0; return; } // stopped to talk, or under an avalanche
+    var pedalling = performance.now() - (pd.at || 0) < 500;
+    var a = -HikeDeck.G * HikeSim.at(p.r, p.game.steps).grade / 100, v = pd.v || 0;
+    if (pd.look !== "bike") v = HikeDeck.speedAfter(v, 0, pedalling ? BIKE : UNI_STOP, 0.1);
+    else v = HikeDeck.speedAfter(v, pedalling ? Math.max(0, a) : a, BIKE, 0.1);
+    if (pd.wheelie) v = Math.max(v, WHEELIE_RATE);
+    if (p.game.steps <= 0 && v < 0) v = 0;
+    pd.v = v;
+    pd.owed = (pd.owed || 0) + v * 0.1;
     var k = pd.owed > 0 ? Math.floor(pd.owed) : Math.ceil(pd.owed);
     if (!k) { C().draw(p); return; }
     pd.owed -= k; if (k > 0) k = Math.min(k, room(p));
@@ -544,7 +559,9 @@ var HikePowers = (function () {
     p.pedal.turn += 1;
     var t0 = p.pedal.at = performance.now(), c = C(); // the legs go round with the cranks, smoothly (owner, Dec 17 2026: "Legs pedal")
     (function frame() { if (!p.scene.isConnected || !p.pedal) return; c.draw(p); if (performance.now() - t0 < PEDAL_MS) requestAnimationFrame(frame); })();
-    c.tap(p, p.pedal.mult);
+    p.pedal.v = Math.min(20, (p.pedal.v || 0) + PEDAL_V); // speed that carries over (see Bike ROLLING)
+    var behind = p.pedal.turn - (p.game.steps - (p.pedal.from || 0)); // walking would be this many steps further on
+    c.tap(p, Math.max(0.5, behind)); // half a step at once, or catch up with walking
   }
 
   // Balloon pack (js/hikeballoon.js): float up, zoom out, a bird pops the balloons, back down. No steps change.
@@ -579,7 +596,7 @@ var HikePowers = (function () {
     // graphic/skin/items (bunny ears). Wait until the action button is selected to trigger the animation")
     var pre = !busy(p) && !HikeGear.look().on.length && game.sel && HikeGear.powers().some(function (k) { return k.id === game.sel && HikeGear.ready(k); }) &&
       !(game.sel === "uni" && (p.fallAt || ((game.wait || {}).uni || 0) > Date.now())) ? game.sel : ""; // you fell off: no unicycle under you till it's charged again
-    return { pre: pre, deckCarry: d && dst !== "skate" ? d.look : "", trick: HikeDeck.trickAt(p), deckLook: d && dst === "skate" ? d.look : "", big: run && game.boostId === "bigfoot", chase: !!p.carry && p.carry.kind === "run", pedal: p.pedal ? (p.pedal.turn - 1 + (p.pedal.at ? Math.min(1, (performance.now() - p.pedal.at) / PEDAL_MS) : 1)) * Math.PI : -1, wheelie: !!p.pedal && !!p.pedal.wheelie, ski: !!p.ski, scoot: !!p.carry && p.carry.kind === "slide" && !sliding(p),
+    return { pre: pre, deckCarry: d && dst !== "skate" ? d.look : "", trick: HikeDeck.trickAt(p), glide: !!d && dst === "skate" && !!d.end && (!!d.held || performance.now() - (d.at || 0) > 350), deckLook: d && dst === "skate" ? d.look : "", big: run && game.boostId === "bigfoot", chase: !!p.carry && p.carry.kind === "run", pedal: p.pedal ? (p.pedal.turn - 1 + (p.pedal.at ? Math.min(1, (performance.now() - p.pedal.at) / PEDAL_MS) : 1)) * Math.PI : -1, wheelie: !!p.pedal && !!p.pedal.wheelie, ski: !!p.ski, scoot: !!p.carry && p.carry.kind === "slide" && !sliding(p),
       look: run && game.boostId ? (HikeItems.POWERS.filter(function (k) { return k.id === game.boostId; })[0] || { look: "" }).look || "" : "", uni: !!p.pedal && p.pedal.look === "uni" };
   }
 
