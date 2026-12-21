@@ -72,8 +72,13 @@ var HikeGear = (function () {
   /** DEMO only: everything unlocked (on unless switched off) */
   function all() { return (!!Data.demo && localStorage.getItem(ALL) !== "0") || HikeDev.unlockAll(); } // the demo switch, or Developer mode's
   /** Winter: Dec 21 to Mar 21 inclusive, as the 46er club counts it (CLAUDE.md "Winter 46"). DEMO can switch it on. */
+  // Winter is OFF altogether for now, snow and winter weather too (owner, Dec 21 2026: "just get rid of the winter for
+  // now until I have all the winter accessories done"). Set WINTER back to true to bring it back; the demo switch still
+  // turns it on for testing.
+  var WINTER = false;
   function winter() {
     if (Data.demo && localStorage.getItem(COLD)) return localStorage.getItem(COLD) === "1";
+    if (!WINTER) return false;
     var d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate();
     return md >= 1221 || md <= 321;
   }
