@@ -11,9 +11,8 @@ var HikeCar = (function () {
   function ease(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
 
   // The car body, wheels and steering wheel, in front of whoever sits in it. spin = wheel angle.
-  /** @param {CanvasRenderingContext2D} g @param {number} spin @param {number} [down] the body sinks this far on its springs (the wheels don't) */
-  function body(g, spin, down) {
-    g.save(); g.translate(0, down || 0);
+  /** @param {CanvasRenderingContext2D} g @param {number} spin */
+  function body(g, spin) {
     g.strokeStyle = INK; g.lineCap = "round"; g.lineJoin = "round"; g.lineWidth = 2; g.fillStyle = RED;
     g.beginPath(); g.moveTo(-38, -8); g.lineTo(-38, -23); g.lineTo(-14, -23); g.lineTo(-12, -19); g.lineTo(18, -19); // trunk, seat back, door
     g.lineTo(26, -21); g.lineTo(40, -17); g.quadraticCurveTo(44, -15, 43, -8); g.closePath(); g.fill(); g.stroke(); // hood
@@ -21,7 +20,6 @@ var HikeCar = (function () {
     g.lineWidth = 1.5; g.beginPath(); g.moveTo(10, -19); g.lineTo(5, -27); g.stroke(); // steering column
     g.beginPath(); g.ellipse(5, -27, 1.5, 4.5, 0.5, 0, Math.PI * 2); g.stroke(); // steering wheel
     g.fillStyle = "#F8BA0F"; g.beginPath(); g.arc(41, -13, 2, 0, Math.PI * 2); g.fill(); // headlight
-    g.restore();
     [-24, 26].forEach(function (x) { // wheels with spokes, turning
       g.fillStyle = INK; g.beginPath(); g.arc(x, -7, 7, 0, Math.PI * 2); g.fill();
       g.strokeStyle = PAPER; g.lineWidth = 1.2; g.beginPath();
@@ -41,126 +39,58 @@ var HikeCar = (function () {
   }
 
   // Driving (the Car Peak Power-up): you sit in the car, which tips with the slope. hiker draws you sitting.
-  /** @param {CanvasRenderingContext2D} g @param {number} ms @param {number} grade @param {(g: CanvasRenderingContext2D) => void} hiker
-   * @param {number} [sq] how far the body (and you) sink on the springs, px (the bouncing car below) */
-  function drive(g, ms, grade, hiker, sq) {
+  /** @param {CanvasRenderingContext2D} g @param {number} ms @param {number} grade @param {(g: CanvasRenderingContext2D) => void} hiker */
+  function drive(g, ms, grade, hiker) {
     g.save(); g.rotate(-Math.atan(VERT * grade / 100));
     g.scale(1.35, 1.35); // a car a bit bigger than you
     speed(g, ms, 1);
-    var down = (sq || 0) / 1.35;
-    g.save(); g.translate(-4, -8 + down); g.scale(1 / 1.35, 1 / 1.35); hiker(g); g.restore();
-    body(g, ms / 40, down);
+    g.save(); g.translate(-4, -8); g.scale(1 / 1.35, 1 / 1.35); hiker(g); g.restore();
+    body(g, ms / 40);
     g.restore();
   }
 
-  // Bumps and jumps (owner, Dec 20 2026: "Car should bump over rocks and launch off slope changes"; then, after
-  // research on Line Rider and dirt bike games, "Yes" to a real two-wheel car). Like those games, the car is a few points
-  // moved by gravity each frame (Verlet: a point keeps the speed it had last frame) and tied together: two wheels, two
-  // body points over them, a stiff frame and a SPRING (with damping) from each body point down to its wheel, the
-  // suspension. A wheel that sinks into the trail, or into a rock on it, is pushed back up on top. Jumps, bumps, bounces
-  // and landings all come out of that; nothing is scripted. The car is only ever where your steps put it: each frame its
-  // points slide along with you, so the steps (100 in 4 s) are the same as before. Everything is in px, measured up
-  // from the trailhead's height. All numbers are Claude's.
-  var G = 350, KICK = 150, SUB = 1 / 120, SPRING = 0.05, DAMP = 0.992, RIGHT = 0.3;
-  // KICK: the most upward speed the trail can give a wheel (px a second), so a rock's steep face can't fling it;
-  // SPRING: how stiff (share fixed per pass); RIGHT: past this tilt (radians off the trail) it rights itself, so it never
-  // ends up stuck on its roof
-  // Each ride with wheels (or a board) that uses this, in its own drawing's px, before any Tiny / Giant scaling
-  // (owner, Dec 20 2026: "Actually build for the other riding items first"): rear / front = the wheels' middles across,
-  // cy = their height (negative = up), r = their radius, ride = how high the body sits over them on its springs.
-  // The unicycle (one wheel, it falls over on its own), the boat, the jet and animals with legs are left out.
-  /** @typedef {{ rear: number, front: number, cy: number, r: number, ride: number }} Spec */
-  /** @type {Record<string, Spec>} */
-  var SPECS = {
-    car: { rear: -32.4, front: 35.1, cy: -9.45, r: 9.45, ride: 18 }, // the car is drawn 1.35 times bigger
-    dirtbike: { rear: -14, front: 15, cy: -7, r: 7, ride: 14 },
-    atv: { rear: -13, front: 13, cy: -7, r: 7.5, ride: 14 },
-    bike: { rear: -15, front: 18, cy: -7, r: 7, ride: 14 },
-    scooter: { rear: -10, front: 12, cy: -2.5, r: 2.5, ride: 8 },
-    skate: { rear: -9, front: 14, cy: -1, r: 2.4, ride: 6 },
-    board: { rear: -12, front: 18, cy: -3, r: 3, ride: 6 } // the snowboard: two ends of the board instead of wheels
-  };
-  /** the springy model for this ride, scaled (Tiny, Giant), or null @param {string} kind @param {number} [k] */
-  function spec(kind, k) {
-    var o = SPECS[kind]; if (!o) return null; k = k || 1;
-    return { rear: o.rear * k, front: o.front * k, cy: o.cy * k, r: o.r * k, ride: o.ride * k };
-  }
-  /** @typedef {{ x: number, y: number, ox: number, oy: number }} Pt */
-  /** @type {{ t: number, ft: number, pts: Pt[], acc: number, home: number, v: number, kind: string }} */
-  var st = { t: -1e9, ft: 0, pts: [], acc: 0, home: 0, v: 0, kind: "" };
-  var queued = false, flyingNow = false, lastAir = { x: 0, y: 0, turn: 0, sq: 0 };
-  /** @param {number} x @param {number} y @returns {Pt} */
-  function pt(x, y) { return { x: x, y: y, ox: x, oy: y }; }
-  // sticks: [a, b, rest, stiffness 0..1]: the wheels a fixed distance apart, the body the same, braced corner to corner
-  /** @type {[number, number, number, number][]} */
-  var STICKS = [];
+  // Bumps and jumps (owner, Dec 20 2026: "Car should bump over rocks and launch off slope changes"). air() is called
+  // each frame the car is drawn and keeps its own state: h = how high the car is off the trail (px), vz = how fast it
+  // is going up (px a second). On the trail it rides the slope; where the trail drops away faster than ONSET (a crest)
+  // it leaves the ground with a KICK and falls with gravity G until it lands. Each wheel rides up over a rock, so the
+  // car rocks over it, and the front wheel hitting one at speed gives a little hop. All numbers are Claude's.
+  var G = 700, ONSET = 140, KICK = 170, HOP = 90, BACK = -32, FRONT = 35, WHEEL = 9; // BACK/FRONT = the wheels, px from you; WHEEL = their radius
+  var st = { t: -1, ft: 0, h: 0, vz: 0, gv: 0, v: 0, rock: false, down: 0 }, last = { y: 0, tilt: 0 }, queued = false;
   /** @param {(ft: number) => [number, number]} xy @param {number} ft @param {number} px @param {() => void} redraw
-   * @param {string} [kind] which ride (SPECS), the Car if left out @param {number} [k] its size (Tiny 0.4, Giant 2.4)
-   * @returns {{ x: number, y: number, turn: number, sq: number }} where the middle of the wheels' hubs is from your boots on
-   * screen (px, y down), the ride's turn (radians, canvas way round) and how far the body sinks on its springs (px) */
-  function air(xy, ft, px, redraw, kind, k) {
-    var S = spec(kind || "car", k) || SPECS.car, REAR = S.rear, FRONT = S.front, WHEEL = S.r, RIDE = S.ride;
-    var now = performance.now(), zero = xy(0)[1], id = (kind || "car") + ":" + (k || 1);
-    /** trail height at f (px up from the trailhead), rocks and fallen logs included @param {number} f */
-    function ground(f) { return zero - xy(f)[1] + Math.max(HikeArt.rockUnder(f, px), HikeSecrets2.over(f) * px); }
-    /** how high a round wheel at x px rests (its bottom, px): it meets a rock's face early and rolls up it @param {number} x */
-    function under(x) {
-      var top = -1e9;
-      for (var i = -3; i <= 3; i++) { var d = WHEEL * i / 3; top = Math.max(top, ground((x + d) / px) + Math.sqrt(WHEEL * WHEEL - d * d) - WHEEL); }
-      return top;
-    }
-    var home = ft * px, dt0 = Math.min(0.05, Math.max(0, (now - st.t) / 1000));
-    if (now - st.t <= 1500 && dt0 > 0) { // steps come in whole ones (about 3 px): glide the ride along smoothly instead, or each one would kick it
-      st.v += ((ft - st.ft) * px / dt0 - st.v) * Math.min(1, dt0 * 3); // px a second, smoothed
-      st.home += st.v * dt0; st.home += (home - st.home) * Math.min(1, dt0 * 3);
-    }
-    if (now - st.t > 1500 || Math.abs(ft - st.ft) > 80 || st.pts.length < 4 || st.kind !== id) { // a new ride (or a jump in steps): sit it on the trail
-      var r0 = under(home + REAR) + WHEEL, f0 = under(home + FRONT) + WHEEL;
-      st.pts = [pt(home + REAR, r0), pt(home + FRONT, f0), pt(home + REAR, r0 + RIDE), pt(home + FRONT, f0 + RIDE)];
-      var L = FRONT - REAR, D = Math.hypot(L, RIDE);
-      STICKS = [[0, 1, L, 1], [2, 3, L, 1], [0, 3, D, 0.5], [1, 2, D, 0.5], [0, 2, RIDE, SPRING], [1, 3, RIDE, SPRING]];
-      st.acc = 0; st.t = now; st.home = home; st.v = 0; st.kind = id;
-    }
-    home = st.home;
-    var P = st.pts, dt = Math.min(0.05, (now - st.t) / 1000), n = Math.floor((st.acc + dt) / SUB);
-    st.acc = st.acc + dt - n * SUB; st.t = now; st.ft = ft;
-    var shift = (home + (REAR + FRONT) / 2 - (P[0].x + P[1].x) / 2) / Math.max(1, n); // slide along with your steps
-    for (var s = 0; s < n; s++) {
-      P.forEach(function (q) { q.x += shift; q.ox += shift; // carried along, so no sideways speed of its own
-        var vx = (q.x - q.ox) * DAMP, vy = (q.y - q.oy) * DAMP; q.ox = q.x; q.oy = q.y; q.x += vx; q.y += vy - G * SUB * SUB; });
-      for (var it = 0; it < 4; it++) {
-        STICKS.forEach(function (c) {
-          var a = P[c[0]], b = P[c[1]], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, m = (d - c[2]) / d * 0.5 * c[3];
-          a.x += dx * m; a.y += dy * m; b.x -= dx * m; b.y -= dy * m;
-        });
-        [0, 1].forEach(function (i) { var q = P[i], top = under(q.x) + WHEEL; if (q.y < top) { q.y = top; q.oy = Math.max(q.oy, q.y - KICK * SUB); } }); // wheels sit on the trail (pushed up, they keep that speed, up to KICK: that's what throws them off a crest)
-        [2, 3].forEach(function (i) { var q = P[i], top = ground(q.x / px) + 2; if (q.y < top) q.y = top; }); // the body never goes through it either
+   * @returns {{ y: number, tilt: number }} lift (px) and extra nose-down turn (radians) */
+  function air(xy, ft, px, redraw) {
+    var now = performance.now(), dt = (now - st.t) / 1000;
+    /** how high the trail is at f (px, up) @param {number} f */
+    function A(f) { return -xy(f)[1]; }
+    if (st.t >= 0 && dt < 0.008 && dt >= 0) return last; // drawn twice in one frame
+    if (st.t < 0 || dt > 0.3) { st = { t: now, ft: ft, h: 0, vz: 0, gv: 0, v: 0, rock: false, down: 0 }; dt = 0; }
+    var slope = (A(ft + 6) - A(ft - 6)) / 12, bend = ((A(ft) - A(ft - 14)) - (A(ft + 14) - A(ft))) / 196; // px up a foot; how sharply the trail tips over here
+    if (dt > 0) {
+      st.v += ((ft - st.ft) / dt - st.v) * Math.min(1, dt * 3); // ft a second, smoothed (steps come in whole ones)
+      var gv = slope * st.v, dA = A(ft) - A(st.ft);
+      if (st.h <= 0) { // on the trail
+        st.vz = gv; st.down += dt;
+        if (st.v * st.v * bend > ONSET && st.v > 20 && st.down > 0.4) { st.vz = Math.max(gv, 0) + KICK; st.h = 0.5; } // over a crest: off it goes
+      } else {
+        st.h += st.vz * dt - dA; st.vz -= G * dt;
+        if (st.h <= 0) { st.h = 0; st.vz = gv; st.down = 0; } // landed
       }
-      var ang = Math.atan2(P[1].y - P[0].y, P[1].x - P[0].x), trail = Math.atan2(xy(home / px - 10)[1] - xy(home / px + 10)[1], 20 * px), off = ang - trail;
-      if (Math.abs(off) > RIGHT) { var fix = (Math.abs(off) - RIGHT) * Math.sign(off) * 0.15, cx = (P[0].x + P[1].x) / 2, cy = (P[0].y + P[1].y) / 2;
-        P.forEach(function (q) { var x = q.x - cx, y = q.y - cy, c = Math.cos(-fix), sn = Math.sin(-fix); q.x = cx + x * c - y * sn; q.y = cy + x * sn + y * c; }); }
+      st.gv = gv;
     }
-    var mx = (P[0].x + P[1].x) / 2, my = (P[0].y + P[1].y) / 2, turn = -Math.atan2(P[1].y - P[0].y, P[1].x - P[0].x);
-    var sq = RIDE - (Math.hypot(P[2].x - P[0].x, P[2].y - P[0].y) + Math.hypot(P[3].x - P[1].x, P[3].y - P[1].y)) / 2;
-    var moving = P.some(function (q) { return Math.abs(q.y - q.oy) > 0.02; });
-    if (moving && !queued) { queued = true; requestAnimationFrame(function () { queued = false; redraw(); }); } // keep bouncing and falling after the button is let go
-    flyingNow = [0, 1].every(function (i) { return P[i].y - WHEEL - under(P[i].x) > 1; });
-    lastAir = { x: mx - home, y: -(my - (zero - xy(ft)[1])), turn: turn, sq: sq };
-    return lastAir;
+    st.t = now; st.ft = ft;
+    /** a wheel's height on whatever rock is under it (round, so it meets a rock's face before its middle does) @param {number} x */
+    function wheel(x) { var f = ft + x / px, r = WHEEL / px; return Math.max(HikeArt.rockUnder(f - r * 0.7, px), HikeArt.rockUnder(f, px), HikeArt.rockUnder(f + r * 0.7, px)); }
+    var hb = wheel(BACK), hf = wheel(FRONT);
+    if (hf > 0 && !st.rock && st.h <= 0 && st.v > 20 && st.down > 0.4) { st.vz = st.gv + HOP; st.h = 0.5; } // the front wheel hits a rock
+    st.rock = hf > 0;
+    var rocky = (hb + hf) / 2, y = Math.max(st.h, rocky);
+    var tilt = st.h > rocky ? Math.max(-0.35, Math.min(0.3, -(st.vz - st.gv) / 900)) : -Math.atan2(hf - hb, FRONT - BACK);
+    if (st.h > 0 && !queued) { queued = true; requestAnimationFrame(function () { queued = false; redraw(); }); } // keep falling after the button is let go
+    last = { y: y, tilt: tilt };
+    return last;
   }
-  /** Move g from your boots to where the ride is (air()), turned with it; draw the ride after this with no slope of its
-   * own. Returns how far its body sinks on the springs. @param {CanvasRenderingContext2D} g
-   * @param {(ft: number) => [number, number]} xy @param {number} ft @param {number} px @param {() => void} redraw @param {string} kind @param {number} [k] */
-  function place(g, xy, ft, px, redraw, kind, k) {
-    var S = spec(kind, k); if (!S) return 0;
-    var a = air(xy, ft, px, redraw, kind, k);
-    g.translate(a.x, a.y); g.rotate(a.turn); g.translate(-(S.rear + S.front) / 2, -S.cy);
-    return a.sq;
-  }
-  /** is the ride in the air? (both wheels off the trail, as last drawn) */
-  function flying() { return flyingNow; }
-  /** the last air() answer (for tests) */
-  function lastPlace() { return lastAir; }
+  /** is the car in the air? */
+  function flying() { return st.h > 0; }
 
   // The end of the hike, t seconds in: walk to the car parked at the trailhead, hop in, and speed off out of the
   // picture. at = the trailhead on screen. hiker(g, sit, pose) draws you.
@@ -214,5 +144,5 @@ var HikeCar = (function () {
     g.restore();
   }
 
-  return { S: S, drive: drive, air: air, place: place, spec: spec, flying: flying, lastPlace: lastPlace, finale: finale, chaser: chaser };
+  return { S: S, drive: drive, air: air, flying: flying, finale: finale, chaser: chaser };
 })();
