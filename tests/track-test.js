@@ -33,6 +33,7 @@ ok(T.sum([pt(0, 0, 0, 600), pt(60, 50, 0, 600, 80)]).used === 1, "a point 80 m o
 { const pk = [{ id: "a", lat: LAT, lon: LON + 1000 / KX }, { id: "b", lat: LAT + 400 / KY, lon: LON + 1000 / KX }], pts = [];
   for (let s = 0; s <= 1000; s += 5) pts.push(pt(s, s, 0, 600)); const r = T.sum(pts, pk);
   ok(r.summits.length === 1 && r.summits[0].peak === "a", "walked over one summit, passed 400 m below the other"); near((r.summits[0].at - T0) / 1000, 1000 - T.SUMMIT_R, 6, "summit time = when they arrived"); }
+{ const r = T.sum([[T0, 44.21253, -73.85393, 1240, 8, 5]], [{ id: "porter", lat: 44.2128, lon: -73.8516 }]); ok(r.summits.length === 1, "Porter counts at the high ground too, not only at the pin"); }
 // Nearest trail measures to the line, not just its corners.
 { const tr = [["Far", [LAT + 500 / KY, LON, LAT + 500 / KY, LON + 2000 / KX]], ["Near", [LAT + 30 / KY, LON, LAT + 30 / KY, LON + 2000 / KX]]];
   const n = T.nearest(LAT, LON + 1000 / KX, tr); ok(n && n.name === "Near", "nearest trail by name"); near(n.metres, 30, 0.5, "distance to the middle of a trail"); ok(T.nearest(45, -75, tr) === null, "nothing near = null"); }

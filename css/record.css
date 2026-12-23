@@ -2,7 +2,7 @@
 .rec { display: grid; gap: 10px; }
 .rec-where { margin: 0; font-size: 15px; line-height: 20px; overflow-wrap: anywhere; }
 .rec-where.bad { color: var(--danger); font-weight: 500; }
-.rec-where.top { color: var(--accent); font-weight: 500; }
+.rec-where.summit { color: var(--accent); font-weight: 500; }
 .rec-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 16px; margin: 0; }
 .rec-stat { display: flex; flex-direction: column; }
 .rec-stat dd { margin: 0; font: 400 30px/34px var(--body-font); font-variant-numeric: tabular-nums; letter-spacing: -.5px; } /* big enough to read at arm's length while walking */

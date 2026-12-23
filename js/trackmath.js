@@ -15,6 +15,12 @@ var TrackMath = (function () {
   var WINDOW = 40000;     // ms   about during a rest isn't walking. A steep scramble is about 0.45 m/s.
   var SUMMIT_R = 100;     // m from the summit coordinates counts as reached
   var ON_TRAIL = 40;      // m: this close to a mapped trail counts as on it
+  // Second spots that also count as the summit. On Dec 23 2026 all the peaks' map pins were compared with the highest
+  // ground nearby in USGS lidar heights (3DEP). Most pins are within 50 m; at these the high ground is 60 to 190 m from
+  // the pin, so both count. Porter is the odd one (188 m apart, 4,085 ft against the official 4,059): not settled.
+  /** @type {Record<string, [number, number]>} */
+  var ALSO = { gray: [44.11131, -73.93618], wright: [44.15163, -73.97952], armstrong: [44.13467, -73.84978],
+    marshall: [44.12763, -74.01323], donaldson: [44.15361, -74.21191], porter: [44.21253, -73.85393], couchsachraga: [44.09601, -74.16068] };
   var FT = 3.28084, MI = 1609.344, RAD = Math.PI / 180;
 
   /** Metres between two spots (flat-earth, good to well under 0.1% over a hike). @param {number} la1 @param {number} lo1 @param {number} la2 @param {number} lo2 */
@@ -91,7 +97,8 @@ var TrackMath = (function () {
   /** @param {TrackSum} s @param {TrackPoint} p @param {Peak[]} peaks */
   function summit(s, p, peaks) {
     peaks.forEach(function (k) {
-      var d = metres(p[1], p[2], k.lat, k.lon);
+      var d = metres(p[1], p[2], k.lat, k.lon), also = ALSO[k.id];
+      if (also) d = Math.min(d, metres(p[1], p[2], also[0], also[1]));
       if (d > SUMMIT_R) return;
       var had = s.summits.filter(function (x) { return x.peak === k.id; })[0];
       if (!had) s.summits.push({ peak: k.id, at: p[0], metres: d });

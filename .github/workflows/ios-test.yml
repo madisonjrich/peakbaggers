@@ -37,6 +37,7 @@ jobs:
           xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build -quiet
       - name: Simulated walk, with the app in the background for a minute
+        timeout-minutes: 12
         run: bash ios-app/simulate.sh ios-app/ios/App/build/Build/Products/Debug-iphonesimulator/App.app
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()

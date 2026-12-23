@@ -39,7 +39,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const page = await ctx.newPage(), errors = [];
     page.on("pageerror", e => errors.push(String(e)));
     page.on("console", m => { if (m.type() === "error" && !/ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
-    for (const screen of ["crew", "trips", "person/d-cedar", "person/d-cedar/peaks", "person/d-ash/bonus/fire-towers", "person/d-cedar/bonus/ny-county-hp", "person/d-cedar/bonus/grid", "person/d-cedar/patches", "person/d-cedar/trips", "log", "plan", "planned/demo-plan-1", "planned/demo-plan-1/meals", "map", "scoops", "hike", "hike/pick"]) {
+    for (const screen of ["crew", "trips", "person/d-cedar", "person/d-cedar/peaks", "person/d-ash/bonus/fire-towers", "person/d-cedar/bonus/ny-county-hp", "person/d-cedar/bonus/grid", "person/d-cedar/patches", "person/d-cedar/trips", "log", "record", "plan", "planned/demo-plan-1", "planned/demo-plan-1/meals", "map", "scoops", "hike", "hike/pick"]) {
       await page.goto(base + "#" + screen); await page.waitForTimeout(400);
       const wide = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
       ok(wide[0] <= wide[1], `${label} ${screen}: no sideways scrolling (${wide})`);
@@ -466,7 +466,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     ok(await page.locator(".top .log-btn").count() === 0 && await page.locator(".top h1:not(.sr-only)").count() === 0, "main screens: no title, no + up top");
     ok(await page.locator(".top.bare").evaluate(el => el.getBoundingClientRect().height < 24 && el.querySelectorAll(":scope > :not(.sr-only)").length === 0), "main screens: no visible header, just a small top gap");
     await page.locator(".tabs .log-btn").click(); await page.waitForTimeout(200);
-    ok(await page.locator(".new-menu a").count() === 4, "+ menu: four choices (Plan, Log a hike, Log another trip, Scoops; the Hiking Simulator moved to Crew)");
+    ok(await page.locator(".new-menu a").count() === 5, "+ menu: five choices (Record, Plan, Log a hike, Log another trip, Scoops; the Hiking Simulator moved to Crew)");
     await page.locator(".new-menu a", { hasText: "Log a hike" }).click(); await page.waitForTimeout(200);
     ok(/#log$/.test(page.url()) && await page.locator("#date").count() === 1 && await page.locator(".veil").count() === 0, "+ menu opens Log and closes");
     // Hiking Simulator (owner, Dec 11 2026): one tap = one step, kept on the phone, finishing earns the badge

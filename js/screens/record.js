@@ -38,7 +38,7 @@ var Record = (function () {
     var t = Tracker.hike, p = Tracker.sum.at;
     if (Tracker.problem) return h("p", { class: "rec-where bad", role: "alert" }, Tracker.problem);
     var top = Tracker.sum.summits.slice(-1)[0], pk = top && Date.now() - top.at < 3e5 ? U.peak(top.peak) : null; // for five minutes after a summit
-    if (pk) return h("p", { class: "rec-where top" }, pk.name + ", " + Number(pk.elev).toLocaleString("en-US") + " ft");
+    if (pk) return h("p", { class: "rec-where summit" }, pk.name + ", " + Number(pk.elev).toLocaleString("en-US") + " ft");
     if (t && t.state === "paused") return h("p", { class: "rec-where" }, "Paused");
     return h("p", { class: "rec-where" }, p ? whereText(p) : "Looking for GPS");
   }
