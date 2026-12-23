@@ -1,0 +1,45 @@
+# Builds the iPhone app on one of GitHub's Macs and takes it for a simulated walk over Cascade in Apple's iPhone
+# simulator. Nothing is signed or sent to Apple, and it uses the made-up demo hikers, never the live sheet.
+# It checks that points keep being saved while another app is on screen. Only a real iPhone can show the
+# locked-screen battery use and how good the GPS is under trees.
+name: Test the iPhone app
+
+on:
+  push:
+    branches-ignore: [main]
+    paths: ["ios-app/**", "js/track*.js", "js/tilestore.js", "js/screens/record.js", ".github/workflows/ios-test.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: ios-test-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  simulate:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1, pinned to an exact commit
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0, pinned to an exact commit
+        with:
+          node-version: 24
+      - name: Put the web app's files inside the iPhone app (demo hikers)
+        working-directory: ios-app
+        env: { DEMO: "1" }
+        run: npm ci && npm run sync
+      - name: Build
+        working-directory: ios-app/ios/App
+        run: |
+          xcodebuild -version
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build -quiet
+      - name: Simulated walk, with the app in the background for a minute
+        run: bash ios-app/simulate.sh ios-app/ios/App/build/Build/Products/Debug-iphonesimulator/App.app
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: simulated-walk
+          path: out/

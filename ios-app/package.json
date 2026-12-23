@@ -1,0 +1,8 @@
+{
+  "name": "peakbaggers-ios",
+  "private": true,
+  "description": "The iPhone app: the web app's own files inside an iPhone shell, plus a GPS recorder. See README.md.",
+  "scripts": { "www": "node build-www.js", "sync": "node build-www.js && cap sync ios" },
+  "dependencies": { "@capacitor/core": "9.2.1", "@capacitor/ios": "9.2.1" },
+  "devDependencies": { "@capacitor/cli": "9.2.1" }
+}

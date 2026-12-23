@@ -1,0 +1,7 @@
+{
+  "appId": "app.peakbaggers.crew",
+  "appName": "Peak Baggers",
+  "webDir": "www",
+  "backgroundColor": "#111318",
+  "ios": { "contentInset": "never", "preferredContentMode": "mobile" }
+}

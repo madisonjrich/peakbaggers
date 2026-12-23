@@ -3,3 +3,4 @@
 declare var PB_CONFIG: { API_URL: string };
 declare var Rules: typeof import("../js/rules.js");
 declare var BonusRules: typeof import("../js/bonusrules.js");
+declare var TrackMath: typeof import("../js/trackmath.js");

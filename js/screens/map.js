@@ -337,5 +337,6 @@ var MapScreen = (function () {
     var top = App.top("Map"); top.classList.add("over-map");
     return { top: top, body: body, dock: chips, after: after };
   }
-  return { view: view };
+  // The Record screen (js/screens/record.js) draws the same trails, parking and names.
+  return { view: view, trailLayer: trailLayer, parkingLayer: function (/** @type {any} */ map) { return pointLayer(decParking(map), "parking", "Trailhead parking"); }, declutter: declutter };
 })();

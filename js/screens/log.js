@@ -403,6 +403,16 @@ var Log = (function () {
     return d;
   }
 
+  // A recorded hike (js/screens/record.js) opens the Log with its date and summits filled in. A log already started and
+  // not saved is never written over: returns false and leaves it alone.
+  /** @param {DateText} date @param {string[]} peaks @returns {boolean} */
+  function fill(date, peaks) {
+    var s = Data.state;
+    if (loadDraft(s)) return false;
+    put({ me: s.me, at: Date.now(), tripId: U.newId(), newIds: {}, sel: { peaks: peaks, people: [s.me], skip: {} }, dateText: U.niceDate(date) });
+    return true;
+  }
+
   // Typing where you stayed offers the DEC lean-to and campsite names (also used on the trip card's Stayed at editor).
   function makeSiteList() {
     return h("datalist", { id: "siteList" }, (typeof LEANTOS === "undefined" ? [] : LEANTOS.concat(CAMPSITES))
@@ -415,5 +425,5 @@ var Log = (function () {
       h("p", null, "That trip isn't here. It may have been deleted, or this phone hasn't caught up yet."),
       h("a", { class: "btn wide mt", href: "#log" }, "Log a new hike")) };
   }
-  return { view: view, siteList: makeSiteList };
+  return { view: view, siteList: makeSiteList, fill: fill };
 })();

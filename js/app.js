@@ -26,7 +26,7 @@ var App = (function () {
   // hiker's page). Crew is the starting page. The yellow + sits in the middle of the bottom row and opens
   // a menu: Plan a trip, Log a hike, Log some Stewart's Scoops (owner, Dec 8 2026).
   var TABS = [["map", "Map"], ["trips", "Trips"], ["crew", "Crew"], ["scoops", "Scoops"], ["hike", "Simulator", "hike/pick"]]; // Hiking Simulator last; always opens the list of hikes (owner, Dec 11 2026)
-  var NEW = [["plan", "Plan a trip"], ["log", "Log a hike"], ["other", "Log another trip"], ["scoops", "Log some Stewart's Scoops"]]; // another trip = canoe, camping... (owner, Dec 15 2026) // Hiking Simulator moved to a button on Crew (owner, Dec 11 2026)
+  var NEW = [["record", "Record a hike"], ["plan", "Plan a trip"], ["log", "Log a hike"], ["other", "Log another trip"], ["scoops", "Log some Stewart's Scoops"]]; // another trip = canoe, camping... (owner, Dec 15 2026) // Hiking Simulator moved to a button on Crew (owner, Dec 11 2026)
 
   /** @param {string} name */
   function icon(name) {
@@ -183,7 +183,7 @@ var App = (function () {
 
   function start() {
     root = /** @type {HTMLElement} */ (document.getElementById("app"));
-    screens = { trips: Trips.view, crew: Crew.view, person: Person.view, log: Log.view, other: OtherLog.view, plan: Plan.view, planned: Planned.view, tripdoc: TripDoc.view, map: MapScreen.view, scoops: Scoops.view, hike: Hike.view };
+    screens = { trips: Trips.view, crew: Crew.view, person: Person.view, log: Log.view, other: OtherLog.view, plan: Plan.view, planned: Planned.view, tripdoc: TripDoc.view, map: MapScreen.view, record: Record.view, scoops: Scoops.view, hike: Hike.view };
     Data.load();
     // Notices wait a moment, so a screen change that comes with a save (Log goes straight to the hiker's page) can't close them.
     Data.onChange(function () { setTimeout(showNotices, 80); drawUnsent(); });
@@ -195,6 +195,7 @@ var App = (function () {
     document.addEventListener("visibilitychange", function () { if (!document.hidden) { setTimeout(unshift, 100); resumeRefresh(); } });
     window.addEventListener("pageshow", unshift);
     route();
+    Tracker.wake(); // a hike still being recorded when the app was closed (js/tracker.js)
     Data.reaskHeld(); // a "join that trip?" question left unanswered last time
     lastRefresh = Date.now();
     Data.refresh().then(route, function () { /* offline or signed out: show what we have */ });
