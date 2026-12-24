@@ -4,7 +4,7 @@
 // 2. it doesn't ask again within a minute;
 // 3. on the Log screen it does not redraw (what you typed stays).
 // Run: node tests/resume-test.js
-const { chromium, devices } = require("playwright");
+const { engine, devices } = require("./engine");
 const http = require("http"), fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..");
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2" };
@@ -22,7 +22,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } else 
 (async () => {
   await new Promise(r => server.listen(0, r));
   const base = "http://localhost:" + server.address().port + "/";
-  const browser = await chromium.launch();
+  const browser = await engine.launch();
   const demo = await browser.newPage();
   await demo.goto(base + "?demo=1");
   data = await demo.evaluate(() => JSON.parse(JSON.stringify(DEMO_DATA)));

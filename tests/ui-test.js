@@ -1,6 +1,7 @@
 // Clicks through every screen at iPhone sizes in DEMO mode and checks for errors and sideways overflow.
 // Run: node tests/ui-test.js   (starts its own little web server; screenshots go to tests/screenshots/)
-const { chromium, devices } = require("playwright");
+// Only some parts: ONLY=screens,flow node tests/ui-test.js   (names in PARTS below; parts can run side by side)
+const { engine, devices } = require("./engine");
 const http = require("http"), fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, ".."), OUT = path.join(__dirname, "screenshots");
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2" };
@@ -17,6 +18,12 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(res);
 });
 
+const PARTS = ["screens", "flow", "offline", "lists", "crew", "plan", "planpage", "small", "stress", "hold"];
+const ONLY = process.env.ONLY ? process.env.ONLY.split(",") : PARTS;
+for (const p of ONLY) if (!PARTS.includes(p)) throw new Error("No test part called " + p + ". Parts: " + PARTS.join(", "));
+/** @param {string} p */
+const part = p => ONLY.includes(p);
+
 let fails = 0;
 const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
 
@@ -32,13 +39,15 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
 (async () => {
   await new Promise(r => server.listen(0, "127.0.0.1", r));
   const port = server.address().port, base = `http://127.0.0.1:${port}/index.html`;
-  const browser = await chromium.launch();
-  for (const [label, dev] of [["iphone-se", devices["iPhone SE"]], ["iphone-15", devices["iPhone 15"]], ["iphone-15-pro-max", devices["iPhone 15 Pro Max"]]]) {
+  const browser = await engine.launch();
+  if (part("screens")) for (const [label, dev] of [["iphone-se", devices["iPhone SE"]], ["iphone-15", devices["iPhone 15"]], ["iphone-15-pro-max", devices["iPhone 15 Pro Max"]]]) {
     const ctx = await browser.newContext({ ...dev });
-    await ctx.route(/opentopomap|nationalmap/, r => r.abort()); // no map tiles in tests (works like no signal)
+    await ctx.route(/opentopomap|nationalmap|open-meteo/, r => r.abort()); // no map tiles or weather in tests (works like no signal)
     const page = await ctx.newPage(), errors = [];
     page.on("pageerror", e => errors.push(String(e)));
-    page.on("console", m => { if (m.type() === "error" && !/ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
+    // A file that didn't load counts as an error, except outside services and img/private/ (never in the repo, so missing here on purpose).
+    const mayBeMissing = u => /^https?:/.test(u) && (!u.startsWith(`http://127.0.0.1:${port}/`) || u.includes("/img/private/"));
+    page.on("console", m => { if (m.type() === "error" && !/ERR_FAILED|net::/.test(m.text()) && !mayBeMissing(m.location().url)) errors.push(m.text() + " " + m.location().url); });
     for (const screen of ["crew", "trips", "person/d-cedar", "person/d-cedar/peaks", "person/d-ash/bonus/fire-towers", "person/d-cedar/bonus/ny-county-hp", "person/d-cedar/bonus/grid", "person/d-cedar/patches", "person/d-cedar/trips", "log", "plan", "planned/demo-plan-1", "planned/demo-plan-1/meals", "map", "scoops", "hike", "hike/pick"]) {
       await page.goto(base + "#" + screen); await page.waitForTimeout(400);
       const wide = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
@@ -54,6 +63,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
   }
 
   // A full flow on one phone: log a hike, catch a duplicate, rate a flavor, check the count moved.
+  if (part("flow")) { // (not indented, so the lines below keep their history)
   const ctx = await browser.newContext({ ...devices["iPhone 15"] });
   const page = await ctx.newPage(), errors = [];
   page.on("pageerror", e => errors.push(String(e)));
@@ -176,10 +186,10 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
   const tg = await page.evaluate(() => ({ g: TrailUse.guess(["marcy"]), s: TrailUse.forTrip({ id: "x", trails: "Phelps Trail | Klondike Notch Trail" }) }));
   ok(tg.g.indexOf("Van Hoevenberg Trail To Marcy") >= 0 && tg.s.join() === "Phelps Trail,Klondike Notch Trail", "trails: guess from summits, saved list wins");
   ok(errors.length === 0, "flow: no script errors " + errors.join(" | "));
-
+  }
 
   // --- The service worker installs, takes over, and copies every file in its list ---
-  {
+  if (part("offline")) {
     const ctx = await browser.newContext({ ...devices["iPhone 15"] });
     const page = await ctx.newPage();
     await page.goto(base);
@@ -209,7 +219,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
   }
 
   // --- Taste-review changes: hiker tabs, trip list sort/filter, scoops rows, map shows bagged peaks only ---
-  {
+  if (part("lists")) {
     const ctx = await browser.newContext({ ...devices["iPhone 15"] });
     await ctx.route(/opentopomap|nationalmap/, r => r.abort());
     const page = await ctx.newPage(), errors = [];
@@ -289,7 +299,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
   }
 
   // --- Crew (home, owner's layout Dec 8 2026): tiles two across; Trips tab; peak cards on a hiker's Peaks page; + menu ---
-  {
+  if (part("crew")) {
     const ctx = await browser.newContext({ ...devices["iPhone 15"] });
     await ctx.route(/opentopomap|nationalmap/, r => r.abort());
     const page = await ctx.newPage(), errors = [];
@@ -698,7 +708,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
   }
 
   // --- Plan a trip (owner, Dec 9 2026, round 19): days, single peaks + whole groups, saved as an "Upcoming" trip that starts a log ---
-  {
+  if (part("plan")) {
     const ctx = await browser.newContext({ ...devices["iPhone 15"] });
     await ctx.route(/opentopomap|nationalmap|open-meteo/, r => r.abort());
     const page = await ctx.newPage(), errors = [];
@@ -748,7 +758,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
   }
 
   // --- Plan page and Crew line (owner, Dec 10 2026): links only; the trip doc holds the rest ---
-  {
+  if (part("planpage")) {
     const ctx = await browser.newContext({ ...devices["iPhone 15"] });
     await ctx.route(/opentopomap|nationalmap|archive-api\.open-meteo|exactdn/, r => r.abort());
     // A stand-in forecast answer: one sunny day per day asked for (the cloud can't reach Open-Meteo).
@@ -821,7 +831,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
   }
 
   // --- The Juice look on the smallest iPhone: every screen fits and has no script errors ---
-  {
+  if (part("small")) {
     const ctx = await browser.newContext({ ...devices["iPhone SE"] });
     await ctx.route(/opentopomap|nationalmap/, r => r.abort());
     const page = await ctx.newPage(), errors = [];
@@ -850,7 +860,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
   }
 
   // --- Stress: smallest phone (320 px), very long names, 20 hikers ---
-  {
+  if (part("stress")) {
     const ctx = await browser.newContext({ ...devices["iPhone SE"], viewport: { width: 320, height: 568 } });
     await ctx.route(/opentopomap|nationalmap/, r => r.abort());
     const page = await ctx.newPage(), errors = [];
@@ -908,7 +918,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
 
   // A press-and-hold edit on a trip card shows on the list behind it at once (owner, Dec 16 2026: a new trip
   // nickname didn't show on the trip button until something else redrew the screen).
-  {
+  if (part("hold")) {
     const ctx = await browser.newContext({ ...devices["iPhone 15"] });
     const page = await ctx.newPage(), errors = [];
     page.on("pageerror", e => errors.push(String(e)));

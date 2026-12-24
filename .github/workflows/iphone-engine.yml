@@ -1,0 +1,54 @@
+# Runs the app's screen tests in WebKit, Apple's browser engine (Safari's, and what Chrome on an iPhone normally uses).
+# The other tests run in Chrome's engine, which can't show iPhone-only problems. This is still not a real iPhone:
+# no home-screen app, no status bar, no real touch feel.
+# It runs on a Mac because Playwright's own guide says WebKit on a Mac is closest to Safari
+# (https://playwright.dev/docs/browsers). GitHub's standard Macs are free for public repos.
+# Uses only the made-up demo crew and no secrets. A red X here blocks nothing: read the log, then decide.
+name: iPhone engine tests
+
+on:
+  push:
+    paths: ["index.html", "sw.js", "manifest.json", "js/**", "css/**", "data/**", "vendor/**", "fonts/**", "tests/**", "package*.json", ".github/workflows/iphone-engine.yml"]
+  workflow_dispatch: # a "Run workflow" button on the Actions tab
+
+# A newer push to the same branch replaces a run that is still going.
+concurrency:
+  group: iphone-engine-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  webkit:
+    name: WebKit (${{ matrix.name }})
+    runs-on: macos-26
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false # one part failing doesn't hide what the others find
+      matrix:
+        include:
+          - { name: "screens, lists, offline", run: "ONLY=screens,flow,offline,lists node tests/ui-test.js" }
+          - { name: "crew, hiker pages, simulator", run: "ONLY=crew node tests/ui-test.js" }
+          - { name: "plans, small phones", run: "ONLY=plan,planpage,small,stress,hold node tests/ui-test.js" }
+          - { name: "coming back to the app", run: "node tests/resume-test.js" }
+    env:
+      ENGINE: webkit
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1, pinned to an exact commit
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0, pinned to an exact commit
+        with:
+          node-version: 22
+
+      # Same Playwright version as the Claude cloud machines, so both engines are driven the same way.
+      - name: Install the test tools and WebKit
+        run: |
+          npm ci
+          npm install --no-save playwright@1.63.0
+          npx playwright install webkit
+
+      - name: Run the tests
+        run: ${{ matrix.run }}
