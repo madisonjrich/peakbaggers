@@ -21,17 +21,14 @@ permissions:
 
 jobs:
   webkit:
-    name: WebKit (${{ matrix.name }})
-    runs-on: macos-26
-    timeout-minutes: 20
+    name: WebKit (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
     strategy:
-      fail-fast: false # one part failing doesn't hide what the others find
+      fail-fast: false # one machine failing doesn't hide what the other finds
       matrix:
-        include:
-          - { name: "screens, lists, offline", run: "ONLY=screens,flow,offline,lists node tests/ui-test.js" }
-          - { name: "crew, hiker pages, simulator", run: "ONLY=crew node tests/ui-test.js" }
-          - { name: "plans, small phones", run: "ONLY=plan,planpage,small,stress,hold node tests/ui-test.js" }
-          - { name: "coming back to the app", run: "node tests/resume-test.js" }
+        # The Mac is the closer match, but a free one can take a while to come up. Linux usually starts within seconds.
+        os: [macos-26, ubuntu-24.04]
     env:
       ENGINE: webkit
     steps:
@@ -48,7 +45,14 @@ jobs:
         run: |
           npm ci
           npm install --no-save playwright@1.63.0
-          npx playwright install webkit
+          npx playwright install --with-deps webkit
 
+      # Every part runs even if an earlier one fails, so one run shows everything.
       - name: Run the tests
-        run: ${{ matrix.run }}
+        run: |
+          bad=0
+          for part in screens flow offline lists crew plan planpage small stress hold; do
+            echo "== $part"; ONLY=$part node tests/ui-test.js || bad=1
+          done
+          echo "== coming back to the app"; node tests/resume-test.js || bad=1
+          exit $bad
