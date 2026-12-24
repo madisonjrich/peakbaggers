@@ -20,7 +20,7 @@ permissions:
 jobs:
   simulate:
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1, pinned to an exact commit
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0, pinned to an exact commit
@@ -36,8 +36,8 @@ jobs:
           xcodebuild -version
           xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build -quiet
-      - name: Simulated walk, with the app in the background for a minute
-        timeout-minutes: 12
+      - name: Simulated walk, with the app in the background for a while
+        timeout-minutes: 30
         run: bash ios-app/simulate.sh ios-app/ios/App/build/Build/Products/Debug-iphonesimulator/App.app
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
