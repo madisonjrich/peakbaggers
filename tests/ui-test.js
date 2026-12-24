@@ -40,6 +40,10 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
   await new Promise(r => server.listen(0, "127.0.0.1", r));
   const port = server.address().port, base = `http://127.0.0.1:${port}/index.html`;
   const browser = await engine.launch();
+  // Collects script errors. WebKit also reports a weather request that got no answer, or was cut off by leaving the page, as an
+  // error, although the app handles it (the weather is just left out: tripcard.js, stats.js). Only that message is skipped.
+  /** @param {string[]} errors */
+  const note = errors => e => { if (!/open-meteo.*due to access control checks/.test(String(e))) errors.push(String(e)); };
   // Every pretend phone starts with no weather service (works like no signal), so a busy or slow outside service can't fail a test.
   // Tests about the weather put their own stand-in answers on top.
   /** @param {object} options */
@@ -52,7 +56,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const ctx = await newPhone({ ...dev });
     await ctx.route(/opentopomap|nationalmap/, r => r.abort()); // no map tiles in tests (works like no signal)
     const page = await ctx.newPage(), errors = [];
-    page.on("pageerror", e => errors.push(String(e)));
+    page.on("pageerror", note(errors));
     // A file that didn't load counts as an error, except outside services and img/private/ (never in the repo, so missing here on purpose).
     const mayBeMissing = u => /^https?:/.test(u) && (!u.startsWith(`http://127.0.0.1:${port}/`) || u.includes("/img/private/"));
     page.on("console", m => { if (m.type() === "error" && !/ERR_FAILED|net::/.test(m.text()) && !mayBeMissing(m.location().url)) errors.push(m.text() + " " + m.location().url); });
@@ -74,7 +78,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
   if (part("flow")) { // (not indented, so the lines below keep their history)
   const ctx = await newPhone({ ...devices["iPhone 15"] });
   const page = await ctx.newPage(), errors = [];
-  page.on("pageerror", e => errors.push(String(e)));
+  page.on("pageerror", note(errors));
   await page.goto(base + "#person/d-fern"); await page.waitForTimeout(300);
   const before = await page.locator(".big-count").innerText();
   await page.evaluate(() => { localStorage.clear(); });
@@ -231,7 +235,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const ctx = await newPhone({ ...devices["iPhone 15"] });
     await ctx.route(/opentopomap|nationalmap/, r => r.abort());
     const page = await ctx.newPage(), errors = [];
-    page.on("pageerror", e => errors.push(String(e)));
+    page.on("pageerror", note(errors));
     await page.goto(base); await page.evaluate(() => localStorage.clear());
     ok(await page.locator("nav.tabs a").count() === 5 && await page.locator("nav.tabs > :nth-child(3).log-btn").count() === 1, "5 bottom tabs (Simulator last, owner Dec 11 2026) and the + third");
     await page.goto(base + "#person/d-ash"); await page.reload(); await page.waitForTimeout(200);
@@ -311,7 +315,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const ctx = await newPhone({ ...devices["iPhone 15"] });
     await ctx.route(/opentopomap|nationalmap/, r => r.abort());
     const page = await ctx.newPage(), errors = [];
-    page.on("pageerror", e => errors.push(String(e)));
+    page.on("pageerror", note(errors));
     await page.goto(base); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(300);
     ok(await page.locator(".crew-tile").count() === await page.evaluate(() => App.hikers().length), "home is Crew: one tile per hiker");
     const cols = await page.locator(".crew-tile").evaluateAll(ts => new Set(ts.map(t => Math.round(t.getBoundingClientRect().left))).size);
@@ -720,7 +724,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const ctx = await newPhone({ ...devices["iPhone 15"] });
     await ctx.route(/opentopomap|nationalmap|open-meteo/, r => r.abort());
     const page = await ctx.newPage(), errors = [];
-    page.on("pageerror", e => errors.push(String(e)));
+    page.on("pageerror", note(errors));
     page.on("dialog", d => d.accept());
     await page.goto(base); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(300);
     await page.goto(base + "#plan"); await page.waitForTimeout(300);
@@ -778,7 +782,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
         precipitation_sum: fill(0), snowfall_sum: fill(0), wind_speed_10m_max: fill(12), wind_gusts_10m_max: fill(25) } }) });
     });
     const page = await ctx.newPage(), errors = [];
-    page.on("pageerror", e => errors.push(String(e)));
+    page.on("pageerror", note(errors));
     await page.goto(base); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(300);
     await page.goto(base + "#planned/demo-plan-1"); await page.waitForTimeout(250);
     const links = await page.locator(".planned a.plan-line").evaluateAll(as => as.map(a => a.href));
@@ -843,7 +847,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const ctx = await newPhone({ ...devices["iPhone SE"] });
     await ctx.route(/opentopomap|nationalmap/, r => r.abort());
     const page = await ctx.newPage(), errors = [];
-    page.on("pageerror", e => errors.push(String(e)));
+    page.on("pageerror", note(errors));
     await page.goto(base); await page.evaluate(() => localStorage.clear());
     for (const screen of ["peaks", "crew", "person/d-cedar", "person/d-cedar/stats", "person/d-cedar/trips", "log", "map", "scoops", "hike", "hike/pick"]) {
       await page.goto(base + "#" + screen); await page.reload(); await page.waitForTimeout(150);
@@ -872,7 +876,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
     const ctx = await newPhone({ ...devices["iPhone SE"], viewport: { width: 320, height: 568 } });
     await ctx.route(/opentopomap|nationalmap/, r => r.abort());
     const page = await ctx.newPage(), errors = [];
-    page.on("pageerror", e => errors.push(String(e)));
+    page.on("pageerror", note(errors));
     await page.goto(base); await page.evaluate(() => {
       const s = JSON.parse(JSON.stringify(DEMO_DATA));
       s.people[0].trail = "Supercalifragilisticexpialidocious12345";
@@ -929,7 +933,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
   if (part("hold")) {
     const ctx = await newPhone({ ...devices["iPhone 15"] });
     const page = await ctx.newPage(), errors = [];
-    page.on("pageerror", e => errors.push(String(e)));
+    page.on("pageerror", note(errors));
     await page.goto(base + "#trips"); await page.evaluate(() => { localStorage.clear(); }); await page.reload(); await page.waitForTimeout(400);
     await page.locator(".trip-tile", { hasText: "Big Slide Energy" }).click(); await page.waitForTimeout(300); // a past trip (the first tile is an upcoming plan)
     const title = page.locator(".trip-sheet h2").first(), box = await title.boundingBox();
