@@ -111,6 +111,7 @@ var Record = (function () {
       } }, "Delete");
       row.appendChild(h("h3", null, name));
       row.appendChild(h("p", null, U.niceDate(day(t.start)) + " · " + miles(s.metres) + " mi · " + feet(s.up) + " ft · " + clock(s.last - s.first)));
+      if (t.battery) row.appendChild(h("p", null, "Battery: " + t.battery.percent + "% in " + clock(t.battery.time)));
       row.appendChild(h("div", { class: "rec-btns" },
         h("button", { type: "button", class: "btn light", onclick: function () { share(name + " " + day(t.start), pts); } }, "Share"),
         h("button", { type: "button", class: "btn light", onclick: function () { close(); toLog(t.start, tops); } }, "Log it"), del));

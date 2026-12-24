@@ -43,5 +43,7 @@ ok(T.sum([pt(0, 0, 0, 600), pt(60, 50, 0, 600, 80)]).used === 1, "a point 80 m o
 for (const [d, want] of [["2026-01-15", "21:42:52"], ["2026-06-22", "00:42:45"], ["2026-12-21", "21:19:42"], ["2026-03-20", "23:08:05"], ["2026-10-10", "22:20:05"]]) {
   const local = d === "2026-06-22" ? "2026-06-21" : d; near(T.sunset(Date.parse(local + "T16:00:00Z"), 44.18, -73.96) / 6e4, Date.parse(d + "T" + want + "Z") / 6e4, 1.5, "sunset " + local + ", minutes"); }
 // Speed: a 14-hour hike must recount fast enough not to freeze the phone.
+{ const H = 36e5, use = T.battery([[0, 90, 0, 0, 2], [H, 87, 0, 0, 0], [2 * H, 84, 0, 0, 1], [5 * H, 70, 0, 0, 2], [6 * H, 68, 0, 0, 0], [7 * H, 80, 1, 0, 0], [8 * H, 79, 0, 0, 0], [9 * H, 77, 0, 0, 1]]);
+  ok(use && use.percent === 10 && use.time === 4 * H, "battery: pauses and charging are left out"); ok(T.battery([[0, 90, 0, 0, 2], [H / 2, 89, 0, 0, 1]]) === null, "battery: under an hour says nothing"); }
 { const pts = []; for (let s = 0; s < 50400; s += 4) pts.push(pt(s, s * .4, 0, 600)); const t = Date.now(); T.sum(pts, []); ok(Date.now() - t < 500, "14-hour hike recounts in under half a second"); }
 console.log(fails ? fails + " FAILED" : "ALL GOOD (track)"); process.exit(fails ? 1 : 0);

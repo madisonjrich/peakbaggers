@@ -109,6 +109,10 @@ var Tracker = (function () {
     if (!h) return Promise.resolve(null);
     var done = h;
     return source().stop().then(function () { // the recorder hands over its last points before it stops
+      return keep ? source().battery(done.id).catch(function () { return []; }) : []; // only a measurement, never stops a save
+    }).then(function (lines) {
+      var use = TrackMath.battery(lines);
+      if (use) done.battery = use;
       done.state = "done"; done.end = Date.now();
       return keep ? saveHike() : remove(done.id);
     }).then(function () { hike = null; points = []; sum = TrackMath.begin(); changed(); return keep ? done : null; });

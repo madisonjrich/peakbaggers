@@ -142,6 +142,18 @@ var TrackMath = (function () {
     return (tr + w / 360 + 10957.5) * 864e5;
   }
 
+  /** Battery used while recording, leaving out pauses and time plugged in. null if there's under an hour to go on.
+   * @param {BatteryLine[]} lines @returns {BatteryUse | null} */
+  function battery(lines) {
+    var percent = 0, time = 0;
+    for (var i = 1; i < lines.length; i++) {
+      var a = lines[i - 1], b = lines[i];
+      if (a[4] === 1 || b[4] === 2 || a[2] || b[2] || b[1] > a[1]) continue;
+      percent += a[1] - b[1]; time += b[0] - a[0];
+    }
+    return time >= 3600000 ? { percent: percent, time: time } : null;
+  }
+
   /** The hike as a GPX file, the format every other hiking app reads. @param {string} name @param {(TrackPoint | null)[]} pts */
   function gpx(name, pts) {
     var esc = name.replace(/[&<>"]/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; });
@@ -153,6 +165,6 @@ var TrackMath = (function () {
     return out + "</trkseg></trk>\n</gpx>\n";
   }
 
-  return { begin: begin, add: add, breakLine: breakLine, sum: sum, metres: metres, nearest: nearest, sunset: sunset, gpx: gpx, FT: FT, MI: MI, ON_TRAIL: ON_TRAIL, SUMMIT_R: SUMMIT_R };
+  return { begin: begin, add: add, breakLine: breakLine, sum: sum, metres: metres, nearest: nearest, sunset: sunset, gpx: gpx, battery: battery, FT: FT, MI: MI, ON_TRAIL: ON_TRAIL, SUMMIT_R: SUMMIT_R };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = TrackMath; // for the tests (Node)

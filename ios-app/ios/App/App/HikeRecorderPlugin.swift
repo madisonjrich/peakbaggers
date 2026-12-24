@@ -11,7 +11,8 @@ public class HikeRecorderPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "start", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "pause", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "stop", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "read", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "read", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "battery", returnType: CAPPluginReturnPromise)
     ]
 
     override public func load() {
@@ -33,6 +34,11 @@ public class HikeRecorderPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func pause(_ call: CAPPluginCall) { DispatchQueue.main.async { HikeRecorder.shared.pause(); call.resolve() } }
     @objc func stop(_ call: CAPPluginCall) { DispatchQueue.main.async { HikeRecorder.shared.stop(); call.resolve() } }
+
+    @objc func battery(_ call: CAPPluginCall) {
+        guard let id = call.getString("id") else { return call.reject("No hike id") }
+        DispatchQueue.main.async { call.resolve(["lines": HikeRecorder.batteryLines(id)]) }
+    }
 
     @objc func read(_ call: CAPPluginCall) {
         guard let id = call.getString("id") else { return call.reject("No hike id") }

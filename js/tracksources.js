@@ -34,7 +34,8 @@ var TrackSources = (function () {
         return rec.start({ id: id }).then(read);
       },
       pause: function () { return rec.pause().then(read); },
-      stop: function () { return rec.stop().then(read).then(function () { id = ""; next = 0; }); }
+      stop: function () { return rec.stop().then(read).then(function () { id = ""; next = 0; }); },
+      battery: function (hikeId) { return rec.battery({ id: hikeId }).then(function (r) { return r.lines; }); }
     };
   }
 
@@ -69,7 +70,8 @@ var TrackSources = (function () {
         stayOn();
         return Promise.resolve();
       },
-      pause: off, stop: off
+      pause: off, stop: off,
+      battery: function () { return Promise.resolve([]); } // web pages on iPhones can't see the battery
     };
   }
   return { native: native, web: web };

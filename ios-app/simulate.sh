@@ -34,5 +34,5 @@ inside = [p for p in pts if away + 5 <= p[0] / 1000 <= back - 2]
 times = [away + 5] + [p[0] / 1000 for p in inside] + [back - 2]
 hole = max(b - a for a, b in zip(times, times[1:]))
 print(f"{len(pts)} points, {len(rows) - len(pts)} gaps marked; {len(inside)} saved in the 90 seconds another app was open; longest wait {hole:.1f} s")
-if len(inside) < 40 or hole > 10: sys.exit("FAIL: the recording stopped in the background")
+if len(inside) < 20 or hole > 10: sys.exit("FAIL: the recording stopped in the background")
 PY

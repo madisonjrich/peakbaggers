@@ -1,5 +1,6 @@
 import CoreLocation
 import Foundation
+import UIKit
 
 // HIKE RECORDER: asks the iPhone for GPS points and writes each one to a file the moment it arrives. It keeps working
 // with the screen locked and with no signal, and it doesn't need the app's screens to be awake, which saves battery.
@@ -18,13 +19,17 @@ final class HikeRecorder: NSObject, CLLocationManagerDelegate {
     private var hike: String?
     private var startedAt = Date.distantPast
     private var asked: ((String?) -> Void)?
+    private var battery: (level: Float, charging: Bool, saver: Bool)?
 
     override private init() {
         super.init()
         gps.delegate = self
         gps.activityType = .fitness
         gps.desiredAccuracy = kCLLocationAccuracyBest
-        gps.distanceFilter = 5 // metres: no new point until you've moved, so a long lunch doesn't fill the file
+        // metres: no new point until you've moved this far, about every 11 seconds at 2 mph. In a simulated hike 10 m woke the
+        // app half as often as 5 m, and the distance and climb came out closer to the truth. It isn't known to rest the GPS
+        // chip itself: Apple only promises that for lower accuracy or a full stop.
+        gps.distanceFilter = 10
         // The phone may otherwise stop by itself during a long rest, and could only start again if the app was opened.
         gps.pausesLocationUpdatesAutomatically = false
     }
@@ -64,6 +69,9 @@ final class HikeRecorder: NSObject, CLLocationManagerDelegate {
             return "This phone couldn't save the hike: \(error.localizedDescription)"
         }
         startedAt = Date()
+        UIDevice.current.isBatteryMonitoringEnabled = true
+        battery = nil
+        noteBattery(mark: 2)
         gps.allowsBackgroundLocationUpdates = true
         gps.showsBackgroundLocationIndicator = true // the phone shows that location is in use
         gps.startUpdatingLocation()
@@ -74,10 +82,14 @@ final class HikeRecorder: NSObject, CLLocationManagerDelegate {
     func pause() {
         guard file != nil else { return }
         write("[]")
+        noteBattery(mark: 1)
         close()
     }
 
-    func stop() { close() }
+    func stop() {
+        if file != nil { noteBattery(mark: 1) }
+        close()
+    }
 
     private func close() {
         gps.stopUpdatingLocation()
@@ -99,7 +111,7 @@ final class HikeRecorder: NSObject, CLLocationManagerDelegate {
             wrote = write("[\(t),\(Self.num(c.latitude, 6)),\(Self.num(c.longitude, 6)),\(high ? Self.num(l.altitude, 1) : "null"),"
                 + "\(Self.num(l.horizontalAccuracy, 1)),\(high ? Self.num(l.verticalAccuracy, 1) : "null")]") || wrote
         }
-        if wrote { onPoint?() }
+        if wrote { noteBattery(); onPoint?() }
     }
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
@@ -131,6 +143,34 @@ final class HikeRecorder: NSObject, CLLocationManagerDelegate {
         let tail = String(decoding: try f.readToEnd() ?? Data(), as: UTF8.self)
         if !tail.hasSuffix("\n") { write("") }
         if !tail.hasSuffix("[]\n") { write("[]") }
+    }
+
+    // MARK: Battery
+
+    /// Writes the phone's battery level beside the hike each time it changes, so real hikes show what recording costs.
+    /// One line: [time in ms, percent, 1 if plugged in, 1 if Low Power Mode is on, 1 if recording stops here or 2 if it starts here].
+    private func noteBattery(mark: Int = 0) {
+        let d = UIDevice.current
+        guard let hike, d.batteryLevel >= 0 else { return } // the simulator has no battery
+        let now = (level: d.batteryLevel, charging: d.batteryState == .charging || d.batteryState == .full, saver: ProcessInfo.processInfo.isLowPowerModeEnabled)
+        if mark == 0, let b = battery, b == now { return }
+        battery = now
+        let line = "[\(Int64(Date().timeIntervalSince1970 * 1000)),\(Int((now.level * 100).rounded())),\(now.charging ? 1 : 0),\(now.saver ? 1 : 0),\(mark)]\n"
+        // Only a measurement: if it can't be saved, the hike itself carries on.
+        guard let url = try? Self.url(hike + "-battery") else { return }
+        if !FileManager.default.fileExists(atPath: url.path) {
+            try? Data().write(to: url, options: .completeFileProtectionUntilFirstUserAuthentication)
+        }
+        guard let f = try? FileHandle(forWritingTo: url) else { return }
+        _ = try? f.seekToEnd()
+        try? f.write(contentsOf: Data(line.utf8))
+        try? f.close()
+    }
+
+    static func batteryLines(_ id: String) -> [[Any]] {
+        guard let url = try? url(id + "-battery"), let data = try? Data(contentsOf: url) else { return [] }
+        return String(decoding: data, as: UTF8.self).split(separator: "\n")
+            .compactMap { (try? JSONSerialization.jsonObject(with: Data($0.utf8))) as? [Any] }
     }
 
     /// Lines from number `from` on. A line that can't be read counts as a gap, so the numbering never shifts.
