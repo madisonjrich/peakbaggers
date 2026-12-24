@@ -41,7 +41,7 @@ the repo; js/data.js is the only backend door so Option C stays possible; no pai
 - Keep README.md's file map and decisions log current with every change.
 - Values typed by users are always escaped (textContent / escapeHTML), never inserted as raw HTML.
 - Test at iPhone size with Playwright before saying something works.
-- After pushing, check the "iPhone engine tests" run for your commit too (WebKit on a GitHub Mac, .github/workflows/iphone-engine.yml;
+- After pushing, check the "iPhone engine tests" run for your commit too (WebKit on a GitHub Mac + Linux, .github/workflows/iphone-engine.yml;
   read it with `gh api repos/madisonjrich/peakbaggers/commits/<sha>/check-runs`). WebKit can't be installed on the cloud machine. New screen tests use tests/engine.js.
 - Map: Leaflet. Default background is the USGS topo map (owner, Dec 11 2026; aerial and OpenTopoMap are in the layer menu; all public domain except OpenTopoMap CC-BY-SA); trails/parking/lean-tos are NY DEC data in data/trails.js (rebuild with tools/build-trails.py). Show attribution.
 - Corners: the Juice look is rounded on purpose (owner, Dec 8 2026). The older square-cornered skins were removed Dec 11 2026.

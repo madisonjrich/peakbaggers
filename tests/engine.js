@@ -1,5 +1,5 @@
 // Which browser engine the screen tests run in. Chrome's engine (Chromium) unless ENGINE says otherwise:
-//   ENGINE=webkit node tests/ui-test.js   -> Apple's engine, the one iPhones use (GitHub runs this on a Mac after
+//   ENGINE=webkit node tests/ui-test.js   -> Apple's engine, the one iPhones use (GitHub runs this after
 //   every push, see .github/workflows/iphone-engine.yml; the Claude cloud machines only have Chromium).
 const playwright = require("playwright");
 const name = process.env.ENGINE || "chromium";
