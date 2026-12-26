@@ -15,6 +15,8 @@ const cfg = (hostname, protocol) => { const c = { location: { hostname, protocol
 const live = cfg("madisonjrich.github.io", "https:");
 ok(/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(live), "the crew's site gets the live server");
 ok(cfg("localhost", "capacitor:") === live, "the iPhone app gets the live server");
+const test = cfg("peakbaggers-test.example.workers.dev", "https:");
+ok(test === "" || /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(test), "the TEST address looks right");
 for (const h of ["peakbaggers-test.example.workers.dev", "localhost", "127.0.0.1", "madisonjrich.github.io.evil.com"]) ok(cfg(h, "https:") !== live, h + " never gets the live server");
 
 const server = http.createServer((req, res) => {
@@ -29,7 +31,7 @@ const server = http.createServer((req, res) => {
   page.on("request", r => { if (/script\.google/.test(r.url())) google.push(r.url()); });
   await ctx.route(/^https:/, r => r.abort());
   for (const s of ["crew", "trips", "log", "map", "scoops"]) {
-    await page.goto(base + "#" + s); await page.waitForTimeout(500);
+    await page.goto(base + "?demo=1#" + s); await page.waitForTimeout(500);
     await page.screenshot({ path: path.join(OUT, "test-site-" + s + ".png") });
     const r = await page.evaluate(() => ({ tag: getComputedStyle(document.querySelector(".tabs"), "::before").content, wide: document.documentElement.scrollWidth > innerWidth }));
     ok(r.tag === '"TEST"', s + ": shows the TEST tag"); ok(!r.wide, s + ": no sideways scrolling");
@@ -41,7 +43,14 @@ const server = http.createServer((req, res) => {
     return reg.active ? caches.keys() : [];
   });
   ok(sw.some(k => /^pb-test-/.test(k)), "every file on the offline list exists (the offline copy installed): " + sw);
-  ok(google.length === 0, "talks to no Google server while TEST is empty: " + google);
+  ok(google.length === 0, "made-up hikers (?demo=1): talks to no Google server: " + google);
+  if (test) { // the first screen: sign in (nothing is really sent: every https request is stopped above)
+    await page.goto(base); await page.waitForTimeout(500);
+    await page.screenshot({ path: path.join(OUT, "test-site-signin.png") });
+    ok(await page.evaluate(() => { const h = document.querySelector("h1"); return !!h && getComputedStyle(h, "::after").content === '"TEST"'; }), "sign-in screen: shows the TEST tag");
+    await page.fill("input", "someone@example.com"); await page.click("text=Email me a code"); await page.waitForTimeout(800);
+    ok(google.length > 0 && google.every(u => u === test), "signing in asks the test server and nothing else: " + google);
+  }
   await browser.close(); server.close();
   console.log(fails ? fails + " FAILED" : "ALL GOOD"); process.exit(fails ? 1 : 0);
 })();

@@ -7,7 +7,7 @@
 var PB_CONFIG = (function () {
   "use strict";
   var LIVE = "https://script.google.com/macros/s/AKfycbzYBce8DYAje-kpqU5VHaLTYHCNirMlDKQdHjQel2n1UhE-6UShER_L1-FwIXLSpUhHxQ/exec";
-  var TEST = ""; // the test copy of the sheet; until it exists, the test site shows made-up hikers
+  var TEST = "https://script.google.com/macros/s/AKfycbxG9OrxwkZ0VnhK0xYizXJ787cmYy_0kTlIKNi4OaqTd3NdgljpzNtUoVAHrRzX1Sya/exec"; // the test copy of the sheet
   var crew = location.hostname === "madisonjrich.github.io" || location.protocol === "capacitor:"; // capacitor: = inside the iPhone app
   return { API_URL: crew ? LIVE : TEST };
 })();

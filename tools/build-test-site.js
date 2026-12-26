@@ -26,7 +26,7 @@ write("manifest.json", JSON.stringify(man, null, 2));
 
 // Every build gets its own cache name, so a phone always picks up the newest test build, even if nobody raised pb-vNNN.
 // "index.html" comes off the list because Cloudflare forwards that address to "./", which is on the list already.
-const build = (process.env.WORKERS_CI_COMMIT_SHA || execSync("git rev-parse HEAD", { cwd: ROOT }).toString().trim()).slice(0, 7) + "-" + Date.now().toString(36);
+const build = execSync("git rev-parse HEAD", { cwd: ROOT }).toString().trim().slice(0, 7) + "-" + Date.now().toString(36);
 let sw = read("sw.js");
 if (!/var CACHE = "pb-v\d+";/.test(sw)) throw new Error("Not found: the CACHE line in sw.js");
 sw = sw.replace(/var CACHE = "pb-v\d+";/, 'var CACHE = "pb-test-' + build + '";');
