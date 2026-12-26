@@ -29,7 +29,10 @@ A branch other than `test` also gets its own link (`<branch-name>.<project>.page
 Each such link is a separate app to the phone and needs its own sign-in.
 
 ## One-time setup: the website
-Cloudflare dashboard > Workers & Pages > Create > Pages > Connect to Git > the `peakbaggers` repo only.
+[Cloudflare dashboard > Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) > Create application > at the bottom
+of the page, the link to Cloudflare Pages > Import an existing Git repository > GitHub, and give it the `peakbaggers` repo only > Begin setup.
+([Cloudflare's own steps](https://developers.cloudflare.com/pages/get-started/git-integration/), read Dec 26 2026. Cloudflare now steers new
+projects to its newer "Workers"; Pages is used here because it is still supported and simpler for plain files. Free plan: 500 builds a month.)
 Production branch `test`; framework preset None; build command `node tools/build-test-site.js`; output directory `dist`.
 Until the test server below exists, the site shows the made-up demo hikers.
 
