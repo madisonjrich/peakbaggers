@@ -3,8 +3,8 @@
 .m3-switches, .leaflet-control.m3-corner { display: grid; gap: 8px; }
 .m3-switches { position: absolute; z-index: 5; right: 10px; top: calc(env(safe-area-inset-top, 0px) + 16px); }
 .m3-switch { width: 48px; height: 44px; padding: 0; border: 1px solid var(--j-border2); border-radius: 8px; background: rgba(24, 26, 33, .86); color: var(--j-ink); font: 500 14px var(--body-font); }
-.m3 .maplibregl-ctrl-top-right { top: calc(env(safe-area-inset-top, 0px) + 112px); } /* under the two buttons */
-.m3-three .maplibregl-ctrl-top-right { top: calc(env(safe-area-inset-top, 0px) + 164px); } /* and under the crew button */
+.m3 .maplibregl-ctrl-top-right { top: calc(env(safe-area-inset-top, 0px) + 164px); } /* under the three buttons */
+.m3-three .maplibregl-ctrl-top-right { top: calc(env(safe-area-inset-top, 0px) + 216px); } /* and under the crew button */
 .m3 .maplibregl-ctrl-group { border-radius: 8px; overflow: hidden; background: rgba(24, 26, 33, .86); box-shadow: none; border: 1px solid var(--j-border2); }
 .m3 .maplibregl-ctrl-group button { width: 46px; height: 46px; }
 .m3 .maplibregl-ctrl-group button + button { border-top-color: var(--j-border2); }
@@ -81,3 +81,8 @@
 @media (prefers-reduced-motion: reduce) { .m3-stand::before { transition: none; } }
 /* Close-up views get the whole screen */
 .m3-full .tabs, .m3-full .dock { display: none; }
+/* Phone on its side: the corner buttons go side by side, clear of the zoom buttons */
+@media (max-height: 480px) {
+  .m3-switches, .leaflet-control.m3-corner { grid-auto-flow: column; }
+  .m3 .maplibregl-ctrl-top-right, .m3-three .maplibregl-ctrl-top-right { top: calc(env(safe-area-inset-top, 0px) + 68px); }
+}

@@ -67,6 +67,10 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | `js/map3dcrew.js` | Walk around one scene: drag, pinch, person to person, pick another. |
 | `js/map3dphoto.js` | Stand where a photo was taken, the photo laid over the 3D view, with a fade slider. |
 | `css/map3d.css` | Styles for all of the 3D map. |
+| `js/sight.js` | The camera view (camera button on the Map): the phone's live picture with the High Peaks in sight named on it. GPS says which summit you're on; "Line up" drags the outline of the horizon onto the real one, because phone compasses are often some degrees off. Works with no signal; the picture and your place stay on the phone. |
+| `js/sightmath.js`, `js/sightnames.js` | Its numbers (which way the camera points, true north, where a peak falls on the picture) and its drawing (names, dots, the outline). |
+| `data/skylines.json` | The outline of the horizon from each of the 46 summits, every quarter degree, the High Peaks in sight and how high the trees reach. Made by `tools/build-skylines.py` from USGS ground heights. |
+| `css/sight.css` | Styles for the camera view. |
 | `data/summits.js` | Each peak's highest ground and which other High Peaks can be seen from it (made by `tools/build-summits.py` from USGS heights; trees not counted). |
 | `js/weather.js` | Summit and trailhead weather on a trip's days from Open-Meteo's historical weather service (model estimates, kept on the phone after the first look), and the weather symbols. |
 | `js/faces.js` | Little round head icons and the bigger crew-tile pictures: the hiker's profile photo, else a demo stock photo, else colour + initial. |
@@ -168,6 +172,7 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | `tests/resume-test.js` | Coming back to the app fetches the crew's latest from a pretend server, at most once a minute, and never redraws the Log screen mid-typing. |
 | `tests/ui-test.js` | Clicks through every screen at three iPhone sizes and saves screenshots to `tests/screenshots/`. |
 | `tests/property-test.js` | Property tests: each rule checked against thousands of made-up cases (fast-check), and every calendar day 1900-2100 for the date rules. Covers the counting rules, the server (formula safety, safe resends) and the phone's outbox on a bad connection. |
+| `tests/sight-test.js` | The camera view at iPhone size, with a drawn picture for a camera and made-up compass, motion and GPS readings. |
 | `tests/map3d-test.js` | The 3D map at iPhone size, with made-up ground instead of the real map servers. |
 | `tests/map3d-crew-test.js` | The crew's figures and photos on the 3D map, with a made-up crew folder and a pretend server. |
 | `tests/INVARIANTS.md` | The hidden rules the code depends on, how each is checked (proved, random cases, type checked), and the problems found. |
@@ -511,3 +516,4 @@ node tests/ui-test.js        # must print ALL GOOD; look at tests/screenshots/
 | 2026-12 | Version number at the bottom of the Crew page and on the test site's TEST tag (owner, Dec 26: "Add a little version number so I know if I'm on the current one"). The app now also starts over by itself when a new version has arrived, at a moment that interrupts nothing (js/update.js). |
 | 2026-12 | Summit files moved to `data/summitview3/` (owner, Dec 26: "Fix the color band area"). An older copy of the app was reading newer files, which came out as bright bands. **If the layout of these files changes, give the folder a new number**, so old code finds nothing instead of reading them wrong. |
 | 2026-12 | A crew 3D scene is only sent to the people in it (same request): the server reads each scene's `who` list (roster ids) in the private crew3d.json, leaves the other scenes out of the list and refuses their files; no list = nobody. The `who` lists come from the crew's log. Placed photos are unchanged: everyone signed in. |
+| 2026-12 | Camera view that names the peaks (Dec 26). Only the 46, bigger letters = closer, dots in the map's colours. The compass gives a first guess; after "Line up" the motion sensors hold it and the compass is left out | Owner asked to see which peaks they're looking at from a summit. In 84 of the owner's summit photos the phone's compass was typically about 3 degrees off and up to 41, so a compass alone can name the wrong peak. |

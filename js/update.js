@@ -6,14 +6,14 @@
 // The app opens from the copy on the phone, so a new version used to show only the second time it was opened. Now the app looks for
 // one when it opens and when you come back to it, and starts over with it: right away if you only just got here, otherwise at the next
 // change of screen. Never while a panel is open, while you type, or on a screen where you fill something in or play.
-var PB_VERSION = 292;
+var PB_VERSION = 293;
 var Update = (function () {
   "use strict";
   var SAFE = ["crew", "person", "trips", "planned", "tripdoc", "scoops", "map"], JUST = 12000;
   var ready = false, came = Date.now();
   function safe() {
     var name = (location.hash.replace(/^#/, "") || "crew").split("/")[0], a = document.activeElement;
-    return SAFE.indexOf(name) >= 0 && !document.querySelector(".veil") && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+    return SAFE.indexOf(name) >= 0 && !document.querySelector(".veil, .sight") && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
   }
   function swap() { if (ready && !document.hidden && safe()) { ready = false; location.reload(); } }
   function start() {

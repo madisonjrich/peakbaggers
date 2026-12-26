@@ -256,7 +256,7 @@ var MapScreen = (function () {
       });
       L.control.layers(bases, switches, { position: "topright" }).addTo(map);
       var corner = L.control({ position: "topright" }); // "3D" under the layer button (owner, Dec 26 2026; js/map3d.js)
-      corner.onAdd = function () { var el = h("div", { class: "m3-corner" }, Map3d.button()); L.DomEvent.disableClickPropagation(el); return el; };
+      corner.onAdd = function () { var el = h("div", { class: "m3-corner" }, Map3d.button(), Sight.button()); L.DomEvent.disableClickPropagation(el); return el; };
       corner.addTo(map);
       map.attributionControl.setPrefix(false).addAttribution("Trails: NYS DEC");
       L.control.zoom({ position: "bottomright" }).addTo(map);
