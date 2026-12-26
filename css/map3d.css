@@ -1,0 +1,31 @@
+/* THE 3D MAP (js/map3d.js, js/map3dtop.js). Buttons sit clear of the blur under the phone's status bar. */
+#map.m3 { background: #6fa3d2; font-family: var(--body-font); }
+.m3-switches, .leaflet-control.m3-corner { display: grid; gap: 8px; }
+.m3-switches { position: absolute; z-index: 5; right: 10px; top: calc(env(safe-area-inset-top, 0px) + 16px); }
+.m3-switch { width: 48px; height: 44px; padding: 0; border: 1px solid var(--j-border2); border-radius: 8px; background: rgba(24, 26, 33, .86); color: var(--j-ink); font: 500 14px var(--body-font); }
+.m3 .maplibregl-ctrl-top-right { top: calc(env(safe-area-inset-top, 0px) + 112px); } /* under the two buttons */
+.m3 .maplibregl-ctrl-group { border-radius: 8px; overflow: hidden; background: rgba(24, 26, 33, .86); box-shadow: none; border: 1px solid var(--j-border2); }
+.m3 .maplibregl-ctrl-group button { width: 46px; height: 46px; }
+.m3 .maplibregl-ctrl-group button + button { border-top-color: var(--j-border2); }
+.m3 .maplibregl-ctrl-group .maplibregl-ctrl-icon { filter: invert(1); }
+.m3 .maplibregl-ctrl-compass { touch-action: none; }
+.m3 .maplibregl-ctrl-compass .maplibregl-ctrl-icon { background-size: 34px; }
+.m3 .maplibregl-ctrl-attrib { font: 400 11px var(--body-font); color: #15171c; }
+.m3 .maplibregl-ctrl-attrib a { color: inherit; }
+.m3-wait { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); margin: 0; padding: 10px 16px; border-radius: 12px; background: rgba(24, 26, 33, .86); font-size: 14px; white-space: nowrap; pointer-events: none; }
+
+/* The peak you tapped */
+.m3-bar { position: absolute; z-index: 6; left: 10px; right: 10px; bottom: 10px; max-width: 420px; margin: 0 auto; padding: 12px; display: grid; gap: 10px; border-radius: 12px; border: 1px solid var(--j-border2); background: rgba(24, 26, 33, .94); }
+.m3-bar b { font-weight: 500; font-size: 17px; }
+.m3-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; }
+.m3-row .btn { margin: 0; padding: 0 8px; min-height: 44px; white-space: nowrap; }
+
+/* View from the top: only its own name, names and button */
+.m3-looking .m3-switches, .m3-looking .maplibregl-ctrl-top-right, .m3-looking .maplibregl-ctrl-bottom-right { display: none; }
+.m3-top { position: absolute; inset: 0; z-index: 10; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.m3-where { position: absolute; left: 16px; top: calc(env(safe-area-inset-top, 0px) + 16px); max-width: 65%; font-weight: 500; font-size: 20px; line-height: 24px; color: #fff; text-shadow: 0 0 4px rgba(0, 0, 0, .8), 0 1px 2px #000; }
+.m3-top .btn { position: absolute; left: 0; right: 0; bottom: 12px; width: max-content; min-height: 44px; margin: 0 auto; padding: 0 20px; }
+.m3-names { position: absolute; inset: 0; pointer-events: none; }
+.m3-names span { position: absolute; transform-origin: 0 50%; transform: translateY(-50%) rotate(-60deg); white-space: nowrap; font-weight: 500; line-height: 1; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 2px #000; }
+.m3-names span.left { transform-origin: 100% 50%; transform: translate(-100%, -50%) rotate(60deg); }
+.m3-names i { position: absolute; width: 1.5px; margin-left: -.75px; background: #fff; box-shadow: 0 0 2px #000; }
