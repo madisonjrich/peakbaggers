@@ -82,7 +82,7 @@ var Map3dTrees = (function () {
     return { p: p, c: c };
   }
   /** @param {string} id a peak */
-  function load(id) { return fetch("data/summitview/" + id + ".json").then(function (r) { if (!r.ok) throw new Error("summit " + r.status); return r.json(); }).then(read); }
+  function load(id) { return fetch("data/summitview/" + id + ".json?2").then(function (r) { if (!r.ok) throw new Error("summit " + r.status); return r.json(); }).then(read); }
 
   // ---- shapes
   /** How wide a tree is at a height (0 foot, 1 tip). The survey's outlines were fitted with this same curve. @param {number} t */
