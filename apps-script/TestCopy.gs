@@ -34,7 +34,7 @@ function setupTestCopy() {
 // these (or copies from them). Two files with one name = can't tell which, so it's reported instead of guessed.
 function findDriveFiles(props) {
   var files = { TRIP_DOC_TEMPLATE: "Trip doc template (Peak Baggers)", PATCH_46R: "patch-46r.png", PATCH_WINTER: "winter-rocker.png", ROUTES_FILE: "peak-baggers-routes.json" };
-  var folders = { PATCH_PEAKS_FOLDER: "Peak patches", SCOOPS_FOLDER: "Scoop cut-outs", HEADS_FOLDER: "App heads", BONUS_PATCHES_FOLDER: "Bonus patches" };
+  var folders = { PATCH_PEAKS_FOLDER: "Peak patches", SCOOPS_FOLDER: "Scoop cut-outs", HEADS_FOLDER: "App heads", BONUS_PATCHES_FOLDER: "Bonus patches", CREW_3D_FOLDER: "Crew 3D" };
   var missing = [];
   function look(key, name, found) {
     if (props.getProperty(key)) return;

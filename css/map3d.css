@@ -4,6 +4,7 @@
 .m3-switches { position: absolute; z-index: 5; right: 10px; top: calc(env(safe-area-inset-top, 0px) + 16px); }
 .m3-switch { width: 48px; height: 44px; padding: 0; border: 1px solid var(--j-border2); border-radius: 8px; background: rgba(24, 26, 33, .86); color: var(--j-ink); font: 500 14px var(--body-font); }
 .m3 .maplibregl-ctrl-top-right { top: calc(env(safe-area-inset-top, 0px) + 112px); } /* under the two buttons */
+.m3-three .maplibregl-ctrl-top-right { top: calc(env(safe-area-inset-top, 0px) + 164px); } /* and under the crew button */
 .m3 .maplibregl-ctrl-group { border-radius: 8px; overflow: hidden; background: rgba(24, 26, 33, .86); box-shadow: none; border: 1px solid var(--j-border2); }
 .m3 .maplibregl-ctrl-group button { width: 46px; height: 46px; }
 .m3 .maplibregl-ctrl-group button + button { border-top-color: var(--j-border2); }
@@ -24,8 +25,52 @@
 .m3-looking .m3-switches, .m3-looking .maplibregl-ctrl-top-right, .m3-looking .maplibregl-ctrl-bottom-right { display: none; }
 .m3-top { position: absolute; inset: 0; z-index: 10; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
 .m3-where { position: absolute; left: 16px; top: calc(env(safe-area-inset-top, 0px) + 16px); max-width: 65%; font-weight: 500; font-size: 20px; line-height: 24px; color: #fff; text-shadow: 0 0 4px rgba(0, 0, 0, .8), 0 1px 2px #000; }
-.m3-top .btn { position: absolute; left: 0; right: 0; bottom: 12px; width: max-content; min-height: 44px; margin: 0 auto; padding: 0 20px; }
+.m3-top .btn { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); width: max-content; min-height: 44px; margin: 0 auto; padding: 0 20px; }
 .m3-names { position: absolute; inset: 0; pointer-events: none; }
 .m3-names span { position: absolute; transform-origin: 0 50%; transform: translateY(-50%) rotate(-60deg); white-space: nowrap; font-weight: 500; line-height: 1; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 2px #000; }
 .m3-names span.left { transform-origin: 100% 50%; transform: translate(-100%, -50%) rotate(60deg); }
 .m3-names i { position: absolute; width: 1.5px; margin-left: -.75px; background: #fff; box-shadow: 0 0 2px #000; }
+.m3-switch[aria-pressed=true] { background: var(--j-accent, #F8BA0F); color: #15171c; }
+.m3-switch svg { display: block; margin: auto; }
+
+/* The crew (js/map3dpins.js): a photo on a short stem whose foot is the exact spot */
+.m3-pin { z-index: 1; width: 48px; height: 56px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.m3-pin i { display: block; width: 48px; height: 48px; border: 2px solid #fff; border-radius: 10px; background: #2b2f38; overflow: hidden; }
+.m3-pin::after { content: ""; position: absolute; left: 23px; bottom: 0; width: 2px; height: 8px; background: #fff; }
+.m3-pin img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.m3-pin img:not([src]) { visibility: hidden; }
+.m3-pin.rough i { border-style: dashed; }
+.m3-pin.on { z-index: 3; }
+.m3-pin.on i { border-color: #F8BA0F; border-width: 3px; }
+.m3-pin.behind { opacity: .35; }
+.m3-pin b, .m3-flag b { position: absolute; top: -7px; right: -7px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: #15171c; color: #fff; font: 500 12px/22px var(--body-font); text-align: center; }
+/* A 3D scene: a yellow pin on a tall stem, above the photos */
+.m3-flag { z-index: 2; width: 48px; height: 108px; pointer-events: none; }
+.m3-flag.stem { z-index: 0; }
+.m3-flag.stem::after { content: ""; position: absolute; left: 22px; top: 46px; bottom: 0; width: 4px; border: 1px solid #15171c; border-top: 0; background: #F8BA0F; }
+.m3-flag button { position: absolute; left: 0; top: 0; display: grid; justify-items: center; align-content: center; width: 48px; height: 48px; margin: 0; padding: 0; border: 2px solid #15171c; border-radius: 50%; background: #F8BA0F; color: #15171c; cursor: pointer; pointer-events: auto; touch-action: manipulation; }
+.m3-flag span { font: 700 12px/13px var(--body-font); }
+.m3-flag.behind { opacity: .45; }
+
+/* Close-up views: where a photo was taken, and walking around the crew */
+.m3-top .m3-shut { left: auto; right: 10px; bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 16px); margin: 0; background: #181a21; }
+.m3-top .m3-lineup { left: 10px; right: auto; bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 16px); margin: 0; }
+.m3-top [hidden] { display: none; }
+.m3-photo { position: absolute; left: 50%; top: 50%; border-radius: 6px; -webkit-user-drag: none; }
+.m3-wide { position: absolute; inset: 0; width: 100%; height: 100%; }
+.m3-panel { position: absolute; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); max-width: 560px; margin: 0 auto; padding: 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; border-radius: 12px; background: #181a21; color: #c3c7d0; font-size: 14px; line-height: 20px; cursor: default; }
+.m3-title { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.m3-title b { font-weight: 500; font-size: 16px; line-height: 22px; color: var(--j-ink); }
+.m3-count { flex: none; font-variant-numeric: tabular-nums; }
+.m3-keys { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; }
+.m3-who { flex: 1; text-align: center; color: var(--j-ink); font-weight: 500; font-size: 16px; }
+.m3-fade { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; color: var(--j-ink); }
+:root .m3-fade input[type=range] { flex: 1; min-width: 0; height: 44px; margin: 0; padding: 0; border: 0; background: none; -webkit-appearance: auto; appearance: auto; accent-color: #F8BA0F; touch-action: none; }
+.m3-top .m3-panel .btn { position: static; width: 100%; min-height: 44px; margin: 0; padding: 0 12px; }
+.m3-top .m3-panel .m3-step { flex: none; width: 48px; padding: 0 0 4px; font-size: 26px; line-height: 1; }
+.m3-top .m3-panel .btn:disabled { opacity: .4; }
+.m3-top .m3-panel > .btn { margin-top: 8px; }
+.m3-panel .m3-row { grid-template-columns: 1fr 1fr; margin-top: 8px; }
+.m3-panel select { width: 100%; min-width: 0; height: 44px; margin: 0; }
+/* Close-up views get the whole screen */
+.m3-full .tabs, .m3-full .dock { display: none; }

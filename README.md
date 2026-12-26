@@ -53,7 +53,14 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | `js/maptap.js` | Double tap on the map zooms in one step where you tapped (works on iPhones, where Leaflet's own double-click zoom doesn't reliably fire). Taps on peaks, buttons and lines are left alone. |
 | `js/map3d.js` | The Map tab in 3D ("3D" button on the flat map): real ground heights, aerial photo or topo, the same peaks, trails and sites for the chosen hiker. Needs signal. |
 | `js/map3dtop.js` | View from the top: stand on a summit in the 3D map, drag to look around, the High Peaks in sight are named. |
-| `css/map3d.css` | Styles for both. |
+| `js/map3dcam.js`, `js/map3dnames.js` | Shared by the close-up views: the camera moves, and the High Peaks' names over their summits. |
+| `js/map3dtiles.js` | Cleans the USGS photo squares at the Canadian border, where USGS sends plain white. |
+| `js/crewfiles.js` | The crew's 3D figures and placed photos (private): from the owner's Drive through the server (`getCrew3d`, apps-script/Crew3d.gs) after sign-in, kept on the phone until sign-out. |
+| `js/map3dpins.js` | Those photos and scenes as pins on the 3D map, from zoom 11.6 in, and the button that hides them. |
+| `js/map3dscenes.js`, `js/map3dpaint.js` | Draw the 3D figures at true size on the map's ground. |
+| `js/map3dcrew.js` | Walk around one scene: drag, pinch, person to person, pick another. |
+| `js/map3dphoto.js` | Stand where a photo was taken, the photo laid over the 3D view, with a fade slider. |
+| `css/map3d.css` | Styles for all of the 3D map. |
 | `data/summits.js` | Each peak's highest ground and which other High Peaks can be seen from it (made by `tools/build-summits.py` from USGS heights; trees not counted). |
 | `js/weather.js` | Summit and trailhead weather on a trip's days from Open-Meteo's historical weather service (model estimates, kept on the phone after the first look), and the weather symbols. |
 | `js/faces.js` | Little round head icons and the bigger crew-tile pictures: the hiker's profile photo, else a demo stock photo, else colour + initial. |
@@ -150,6 +157,7 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | `tests/ui-test.js` | Clicks through every screen at three iPhone sizes and saves screenshots to `tests/screenshots/`. |
 | `tests/property-test.js` | Property tests: each rule checked against thousands of made-up cases (fast-check), and every calendar day 1900-2100 for the date rules. Covers the counting rules, the server (formula safety, safe resends) and the phone's outbox on a bad connection. |
 | `tests/map3d-test.js` | The 3D map at iPhone size, with made-up ground instead of the real map servers. |
+| `tests/map3d-crew-test.js` | The crew's figures and photos on the 3D map, with a made-up crew folder and a pretend server. |
 | `tests/INVARIANTS.md` | The hidden rules the code depends on, how each is checked (proved, random cases, type checked), and the problems found. |
 | `tests/fake-google.js` | A fake Google (spreadsheet, Drive, Mail) that runs the real `apps-script/*.gs`; used by server-test and property-test. |
 | `tests/look-test.js` | "Did the look change?": 50 screenshots with a fixed clock, compared pixel by pixel with saved ones (`node tests/look-test.js save` first, on the old code). For clean-ups that must change nothing you can see. |
@@ -481,3 +489,5 @@ node tests/ui-test.js        # must print ALL GOOD; look at tests/screenshots/
 | 2026-12 | Sim Car bumps and jumps (js/hikecar.js air(), js/hikeart.js rockUnder): each wheel rides up over rocks so the car rocks over them, the front wheel hitting a rock gives a small hop, and where the trail tips over sharply for its speed (a crest) the car leaves the ground and falls back with gravity. Timing unchanged: the Car is already one of the "faster for less time" rides (100 steps in 4 s since the Dec 20 balance) | Owner, Dec 20 2026: "Car should bump over rocks and launch off slope changes, and car should also be one of the ones that goes faster for a shorter amount of time." Gravity, kick and crest numbers are Claude's |
 | 2026-12 | Sim: springy two-wheel physics (Car, Dirt bike, ATV, Bike, Scooter, Skateboard, Snowboard) taken back out; rides tilt with the slope again, and the Car keeps the simpler rock bumps and crest jumps (js/hikecar.js air()) | Owner, Dec 21 2026: "Go back to before the new physics, that's worse." Keeping the simple Car bumps is Claude's reading (they came before the physics) |
 | 2026-12 | 3D map on the Map tab, opened with a "3D" button; the flat map stays first. View from the top names the High Peaks in sight, bigger = closer. Heights: Terrain Tiles on Amazon (USGS 3DEP), pictures: USGS; both loaded straight to the phone as needed (index.html allows those two addresses). The crew's photos, GPS spots and 3D figures from the private 3D page are NOT here: this repo and the test site are public. | Owner, Dec 26 2026: "add the 3d features to the test app". 3D second, not first, is Claude's call (it's heavier on the phone). |
+| 2026-12 | The crew's 3D figures and placed photos on the 3D map (owner, Dec 26: "Figures and photos"). They show faces and where everyone has been and stayed, so nothing of them is in the repo: one Drive folder named "Crew 3D", one file at a time, signed-in crew only (`getCrew3d`), off the phone at sign-out. |
+| 2026-12 | 3D map photos: the State's own (NYS 2022 and 2024, 1 foot a pixel) from about zoom 12 in, USGS further out and outside New York (owner, Dec 26: "better than usgs"). Zooms out to the whole region; pinch at 60% of the library's speed (owner, Dec 26). |

@@ -30,7 +30,7 @@ var Person = (function () {
     var n = Data.pending().length;
     var warn = n ? n + " change" + (n > 1 ? "s haven't" : " hasn't") + " reached the sheet yet and will be lost. Sign out anyway?" : "Sign out of Peak Baggers on this phone?";
     if (!confirm(warn)) return;
-    Data.signOut(); location.replace("#crew"); App.route();
+    Data.signOut(); CrewFiles.forget(); location.replace("#crew"); App.route();
   }
 
   var SUBS = [["peaks", "Peaks"], ["trips", "Past trips"], ["patches", "Patches"]];

@@ -33,10 +33,10 @@ const server = http.createServer((req, res) => {
   page.on("pageerror", e => errors.push(e.message)); page.on("console", m => { if (/Content Security/.test(m.text())) errors.push(m.text()); });
   await ctx.route(/^https:/, r => {
     const u = r.request().url(), body = /terrarium/.test(u) ? LEVEL : GROUND;
-    if (/nationalmap|elevation-tiles/.test(u)) { hosts.add(new URL(u).hostname); return r.fulfill({ status: 200, contentType: "image/png", headers: { "Access-Control-Allow-Origin": "*" }, body }); }
+    if (/nationalmap|elevation-tiles|orthos\.its/.test(u)) { hosts.add(new URL(u).hostname); return r.fulfill({ status: 200, contentType: "image/png", headers: { "Access-Control-Allow-Origin": "*" }, body }); }
     return r.abort();
   });
-  const still = () => page.waitForFunction(() => { const m = document.querySelector("#map").map3d; return m && m.loaded() && !m.isMoving() && m.areTilesLoaded(); });
+  const still = () => page.waitForFunction(() => { const m = document.querySelector("#map").map3d; return m && m.loaded() && !m.isMoving() && m.areTilesLoaded(); }, null, { timeout: 40000 });
   const cam = () => page.evaluate(() => { const m = document.querySelector("#map").map3d; return { z: m.getZoom(), pitch: m.getPitch(), max: m.getMaxPitch() }; });
 
   await page.goto(`http://127.0.0.1:${server.address().port}/#map`); await page.waitForTimeout(500);

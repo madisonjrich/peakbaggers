@@ -423,6 +423,21 @@ ok(call("getHead", { person: "p3", file: "../x" }, t3).code === "gone", "an odd 
   ok(call("getRoutes", {}, "bad-token").ok === false, "routes: refused without a session");
 }
 
+// --- Crew 3D (owner, Dec 26 2026): private 3D figures and placed photos, one Drive folder, crew only ---
+{
+  const ask = (name, t) => call("getCrew3d", { name }, t === undefined ? t3 : t);
+  ok(ask("crew3d.json").code === "gone", "crew 3D: not set up yet says so");
+  drive.c3d = { folder: true, name: "Crew 3D" }; drive.c3dA = { folder: true, name: "Crew 3D" };
+  ok(ask("crew3d.json").code === "gone" && !props.CREW_3D_FOLDER, "crew 3D: two folders with that name = it doesn't guess");
+  delete drive.c3dA; drive.c3dF = { name: "crew3d.json", parent: "c3d", bytes: [123, 125] };
+  const r = ask("crew3d.json");
+  ok(r.ok && Buffer.from(r.data, "base64").toString() === "{}" && props.CREW_3D_FOLDER === "c3d", "crew 3D: a signed-in member gets a file; the folder is remembered");
+  drive.secret = { name: "taxes.pdf", parent: "c3d", bytes: [1] };
+  ok(["taxes.pdf", "", "../crew3d.json", "scene-.webp", "scene-A.webp", "crew3d.json.pdf"].every(n => !ask(n).ok), "crew 3D: only its own kinds of file names");
+  ok(ask("scene-marcy.webp").code === "gone", "crew 3D: a missing scene says so");
+  ok(ask("crew3d.json", "bad-token").code === "signin" && ask("crew3d.json", "").code === "signin", "crew 3D: refused without a session");
+}
+
 // --- Automatic setupSheets after an automatic deploy (Setup.gs keepSheetsUpToDate) ---
 {
   const before = props.SETUP_TABS;
