@@ -198,7 +198,7 @@ var App = (function () {
     Data.reaskHeld(); // a "join that trip?" question left unanswered last time
     lastRefresh = Date.now();
     Data.refresh().then(route, function () { /* offline or signed out: show what we have */ });
-    if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");
+    if ("serviceWorker" in navigator && location.protocol === "https:") Update.start();
   }
 
   return { start: start, route: route, redraw: redraw, top: top, sheet: sheet, toast: toast, clearToasts: clearToasts, person: person, hikers: hikers, canActFor: canActFor, icon: icon };

@@ -5,10 +5,13 @@ const { execFileSync } = require("child_process");
 const http = require("http"), fs = require("fs"), path = require("path"), vm = require("vm");
 const ROOT = path.join(__dirname, ".."), DIST = path.join(ROOT, "dist"), OUT = path.join(__dirname, "screenshots");
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".woff2": "font/woff2" };
+const VERSION = /PB_VERSION = (\d+)/.exec(fs.readFileSync(path.join(ROOT, "js/update.js"), "utf8"))[1];
 let fails = 0;
 const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
 fs.mkdirSync(OUT, { recursive: true });
 execFileSync("node", [path.join(ROOT, "tools/build-test-site.js")]);
+
+ok(fs.readFileSync(path.join(ROOT, "sw.js"), "utf8").includes('"pb-v' + VERSION + '"'), "sw.js and js/update.js carry the same version number");
 
 // Which server each address gets. LIVE only for the crew's site and the iPhone app; anything else must never get it.
 const cfg = (hostname, protocol) => { const c = { location: { hostname, protocol } }; vm.runInNewContext(fs.readFileSync(path.join(DIST, "js/config.js"), "utf8"), c); return c.PB_CONFIG.API_URL; };
@@ -34,7 +37,7 @@ const server = http.createServer((req, res) => {
     await page.goto(base + "?demo=1#" + s); await page.waitForTimeout(500);
     await page.screenshot({ path: path.join(OUT, "test-site-" + s + ".png") });
     const r = await page.evaluate(() => ({ tag: getComputedStyle(document.querySelector(".tabs"), "::before").content, wide: document.documentElement.scrollWidth > innerWidth }));
-    ok(r.tag === '"TEST"', s + ": shows the TEST tag"); ok(!r.wide, s + ": no sideways scrolling");
+    ok(r.tag === '"TEST ' + VERSION + '"', s + ": shows the TEST tag"); ok(!r.wide, s + ": no sideways scrolling");
   }
   ok(await page.title() === "TEST Peak Baggers", "the page's name says TEST");
   const sw = await page.evaluate(async () => { // (the app itself only registers it on https)

@@ -43,6 +43,7 @@ the repo; js/data.js is the only backend door so Option C stays possible; no pai
 - Test at iPhone size with Playwright before saying something works.
 - Map: Leaflet. Default background is the USGS topo map (owner, Dec 11 2026; aerial and OpenTopoMap are in the layer menu; all public domain except OpenTopoMap CC-BY-SA); trails/parking/lean-tos are NY DEC data in data/trails.js (rebuild with tools/build-trails.py). Show attribution.
 - Corners: the Juice look is rounded on purpose (owner, Dec 8 2026). The older square-cornered skins were removed Dec 11 2026.
+- Version number (owner, Dec 26 2026): every change raises `CACHE` in sw.js and `PB_VERSION` in js/update.js together, and a reply that says something is on the test app gives the number.
 - Labels are written in sentence case ("Save trip"), shown as written.
 - One look: css/juice.css holds every colour/font variable and the Juice shapes (skins and the #skins picker removed Dec 11 2026).
 - Clean-ups that must not change the look: run `node tests/look-test.js save` on the old code, then `node tests/look-test.js`

@@ -1,6 +1,6 @@
 // @ts-check
 // TREES ON THE SUMMITS: the ground and trees around someone standing on a High Peak (js/map3dtop.js), drawn over the 3D map at true size.
-// data/summitview/PEAK.json: the ground around the eye, 151 x 151 spots 1 metre apart, and every tree in sight within 150 metres; past
+// data/summitview3/PEAK.json: the ground around the eye, 151 x 151 spots 1 metre apart, and every tree in sight within 150 metres; past
 // that, the ground every 4 metres out to 168. All come from USGS laser surveys (May 2015; the nine western summits May and June 2024): each tree
 // stands where the survey hit it, as tall and as wide as it was, so the gaps between them are the real ones (owner, Dec 26 2026).
 // Trees whose branches would reach you step straight back, up to 4.5 metres of room, and keep a full, natural width (owner, Dec 26 2026).
@@ -82,7 +82,7 @@ var Map3dTrees = (function () {
     return { p: p, c: c };
   }
   /** @param {string} id a peak */
-  function load(id) { return fetch("data/summitview/" + id + ".json?3").then(function (r) { if (!r.ok) throw new Error("summit " + r.status); return r.json(); }).then(read); }
+  function load(id) { return fetch("data/summitview3/" + id + ".json").then(function (r) { if (!r.ok) throw new Error("summit " + r.status); return r.json(); }).then(read); }
 
   // ---- shapes
   /** How wide a tree is at a height (0 foot, 1 tip). The survey's outlines were fitted with this same curve. @param {number} t */

@@ -34,6 +34,11 @@ sw = swap(sw, '"index.html", ', '"css/testsite.css", ');
 sw = swap(sw, '"icons/icon-', '"icons/test/icon-');
 write("sw.js", sw);
 
+// The yellow tag on the bottom row carries the version number (js/update.js), so it can be read on every screen.
+const version = /var PB_VERSION = (\d+);/.exec(read("js/update.js"));
+if (!version) throw new Error("Not found: PB_VERSION in js/update.js");
+write("css/testsite.css", swap(read("css/testsite.css"), "TEST VERSION", "TEST " + version[1]));
+
 write("404.html", "Not found"); // without this file Cloudflare answers a missing picture with the whole app page
 write("_headers", "/*\n  X-Robots-Tag: noindex\n"); // keep the test site out of search engines
 console.log("Test site built in dist/ (" + build + ")");

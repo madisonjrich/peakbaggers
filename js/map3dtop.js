@@ -3,7 +3,7 @@
 // Side to side is quick and glides on after a flick; up and down is slow and settles back to the horizon. Pinch = a longer
 // lens. Tap a peak on the horizon to go and stand on it. You can only stand on summits you've hiked (owner, Dec 26 2026): the signed-in
 // person's own log decides, not the hiker the map is showing; the other names are ghost grey. "Hide trees" takes the woods away.
-// data/summitview/list.json says, for each peak: at = where to stand; see = High Peaks in sight over the ground; cover = how high the
+// data/summitview3/list.json says, for each peak: at = where to stand; see = High Peaks in sight over the ground; cover = how high the
 // trees reach in each of the 360 directions, in quarter degrees; when = the survey;
 // ledge = feet from the highest point, where the view is from an open ledge nearby. The trees themselves: js/map3dtrees.js.
 var Map3dTop = (function () {
@@ -25,7 +25,7 @@ var Map3dTop = (function () {
   /** @returns {Promise<Record<string, Stand>>} */
   function load() {
     if (list) return Promise.resolve(list);
-    return fetch("data/summitview/list.json?3").then(function (r) { if (!r.ok) throw new Error("summits " + r.status); return r.json(); }).then(function (d) { return list = d; });
+    return fetch("data/summitview3/list.json").then(function (r) { if (!r.ok) throw new Error("summits " + r.status); return r.json(); }).then(function (d) { return list = d; });
   }
   /** Has the signed-in person hiked it? @param {string} id */
   function mine(id) { return !!Rules.personStats(Data.state, Data.state.me).done[id]; }

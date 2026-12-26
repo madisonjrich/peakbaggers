@@ -17,7 +17,7 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | `HANDOFF.md` | Where the work stands and what's waiting on the owner (for the next work session). |
 | `index.html` | The one page. Loads every script in order. It also sets the Content Security Policy, which only allows our own files to run. |
 | `manifest.json`, `icons/` | Home-screen name and icon. |
-| `sw.js` | Service worker: keeps a copy of the files on the phone so the app opens with no signal. **Bump `CACHE` when any file changes.** |
+| `sw.js` | Service worker: keeps a copy of the files on the phone so the app opens with no signal. **Bump `CACHE` when any file changes, with `PB_VERSION` in js/update.js.** |
 | `css/fonts.css`, `fonts/` | Fonts stored in the repo: Roboto (everything) and National Park 800 (the Crew page logo), SIL Open Font License. They're never loaded from Google. |
 | `css/base.css` | Layout: screens, tab bar, buttons, form fields, bottom sheets. |
 | `css/theme.css` | Shared shapes and spacing for every screen. Colours and fonts come from the variables in `css/juice.css`. |
@@ -54,7 +54,7 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | `js/map3d.js` | The Map tab in 3D ("3D" button on the flat map): real ground heights, aerial photo or topo, the same peaks, trails and sites for the chosen hiker. Needs signal. |
 | `js/map3dtop.js` | View from the top: stand on a summit at eye height. Quick side to side, slow up and down that settles on the horizon, pinch for a longer lens, tap a peak on the horizon to stand on it. |
 | `js/map3dtrees.js` | Draws the ground and the measured trees around you there. |
-| `data/summitview/` | One file per summit (ground 150 m across, every tree in sight; about 6 MB in all, each fetched when you go there) and `list.json` (where to stand, peaks in sight, how high the trees reach in each direction). From USGS laser surveys: May 2015, and May and June 2024 for the nine western summits. |
+| `data/summitview3/` | One file per summit (ground 150 m across, every tree in sight; about 6 MB in all, each fetched when you go there) and `list.json` (where to stand, peaks in sight, how high the trees reach in each direction). From USGS laser surveys: May 2015, and May and June 2024 for the nine western summits. |
 | `js/map3dcam.js`, `js/map3dnames.js` | Shared by the close-up views: the camera moves, and the High Peaks' names over their summits. |
 | `js/map3dtiles.js` | Cleans the map squares: the USGS photos at the Canadian border, where USGS sends plain white, and bad spots (spikes, pits) in the height squares. |
 | `js/crewfiles.js` | The crew's 3D figures and placed photos (private): from the owner's Drive through the server (`getCrew3d`, apps-script/Crew3d.gs) after sign-in, kept on the phone until sign-out. |
@@ -75,6 +75,7 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | `js/data.js` | Talks to the server, keeps a copy on the phone, and queues changes made offline (the "outbox"). |
 | `js/demo-data.js` | Made-up hikers for DEMO mode and the tests. |
 | `js/signin.js` | The email-code sign-in screen and the "someone already logged this trip, join it?" panel. |
+| `js/update.js` | The version number (Crew page, small print; the test site's yellow tag) and picking up a new version without closing the app. |
 | `js/app.js` | Start-up, the bottom row (Map, Trips, yellow +, Crew, Scoops; the + opens Plan / Log / Scoops), the header (no title on the four main screens), switching screens, bottom sheets and toasts. |
 | `js/start.js` | One line that starts the app. It's a separate file because the security policy blocks inline scripts. |
 | `js/screens/peaks.js` | A hiker's Peaks page (#person/ID/peaks): the board of all 46 elevation-outline tiles, tallest first, bagged ones filled in, winter ones on light blue; tap for the peak card; under it the bonus lists. Also draws the Grid (46 peaks x 12 months, green = climbed that month, blue = winter climb, `Rules.grid`), shown as the first bonus list (#person/ID/bonus/grid). |
@@ -497,4 +498,6 @@ node tests/ui-test.js        # must print ALL GOOD; look at tests/screenshots/
 | 2026-12 | View from the top: only on summits the signed-in person has hiked, by their own log (owner, Dec 26: "Crew members can only view summits they've hiked and 3d figures that they're a part of"). Other peaks on the horizon keep their names, in ghost grey. The app holds this rule; the ground and tree files are public survey data. |
 | 2026-12 | View from the top, after the owner's first try on the iPhone (Dec 26): never inside a tree (trees over 1 m keep their branches 3 m off, 4.5 m on tops with no view at all, 1.5 m where farther would open the view more than the survey does); "Hide trees" / "Show trees" on every summit; sideways turning slowed from 2.6 to 2.1; no gray walls (within 158 m only our own measured ground is drawn, the map starts past it); no spikes (bad spots in Amazon's height squares evened out, js/map3dtiles.js). |
 | 2026-12 | View from the top: trees keep a full, natural width (owner, Dec 26: "Don't slim the trees it looks weird"). A tree that would reach you steps straight back instead, up to a fifth taller so it still hides what it hid (small ones up to 3.2 m); where that piles trees into each other the tallest stays. |
+| 2026-12 | Version number at the bottom of the Crew page and on the test site's TEST tag (owner, Dec 26: "Add a little version number so I know if I'm on the current one"). The app now also starts over by itself when a new version has arrived, at a moment that interrupts nothing (js/update.js). |
+| 2026-12 | Summit files moved to `data/summitview3/` (owner, Dec 26: "Fix the color band area"). An older copy of the app was reading newer files, which came out as bright bands. **If the layout of these files changes, give the folder a new number**, so old code finds nothing instead of reading them wrong. |
 | 2026-12 | A crew 3D scene is only sent to the people in it (same request): the server reads each scene's `who` list (roster ids) in the private crew3d.json, leaves the other scenes out of the list and refuses their files; no list = nobody. The `who` lists come from the crew's log. Placed photos are unchanged: everyone signed in. |

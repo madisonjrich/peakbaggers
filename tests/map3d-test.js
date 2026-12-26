@@ -99,7 +99,7 @@ const server = http.createServer((req, res) => {
     await page.click("text=Hide trees"); ok(await page.locator(".m3-stand .btn", { hasText: "Show trees" }).count() === 1, "trees off: the button offers them back"); await page.click("text=Show trees"); ok(await page.locator(".m3-stand .btn", { hasText: "Hide trees" }).count() === 1, "and on again");
     await page.selectOption(".m3-stand select", "marcy"); await there("marcy");
   }
-  ok(await page.evaluate(async () => { const l = await (await fetch("data/summitview/list.json")).json(); return PEAKS.every(p => l[p.id] && l[p.id].cover.length === 360 && l[p.id].see.split(" ").every(o => !o || SUMMITS[o])); }), "every peak has a place to stand and a tree line");
+  ok(await page.evaluate(async () => { const l = await (await fetch("data/summitview3/list.json")).json(); return PEAKS.every(p => l[p.id] && l[p.id].cover.length === 360 && l[p.id].see.split(" ").every(o => !o || SUMMITS[o])); }), "every peak has a place to stand and a tree line");
   // You never stand inside a tree: the crown of anything over 1 m above your feet keeps 1.4 m off, on all 46
   const tight = await page.evaluate(async () => { const out = []; for (const p of PEAKS) { const d = await Map3dTrees.load(p.id); d.sets.forEach(l => { for (let i = 0; i < l.length; i += 7) { const off = Math.hypot(l[i], l[i + 2]) - l[i + 4]; if (l[i + 1] + l[i + 3] > 1.1 && off < 1.4) out.push(p.id + " " + off.toFixed(2)); } }); } return out; });
   ok(!tight.length, "no tree stands on top of you: " + tight.slice(0, 5));
