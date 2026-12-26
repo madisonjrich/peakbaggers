@@ -191,3 +191,18 @@ delete that email's row on the **Codes** tab and they can ask again right away. 
   backpack, hike, other; commas), `place` and `bonus` (bonus-list peaks done on the trip). An other trip is a Trips row with `status` "other" and who went in `going`. The upload
   robot (docs/DEPLOY.md) sends the code; press Deploy > New version; the first request after that adds the 3 columns by itself.
 
+## "What is this?" photo matching (plants, droppings, rocks)
+The sound finder and the field guides need no setup. Photo matching stays off until its key is added. A **key** is a
+long password that lets our server use someone else's service. Keys go only in Script Properties, never in the repo.
+1. **Plants (free, 500 photos a day):** make an account at https://my.plantnet.org/ and copy the API key from your
+   account page. In the Apps Script editor open Project Settings (gear, left side) > Script Properties > Add script
+   property: name `PLANTNET_KEY`, value = the key.
+2. **Droppings and rocks (paid, optional):** make an account at https://platform.claude.com/ , add credit, set a monthly
+   spend limit, and create an API key. Add it the same way, named `CLAUDE_KEY`. Each photo is roughly 4 cents (an estimate, not measured).
+   Anthropic keeps what is sent for 30 days.
+3. **Allow the server to reach other sites:** this is the first part of the server that calls an outside service, so
+   Google asks once for a new permission. In the Apps Script editor open `NatureID.gs`, choose `allowNature` in the
+   function list at the top, press **Run**, and accept. Do this BEFORE pressing Deploy.
+4. **Deploy > Manage deployments > pencil > New version > Deploy.**
+- Only the photo is sent (for droppings and rocks also the month and "Adirondack High Peaks"): no names, no exact location, no trip. Photos are not kept by the app.
+- Daily limits for the whole crew: 100 plants, 40 droppings, 40 rocks (top of `NatureID.gs`).

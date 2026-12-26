@@ -1,0 +1,32 @@
+/* WHAT IS THIS? (#nature, js/screens/nature.js): the Juice look, yellow for the one main button. Loads after juice.css. */
+.nature-kinds { display: grid; grid-template-columns: 4fr 5.4fr 4fr 4.4fr; }
+:root .nature-kinds .chip { padding: 0 4px; }
+.nature-shoot { display: grid; gap: 10px; margin: 16px 0; }
+:root .nature-go { min-height: 60px; font-size: 16px; font-weight: 500; background: var(--accent); color: var(--accent-ink); }
+:root .nature-go.on { background: var(--j-control); color: var(--j-ink); border: 1px solid var(--accent); }
+.nature-shot { display: block; width: 100%; max-height: 46vh; object-fit: contain; border-radius: 12px; background: var(--surface); }
+.nature-state { min-height: 22px; margin: 12px 0; }
+.nature-note { margin: 12px 0; font-size: 14px; color: var(--quiet); }
+.nature-strip { display: block; width: 100%; height: 110px; border-radius: 12px; background: var(--surface); }
+.nature-list, .nature-guide { list-style: none; }
+.nature-match { display: flex; align-items: flex-start; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line2); }
+.nature-match img { flex: none; width: 72px; height: 72px; object-fit: cover; border-radius: 8px; }
+.nature-match b, .nature-guide b { display: block; font-size: 16px; font-weight: 500; }
+.nature-match i { display: block; font-size: 14px; color: var(--quiet); }
+.nature-match p { margin-top: 4px; font-size: 14px; }
+.nature-match small { display: block; margin-top: 4px; font-size: 11px; color: var(--quiet); overflow-wrap: anywhere; }
+.nature-word { flex: none; font-size: 13px; line-height: 22px; color: var(--quiet); }
+.nature-word.w-strong { color: var(--accent); font-weight: 500; }
+.nature-word.w-likely { color: var(--j-ink); }
+.nature-match.now b { color: var(--accent); }
+.nature-guide li { padding: 16px 0; border-top: 1px solid var(--line2); }
+.nature .chips + .nature-guide { margin-top: 14px; }
+.nature-draw { display: block; margin-bottom: 8px; }
+.nature-sketch { display: block; max-width: 100%; }
+.nature-size { display: block; font-size: 14px; color: var(--quiet); }
+.nature-guide p { margin-top: 4px; font-size: 15px; max-width: 65ch; }
+.nature-src { display: block; margin-top: 6px; font-size: 12px; color: var(--quiet); }
+.nature-src a, .nature .fine a { color: inherit; }
+.nature-guide.rocks li { display: grid; grid-template-columns: 72px 1fr; column-gap: 14px; }
+.nature-guide.rocks li > * { grid-column: 2; }
+.nature-guide.rocks .nature-rock { grid-column: 1; grid-row: 1 / span 4; border-radius: 10px; }

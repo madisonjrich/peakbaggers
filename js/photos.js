@@ -262,5 +262,5 @@ var Photos = (function () {
     });
   }
 
-  return { find: find, ofTrip: ofTrip, url: url, patch: patch, save: save, saveTrip: saveTrip, ofBonus: ofBonus, saveBonus: saveBonus, remove: remove, heads: heads, headUrl: headUrl, pickHead: pickHead };
+  return { shrink: shrink, toBase64: toBase64, find: find, ofTrip: ofTrip, url: url, patch: patch, save: save, saveTrip: saveTrip, ofBonus: ofBonus, saveBonus: saveBonus, remove: remove, heads: heads, headUrl: headUrl, pickHead: pickHead };
 })();
