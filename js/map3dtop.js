@@ -25,7 +25,7 @@ var Map3dTop = (function () {
   /** @returns {Promise<Record<string, Stand>>} */
   function load() {
     if (list) return Promise.resolve(list);
-    return fetch("data/summitview/list.json?2").then(function (r) { if (!r.ok) throw new Error("summits " + r.status); return r.json(); }).then(function (d) { return list = d; });
+    return fetch("data/summitview/list.json?3").then(function (r) { if (!r.ok) throw new Error("summits " + r.status); return r.json(); }).then(function (d) { return list = d; });
   }
   /** Has the signed-in person hiked it? @param {string} id */
   function mine(id) { return !!Rules.personStats(Data.state, Data.state.me).done[id]; }

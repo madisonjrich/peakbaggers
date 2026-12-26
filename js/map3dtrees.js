@@ -3,7 +3,7 @@
 // data/summitview/PEAK.json: the ground around the eye, 151 x 151 spots 1 metre apart, and every tree in sight within 150 metres; past
 // that, the ground every 4 metres out to 168. All come from USGS laser surveys (May 2015; the nine western summits May and June 2024): each tree
 // stands where the survey hit it, as tall and as wide as it was, so the gaps between them are the real ones (owner, Dec 26 2026).
-// Only the trees right around you are left out or slimmed, up to 4.5 metres off, so you never stand inside one (owner, Dec 26 2026).
+// Trees whose branches would reach you step straight back, up to 4.5 metres of room, and keep a full, natural width (owner, Dec 26 2026).
 var Map3dTrees = (function () {
   "use strict";
   var N = 151, HALF = 75, MID = 42, CLOSE = 16, FAR = 45, BACK = 85, STEP = 4, on = true;
@@ -82,7 +82,7 @@ var Map3dTrees = (function () {
     return { p: p, c: c };
   }
   /** @param {string} id a peak */
-  function load(id) { return fetch("data/summitview/" + id + ".json?2").then(function (r) { if (!r.ok) throw new Error("summit " + r.status); return r.json(); }).then(read); }
+  function load(id) { return fetch("data/summitview/" + id + ".json?3").then(function (r) { if (!r.ok) throw new Error("summit " + r.status); return r.json(); }).then(read); }
 
   // ---- shapes
   /** How wide a tree is at a height (0 foot, 1 tip). The survey's outlines were fitted with this same curve. @param {number} t */
@@ -98,7 +98,7 @@ var Map3dTrees = (function () {
       var at = .05 + Math.pow(k / rings, .95) * .9, reach = wide(at) * 1.06, count = Math.max(3, Math.round(arms * (1 - .5 * at)));
       for (var b = 0; b < count; b++) {
         var odd = Math.sin(k * 12.7 + b * 78.2) * 43758.5; odd -= Math.floor(odd); var turn = (b + (k % 2) * .5 + odd * .6) / count * 6.283, len = reach * (.78 + .26 * odd), half = Math.min(.36, 2 / count) * len + .02, cx = Math.cos(turn), cz = Math.sin(turn);
-        var root = at + .02, end = at + (at > .7 ? .05 : -.035 - .05 * (1 - at)) + (odd - .5) * .04; // low branches droop, the top ones reach up
+        var root = at + .02, lift = Math.max(0, Math.min(1, (at - .55) / .4)), end = at + (-.035 - .05 * (1 - at)) * (1 - lift) + .03 * lift + (odd - .5) * .04; // low branches droop, the top ones reach up, little by little
         [.75, -.75].forEach(function (roll) { // two crossed sprays along the branch, so it has body from every side
           var sx = -cz * half * Math.cos(roll), sz = cx * half * Math.cos(roll), sy = half * Math.sin(roll) * tall, o = n, dim = .4 * Math.abs(Math.sin(k * 3.3 + b * 9.1 + roll));
           dot(cx * .02 - sx, root - sy, cz * .02 - sz, 0, 0, dim); dot(cx * .02 + sx, root + sy, cz * .02 + sz, 0, 1, dim); dot(cx * len + sx, end + sy, cz * len + sz, 1, 1, dim); dot(cx * len - sx, end - sy, cz * len - sz, 1, 0, dim); i.push(o, o + 1, o + 2, o, o + 2, o + 3);
