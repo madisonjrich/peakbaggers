@@ -106,6 +106,20 @@ var MapScreen = (function () {
 
   // Points (parking, lean-tos). Their names come from a file in this repo, but are still shown as text only.
   // group.mark(keys) recolours the points whose name is in keys (siteKey -> the trips that stayed there).
+  /** Tapping a lean-to, campsite or lot: its name, and if they stayed there, each stay's date links to its trip card
+      (owner, Dec 9 2026). Also used by the 3D map. @param {string} word @param {string} name @param {Trip[]} [trips] */
+  function siteToast(word, name, trips) {
+    if (!trips || !trips.length) return App.toast(word + ": " + name);
+    var all = trips;
+    /** @type {Child[]} */ var links = [];
+    all.forEach(function (t, i) {
+      if (i) links.push(i === all.length - 1 ? " and " : ", ");
+      links.push(U.h("button", { type: "button", class: "toast-link", onclick: function () { App.clearToasts(); Trips.open(t.id); } },
+        t.start ? U.niceDate(t.start) : "an unknown date"));
+    });
+    // Two lines, no full stops (owner, Dec 9 2026).
+    App.toast([U.h("span", { class: "toast-line" }, word + ": " + name), U.h("span", { class: "toast-line" }, /** @type {Child[]} */ (["Stayed here on "]).concat(links))], 6000);
+  }
   /** @param {MapPoint[]} list @param {string} symbol @param {string} word */
   function pointLayer(list, symbol, word) {
     var group = L.layerGroup();
@@ -115,18 +129,7 @@ var MapScreen = (function () {
       html: '<div style="width:32px;height:32px;display:flex;align-items:center;justify-content:center">' + SYMBOL[symbol](on) + "</div>" }); }
     list.forEach(function (p) {
       var m = L.marker([p[1], p[2]], { title: p[0], alt: p[0], icon: icon(false) })
-        .on("click", function () {
-          // Stayed here: each stay's date links to its trip card (owner, Dec 9 2026).
-          if (!m.trips || !m.trips.length) return App.toast(word + ": " + p[0]);
-          /** @type {Child[]} */ var links = [];
-          m.trips.forEach(/** @param {Trip} t @param {number} i */ function (t, i) {
-            if (i) links.push(i === m.trips.length - 1 ? " and " : ", ");
-            links.push(U.h("button", { type: "button", class: "toast-link", onclick: function () { App.clearToasts(); Trips.open(t.id); } },
-              t.start ? U.niceDate(t.start) : "an unknown date"));
-          });
-          // Two lines, no full stops (owner, Dec 9 2026).
-          App.toast([U.h("span", { class: "toast-line" }, word + ": " + p[0]), U.h("span", { class: "toast-line" }, /** @type {Child[]} */ (["Stayed here on "]).concat(links))], 6000);
-        }).addTo(group);
+        .on("click", function () { siteToast(word, p[0], m.trips); }).addTo(group);
       m.key = siteKey(p[0]); markers.push(m);
     });
     /** @param {Record<string, Trip[]>} keys */
@@ -180,12 +183,45 @@ var MapScreen = (function () {
     });
   }
 
+  // One hiker's marks, for the flat and the 3D map: each peak's colour, key-event stars, used trails, places stayed.
+  /** @param {Id} me */
+  function marks(me) {
+    var s = Data.state, st = Rules.personStats(s, me), mine = Rules.climbsOf(s, me);
+    // Key events: only this hiker's own (owner, Dec 8 2026), each starred on its peak (see Rules.personKeyEvents)
+    /** @type {Record<string, boolean>} */ var starred = {};
+    Rules.personKeyEvents(s, me, function (id) { return U.peak(id).short; }).forEach(function (ev) { starred[ev.peak] = true; });
+    // Lean-tos and campsites this hiker stayed at
+    /** @type {Record<string, Trip[]>} */ var stayed = {};
+    /** @type {Record<Id, boolean>} */ var myTrips = {};
+    mine.forEach(function (c) { myTrips[c.trip] = true; });
+    // Other trips (canoe, camping...; owner Dec 15 2026) they went on count too: a campsite stayed at turns brown.
+    Rules.live(s.trips).forEach(function (t) { if (U.isOther(t) && Trips.whoOn(t.id).indexOf(me) >= 0) myTrips[t.id] = true; });
+    Rules.live(s.trips).forEach(function (t) { var k = siteKey(t.stayed); if (myTrips[t.id] && k) (stayed[k] = stayed[k] || []).push(t); });
+    Object.keys(stayed).forEach(function (k) { stayed[k].sort(function (a, b) { return Rules.sortKey(a.start || "") < Rules.sortKey(b.start || "") ? -1 : 1; }); });
+    return { starred: starred, stayed: stayed, trails: TrailUse.forPerson(me),
+      /** The trips that stayed at a named place. @param {string} name */ stayedAt: function (name) { return stayed[siteKey(name)] || []; },
+      // Every peak shows: bagged green, winter blue, not bagged yet light grey (owner, Dec 8 2026)
+      /** @param {string} id @returns {"todo" | "winter" | "bagged"} */ kind: function (id) { return !st.done[id] ? "todo" : st.winter[id] ? "winter" : "bagged"; } };
+  }
+  // The hiker names above the menu. @param pick gets the hiker tapped.
+  /** @param {Id} me @param {(id: Id) => void} pick */
+  function nameChips(me, pick) {
+    var row = h("div", { class: "chips map-chips" });
+    App.hikers().forEach(function (p) {
+      row.appendChild(h("button", { type: "button", class: "chip", "aria-pressed": String(p.id === me), onclick: function (/** @type {Event} */ e) {
+        row.querySelectorAll(".chip").forEach(function (c) { c.setAttribute("aria-pressed", String(c === e.currentTarget)); }); pick(p.id); } }, p.name));
+    });
+    return row;
+  }
+
   /** @returns {View} */
   function view() {
     var s = Data.state;
     who = who || s.me;
+    if (Map3d.isOn()) return Map3d.view(/** @type {Id} */ (who), function (id) { who = id; });
     var holder = h("div", { id: "map", role: "application", "aria-label": "Map of the 46 high peaks" });
-    var chips = h("div", { class: "chips map-chips" });
+    /** @type {() => void} */ var draw = function () {};
+    var chips = nameChips(/** @type {Id} */ (who), function (id) { who = id; draw(); });
     // no map key: the icons explain themselves (owner, Dec 8 2026). The hiker chips sit in the dock above the menu,
     // in thumb reach (owner, Dec 9 2026, round 17; were across the top of the map).
     var body = h("main", { class: "screen full" }, holder);
@@ -219,6 +255,9 @@ var MapScreen = (function () {
         switches[l[0]] = sw;
       });
       L.control.layers(bases, switches, { position: "topright" }).addTo(map);
+      var corner = L.control({ position: "topright" }); // "3D" under the layer button (owner, Dec 26 2026; js/map3d.js)
+      corner.onAdd = function () { var el = h("div", { class: "m3-corner" }, Map3d.button()); L.DomEvent.disableClickPropagation(el); return el; };
+      corner.addTo(map);
       map.attributionControl.setPrefix(false).addAttribution("Trails: NYS DEC");
       L.control.zoom({ position: "bottomright" }).addTo(map);
       L.control.scale({ position: "bottomleft", imperial: true, metric: false }).addTo(map);
@@ -285,34 +324,17 @@ var MapScreen = (function () {
         return el;
       });
 
-      function draw() {
+      draw = function () {
         layer.clearLayers(); labels = []; icons = [];
-        U.clear(chips);
-        App.hikers().forEach(function (p) {
-          chips.appendChild(h("button", { type: "button", class: "chip", "aria-pressed": String(p.id === who),
-            onclick: function () { who = p.id; draw(); } }, p.name));
-        });
         var me = /** @type {Id} */ (who); // set at the top of view()
-        var st = Rules.personStats(s, me), mine = Rules.climbsOf(s, me);
-        // Key events: only this hiker's own (owner, Dec 8 2026), each starred on its peak (see Rules.personKeyEvents)
-        /** @type {Record<string, boolean>} */ var starred = {};
-        Rules.personKeyEvents(s, me, function (id) { return U.peak(id).short; }).forEach(function (ev) { starred[ev.peak] = true; });
-        // Lean-tos and campsites this hiker stayed at
-        /** @type {Record<string, Trip[]>} */ var stayed = {};
-        /** @type {Record<Id, boolean>} */ var myTrips = {};
-        mine.forEach(function (c) { myTrips[c.trip] = true; });
-        // Other trips (canoe, camping...; owner Dec 15 2026) they went on count too: a campsite stayed at turns brown.
-        Rules.live(s.trips).forEach(function (t) { if (U.isOther(t) && Trips.whoOn(t.id).indexOf(me) >= 0) myTrips[t.id] = true; });
-        Rules.live(s.trips).forEach(function (t) { var k = siteKey(t.stayed); if (myTrips[t.id] && k) (stayed[k] = stayed[k] || []).push(t); });
-        Object.keys(stayed).forEach(function (k) { stayed[k].sort(function (a, b) { return Rules.sortKey(a.start || "") < Rules.sortKey(b.start || "") ? -1 : 1; }); });
-        sites.forEach(function (g) { g.mark(stayed); });
-        trailsLayer.mark(trailsLayer.routes ? Routes.done(me) : TrailUse.forPerson(me));
+        var m3 = marks(me), starred = m3.starred;
+        sites.forEach(function (g) { g.mark(m3.stayed); });
+        trailsLayer.mark(trailsLayer.routes ? Routes.done(me) : m3.trails);
         trailsLayer.who = me;
         /** @type {any[]} */ var later = [];
         PEAKS.forEach(function (p) {
           // Every peak shows: bagged green, winter blue, not bagged yet light grey (owner, Dec 8 2026)
-          /** @type {"todo" | "winter" | "bagged"} */
-          var kind = !st.done[p.id] ? "todo" : st.winter[p.id] ? "winter" : "bagged", ghost = kind === "todo";
+          var kind = m3.kind(p.id), ghost = kind === "todo";
           var W = ghost ? PeakIcon.GW : PeakIcon.W, H = ghost ? PeakIcon.GH : PeakIcon.H; // ghosts are a bit smaller
           var m = L.marker([p.lat, p.lon], { title: p.name, alt: p.name, pane: ghost ? "ghosts" : "markerPane", icon: L.divIcon({ className: "peak-marker", iconSize: [W, H], iconAnchor: [W / 2, H / 2],
             tooltipAnchor: [W / 2, 0], html: PeakIcon.svg(kind, !!starred[p.id]) }) });
@@ -324,7 +346,7 @@ var MapScreen = (function () {
         });
         labels = labels.concat(later, townsOn ? townLabels : []);
         tidy();
-      }
+      };
       // Trailhead names always show (owner: visible zoomed out); other names give way to them.
       function tidy() { declutter(labels, icons.concat(thEls("icon")), thEls("label")); }
       map.on("zoomend", syncTrailheads);
@@ -337,5 +359,7 @@ var MapScreen = (function () {
     var top = App.top("Map"); top.classList.add("over-map");
     return { top: top, body: body, dock: chips, after: after };
   }
-  return { view: view };
+  /** @param {string} name @param {boolean} on */
+  function symbol(name, on) { return SYMBOL[name](on); }
+  return { view: view, marks: marks, chips: nameChips, symbol: symbol, siteToast: siteToast };
 })();

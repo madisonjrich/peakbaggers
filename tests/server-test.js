@@ -423,6 +423,27 @@ ok(call("getHead", { person: "p3", file: "../x" }, t3).code === "gone", "an odd 
   ok(call("getRoutes", {}, "bad-token").ok === false, "routes: refused without a session");
 }
 
+// --- Crew 3D (owner, Dec 26 2026): private 3D figures and placed photos, one Drive folder, crew only ---
+{
+  const ask = (name, t) => call("getCrew3d", { name }, t === undefined ? t3 : t);
+  ok(ask("crew3d.json").code === "gone", "crew 3D: not set up yet says so");
+  drive.c3d = { folder: true, name: "Crew 3D" }; drive.c3dA = { folder: true, name: "Crew 3D" };
+  ok(ask("crew3d.json").code === "gone" && !props.CREW_3D_FOLDER, "crew 3D: two folders with that name = it doesn't guess");
+  delete drive.c3dA; drive.c3dF = { name: "crew3d.json", parent: "c3d", text: JSON.stringify({ v: "a", photos: [1], scenes: [{ id: "mine", name: "é", who: ["p3"] }, { id: "theirs", who: ["p1"] }, { id: "nolist" }] }) };
+  const r = ask("crew3d.json");
+  const lists = t => JSON.parse(Buffer.from(ask("crew3d.json", t).data, "base64").toString());
+  ok(r.ok && lists().photos.length === 1 && props.CREW_3D_FOLDER === "c3d", "crew 3D: a signed-in member gets a file; the folder is remembered");
+  drive.secret = { name: "taxes.pdf", parent: "c3d", bytes: [1] };
+  ok(["taxes.pdf", "", "../crew3d.json", "scene-.webp", "scene-A.webp", "crew3d.json.pdf"].every(n => !ask(n).ok), "crew 3D: only its own kinds of file names");
+  // Only the scenes you're in, and nobody is told who else is
+  ok(JSON.stringify(lists().scenes) === '[{"id":"mine","name":"é"}]' && JSON.stringify(lists(t1).scenes) === '[{"id":"theirs"}]', "crew 3D: the list has only your own scenes");
+  ["mine", "theirs", "nolist"].forEach((s, i) => { drive["s" + i] = { name: "scene-" + s + ".webp", parent: "c3d", bytes: [7] }; });
+  ok(ask("scene-mine.webp").ok && ask("scene-theirs.webp", t1).ok, "crew 3D: you get a scene you're in");
+  ok(ask("scene-theirs.webp").code === "not_yours" && ask("scene-nolist.webp").code === "not_yours" && ask("scene-mine.webp", t1).code === "not_yours" && ask("scene-other.webp").code === "not_yours", "crew 3D: other scenes are refused, even asked for by name");
+  delete drive.s0; ok(ask("scene-mine.webp").code === "gone", "crew 3D: a missing scene says so");
+  ok(ask("crew3d.json", "bad-token").code === "signin" && ask("crew3d.json", "").code === "signin", "crew 3D: refused without a session");
+}
+
 // --- Automatic setupSheets after an automatic deploy (Setup.gs keepSheetsUpToDate) ---
 {
   const before = props.SETUP_TABS;

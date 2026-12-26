@@ -145,6 +145,7 @@ html .top.crew-top h1.app-name { margin: 0; padding: 4px 20px 14px; } /* font co
 :root .crew .fact-kicker { display: block; color: #F8BA0F; font-size: 12px; font-weight: 500; letter-spacing: .02em; margin-bottom: 3px; }
 :root .crew .fact-text { margin: 0; font-size: 15px; line-height: 1.35; font-weight: 400; }
 :root .crew .fact-src { display: inline-block; margin-top: 4px; font-size: 11px; color: rgba(247,247,247,.6); }
+:root .crew .app-version { margin: 6px 4px 0; font-size: 11px; color: rgba(247,247,247,.6); }
 /* Crew tile counts: two solid tags in the top left (owner chose option B, Dec 10 2026). Peaks = logo green with white
    text, winter = light winter blue with dark text. The 46-R patch moves to the bottom right so the tags never cover it. */
 .crew-tags { position: absolute; top: 8px; left: 8px; display: flex; gap: 5px; }

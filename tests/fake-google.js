@@ -35,7 +35,7 @@ function makeWorld() {
       computeDigest: (alg, text) => Array.from(crypto.createHash("sha256").update(text, "utf8").digest()).map(b => b > 127 ? b - 256 : b),
       getUuid: () => crypto.randomUUID(), formatDate: d => d.toISOString().slice(0, 10),
       base64Decode: b64 => Array.from(Buffer.from(b64, "base64")).map(b => b > 127 ? b - 256 : b),
-      base64Encode: bytes => Buffer.from(bytes.map(b => b & 255)).toString("base64"),
+      base64Encode: v => (typeof v === "string" ? Buffer.from(v, "utf8") : Buffer.from(v.map(b => b & 255))).toString("base64"),
       newBlob: (bytes, type, name) => ({ bytes, type, name })
     },
     Session: { getScriptTimeZone: () => "America/New_York", getEffectiveUser: () => ({ getEmail: () => "owner@x.com" }) },
@@ -43,7 +43,7 @@ function makeWorld() {
     MailApp: { sendEmail: (to, subject, body) => sent.push({ to, subject, body }) },
     // Fake Google Drive: files kept in memory. Bytes are signed (-128..127) like in Apps Script.
     DriveApp: (() => {
-      let n = 0; const file = (id) => ({ getId: () => id, getName: () => drive[id].name, getMimeType: () => drive[id].type || "", getParents: () => { const ps = drive[id].parent ? [drive[id].parent] : []; return { hasNext: () => ps.length > 0, next: () => ({ getId: () => ps.shift() }) }; }, getBlob: () => ({ getBytes: () => drive[id].bytes, getDataAsString: () => drive[id].text, getContentType: () => drive[id].type || "image/png" }), setTrashed: v => { drive[id].trashed = v; },
+      let n = 0; const file = (id) => ({ getId: () => id, getName: () => drive[id].name, getMimeType: () => drive[id].type || "", getParents: () => { const ps = drive[id].parent ? [drive[id].parent] : []; return { hasNext: () => ps.length > 0, next: () => ({ getId: () => ps.shift() }) }; }, getBlob: () => ({ getBytes: () => drive[id].bytes, getDataAsString: () => drive[id].text !== undefined ? drive[id].text : Buffer.from(drive[id].bytes || []).toString("utf8"), getContentType: () => drive[id].type || "image/png" }), setTrashed: v => { drive[id].trashed = v; },
         getUrl: () => "https://docs.google.com/document/d/" + id + "/edit", getOwner: () => ({ getEmail: () => "owner@x.com" }),
         getEditors: () => (drive[id].editors || []).map(e => ({ getEmail: () => e })),
         addEditors: list => { drive[id].editors = (drive[id].editors || []).concat(list); },

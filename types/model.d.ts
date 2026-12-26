@@ -167,3 +167,19 @@ type ScreenFn = (args: string[]) => View;
 interface Route { group: string; name: string; route?: string; lines: number[][]; }
 // A planner trailhead (data/plangroups.js): its name in the guides, the matching DEC lot, and where it is.
 interface TrailheadPoint { name: string; dec?: string; lat: number; lon: number; }
+
+// The 3D map's camera when standing somewhere: metres above sea level, degrees; pitch 90 = level, fov = lens top to bottom.
+interface Eye3d { lat: number; lon: number; alt: number; bearing: number; pitch: number; fov: number; reach?: number; }
+// The crew's own 3D scenes and placed photos (js/crewfiles.js; private, from the owner's Drive).
+interface CrewBook { v: string; photos: CrewPhoto[]; trips: Record<string, { name: string; date: string }>; scenes: CrewScene[]; }
+// One photo. g = its trip; t = when; la, lo = where; s = how the place is known; w, h = its size; f = lens (mm); al = metres up;
+// d = direction the phone faced; e = GPS error (m); mn = minutes from the photo its place comes from; k = nearly black; v = from a video;
+// n = its own title; a = matched to the ridges: [direction, tilt up, lean, lens]; o = panorama: [middle direction, lens, level line, first direction];
+// see = peaks in sight there; hid = of those, the ones behind a person or tree in the photo.
+interface CrewPhoto { g: string; t: string | null; la: number; lo: number; s: string; w: number; h: number; f?: number; al?: number; d?: number; e?: number | null;
+  mn?: number; k?: number; v?: number; n?: string; a?: number[]; o?: number[]; see: string; hid?: string; }
+// One 3D scene, made from photo number `photo`. tab, name, day = its words; peak = the 46er it's on; near = metres in front of the phone
+// left out of the photo view; low = how far below the phone the camera may go; line = as a photo's `a`; empty = nobody in it;
+// stops = [who, metres right, away, up from the phone, how far back, turn, height angle].
+interface CrewScene { id: string; tab: string; name: string; day: string; photo: number; peak: string | null; near: number; low: number; winter?: boolean; empty?: boolean;
+  line?: number[]; stops: [who: string, x: number, y: number, z: number, far: number, turn: number, high: number][]; }
