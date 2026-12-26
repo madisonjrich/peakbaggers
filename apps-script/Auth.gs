@@ -42,9 +42,10 @@ function requestCode(p) {
     upsert("Codes", { email: email, code_hash: person ? sha256Hex(secret() + "|" + email + "|" + code) : "",
       expires: String(now + CODE_MINUTES * 60000), tries: String(tries), sent: String(sent + 1), window_start: String(windowStart) }, "email");
     if (person) {
-      MailApp.sendEmail(email, "Peak Baggers code: " + code,
+      // The test copy (apps-script/TestCopy.gs) mails every code to the sheet's owner, never to the address typed.
+      MailApp.sendEmail(testing() ? Session.getEffectiveUser().getEmail() : email, (testing() ? "TEST " : "") + "Peak Baggers code: " + code,
         "Your Peak Baggers sign-in code is " + code + "\n\nIt works for " + CODE_MINUTES +
-        " minutes. If you didn't ask for it, ignore this email.");
+        " minutes. If you didn't ask for it, ignore this email." + (testing() ? "\n\nThis is the TEST app. Typed: " + email : ""));
     }
     return { ok: true };
   });

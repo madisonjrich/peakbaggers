@@ -434,5 +434,37 @@ ok(call("getHead", { person: "p3", file: "../x" }, t3).code === "gone", "an odd 
   W.ctx.TABS.Notes.pop();
 }
 
+// --- The test copy (apps-script/TestCopy.gs): a copied sheet can't email the crew, share docs or touch the live photos ---
+{
+  const T = makeWorld(), refuses = () => { try { T.ctx.setupTestCopy(); return false; } catch (e) { return /STOPPED/.test(e.message); } };
+  const jpeg = Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF]), Buffer.alloc(100)]).toString("base64");
+  T.ctx.upsert("Trips", { id: "trip0009", start: "2026-09-12", status: "plan", plan: "marcy", going: "p2", doc: "https://docs.google.com/document/d/livedoc/edit" });
+  T.drive.livephoto = { name: "p1-marcy.jpg", bytes: [1], parent: "livefolder" };
+  T.ctx.upsert("Photos", { id: "p1--marcy", person: "p1", peak: "marcy", file: "livephoto" });
+  T.signIn("birch@x.com");
+  const was = JSON.stringify([T.sheets.Roster.rows, T.sheets.Sessions.rows]);
+  ok(refuses(), "test copy: refuses to run on a sheet without TEST in its name");
+  T.file.name = "Peak Baggers app TEST (private)";
+  ok(refuses(), "test copy: refuses to run on a server that is already live");
+  ok(JSON.stringify([T.sheets.Roster.rows, T.sheets.Sessions.rows]) === was && !T.props.TEST_APP, "test copy: a refused run changes nothing");
+  Object.keys(T.props).forEach(k => delete T.props[k]); // a copied sheet comes without the Script Properties
+  T.drive.tpl = { name: "Trip doc template (Peak Baggers)", text: "[Trip nickname] [names]" };
+  T.ctx.setupTestCopy();
+  ok(T.sheets.Sessions.rows.length === 1 && T.sheets.Codes.rows.length === 1, "test copy: everyone is signed out");
+  ok(!JSON.stringify(T.sheets.Roster.rows).toLowerCase().includes("@x.com"), "test copy: no real email is left on the Roster");
+  ok(T.props.TRIP_DOC_TEMPLATE === "tpl", "test copy: finds the trip doc template by name");
+  ok(!T.ctx.readTable("Trips")[0].doc, "test copy: links to the crew's real trip docs are gone");
+  T.sent.length = 0;
+  const tk = T.signIn("p2@example.com"), own = T.signIn("p1@example.com");
+  ok(!!tk && !!own && T.sent.length === 2 && T.sent.every(m => m.to === "owner@x.com" && /^TEST/.test(m.subject)), "test copy: every sign-in code goes to the owner");
+  const plan = T.call("savePlan", { trip: { id: "trip0010", start: "2026-10-10", title: "Try", plan: "marcy", going: "p1,p2" } }, own);
+  const docs = Object.values(T.drive).filter(d => d.editors);
+  ok(plan.ok && docs.length === 1 && docs[0].editors.length === 0, "test copy: makes a trip doc but shares it with nobody");
+  ok(T.call("savePhoto", { person: "p1", peak: "marcy", jpeg }, own).ok && !T.drive.livephoto.trashed, "test copy: replacing a photo leaves the live file alone");
+  const mine = T.ctx.readTable("Photos").filter(r => r.id === "p1--marcy")[0].file;
+  ok(T.call("deletePhoto", { person: "p1", peak: "marcy" }, own).ok && T.drive[mine].trashed, "test copy: its own photo files can be trashed");
+  ok(JSON.parse(T.ctx.doGet().s).app === "peak-baggers TEST" && JSON.parse(W.ctx.doGet().s).app === "peak-baggers", "test copy: the server address says which one it is");
+}
+
 console.log(fails ? fails + " FAILED" : "ALL GOOD");
 process.exit(fails ? 1 : 0);

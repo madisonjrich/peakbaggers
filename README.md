@@ -42,7 +42,9 @@ Setup steps are in [docs/SETUP.md](docs/SETUP.md), and the full plan is in [PLAN
 | `data/towns.js` | Towns shown on the map for finding your way (points the owner gave). |
 | `data/forecast.js` | Mountain Forecast page names for the 16 high peaks that site has a page for (found by web search Dec 2026; the site is blocked from Claude's cloud, so only Marcy's link was checked end to end), plus the Adirondack list page. |
 | `data/trails.js` | Trail lines used to reach a high peak, trailhead parking, lean-tos and backcountry campsites for the map (NY DEC data). Made by `tools/build-trails.py`. |
-| `js/config.js` | `API_URL` (the Apps Script address). Empty = DEMO mode. |
+| `js/config.js` | The server address (`API_URL`): the crew's site and the iPhone app get the live one; every other address gets the test one (docs/TEST-SITE.md). Empty = DEMO mode. |
+| `wrangler.jsonc`, `tools/build-test-site.js`, `css/testsite.css`, `icons/test/` | Makes the test site (own link, TEST name, icon and tag) from the same files. The crew's app never loads these. |
+| `apps-script/TestCopy.gs` | Makes a copy of the sheet safe for testing: codes only to the owner, nothing shared, live photo files left alone. |
 | `js/rules.js` | All the counting rules: winter dates, passports, team 46, badges, key events, planner ranking, flavor scores. Has no screen code, so it can be tested on its own. |
 | `js/swipeback.js` | Swipe right from anywhere on the page to go back (or close an open card); swipe down on a card to close it (cards have no x). Text boxes and the map keep their own dragging. |
 | `js/trailuse.js` | Which DEC trails a hiker has used, for the map: a trip's saved "Trails taken" list, else a guess (named trails within 250 m of a summit it bagged). |

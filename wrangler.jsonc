@@ -1,0 +1,9 @@
+// TEST SITE ONLY: tells Cloudflare how to build and serve the test app (docs/TEST-SITE.md).
+// The crew's app is on GitHub Pages, which ignores this file. "wrangler" is Cloudflare's command line tool; Cloudflare runs it itself.
+{
+  "name": "peakbaggers-test", // must match the project name on Cloudflare
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "build": { "command": "node tools/build-test-site.js" },
+  "assets": { "directory": "./dist/", "not_found_handling": "404-page" }
+}

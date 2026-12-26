@@ -1,0 +1,7 @@
+/* TEST SITE ONLY: tools/build-test-site.js adds this file to the test site. The crew's app never loads it.
+   A yellow TEST tag on the bottom row (and by the sign-in title), so the two apps can't be mixed up. */
+.tabs { position: relative; }
+.tabs::before { content: "TEST"; position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none;
+  padding: 0 7px; border-radius: 0 0 6px 0; background: #F8BA0F; color: #15171c; font: 700 10px/13px Roboto, sans-serif; }
+.top:not(.bare) h1::after { content: "TEST"; margin-left: 8px; padding: 1px 6px; border-radius: 6px; vertical-align: middle;
+  background: #F8BA0F; color: #15171c; font: 500 11px/15px Roboto, sans-serif; }

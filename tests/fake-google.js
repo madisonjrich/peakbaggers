@@ -3,7 +3,7 @@
 const fs = require("fs"), vm = require("vm"), crypto = require("crypto"), path = require("path");
 
 function makeWorld() {
-  const sheets = {}, sent = [], props = {}, drive = {};
+  const sheets = {}, sent = [], props = {}, drive = {}, file0 = { name: "Peak Baggers app (private)" };
   function Sheet(name) {
     const rows = [];
     const api = {
@@ -15,7 +15,8 @@ function makeWorld() {
         getValues: () => rows.slice(r - 1, r - 1 + (nr || 1)).map(x => x.slice(c - 1, c - 1 + (nc || 1))),
         setValues: v => { v.forEach((line, i) => line.forEach((val, j) => { (rows[r - 1 + i] = rows[r - 1 + i] || [])[c - 1 + j] = store(val); })); },
         setValue: val => { (rows[r - 1] = rows[r - 1] || [])[c - 1] = store(val); },
-        setNumberFormat: () => {}, getFormula: () => ""
+        setNumberFormat: () => {}, getFormula: () => "",
+        clearContent: () => { rows.splice(r - 1, nr || 1); } // (only ever used on every row under the header)
       }),
       setFrozenRows: () => {}, deleteRow: r => rows.splice(r - 1, 1), insertRowsAfter: () => {}
     };
@@ -26,7 +27,7 @@ function makeWorld() {
   const store = v => { incoming.push(v); return (typeof v === "string" && v[0] === "'") ? v.slice(1) : v; };
   const ctx = {
     console,
-    SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSpreadsheetTimeZone: () => "America/New_York", setSpreadsheetTimeZone() {}, getSheetByName: n => sheets[n] || null, insertSheet: n => (sheets[n] = Sheet(n)) }), flush() {} },
+    SpreadsheetApp: { getActiveSpreadsheet: () => ({ getName: () => file0.name, getSpreadsheetTimeZone: () => "America/New_York", setSpreadsheetTimeZone() {}, getSheetByName: n => sheets[n] || null, insertSheet: n => (sheets[n] = Sheet(n)) }), flush() {} },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) },
     Utilities: {
@@ -49,7 +50,7 @@ function makeWorld() {
         isTrashed: () => !!drive[id].trashed, getSize: () => (drive[id].bytes || []).length,
         // A copy keeps the file's kind and contents (a template without a kind is a Google Doc), in the given folder.
         makeCopy: (name, into) => { const c = "doc" + (++n); drive[c] = { text: drive[id].text, bytes: drive[id].bytes, name, editors: [], type: drive[id].type || "application/vnd.google-apps.document", parent: into ? into.getId() : "folder1" }; return file(c); } });
-      const folder = { getId: () => "folder1", createFile: blob => { const id = "file" + (++n); drive[id] = { bytes: blob.bytes, name: blob.name, type: blob.type, trashed: false }; return file(id); },
+      const folder = { getId: () => "folder1", createFile: blob => { const id = "file" + (++n); drive[id] = { bytes: blob.bytes, name: blob.name, type: blob.type, trashed: false, parent: "folder1" }; return file(id); },
         getFilesByName: name => { const ids = Object.keys(drive).filter(k => drive[k].name === name && !drive[k].trashed); return { hasNext: () => ids.length > 0, next: () => file(ids.shift()) }; } };
       // getFiles() lists the files whose drive entry has that folder id as parent (ready-made heads).
       const listing = fid => ({ getFiles: () => { const ids = Object.keys(drive).filter(k => drive[k].parent === fid && !drive[k].trashed); let i = 0;
@@ -57,7 +58,7 @@ function makeWorld() {
       // getFoldersByName: folders named in the test's drive entries ({ folder: true, name }).
       const byName = name => { const ids = Object.keys(drive).filter(k => drive[k].folder && drive[k].name === name && !drive[k].trashed);
         return { hasNext: () => ids.length > 0, next: () => { const id = ids.shift(); return Object.assign({}, folder, listing(id), { getId: () => id }); } }; };
-      return { createFolder: () => folder, getFoldersByName: byName, getFolderById: fid => Object.assign({}, folder, listing(fid)),
+      return { createFolder: () => folder, getFilesByName: folder.getFilesByName, getFoldersByName: byName, getFolderById: fid => Object.assign({}, folder, listing(fid)),
         getFileById: id => { if (!drive[id]) throw new Error("no file"); return file(id); } };
     })(),
     // Fake Docs: a doc's body is one run of text; findText / deleteText / insertText work on it like Apps Script's.
@@ -81,7 +82,7 @@ function makeWorld() {
     const code = sent[sent.length - 1].subject.match(/\d{6}/)[0];
     return call("verifyCode", { email, code, device: "test" }).token;
   }
-  return { ctx, sheets, sent, call, signIn, drive, props, incoming };
+  return { ctx, sheets, sent, call, signIn, drive, props, incoming, file: file0 };
 }
 
 module.exports = { makeWorld };

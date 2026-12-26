@@ -10,7 +10,7 @@ var PHOTO_MAX_BYTES = 450000; // the phone shrinks photos to about 1000 px first
 function photoFolder() {
   var props = PropertiesService.getScriptProperties(), id = props.getProperty("PHOTO_FOLDER");
   if (id) { try { return DriveApp.getFolderById(id); } catch (e) { /* deleted by hand: make a new one */ } }
-  var f = DriveApp.createFolder("Peak Baggers photos");
+  var f = DriveApp.createFolder(testing() ? "Peak Baggers TEST photos" : "Peak Baggers photos");
   props.setProperty("PHOTO_FOLDER", f.getId());
   return f;
 }
@@ -218,7 +218,11 @@ function pickHead(me, p) {
 
 // Moves a replaced photo to the Drive trash (Google empties it after 30 days).
 function trashPhotoFile(fileId) {
-  try { DriveApp.getFileById(fileId).setTrashed(true); } catch (e) { console.error("Could not trash photo " + fileId); }
+  try {
+    var file = DriveApp.getFileById(fileId);
+    if (testing() && !testMayTrash(file)) return; // the test copy lists the live app's photos: leave those files alone
+    file.setTrashed(true);
+  } catch (e) { console.error("Could not trash photo " + fileId); }
 }
 
 // For readAll: the list of photos (not the pictures themselves). Empty if the Photos tab isn't there yet.

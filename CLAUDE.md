@@ -68,3 +68,5 @@ the repo; js/data.js is the only backend door so Option C stays possible; no pai
 - Stewart's flavor pictures (data/flavor-photos.js) are LINKED from Stewart's image server, never copied into the repo (owner, Dec 8 2026).
 - Crew photos (js/photos.js + apps-script/Photos.gs) live in the owner's Drive, never in the repo. Head cut-outs (peak "head") are see-through PNGs made with the iPhone's own cut-out; everything else is JPEG. getPhoto only serves files listed on the Photos tab.
 - Design skill: `/impeccable` lives in .claude/skills/impeccable (third-party; don't edit its files, update by copying a newer release). Keep telemetry off in .impeccable/config.json. Its advice never overrides the owner's rule against an AI-made look. The current style choices (Juice look, no explainers) are open to change, but only with the owner's OK.
+- Test site (owner, Dec 26 2026; docs/TEST-SITE.md): new features go on the test app for the owner to try before they are merged to `main`.
+  Never point the test address at the live server, and never put `css/testsite.css` or `icons/test/` in the crew's app.
