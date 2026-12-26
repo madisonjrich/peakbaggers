@@ -43,7 +43,7 @@ Do this after `TestCopy.gs` is on `main` and the "Send server code to Apps Scrip
 5. Sign in on the test app as `<roster id>@example.com` (the log lists them). The code comes to the owner's Gmail. This also lets you see the app as any hiker.
 
 For the crew's 3D figures and photos: a folder named exactly **Crew 3D** in the owner's Drive, not shared. The server finds it by
-name the first time (or set the Script Property `CREW_3D_FOLDER` to its id). Replace the files in it to update them.
+name the first time (or set the Script Property `CREW_3D_FOLDER` to its id). Replace the files in it to update them. In crew3d.json each scene has `who`: the roster ids that may see it.
 
 For server changes later, once: share the TEST sheet with the helper account as Editor, and add the TEST script's id as the secret
 `TEST_APPS_SCRIPT_ID` in the GitHub environment `apps-script` (docs/DEPLOY.md explains both).

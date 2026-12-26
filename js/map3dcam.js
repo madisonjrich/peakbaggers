@@ -16,8 +16,8 @@ var Map3dCam = (function () {
     if (map.getVerticalFieldOfView() !== e.fov) map.setVerticalFieldOfView(e.fov);
     map.jumpTo({ center: [e.lon + out * Math.sin(e.bearing * RAD) / (111195 * Math.cos(e.lat * RAD)), lat], elevation: e.alt - reach * Math.cos(pitch * RAD), zoom: zoomAt(map, lat, reach, e.fov), bearing: e.bearing, pitch: pitch });
   }
-  /** The zoom at which a point this many metres off fills the view as this lens would. @param {any} map @param {number} lat @param {number} metres @param {number} fov */
-  function zoomAt(map, lat, metres, fov) { return Math.log2(40075017 * Math.cos(lat * RAD) / 512 / (metres / (map.getContainer().clientHeight / 2 / Math.tan(fov * RAD / 2)))); }
+  /** (40030229 = the library's own size of the Earth, metres round.) The zoom at which a point this many metres off fills the view as this lens would. @param {any} map @param {number} lat @param {number} metres @param {number} fov */
+  function zoomAt(map, lat, metres, fov) { return Math.log2(40030229 * Math.cos(lat * RAD) / 512 / (metres / (map.getContainer().clientHeight / 2 / Math.tan(fov * RAD / 2)))); }
   /** Where the camera is now. @param {any} map @returns {Eye3d} */
   function now(map) {
     var t = map.transform, c = t.getCameraLngLat(), m = map.getCenter(), alt = t.getCameraAltitude();
@@ -68,5 +68,5 @@ var Map3dCam = (function () {
       var d = g.getImageData(0, 0, 1, 1).data; return d[0] * 256 + d[1] + d[2] / 256 - 32768;
     });
   }
-  return { aim: aim, zoomAt: zoomAt, now: now, over: over, stop: stop, quiet: quiet, place: place, go: go, height: height, limit: limit, isBusy: function () { return busy; } };
+  return { aim: aim, zoomAt: zoomAt, now: now, over: over, stop: stop, quiet: quiet, place: place, go: go, height: height, still: still, limit: limit, isBusy: function () { return busy; } };
 })();

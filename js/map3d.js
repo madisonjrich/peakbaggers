@@ -197,7 +197,8 @@ var Map3d = (function () {
     pick.appendChild(h("div", { class: "m3-bar" }, h("b", null, p.name),
       scene ? h("button", { type: "button", class: "btn", onclick: function () { U.clear(pick); Map3dCrew.open(map, scene); } }, scene.empty ? "Our photo in 3D" : "The crew in 3D") : null,
       h("div", { class: "m3-row" },
-        h("button", { type: "button", class: scene ? "btn light" : "btn", onclick: function () { U.clear(pick); Map3dTop.open(map, id); } }, "View from the top"),
+        Map3dTop.mine(id) ? h("button", { type: "button", class: scene ? "btn light" : "btn", onclick: function () { U.clear(pick); Map3dTop.open(map, id); } }, "View from the top")
+          : h("button", { type: "button", class: "btn light", disabled: true }, "Hike it for the view"),
         h("button", { type: "button", class: "btn light", onclick: function () { PeakCard.open(App.person(who()), p); } }, "Peak card"))));
   }
 

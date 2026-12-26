@@ -14,11 +14,27 @@ function crew3dFolder() {
   return DriveApp.getFolderById(id);
 }
 
-// payload: {name}. One file from that folder; any other name is refused.
+// A 3D scene is only for the people in it (owner, Dec 26 2026: crew see only the "3d figures that they're a part of"). Each scene in
+// crew3d.json has a list, who: [roster ids]. A scene without the list is shown to nobody.
+function mayScene(me, s) { return !!s && Array.isArray(s.who) && s.who.indexOf(me.id) >= 0; }
+function crewBook(folder) {
+  var files = folder.getFilesByName("crew3d.json");
+  if (!files.hasNext()) throw userError("The crew's 3D files aren't set up yet.", "gone");
+  return JSON.parse(files.next().getBlob().getDataAsString());
+}
+
+// payload: {name}. One file from that folder; any other name is refused, and so is a scene this person isn't in.
 function getCrew3d(me, p) {
   var name = String(p.name || "");
   if (!CREW_3D_FILE.test(name)) throw userError("Bad file name.");
-  var files = crew3dFolder().getFilesByName(name);
+  var folder = crew3dFolder(), scene = /^scene-([a-z]+)\.webp$/.exec(name);
+  if (name === "crew3d.json") { // the lists, with only this person's scenes (and without who else may see them)
+    var book = crewBook(folder);
+    book.scenes = (book.scenes || []).filter(function (s) { return mayScene(me, s); }).map(function (s) { delete s.who; return s; });
+    return { ok: true, name: name, data: Utilities.base64Encode(JSON.stringify(book), Utilities.Charset.UTF_8) };
+  }
+  if (scene && !mayScene(me, (crewBook(folder).scenes || []).filter(function (s) { return s.id === scene[1]; })[0])) throw userError("That 3D scene is only for the people in it.", "not_yours");
+  var files = folder.getFilesByName(name);
   if (!files.hasNext()) throw userError("That 3D file isn't there.", "gone");
   var file = files.next();
   if (file.getSize() > CREW_3D_MAX) throw userError("That 3D file is too big.");

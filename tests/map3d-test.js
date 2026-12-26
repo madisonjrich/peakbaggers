@@ -65,14 +65,49 @@ const server = http.createServer((req, res) => {
   ok(await page.locator(".m3-bar b").innerText() === await page.evaluate(() => U.peak("marcy").name), "tapping Marcy picks Marcy");
   await page.click("text=Peak card"); ok(await page.locator(".peak-sheet").count() === 1, "the peak card opens"); await page.locator(".peak-sheet .close").evaluate(b => b.click());
   const was = await cam(), name = await page.locator(".m3-bar b").innerText();
-  await page.click("text=View from the top"); await page.waitForTimeout(900);
+  const eye = () => page.evaluate(() => Object.assign({}, Map3dTop.eye())), away = (a, b) => Math.abs((a - b + 540) % 360 - 180);
+  const there = async id => { await page.waitForFunction(id => { const e = Map3dTop.eye(), t = SUMMITS[id]; return e && Math.hypot((e.lat - t[0]) * 111195, (e.lon - t[1]) * 79700) < 200 && !document.querySelector(".m3-going"); }, id); await page.waitForTimeout(2100); };
+  const drag = async (x, y, x2, y2, rest) => { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x2, y2, { steps: 8 }); if (rest) await page.waitForTimeout(150); await page.mouse.up(); };
+  await page.evaluate(() => { Data.state.climbs = Data.state.climbs.filter(c => !["algonquin", "gray", "phelps"].includes(c.peak)); }); // the made-up hiker has all 46: take away three
+  await page.click("text=View from the top"); await there("marcy");
   await page.screenshot({ path: path.join(OUT, "map3d-top.png") });
-  ok(await page.locator(".m3-where").innerText() === name && await page.locator(".m3-names span").count() > 2, "from the top: names the peak and the others in sight");
-  const seen = await page.locator(".m3-names").innerText();
-  await page.mouse.move(300, 250); await page.mouse.down(); await page.mouse.move(40, 250, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(300);
-  ok(await page.locator(".m3-names").innerText() !== seen, "dragging looks around");
+  ok(await page.locator(".m3-title b").innerText() === name && await page.locator(".m3-names span").count() > 2, "from the top: names the peak and the others in sight");
+  ok(await page.locator(".m3-stand .btn:visible", { hasText: "Trees" }).count() === 0, "no Trees button on open Marcy");
+  // Only summits the signed-in person has hiked
+  const own = await page.evaluate(() => { const d = Rules.personStats(Data.state, Data.state.me).done; return { mine: PEAKS.filter(p => d[p.id]).map(p => p.id).sort(), list: [...document.querySelectorAll(".m3-stand option")].map(o => o.value).sort(), grey: [...document.querySelectorAll(".m3-names span")].every(s => s.classList.contains("ghost") !== !!d[PEAKS.find(p => p.short === s.textContent).id]) }; });
+  ok(own.mine.length === 43 && own.mine.join() === own.list.join() && own.grey, "only hiked summits can be picked, the other names are grey: " + JSON.stringify(own));
+  ok(await page.evaluate(() => [...document.querySelectorAll(".m3-stand button, .m3-stand select")].filter(e => e.offsetParent).every(e => { const r = e.getBoundingClientRect(); return r.height >= 44 && r.top >= 16 && r.left >= 8 && r.right <= innerWidth - 8 && r.bottom <= innerHeight; }) && document.documentElement.scrollWidth <= innerWidth), "from the top: buttons fit, 44 px or more");
+  // Side to side is quick and stays level; up and down is slow and settles back to the horizon
+  const e0 = await eye(); await drag(330, 250, 80, 290, true); await page.waitForTimeout(500); const e1 = await eye();
+  ok(away(e1.bearing, e0.bearing) > 40 && Math.abs(e1.pitch - e0.pitch) < .1, "a sideways drag turns fast and stays level " + JSON.stringify([e0, e1]));
+  await drag(200, 200, 200, 330, true); await page.waitForTimeout(700); const e2 = await eye(); ok(Math.abs(e2.pitch - 87) < .1, "a small tilt settles back to the horizon: " + e2.pitch);
+  await drag(200, 100, 200, 600, true); await page.waitForTimeout(700); const e3 = await eye(); ok(e3.pitch > 96 && e3.pitch < 106, "a long pull up is slow and stays: " + e3.pitch);
+  await drag(200, 450, 200, 70, true); await page.waitForTimeout(700);
+  const flick = () => page.evaluate(() => { const b = document.querySelector(".m3-stand"); b.setPointerCapture = () => {}; const send = (t, x) => b.dispatchEvent(new PointerEvent(t, { pointerId: 9, clientX: x, clientY: 250, bubbles: true })); send("pointerdown", 330); for (let x = 320; x >= 230; x -= 10) send("pointermove", x); send("pointerup", 230); delete b.setPointerCapture; });
+  const e4 = await eye(); await flick(); const e5 = await eye(); await page.waitForTimeout(1500); const e6 = await eye(); ok(away(e6.bearing, e5.bearing) > 5, "a flick glides on: " + [e4.bearing, e5.bearing, e6.bearing]);
+  // A tap on the ground does nothing; a tap on a peak's name stands on that peak
+  await page.mouse.click(195, 640); await page.waitForTimeout(300); ok(await page.locator(".m3-title b").innerText() === name, "a tap on the ground near your feet stays put");
+  const aim = id => page.evaluate(id => { const e = Map3dTop.eye(), box = document.querySelector(".m3-stand"); const t = SUMMITS[id], way = (Math.atan2((t[1] - e.lon) * .717, t[0] - e.lat) * 180 / Math.PI + 360) % 360; e.bearing = way; e.fov = 20; window.dispatchEvent(new Event("resize")); return new Promise(r => setTimeout(() => { const s = [...box.querySelectorAll(".m3-names span")].find(s => s.textContent === U.peak(id).short); if (!s) return r({ look: Map3dTop.eye(), names: box.querySelector(".m3-names").innerText }); const q = s.getBoundingClientRect(); r([q.left + q.width / 2, q.top + q.height / 2]); }, 700)); }, id);
+  const no = await aim("phelps"); ok(Array.isArray(no), "Phelps is named from Marcy, hiked or not: " + JSON.stringify(no));
+  if (Array.isArray(no)) { await page.touchscreen.tap(no[0], no[1]); await page.waitForTimeout(1600); ok(await page.locator(".m3-title b").innerText() === name && /Hike Phelps/.test(await page.locator(".toast").innerText()), "a tap on a peak you haven't hiked stays put and says so"); await page.screenshot({ path: path.join(OUT, "map3d-not-yet.png") }); }
+  const to = await aim("tabletop");
+  ok(Array.isArray(to), "Tabletop is named from Marcy: " + JSON.stringify(to));
+  if (Array.isArray(to)) {
+    await page.touchscreen.tap(to[0], to[1]); await there("tabletop");
+    ok(await page.locator(".m3-title b").innerText() === await page.evaluate(() => U.peak("tabletop").name), "a tap on Tabletop stands on Tabletop");
+    ok(await page.locator(".m3-stand .btn:visible", { hasText: "Trees" }).count() === 1, "Tabletop has a Trees button"); await page.screenshot({ path: path.join(OUT, "map3d-trees.png") });
+    await page.click(".m3-stand >> text=Trees"); ok(await page.locator(".m3-stand [aria-pressed=false]").count() === 1, "Trees can be turned off");
+    await page.selectOption(".m3-stand select", "marcy"); await there("marcy");
+  }
+  ok(await page.evaluate(async () => { const l = await (await fetch("data/summitview/list.json")).json(); return PEAKS.every(p => l[p.id] && l[p.id].cover.length === 360 && l[p.id].see.split(" ").every(o => !o || SUMMITS[o])); }), "every peak has a place to stand and a tree line");
   await page.click("text=Back to the map"); await page.waitForTimeout(400); const now = await cam();
   ok(Math.abs(now.z - was.z) < .1 && Math.abs(now.pitch - was.pitch) < 2 && now.max === 82, "back to the same place on the map " + JSON.stringify([was, now]));
+  // Not hiked: no view on offer
+  await page.evaluate(() => { Data.state.climbs = Data.state.climbs.filter(c => c.peak !== "marcy"); }); await page.setViewportSize({ width: 320, height: 640 }); await page.waitForTimeout(500);
+  const at2 = await page.evaluate(() => { const m = document.querySelector("#map").map3d, t = SUMMITS.marcy, r = m.getContainer().getBoundingClientRect(); m.jumpTo({ center: [t[1], t[0]], zoom: 11, pitch: 0 }); const q = m.project([t[1], t[0]]); return [q.x + r.left, q.y + r.top - 8]; }); await still();
+  await page.touchscreen.tap(at2[0], at2[1]); await page.waitForSelector(".m3-bar"); await page.waitForTimeout(300);
+  ok(await page.locator(".m3-bar .btn", { hasText: "Hike it for the view" }).isDisabled() && await page.locator(".m3-bar", { hasText: "View from the top" }).count() === 0 && await page.evaluate(() => [...document.querySelectorAll(".m3-bar .btn")].every(b => b.scrollWidth <= b.clientWidth)), "a peak you haven't hiked offers no view, and the words fit at 320 px");
+  await page.screenshot({ path: path.join(OUT, "map3d-not-hiked.png") });
   // Leaving frees it; coming back is still 3D; 2D goes back
   await page.evaluate(() => { location.hash = "#crew"; }); await page.waitForTimeout(800); ok(await page.locator(".maplibregl-map").count() === 0, "3D stops when you leave");
   await page.evaluate(() => { location.hash = "#map"; }); await still(); await page.click("text=2D"); await page.waitForTimeout(400);

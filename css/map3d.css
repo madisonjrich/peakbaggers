@@ -20,15 +20,16 @@
 .m3-bar b { font-weight: 500; font-size: 17px; }
 .m3-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; }
 .m3-row .btn { margin: 0; padding: 0 8px; min-height: 44px; white-space: nowrap; }
+.m3-bar .btn:disabled { background: none; border-color: transparent; color: #a3a8b2; } /* not hiked yet */
 
-/* View from the top: only its own name, names and button */
+/* The close-up views */
 .m3-looking .m3-switches, .m3-looking .maplibregl-ctrl-top-right, .m3-looking .maplibregl-ctrl-bottom-right { display: none; }
 .m3-top { position: absolute; inset: 0; z-index: 10; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
-.m3-where { position: absolute; left: 16px; top: calc(env(safe-area-inset-top, 0px) + 16px); max-width: 65%; font-weight: 500; font-size: 20px; line-height: 24px; color: #fff; text-shadow: 0 0 4px rgba(0, 0, 0, .8), 0 1px 2px #000; }
 .m3-top .btn { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); width: max-content; min-height: 44px; margin: 0 auto; padding: 0 20px; }
 .m3-names { position: absolute; inset: 0; pointer-events: none; }
 .m3-names span { position: absolute; transform-origin: 0 50%; transform: translateY(-50%) rotate(-60deg); white-space: nowrap; font-weight: 500; line-height: 1; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 2px #000; }
 .m3-names span.left { transform-origin: 100% 50%; transform: translate(-100%, -50%) rotate(60deg); }
+.m3-names .ghost { color: #C9CCD1; opacity: .7; } /* not hiked yet: no view from there */
 .m3-names i { position: absolute; width: 1.5px; margin-left: -.75px; background: #fff; box-shadow: 0 0 2px #000; }
 .m3-switch[aria-pressed=true] { background: var(--j-accent, #F8BA0F); color: #15171c; }
 .m3-switch svg { display: block; margin: auto; }
@@ -72,5 +73,12 @@
 .m3-top .m3-panel > .btn { margin-top: 8px; }
 .m3-panel .m3-row { grid-template-columns: 1fr 1fr; margin-top: 8px; }
 .m3-panel select { width: 100%; min-width: 0; height: 44px; margin: 0; }
+/* View from the top: a short veil while the next summit loads */
+.m3-stand::before { content: ""; position: absolute; inset: 0; background: #a9c3da; opacity: 0; pointer-events: none; transition: opacity .35s; }
+.m3-stand.m3-going::before { opacity: 1; }
+.m3-stand .m3-row { grid-template-columns: 1.7fr 1fr; }
+.m3-stand .m3-row.m3-one { grid-template-columns: 1fr; }
+.m3-fine { margin: 6px 0 0; font-size: 12px; line-height: 16px; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .m3-stand::before { transition: none; } }
 /* Close-up views get the whole screen */
 .m3-full .tabs, .m3-full .dock { display: none; }
