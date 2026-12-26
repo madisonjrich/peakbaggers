@@ -16,3 +16,5 @@ tests/look/
 .clasp.json
 .clasprc.json
 dist/
+
+.wrangler/

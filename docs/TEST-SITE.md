@@ -5,7 +5,7 @@ A second copy of Peak Baggers with its own link, its own icon (black, with a yel
 | | The crew's app | The test app |
 |---|---|---|
 | Code | the `main` branch | the `test` branch |
-| Website host | GitHub Pages | Cloudflare Pages (free plan), which rebuilds after every push |
+| Website host | GitHub Pages | Cloudflare Workers (free plan), which rebuilds after every push to `test` |
 | Data | the private sheet | a copy of it, named with TEST |
 | Sign-in codes | go to each person's email | all go to the owner |
 
@@ -25,15 +25,11 @@ unsent changes. A different website name keeps them apart.
 2. If `apps-script/` changed: run **Send server code to the TEST copy** (Actions tab), then the owner presses Deploy > New version in the TEST sheet's editor.
 3. The owner tries it. When it's good: a pull request to `main`, as always.
 
-A branch other than `test` also gets its own link (`<branch-name>.<project>.pages.dev`, listed in Cloudflare under the project's Deployments).
-Each such link is a separate app to the phone and needs its own sign-in.
-
 ## One-time setup: the website
-[Cloudflare dashboard > Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) > Create application > at the bottom
-of the page, the link to Cloudflare Pages > Import an existing Git repository > GitHub, and give it the `peakbaggers` repo only > Begin setup.
-([Cloudflare's own steps](https://developers.cloudflare.com/pages/get-started/git-integration/), read Dec 26 2026. Cloudflare now steers new
-projects to its newer "Workers"; Pages is used here because it is still supported and simpler for plain files. Free plan: 500 builds a month.)
-Production branch `test`; framework preset None; build command `node tools/build-test-site.js`; output directory `dist`.
+[Cloudflare dashboard > Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) > Create application > From Git repository > GitHub,
+and give it the `peakbaggers` repo only. Name `peakbaggers-test`; branch **`test`**, not `main`; deploy command `npx wrangler deploy`; build command empty
+(`wrangler.jsonc` holds the build step). Preview builds for other branches: off (branches without `wrangler.jsonc` would fail).
+([Cloudflare's own steps](https://developers.cloudflare.com/workers/ci-cd/builds/), read Dec 26 2026. Free plan: 3,000 build minutes a month.)
 Until the test server below exists, the site shows the made-up demo hikers.
 
 ## One-time setup: the test sheet

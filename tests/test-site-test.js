@@ -15,7 +15,7 @@ const cfg = (hostname, protocol) => { const c = { location: { hostname, protocol
 const live = cfg("madisonjrich.github.io", "https:");
 ok(/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(live), "the crew's site gets the live server");
 ok(cfg("localhost", "capacitor:") === live, "the iPhone app gets the live server");
-for (const h of ["peakbaggers-test.pages.dev", "claude-x.peakbaggers-test.pages.dev", "localhost", "127.0.0.1", "madisonjrich.github.io.evil.com"]) ok(cfg(h, "https:") !== live, h + " never gets the live server");
+for (const h of ["peakbaggers-test.example.workers.dev", "localhost", "127.0.0.1", "madisonjrich.github.io.evil.com"]) ok(cfg(h, "https:") !== live, h + " never gets the live server");
 
 const server = http.createServer((req, res) => {
   const f = path.join(DIST, decodeURIComponent(req.url.split("?")[0]).replace(/\/$/, "/index.html"));
