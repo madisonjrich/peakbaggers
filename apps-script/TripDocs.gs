@@ -10,7 +10,7 @@ var PEAK_NAMES = {"marcy":"Marcy", "algonquin":"Algonquin Peak", "haystack":"Hay
 function tripDocFolder() {
   var props = PropertiesService.getScriptProperties(), id = props.getProperty("TRIP_DOC_FOLDER");
   if (id) { try { return DriveApp.getFolderById(id); } catch (e) { /* deleted by hand: make a new one */ } }
-  var f = DriveApp.createFolder("Peak Baggers trip docs");
+  var f = DriveApp.createFolder(testing() ? "Peak Baggers TEST trip docs" : "Peak Baggers trip docs");
   props.setProperty("TRIP_DOC_FOLDER", f.getId());
   return f;
 }
@@ -59,6 +59,7 @@ function makeTripDoc(trip, roster) {
 // Gives everyone going (who has an email on the Roster) edit access. Used again when a plan's crew changes,
 // but only on docs this script owns (a pasted link to someone else's doc is left alone).
 function shareTripDoc(file, going) {
+  if (testing()) return; // the test copy never shares or emails (apps-script/TestCopy.gs)
   var have = file.getEditors().map(function (u) { return u.getEmail().toLowerCase(); });
   var add = going.map(function (r) { return String(r.email || "").trim().toLowerCase(); })
     .filter(function (e, i, all) { return e && all.indexOf(e) === i && have.indexOf(e) < 0; });

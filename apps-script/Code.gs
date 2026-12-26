@@ -25,7 +25,7 @@ function doPost(e) {
 
 // Opening the web address in a browser just says it's alive. No data.
 function doGet() {
-  return ContentService.createTextOutput(JSON.stringify({ ok: true, app: "peak-baggers" }))
+  return ContentService.createTextOutput(JSON.stringify({ ok: true, app: testing() ? "peak-baggers TEST" : "peak-baggers" }))
     .setMimeType(ContentService.MimeType.JSON);
 }
 

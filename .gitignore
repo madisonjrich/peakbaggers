@@ -15,3 +15,4 @@ tests/look/
 # Apps Script deploy (clasp): the key and script id only ever live in GitHub secrets
 .clasp.json
 .clasprc.json
+dist/

@@ -1,0 +1,71 @@
+# Sends the server code on the `test` branch to the TEST copy of the sheet, so server changes can be tried before the crew
+# gets them. Started by hand: Actions > this workflow > Run workflow (leave the branch on main). docs/TEST-SITE.md.
+# It runs from main so the helper account's key stays in its main-only box; the test branch's files are only read as text.
+# Like the live one, it doesn't make the code live: the owner presses Deploy in the test copy.
+name: Send server code to the TEST copy
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: apps-script-test
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: apps-script
+    timeout-minutes: 10
+    env:
+      CLASP_SKIP_CLIENT_ID_WARNING: "1"
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1, pinned to an exact commit
+        with:
+          ref: test
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0, pinned to an exact commit
+        with:
+          node-version: 22
+
+      - name: Install clasp (Google's Apps Script command line tool, pinned version)
+        working-directory: ${{ runner.temp }}
+        run: npm install -g @google/clasp@3.4.1
+
+      - name: Copy only the server files out of the test branch
+        run: |
+          mkdir -p "$RUNNER_TEMP/send/code"
+          cp apps-script/*.gs apps-script/appsscript.json "$RUNNER_TEMP/send/code/"
+          grep -q '"webapp"' "$RUNNER_TEMP/send/code/appsscript.json" || { echo "::error::appsscript.json has no webapp settings."; exit 1; }
+
+      - name: Load the key and the TEST script id, and stop if it is the live one
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          TEST_ID: ${{ secrets.TEST_APPS_SCRIPT_ID }}
+          LIVE_ID: ${{ secrets.APPS_SCRIPT_ID }}
+        run: |
+          if [ -z "$CLASPRC_JSON" ] || [ -z "$TEST_ID" ] || [ -z "$LIVE_ID" ]; then echo "::error::A secret is missing. See docs/TEST-SITE.md."; exit 1; fi
+          if [ "$TEST_ID" = "$LIVE_ID" ]; then echo "::error::TEST_APPS_SCRIPT_ID is the LIVE script. Nothing was sent."; exit 1; fi
+          echo "::add-mask::$TEST_ID"
+          umask 077
+          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+          printf '{"scriptId":"%s","rootDir":"code"}' "$TEST_ID" > "$RUNNER_TEMP/send/.clasp.json"
+
+      - name: Send the code to the TEST copy
+        working-directory: ${{ runner.temp }}/send
+        run: clasp push --force
+
+      - name: Tell the owner what to press next
+        run: |
+          {
+            echo "### Code sent to the TEST copy."
+            echo "To make it run there: open the TEST sheet > Extensions > Apps Script > Deploy > Manage deployments > pencil > New version > Deploy."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove the key from the runner
+        if: always()
+        run: rm -f ~/.clasprc.json "$RUNNER_TEMP/send/.clasp.json"
