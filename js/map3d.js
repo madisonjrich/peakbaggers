@@ -240,7 +240,7 @@ var Map3d = (function () {
     }
     var top = App.top("Map"); top.classList.add("over-map");
     return { top: top, dock: chips, after: after, body: h("main", { class: "screen full" }, holder,
-      h("div", { class: "m3-switches" }, h("button", { type: "button", class: "m3-switch", "aria-label": "Show the flat map", onclick: function () { turn(false); } }, "2D"), ground), pick, wait) };
+      h("div", { class: "m3-switches" }, h("button", { type: "button", class: "m3-switch", "aria-label": "Show the flat map", onclick: function () { turn(false); } }, "2D"), ground, Sight.button()), pick, wait) };
   }
   return { HEIGHTS: HEIGHTS, USGS: USGS, PHOTOS: PHOTOS, PINCH: PINCH, view: view, button: button, isOn: function () { return state.on; } };
 })();
