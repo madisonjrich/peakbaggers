@@ -31,7 +31,7 @@ and give it the `peakbaggers` repo only. Name `peakbaggers-test`; deploy command
 (`wrangler.jsonc` holds the build step). Preview builds for other branches: off (branches without `wrangler.jsonc` would fail).
 ([Cloudflare's own steps](https://developers.cloudflare.com/workers/ci-cd/builds/), read Dec 26 2026. Free plan: 3,000 build minutes a month.)
 The form has no branch box and starts on `main`: afterwards open the project > Settings > Builds > Production branch and pick **`test`**.
-The link: https://peakbaggers-test.madisonjrich.workers.dev/ (set up Dec 26 2026). Until the test server below exists, the site shows the made-up demo hikers.
+The link: https://peakbaggers-test.madisonjrich.workers.dev/ (set up Dec 26 2026). It asks you to sign in to the test sheet; add `?demo=1` to the address for made-up hikers without signing in.
 
 ## One-time setup: the test sheet
 Do this after `TestCopy.gs` is on `main` and the "Send server code to Apps Script" run is green (a copied sheet brings its script along).
