@@ -51,7 +51,7 @@ var Map3d = (function () {
       spring, so there is snow up high. The State flew a different part each year; squares it didn't fly come see-through.
       2022 = Essex County side, 2024 = Franklin and Hamilton side; together they cover all 46 (checked Dec 26 2026). @param {number} year */
   function nysPhotos(year) { return { type: "raster", tiles: [STATE + year + "/MapServer/tile/{z}/{y}/{x}"], tileSize: 256, minzoom: 9, maxzoom: 19, bounds: [-75.2, 43.4, -73.2, 45.02], attribution: "Aerial photos: NYS ITS Geospatial Services" }; }
-  function heights() { return { type: "raster-dem", tiles: [HEIGHTS], encoding: "terrarium", tileSize: 256, minzoom: 5, maxzoom: 15, attribution: "Heights: USGS 3DEP (Terrain Tiles)" }; }
+  function heights() { return { type: "raster-dem", tiles: ["heights://{z}/{x}/{y}"], encoding: "terrarium", tileSize: 256, minzoom: 5, maxzoom: 15, attribution: "Heights: USGS 3DEP (Terrain Tiles)" }; }
   /** Line width that grows as you zoom in. @param {number} a @param {number} b @param {number} c */
   function wide(a, b, c) { return ["interpolate", ["linear"], ["zoom"], 9, a, 12, b, 15, c]; }
 

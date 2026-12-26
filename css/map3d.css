@@ -77,7 +77,6 @@
 .m3-stand::before { content: ""; position: absolute; inset: 0; background: #a9c3da; opacity: 0; pointer-events: none; transition: opacity .35s; }
 .m3-stand.m3-going::before { opacity: 1; }
 .m3-stand .m3-row { grid-template-columns: 1.7fr 1fr; }
-.m3-stand .m3-row.m3-one { grid-template-columns: 1fr; }
 .m3-fine { margin: 6px 0 0; font-size: 12px; line-height: 16px; text-align: center; }
 @media (prefers-reduced-motion: reduce) { .m3-stand::before { transition: none; } }
 /* Close-up views get the whole screen */

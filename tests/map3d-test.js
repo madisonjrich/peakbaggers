@@ -72,7 +72,7 @@ const server = http.createServer((req, res) => {
   await page.click("text=View from the top"); await there("marcy");
   await page.screenshot({ path: path.join(OUT, "map3d-top.png") });
   ok(await page.locator(".m3-title b").innerText() === name && await page.locator(".m3-names span").count() > 2, "from the top: names the peak and the others in sight");
-  ok(await page.locator(".m3-stand .btn:visible", { hasText: "Trees" }).count() === 0, "no Trees button on open Marcy");
+  ok(await page.locator(".m3-stand .btn:visible", { hasText: "Hide trees" }).count() === 1, "the trees can be hidden on every summit, open Marcy too");
   // Only summits the signed-in person has hiked
   const own = await page.evaluate(() => { const d = Rules.personStats(Data.state, Data.state.me).done; return { mine: PEAKS.filter(p => d[p.id]).map(p => p.id).sort(), list: [...document.querySelectorAll(".m3-stand option")].map(o => o.value).sort(), grey: [...document.querySelectorAll(".m3-names span")].every(s => s.classList.contains("ghost") !== !!d[PEAKS.find(p => p.short === s.textContent).id]) }; });
   ok(own.mine.length === 43 && own.mine.join() === own.list.join() && own.grey, "only hiked summits can be picked, the other names are grey: " + JSON.stringify(own));
@@ -95,11 +95,17 @@ const server = http.createServer((req, res) => {
   if (Array.isArray(to)) {
     await page.touchscreen.tap(to[0], to[1]); await there("tabletop");
     ok(await page.locator(".m3-title b").innerText() === await page.evaluate(() => U.peak("tabletop").name), "a tap on Tabletop stands on Tabletop");
-    ok(await page.locator(".m3-stand .btn:visible", { hasText: "Trees" }).count() === 1, "Tabletop has a Trees button"); await page.screenshot({ path: path.join(OUT, "map3d-trees.png") });
-    await page.click(".m3-stand >> text=Trees"); ok(await page.locator(".m3-stand [aria-pressed=false]").count() === 1, "Trees can be turned off");
+    ok(await page.locator(".m3-stand .btn:visible", { hasText: "Hide trees" }).count() === 1, "Tabletop has a trees button"); await page.screenshot({ path: path.join(OUT, "map3d-trees.png") });
+    await page.click("text=Hide trees"); ok(await page.locator(".m3-stand .btn", { hasText: "Show trees" }).count() === 1, "trees off: the button offers them back"); await page.click("text=Show trees"); ok(await page.locator(".m3-stand .btn", { hasText: "Hide trees" }).count() === 1, "and on again");
     await page.selectOption(".m3-stand select", "marcy"); await there("marcy");
   }
   ok(await page.evaluate(async () => { const l = await (await fetch("data/summitview/list.json")).json(); return PEAKS.every(p => l[p.id] && l[p.id].cover.length === 360 && l[p.id].see.split(" ").every(o => !o || SUMMITS[o])); }), "every peak has a place to stand and a tree line");
+  // You never stand inside a tree: the crown of anything over 1 m above your feet keeps 1.4 m off, on all 46
+  const tight = await page.evaluate(async () => { const out = []; for (const p of PEAKS) { const d = await Map3dTrees.load(p.id); d.sets.forEach(l => { for (let i = 0; i < l.length; i += 7) { const off = Math.hypot(l[i], l[i + 2]) - l[i + 4]; if (l[i + 1] + l[i + 3] > 1.1 && off < 1.4) out.push(p.id + " " + off.toFixed(2)); } }); } return out; });
+  ok(!tight.length, "no tree stands on top of you: " + tight.slice(0, 5));
+  // A bad spot in the height squares is evened out; a real summit is left alone
+  const spike = await page.evaluate(() => { const S = 64, d = new Uint8ClampedArray(S * S * 4), put = (x, y, h) => { const o = (y * S + x) * 4, v = h + 32768; d[o] = v >> 8; d[o + 1] = v & 255; d[o + 3] = 255; }, get = (x, y) => d[(y * S + x) * 4] * 256 + d[(y * S + x) * 4 + 1] - 32768; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) put(x, y, 1500 - 20 * Math.hypot(x - 20, y - 20)); put(45, 45, 7964); put(50, 10, -2662); const n = Map3dTiles.smooth(d, S, 500, 280); return [n, get(45, 45) < 900, get(50, 10) > 700, get(20, 20)]; });
+  ok(spike.join() === "2,true,true,1500", "spikes and pits in the heights are evened out, summits are not: " + spike);
   await page.click("text=Back to the map"); await page.waitForTimeout(400); const now = await cam();
   ok(Math.abs(now.z - was.z) < .1 && Math.abs(now.pitch - was.pitch) < 2 && now.max === 82, "back to the same place on the map " + JSON.stringify([was, now]));
   // Not hiked: no view on offer

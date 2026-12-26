@@ -1,32 +1,39 @@
 // @ts-check
 // TREES ON THE SUMMITS: the ground and trees around someone standing on a High Peak (js/map3dtop.js), drawn over the 3D map at true size.
 // data/summitview/PEAK.json: the ground around the eye, 151 x 151 spots 1 metre apart, and every tree in sight within 150 metres; past
-// that, a coarse copy of the ground. Both come from USGS laser surveys (May 2015; the nine western summits May and June 2024): each tree
+// that, the ground every 4 metres out to 168. All come from USGS laser surveys (May 2015; the nine western summits May and June 2024): each tree
 // stands where the survey hit it, as tall and as wide as it was, so the gaps between them are the real ones (owner, Dec 26 2026).
+// Only the trees right around you are left out or slimmed, up to 4.5 metres off, so you never stand inside one (owner, Dec 26 2026).
 var Map3dTrees = (function () {
   "use strict";
-  var N = 151, HALF = 75, CLOSE = 16, FAR = 45, BACK = 41, STEP = 30, on = true;
+  var N = 151, HALF = 75, MID = 42, CLOSE = 16, FAR = 45, BACK = 85, STEP = 4, on = true;
   /** @typedef {{ p: Float32Array, t: Float32Array, s: Float32Array, i: Uint16Array }} Shape */
   /** @typedef {{ v: any, n: number, bin: any[], many: number, far?: boolean }} Body one shape on the graphics chip */
-  /** What a summit file holds, unpacked. built = Whiteface's buildings. @typedef {{ p: Float32Array, up: Float32Array, c: Uint8Array, i: Uint16Array, bp: Float32Array, bc: Uint8Array, bi: Uint16Array, sets: Float32Array[], built: { p: Float32Array, c: Uint8Array } | null }} Ground */
+  /** What a summit file holds, unpacked. built = Whiteface's buildings. @typedef {{ p: Float32Array, up: Float32Array, c: Uint8Array, i: Uint16Array, bp: Float32Array, bc: Uint8Array, bn: Float32Array, bi: Uint16Array, sets: Float32Array[], built: { p: Float32Array, c: Uint8Array } | null }} Ground */
   /** @type {any} */ var map = null;
   /** @type {any} */ var gl = null;
   /** @type {any} */ var ground = null;
   /** @type {any} */ var back;
+  /** @type {any} */ var ring;
   /** @type {any} */ var leaf;
   /** @type {any} */ var bark;
   /** @type {Shape[]} */ var tree;
   /** @type {{ data: Ground | null, at: number[], made: Body[] | null, built: Body | null } | null} */ var scene = null;
   var NOISE = "float h(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }\nfloat n(vec2 p){ vec2 a = floor(p), b = fract(p); b = b * b * (3.0 - 2.0 * b); return mix(mix(h(a), h(a + vec2(1, 0)), b.x), mix(h(a + vec2(0, 1)), h(a + vec2(1, 1)), b.x), b.y); }\n";
+  // The aerial photo's colour a little way off, given back the detail it is too coarse for: bare rock turns stone gray with stains, cracks
+  // and patches of growth, instead of a smooth pinkish sheet (owner, Dec 26 2026); woods and grass get some mottling.
+  var AWAY = "vec3 away(vec3 k, vec2 p, float w){ float l = dot(k, vec3(.3, .59, .11)), bare = smoothstep(.27, .42, l) * (1.0 - smoothstep(.015, .07, k.g - (k.r + k.b) * .5)); float s1 = clamp(1.0 - w * .35, 0.0, 1.0), s2 = clamp(1.0 - w * 1.2, 0.0, 1.0), s3 = clamp(1.0 - w * 4.0, 0.0, 1.0);" +
+    " float a = n(p * .22 + 5.0), b = n(p * .8), c = n(p * 2.7 + 9.0), d = n(p * 9.0); vec3 stone = min(l, .56) * vec3(.86, .85, .80) * (1.0 + (a - .5) * .5 * s1 + (b - .5) * .5 * s1 + (c - .5) * .45 * s2 + (d - .5) * .35 * s3); float crack = abs(n(vec2(p.x * .22 + p.y * .1, p.y * .3 - p.x * .12) + 3.0) - .5) + abs(c - .5) * .12; stone *= 1.0 - .4 * (1.0 - smoothstep(0.0, .03, crack)) * s1;" +
+    " stone = mix(stone, vec3(.21, .24, .13) * (.8 + .5 * c), smoothstep(.56, .68, b * .55 + a * .45 + (c - .5) * .25 * s2) * .85 * s1); vec3 green = min(k, vec3(.6)) * (1.0 + (b - .5) * .35 * s1 + (c - .5) * .4 * s2 + (d - .5) * .3 * s3); return mix(green, stone, bare); }\n";
   var GV = "#version 300 es\nin vec3 p; in vec4 c; in vec3 up; out vec4 k; out vec3 q, u; uniform mat4 m; void main(){ k = c; q = p; u = up; gl_Position = m * vec4(p, 1.0); }";
   // Close to the feet the photo is too coarse, so rock and low growth get their own grain; far off it is the photo's colour alone.
-  var GF = "#version 300 es\nprecision highp float; in vec4 k; in vec3 q, u; out vec4 f;\n" + NOISE + "void main(){ vec2 p = q.xz; float far = length(q), w = length(fwidth(p)), fine = clamp(1.0 - w * 14.0, 0.0, 1.0), mid = clamp(1.0 - w * 3.0, 0.0, 1.0);" +
+  var GF = "#version 300 es\nprecision highp float; in vec4 k; in vec3 q, u; out vec4 f;\n" + NOISE + AWAY + "void main(){ vec2 p = q.xz; float far = length(q), w = length(fwidth(p)), fine = clamp(1.0 - w * 14.0, 0.0, 1.0), mid = clamp(1.0 - w * 3.0, 0.0, 1.0);" +
     " float a = n(p * 1.3), b = n(p * 4.1 + 9.0), c = n(p * 17.0), d = n(p * 61.0), g = n(p * 190.0); float edge = k.a + (a - .5) * .55 * mid + (b - .5) * .4 * mid + (c - .5) * .16 * fine; float rock = smoothstep(.40, .47, edge);" +
     " float light = clamp(.62 + .5 * dot(normalize(u), normalize(vec3(.45, .75, .4))), .45, 1.15); float lum = dot(k.rgb, vec3(.3, .59, .11));" +
     " vec3 stone = mix(vec3(.47, .46, .43), min(vec3(lum), vec3(.62)) * vec3(1.02, 1.0, .95), .35) * (1.0 + (b - .5) * .28 * mid + (c - .5) * .26 * fine + (d - .5) * .24 * fine + (g - .5) * .2 * fine); float moss = n(p * 2.3 + 31.0) * .5 + n(p * 9.0 + 11.0) * .3 + n(p * 37.0) * .2 * fine; stone = mix(stone, stone * vec3(.70, .74, .66), smoothstep(.50, .66, moss) * .75 * mid); stone = mix(stone, vec3(.62, .63, .57), smoothstep(.72, .8, n(p * 13.0 + 70.0)) * .35 * fine);" +
     " float crack = abs(n(vec2(p.x * .5 + p.y * .3, p.y * .9 - p.x * .4) + 3.0) - .5) + abs(n(p * 6.0) - .5) * .10; stone *= 1.0 - .45 * (1.0 - smoothstep(.0, .022, crack)) * mid;" +
     " vec3 low = mix(mix(vec3(.20, .19, .10), vec3(.33, .29, .16), smoothstep(.3, .7, b)), k.rgb * vec3(1.0, 1.02, .9), .45); low *= 1.0 + (c - .5) * .7 * fine + (d - .5) * .6 * fine + (g - .5) * .5 * fine; low = mix(low, vec3(.16, .23, .09), smoothstep(.55, .75, n(p * 2.6 + 50.0)) * .5 * mid);" +
-    " vec3 o = mix(low, stone, rock) * light; o = mix(o, min(k.rgb, vec3(.72)) * mix(light, 1.0, .5), smoothstep(18.0, 60.0, far)); float show = 1.0 - smoothstep(60.0, 74.0, far); f = vec4(o * show, show); }";
+    " vec3 o = mix(low, stone, rock) * light; o = mix(o, away(k.rgb, p, w) * mix(light, 1.0, .5), smoothstep(18.0, 60.0, far)); float show = 1.0 - smoothstep(60.0, 74.0, far); f = vec4(o * show, show); }";
   // A tree is a dark cone inside rings of drooping branches. a = where it stands and its height, b = its half width, turn and shade.
   var TV = "#version 300 es\nin vec3 p; in vec2 t; in float s; in vec4 a; in vec3 b; out vec3 k; out vec2 u; out float solid; uniform mat4 m; void main(){ float x = cos(b.y), y = sin(b.y); vec3 q = vec3(p.x * x - p.z * y, p.y, p.x * y + p.z * x); vec3 side = length(q.xz) > .001 ? normalize(vec3(q.x, .5, q.z)) : vec3(0, 1, 0); float light = .55 + .6 * max(0.0, dot(side, normalize(vec3(.45, .75, .4)))); float deep = mix(.45, 1.0, smoothstep(.1, .85, length(p.xz) / max(.05, pow(max(0.0, 1.0 - p.y), .8)))) * mix(.62, 1.08, p.y); if (s < .5) deep *= .55 + s * 1.7; else deep = .42; if (s > 2.5) deep = mix(.5, .95, p.y);" +
     " k = mix(vec3(.125, .18, .115), vec3(.19, .235, .135), b.z) * light * deep * 1.15; if (s > 1.5 && s < 2.5) k = vec3(.30, .26, .22) * light; u = t; solid = s; gl_Position = m * vec4(a.x + q.x * b.x, a.y + p.y * a.w, a.z + q.z * b.x, 1.0); }";
@@ -34,6 +41,9 @@ var Map3dTrees = (function () {
 
   var BV = "#version 300 es\nin vec3 p; in vec4 c; out vec3 k; uniform mat4 m; void main(){ k = c.rgb; gl_Position = m * vec4(p, 1.0); }";
   var BF = "#version 300 es\nprecision mediump float; in vec3 k; out vec4 f; void main(){ f = vec4(k, 1.0); }";
+
+  // The ground from about 55 to 168 metres: the photo's colour with some grain, lit by its own slope.
+  var RF = "#version 300 es\nprecision highp float; in vec4 k; in vec3 q, u; out vec4 f;\n" + NOISE + AWAY + "void main(){ vec2 p = q.xz; float light = clamp(.62 + .5 * dot(normalize(u), normalize(vec3(.45, .75, .4))), .45, 1.15); f = vec4(away(k.rgb, p, length(fwidth(p))) * mix(light, 1.0, .5), 1.0); }";
 
   // ---- reading
   /** @param {string} text @returns {Promise<Uint8Array>} */
@@ -50,17 +60,18 @@ var Map3dTrees = (function () {
         for (var q = 0; q < 4; q++) c[k * 4 + q] = g[m * 2 + q * m + k];
         if (i < N - 1 && j < N - 1) at.push(k, k + 1, k + N, k + 1, k + N + 1, k + N);
       }
-      var n = d.n, b = r[2], o = BACK * BACK, bp = new Float32Array(o * 3), bc = new Uint8Array(o * 4), /** @type {number[]} */ bi = [];
+      var n = d.n, b = r[2], o = BACK * BACK, bp = new Float32Array(o * 3), bc = new Uint8Array(o * 4), bn = new Float32Array(o * 3), low = new Float32Array(o), /** @type {number[]} */ bi = [];
       /** @type {number[]} */ var near = [], /** @type {number[]} */ mid = [], /** @type {number[]} */ far = [], /** @type {number[]} */ last = [];
-      for (j = 0; j < BACK; j++) for (i = 0; i < BACK; i++) { // set a few metres low, and only used within 180 metres: it fills the crack where the map's coarser ground runs lower than the survey's
-        k = j * BACK + i; bp[k * 3] = (i - 20) * STEP; bp[k * 3 + 1] = ((b[k * 2] | b[k * 2 + 1] << 8) << 16 >> 16) / 10 - 5; bp[k * 3 + 2] = (20 - j) * STEP; for (q = 0; q < 3; q++) bc[k * 4 + q] = b[o * 2 + k * 3 + q] * .8;
-        if (Math.abs(i - 19.5) < 6 && Math.abs(j - 19.5) < 6) bi.push(k, k + 1, k + BACK, k + 1, k + BACK + 1, k + BACK);
+      for (j = 0; j < BACK; j++) for (i = 0; i < BACK; i++) { // the ring past the near ground, where the map's own ground is too coarse and leaves cracks
+        k = j * BACK + i; low[k] = ((b[k * 2] | b[k * 2 + 1] << 8) << 16 >> 16) / 10; bp[k * 3] = (i - MID) * STEP; bp[k * 3 + 1] = low[k]; bp[k * 3 + 2] = (MID - j) * STEP; for (q = 0; q < 3; q++) bc[k * 4 + q] = b[o * 2 + k * 3 + q];
+        var off = Math.hypot(i + .5 - MID, j + .5 - MID) * STEP; if (off > 52 && off < 165) bi.push(k, k + 1, k + BACK, k + 1, k + BACK + 1, k + BACK);
       }
+      for (j = 1; j < BACK - 1; j++) for (i = 1; i < BACK - 1; i++) { k = j * BACK + i; bn[k * 3] = low[k - 1] - low[k + 1]; bn[k * 3 + 1] = 2 * STEP; bn[k * 3 + 2] = low[k + BACK] - low[k - BACK]; }
       for (i = 0; i < n; i++) {
         var w = [0, 1, 2].map(function (o) { return (t[(o * n + i) * 2] | t[(o * n + i) * 2 + 1] << 8) << 16 >> 16; }), x = w[0] / 100, y = w[1] / 100, rnd = Math.abs(Math.sin(i * 12.9898 + x * 78.233) * 43758.5453) % 1;
         var away = Math.hypot(x, y); (away < CLOSE ? near : away < FAR ? mid : away < HALF - 1 ? far : last).push(x, w[2] / 100 - .1, -y, t[n * 6 + i] * .06 + .1, t[n * 7 + i] * .012, rnd * 6.283, rnd * 7 % 1);
       }
-      return { p: p, up: up, c: c, i: new Uint16Array(at), bp: bp, bc: bc, bi: new Uint16Array(bi), built: buildings(r[3]), sets: [near, mid, far, last].map(function (l) { return new Float32Array(l); }) };
+      return { p: p, up: up, c: c, i: new Uint16Array(at), bp: bp, bc: bc, bn: bn, bi: new Uint16Array(bi), built: buildings(r[3]), sets: [near, mid, far, last].map(function (l) { return new Float32Array(l); }) };
     });
   }
   /** Whiteface's round station and stone house: corners in centimetres from the standing spot, then their colours. @param {Uint8Array | null} b */
@@ -133,13 +144,13 @@ var Map3dTrees = (function () {
   function drop() { if (scene && scene.made && gl) scene.made.concat(scene.built || []).forEach(function (b) { b.bin.forEach(function (x) { gl.deleteBuffer(x); }); gl.deleteVertexArray(b.v); }); scene = null; }
   function upload() {
     if (!ground) {
-      ground = program(GV, GF); leaf = program(TV, TF); tree = [fir(26, 10, 8), fir(9, 5, 6)]; tree.push(spike()); tree.push(tree[2]); back = program(BV, BF); bark = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, bark); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      ground = program(GV, GF); leaf = program(TV, TF); tree = [fir(26, 10, 8), fir(9, 5, 6)]; tree.push(spike()); tree.push(tree[2]); back = program(BV, BF); ring = program(GV, RF); bark = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, bark); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, branch()); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(function (w) { gl.texParameteri(gl.TEXTURE_2D, w, gl.CLAMP_TO_EDGE); });
     }
-    var now = scene, d = now && now.data; if (!now || !d) return; var made = now.made = [body(ground, [["p", d.p, 3], ["c", d.c, 4], ["up", d.up, 3]], d.i), body(back, [["p", d.bp, 3], ["c", d.bc, 4]], d.bi)]; d.sets.forEach(function (list, k) { var g = tree[k]; if (!list.length) return; var o = body(leaf, [["p", g.p, 3], ["t", g.t, 2], ["s", g.s, 1]], g.i, list); o.far = k > 2; made.push(o); });
+    var now = scene, d = now && now.data; if (!now || !d) return; var made = now.made = [body(ground, [["p", d.p, 3], ["c", d.c, 4], ["up", d.up, 3]], d.i), body(ring, [["p", d.bp, 3], ["c", d.bc, 4], ["up", d.bn, 3]], d.bi)]; d.sets.forEach(function (list, k) { var g = tree[k]; if (!list.length) return; var o = body(leaf, [["p", g.p, 3], ["t", g.t, 2], ["s", g.s, 1]], g.i, list); o.far = k > 2; made.push(o); });
     now.built = d.built ? body(back, [["p", d.built.p, 3], ["c", d.built.c, 4]], null) : null; now.data = null;
   }
-  /** What stands within 75 metres is drawn last, over a wiped depth sheet and with a depth range of its own: the map cuts off anything nearer than about 10 metres. @param {any} from */
+  /** What stands around you is drawn over a wiped depth sheet and with a depth range of its own: the map only draws what lies past it (far() in js/map3dtop.js). @param {any} from */
   function close(from) { var m = Array.prototype.slice.call(from); m[2] = .5 * m[3]; m[6] = .5 * m[7]; m[10] = .5 * m[11]; m[14] = .5 * m[15] - .375; return m; }
   /** The trees past 75 metres, or the nearer ones. @param {any} m @param {boolean} far */
   function grove(m, far) {
@@ -151,8 +162,9 @@ var Map3dTrees = (function () {
     render: /** @param {any} _ @param {any} args */ function (_, args) {
       if (!scene) return; if (!scene.made) upload(); var made = scene.made, m = Map3dPaint.matrix(args, scene.at), here = close(m); if (!made) return;
       gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.CULL_FACE); gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND);
-      gl.useProgram(back.p); gl.uniformMatrix4fv(back.m, false, m); gl.bindVertexArray(made[1].v); gl.drawElements(gl.TRIANGLES, made[1].n, gl.UNSIGNED_SHORT, 0);
-      grove(m, true); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT); 
+      gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.useProgram(ring.p); gl.uniformMatrix4fv(ring.m, false, here); gl.bindVertexArray(made[1].v); gl.drawElements(gl.TRIANGLES, made[1].n, gl.UNSIGNED_SHORT, 0);
+      grove(here, true); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT); 
       if (scene.built) { gl.useProgram(back.p); gl.uniformMatrix4fv(back.m, false, here); gl.bindVertexArray(scene.built.v); gl.drawArrays(gl.TRIANGLES, 0, scene.built.n); }
       grove(here, false);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(ground.p); gl.uniformMatrix4fv(ground.m, false, here); gl.bindVertexArray(made[0].v); gl.drawElements(gl.TRIANGLES, made[0].n, gl.UNSIGNED_SHORT, 0); gl.bindVertexArray(null);

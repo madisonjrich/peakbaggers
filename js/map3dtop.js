@@ -2,15 +2,15 @@
 // VIEW FROM THE TOP: stand on a summit in the 3D map, eyes 1.6 metres above the rock, and look around (owner, Dec 26 2026).
 // Side to side is quick and glides on after a flick; up and down is slow and settles back to the horizon. Pinch = a longer
 // lens. Tap a peak on the horizon to go and stand on it. You can only stand on summits you've hiked (owner, Dec 26 2026): the signed-in
-// person's own log decides, not the hiker the map is showing; the other names are ghost grey. "Trees" takes the woods away on summits where they block the view.
+// person's own log decides, not the hiker the map is showing; the other names are ghost grey. "Hide trees" takes the woods away.
 // data/summitview/list.json says, for each peak: at = where to stand; see = High Peaks in sight over the ground; cover = how high the
-// trees reach in each of the 360 directions, in quarter degrees; blocked = the share of the horizon behind trees; when = the survey;
+// trees reach in each of the 360 directions, in quarter degrees; when = the survey;
 // ledge = feet from the highest point, where the view is from an open ledge nearby. The trees themselves: js/map3dtrees.js.
 var Map3dTop = (function () {
   "use strict";
-  /** @typedef {{ at: number[], see: string, cover: number[], blocked: number, when: string, ledge?: number }} Stand */
+  /** @typedef {{ at: number[], see: string, cover: number[], when: string, ledge?: number }} Stand */
   var h = U.h, RAD = Math.PI / 180, EYE = 1.6, FOV = 62, LEVEL = 87, REACH = 1500; // REACH: aimed at much closer, the library leaves the far mountains flat and drops squares of ground
-  var FAST = 2.6, SLOW = .4, HOLD = 9, LOW = 62, HIGH = 112; // side to side and up and down, against the picture's own size; tilts within HOLD degrees of LEVEL settle back to it
+  var FAST = 2.1, SLOW = .4, HOLD = 9, LOW = 62, HIGH = 112; // side to side and up and down, against the picture's own size; tilts within HOLD degrees of LEVEL settle back to it
   var WINDS = ["North", "Northeast", "East", "Southeast", "South", "Southwest", "West", "Northwest"];
   /** @type {any} */ var map = null;
   /** @type {any} */ var before = null;
@@ -45,8 +45,14 @@ var Map3dTop = (function () {
   // ---- Looking
   function look() {
     due = 0; if (!eye || !map || !box) return;
-    Map3dCam.aim(map, eye); el.way.textContent = WINDS[Math.round(eye.bearing / 45) % 8];
+    Map3dCam.aim(map, eye); far(); el.way.textContent = WINDS[Math.round(eye.bearing / 45) % 8];
     marks = Map3dNames.write(el.names, box, eye, inSight(), el.panel.offsetTop - 8, lit);
+  }
+  /** Lets the map draw only what lies past the measured ground around you (js/map3dtrees.js reaches 165 metres). Closer in, the library cuts its own
+      ground open and shows gray walls inside it (owner, Dec 26 2026). Its units are pixels at the distance it aims for. */
+  function far() {
+    var e = /** @type {Eye3d} */ (eye), t = map.transform, one = t.cameraToCenterDistance / REACH, c = map.getContainer(), corner = Math.tan(e.fov / 2 * RAD) * Math.hypot(1, c.clientWidth / c.clientHeight);
+    t.overrideNearFarZ(158 / Math.hypot(1, corner) * one, 250000 * one); map.triggerRepaint();
   }
   function soon() { if (!due) due = requestAnimationFrame(look); }
   /** Direction and tilt of a peak's top from the eye. @param {string} id */
@@ -111,7 +117,7 @@ var Map3dTop = (function () {
   /** A let-go turn glides to a stop, and a small tilt comes back to the horizon. @param {number} speed degrees a millisecond */
   function settle(speed) {
     if (!eye) return; if (matchMedia("(prefers-reduced-motion: reduce)").matches) speed = 0;
-    var b = eye.bearing, p = eye.pitch, held = Math.abs(p - LEVEL) < HOLD ? LEVEL : p, v = Math.max(-.3, Math.min(.3, Math.abs(speed) < .015 ? 0 : speed)), ms = v ? 1300 : 350, slide = 300;
+    var b = eye.bearing, p = eye.pitch, held = Math.abs(p - LEVEL) < HOLD ? LEVEL : p, v = Math.max(-.3, Math.min(.3, Math.abs(speed) < .015 ? 0 : speed)), ms = v ? 1300 : 350, slide = 250;
     if (!v && held === p) return;
     Map3dCam.over(ms, function (k) { if (!eye) return; var t = Math.min(1, k * ms / 350); set(b + v * slide * (1 - Math.exp(-k * ms / slide)), p + (held - p) * t * t * (3 - 2 * t), eye.fov); });
   }
@@ -133,19 +139,19 @@ var Map3dTop = (function () {
       if (!here()) return; var up = Math.max(0, ground + 1.05 - s.at[2] - EYE); // the library stops drawing when the eye is under a metre above its own, coarser ground
       Map3dTrees.show(map, r[1], [s.at[0], s.at[1], s.at[2] + up]); grow(true);
       eye = { lat: s.at[1], lon: s.at[0], alt: s.at[2] + EYE + up, bearing: 0, pitch: LEVEL, fov: FOV, reach: REACH }; eye.bearing = bestWay();
-      el.trees.hidden = s.blocked <= .1; el.row.classList.toggle("m3-one", el.trees.hidden);
+      el.trees.hidden = false;
       el.fine.textContent = "Trees as surveyed by laser, " + s.when + (s.ledge ? ". Seen from the open ledge " + s.ledge + " ft from the highest point" : ""); look();
       var shown = function () { if (here() && box) box.classList.remove("m3-going"); }; map.once("idle", shown); setTimeout(shown, 1200);
       if (!Map3dCam.still()) { var end = eye.bearing; set(end - 25, LEVEL, FOV); glide({ bearing: end, pitch: LEVEL, fov: FOV }, 1800); }
     }); }).catch(function (e) { console.warn(e); if (!here() || !box) return; box.classList.remove("m3-going"); el.way.textContent = ""; el.fine.textContent = "It didn't load. Check the signal, then pick it again."; });
   }
   /** @param {boolean} yes */
-  function grow(yes) { wooded = yes; Map3dTrees.trees(yes); el.trees.setAttribute("aria-pressed", String(yes)); el.trees.classList.toggle("light", !yes); soon(); }
+  function grow(yes) { wooded = yes; Map3dTrees.trees(yes); el.trees.textContent = yes ? "Hide trees" : "Show trees"; soon(); }
 
   function make() {
     el.names = h("div", { class: "m3-names", "aria-hidden": "true" }); el.name = h("b"); el.way = h("span", { class: "m3-count" }); el.fine = h("p", { class: "m3-fine" });
     el.pick = h("select", { "aria-label": "Pick a summit", onchange: function () { visit(el.pick.value); } }, PEAKS.filter(function (p) { return lit(p.id); }).sort(function (a, b) { return a.name < b.name ? -1 : 1; }).map(function (p) { return h("option", { value: p.id }, p.name); }));
-    el.trees = h("button", { type: "button", class: "btn", onclick: function () { grow(!wooded); } }, "Trees"); el.shut = h("button", { type: "button", class: "btn light m3-shut", onclick: close }, "Back to the map");
+    el.trees = h("button", { type: "button", class: "btn light", onclick: function () { grow(!wooded); } }, "Hide trees"); el.shut = h("button", { type: "button", class: "btn light m3-shut", onclick: close }, "Back to the map");
     el.row = h("div", { class: "m3-row" }, el.pick, el.trees); el.panel = h("div", { class: "m3-panel" }, h("div", { class: "m3-title" }, el.name, el.way), el.row, el.fine);
     return box = h("div", { class: "m3-top m3-stand", role: "dialog", "aria-label": "View from the top" }, el.names, el.shut, el.panel);
   }
@@ -158,7 +164,7 @@ var Map3dTop = (function () {
   function close() {
     if (!box) return; var t = SUMMITS[peak], way = eye ? eye.bearing : 0, to = before; if (peak !== before.id) to = { center: [t[1], t[0]], elevation: t[2], zoom: 13.4, pitch: 68, bearing: way };
     Map3dCam.stop(); cancelAnimationFrame(due); due = 0; box.remove(); box = null; eye = null; marks = []; Map3dTrees.clear();
-    document.removeEventListener("keydown", keys); window.removeEventListener("resize", soon); Map3dCam.quiet(map, false); summer(false); if (!map.gone) map.jumpTo({ center: to.center, elevation: to.elevation, zoom: to.zoom, pitch: to.pitch, bearing: to.bearing });
+    document.removeEventListener("keydown", keys); window.removeEventListener("resize", soon); Map3dCam.quiet(map, false); summer(false); if (!map.gone) map.transform.clearNearFarZOverride(); if (!map.gone) map.jumpTo({ center: to.center, elevation: to.elevation, zoom: to.zoom, pitch: to.pitch, bearing: to.bearing });
   }
   return { mine: mine, open: open, close: close, isOpen: function () { return !!box; }, eye: function () { return eye; } };
 })();
