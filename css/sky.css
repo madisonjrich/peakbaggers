@@ -1,0 +1,63 @@
+/* WEATHER ON THE MAP (js/skymap.js, js/skysheet.js): the panel at the bottom, the height ladder on the left, and the two sheets. */
+.sky-open svg { display: block; margin: auto; }
+.sky-panel { position: absolute; z-index: 1001; left: 10px; right: 10px; bottom: 10px; max-width: 480px; margin: 0 auto; padding: 8px 12px 6px; border-radius: 12px; border: 1px solid var(--j-border2); background: rgba(24, 26, 33, .94); font-size: 14px; }
+.sky-tabs { display: flex; justify-content: space-between; align-items: center; }
+.sky-tabs [role=tablist] { display: flex; gap: 4px; }
+.sky-tabs button { min-height: 44px; padding: 0 14px; border: 0; background: none; color: #a3a8b2; font: 400 16px var(--body-font); }
+.sky-tabs [role=tab] { padding: 0 2px; margin-right: 16px; border-bottom: 2px solid transparent; }
+.sky-tabs [aria-selected=true] { color: var(--j-ink); font-weight: 500; border-color: var(--j-yellow); }
+.sky-tabs .sky-close { width: 44px; padding: 0; margin-right: -8px; }
+.sky-close svg { display: block; height: 18px; margin: auto; }
+.sky-counts { display: grid; grid-auto-flow: column; justify-content: start; align-items: center; gap: 14px; white-space: nowrap; min-height: 48px; }
+.sky-counts button { display: flex; align-items: center; gap: 7px; min-height: 48px; padding: 0; border: 0; background: none; color: #c3c7d0; font: 300 12px/14px var(--body-font); text-align: left; }
+.sky-counts b { display: block; font-weight: 500; font-size: 18px; line-height: 20px; color: var(--j-ink); font-variant-numeric: tabular-nums; }
+.sky-counts p, .sky-note { margin: 0; color: #c3c7d0; }
+.sky-note { padding: 14px 0; }
+.sky-panel .sky-again { min-height: 44px; padding: 0; border: 0; background: none; color: var(--link); font: 500 14px var(--body-font); text-decoration: underline; text-underline-offset: 3px; }
+.sky-time { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.sky-time b { font-weight: 500; font-size: 16px; }
+.sky-time span { color: #a3a8b2; font-size: 13px; text-align: right; }
+.sky-time.old span { color: var(--danger); }
+:root .sky-panel input[type=range] { display: block; width: 100%; min-width: 0; height: 44px; margin: 0; padding: 0; border: 0; background: none; -webkit-appearance: auto; appearance: auto; accent-color: #F8BA0F; touch-action: none; }
+.sky-body.radar .sky-time { padding-top: 10px; }
+.sky-roll { display: flex; align-items: center; gap: 10px; }
+.sky-play { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: var(--j-control); color: var(--j-ink); }
+.sky-play svg { display: block; margin: auto; }
+.sky-scale { display: flex; align-items: center; gap: 8px; padding-bottom: 6px; color: #a3a8b2; font-size: 12px; }
+.sky-scale i { flex: 1; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #04e9e7, #0300f4, #02fd02, #008e00, #fdf802, #fd9500, #fd0000, #bc0000); }
+.sky-icon { flex: none; display: inline-flex; width: 26px; height: 22px; }
+
+/* The ladder: each rung is a height, filled as far as the High Peaks are in cloud there */
+.sky-ladder { position: absolute; z-index: 1000; left: 10px; bottom: calc(var(--sky-h, 190px) + 8px); display: grid; gap: 1px; width: 92px; border-radius: 10px; overflow: hidden; border: 1px solid var(--j-border2); }
+.sky-ladder[hidden] { display: none; }
+.sky-ladder button { display: flex; justify-content: space-between; align-items: center; height: 44px; padding: 0 8px; border: 0; color: #fff; font: 400 13px var(--body-font); font-variant-numeric: tabular-nums;
+  background: linear-gradient(90deg, #66718a var(--part), rgba(24, 26, 33, .9) var(--part)); }
+.sky-ladder small { font-size: 12px; font-weight: 300; }
+.sky-ladder [aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--j-yellow); font-weight: 500; }
+.sky-ladder button:first-child { border-radius: 9px 9px 0 0; } .sky-ladder button:last-child { border-radius: 0 0 9px 9px; }
+
+/* While it is open the map's own bottom buttons step aside: the panel is there, and pinching zooms */
+.sky-on .leaflet-bottom .leaflet-control-zoom, .sky-on .leaflet-bottom .leaflet-control-scale, .sky-on .maplibregl-ctrl-bottom-right { display: none; }
+.sky-on .leaflet-bottom.leaflet-right, .sky-on .maplibregl-ctrl-bottom-left { bottom: calc(var(--sky-h, 190px) + 2px); }
+.sky-on .maplibregl-ctrl-bottom-left { left: 104px; }
+.sky-on .aerial-year, .sky-on .leaflet-trailheads-pane { display: none; }
+.m3-looking .sky-panel, .m3-looking .sky-ladder { display: none; }
+
+/* Sheets */
+.sky-sheet .sky-sort { float: right; margin: -52px 0 0; }
+:root .sky-sheet .sky-sort select { width: auto; min-height: 44px; margin: 0; }
+.sky-chips { flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.sky-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 6px 2px; border: 0; border-bottom: 1px solid var(--j-border); background: none; color: var(--j-ink); text-align: left; font: 300 14px var(--body-font); }
+.sky-row b { display: block; font-weight: 400; font-size: 16px; }
+.sky-row small { color: #a3a8b2; font-size: 13px; }
+.sky-say { text-align: right; }
+.sky-call { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: 14px; }
+.sky-call b { font-weight: 500; font-size: 18px; }
+.sky-call > span:last-child { margin-left: auto; color: #a3a8b2; text-align: right; }
+.sky-slice svg { display: block; width: 100%; border-radius: 10px; font-family: var(--body-font); }
+.sky-hours { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.sky-hours[hidden] { display: none; }
+.sky-hours button { flex: 0 0 calc((100% - 30px) / 6); display: grid; justify-items: center; gap: 4px; min-height: 56px; padding: 6px 0; border: 1px solid var(--j-border); border-radius: 10px; background: none; color: var(--j-ink); font: 300 12px var(--body-font); }
+.sky-hours [aria-pressed=true] { border-color: var(--j-yellow); font-weight: 500; }
+.sky-sheet .btn.wide { margin-top: 10px; }
+@media (max-height: 700px) { .sky-ladder button:first-child { display: none; } } /* small phones: the ladder keeps clear of the top */

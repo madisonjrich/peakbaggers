@@ -214,6 +214,26 @@ var MapScreen = (function () {
     return row;
   }
 
+  /** Where the weather (js/skymap.js) draws on the flat map: a dark sheet, then the cloud or the radar, over the ground and under the trails.
+      @param {any} map @param {HTMLElement} into @param {() => void} peaks @returns {SkyHost} */
+  function skyHost(map, into, peaks) {
+    ["skydim", "sky"].forEach(function (n, i) { var p = map.createPane(n); p.style.zIndex = 250 + i; p.style.pointerEvents = "none"; });
+    var area = [[SkyModel.LAT[0], SkyModel.LON[0]], [SkyModel.LAT[1], SkyModel.LON[1]]], dark = L.rectangle([[38, -84], [50, -64]], { pane: "skydim", stroke: false, fillColor: "#0d1118", fillOpacity: .5, interactive: false });
+    /** @type {any} */ var cloud = null;
+    /** The radar pictures on the map, by time. @type {Record<string, any>} */ var shown = {};
+    return { into: into, who: function () { return /** @type {Id} */ (who); }, peaks: peaks,
+      fit: function () { map.fitBounds(PEAKS.map(function (p) { return [p.lat, p.lon]; }), { paddingTopLeft: [108, 36], paddingBottomRight: [90, 210] }); },
+      dim: function (on) { if (on) dark.addTo(map); else dark.remove(); },
+      cloud: function (c) { if (cloud) cloud.remove(); cloud = c ? L.imageOverlay(c.toDataURL(), area, { pane: "sky", interactive: false, attribution: "Clouds: NOAA HRRR" }).addTo(map) : null; },
+      radar: function (times, show) {
+        Object.keys(shown).forEach(function (k) { if (!times || times.indexOf(+k) < 0) { shown[+k].remove(); delete shown[+k]; } });
+        (times || []).forEach(function (t, i) {
+          if (!shown[t]) shown[t] = L.tileLayer(SkyRadar.url(t), { pane: "sky", maxNativeZoom: SkyRadar.ZOOM, maxZoom: 17, opacity: 0, attribution: SkyRadar.CREDIT }).addTo(map); // all loaded, one visible, so playing never flickers
+          shown[t].setOpacity(i === show ? .8 : 0);
+        });
+      } };
+  }
+
   /** @returns {View} */
   function view() {
     var s = Data.state;
@@ -256,7 +276,7 @@ var MapScreen = (function () {
       });
       L.control.layers(bases, switches, { position: "topright" }).addTo(map);
       var corner = L.control({ position: "topright" }); // "3D" under the layer button (owner, Dec 26 2026; js/map3d.js)
-      corner.onAdd = function () { var el = h("div", { class: "m3-corner" }, Map3d.button(), Sight.button()); L.DomEvent.disableClickPropagation(el); return el; };
+      corner.onAdd = function () { var el = h("div", { class: "m3-corner" }, Map3d.button(), Sight.button(), Sky.button()); L.DomEvent.disableClickPropagation(el); return el; };
       corner.addTo(map);
       // The year picker shows only while the aerial photo is the background (owner, Dec 29 2026; js/aerials.js)
       var photo = bases["Aerial photo"], years = L.control({ position: "topleft" });
@@ -338,12 +358,12 @@ var MapScreen = (function () {
         /** @type {any[]} */ var later = [];
         PEAKS.forEach(function (p) {
           // Every peak shows: bagged green, winter blue, not bagged yet light grey (owner, Dec 8 2026)
-          var kind = m3.kind(p.id), ghost = kind === "todo";
+          var sky = Sky.mark(p.id), kind = sky ? "bagged" : m3.kind(p.id), ghost = kind === "todo"; // sky: its weather symbol while the weather is open (js/skymap.js)
           var W = ghost ? PeakIcon.GW : PeakIcon.W, H = ghost ? PeakIcon.GH : PeakIcon.H; // ghosts are a bit smaller
           var m = L.marker([p.lat, p.lon], { title: p.name, alt: p.name, pane: ghost ? "ghosts" : "markerPane", icon: L.divIcon({ className: "peak-marker", iconSize: [W, H], iconAnchor: [W / 2, H / 2],
-            tooltipAnchor: [W / 2, 0], html: PeakIcon.svg(kind, !!starred[p.id]) }) });
+            tooltipAnchor: [W / 2, 0], html: sky ? SkyPaint.svg(sky) : PeakIcon.svg(kind, !!starred[p.id]) }) });
           m.bindTooltip(p.short, { permanent: true, direction: "right", offset: [-3, 0], className: "peak-label" + (kind === "todo" ? " todo" : "") });
-          m.on("click", function () { PeakCard.open(App.person(me), p); });
+          m.on("click", function () { if (!Sky.tap(p.id, me)) PeakCard.open(App.person(me), p); });
           m.addTo(layer);
           icons.push(m.getElement());
           (kind === "todo" ? later : labels).push(m.getTooltip().getElement()); // bagged names win a clash
@@ -356,6 +376,7 @@ var MapScreen = (function () {
       map.on("zoomend", syncTrailheads);
       map.on("moveend", function () { setTimeout(tidy, 30); });
       draw(); syncTrailheads();
+      Sky.attach(skyHost(map, body, function () { draw(); }));
       setTimeout(function () { map.invalidateSize(); tidy(); }, 50);
     }
     // The map runs up into the blur under the status bar (owner, Dec 10 2026: the map may, buttons and text may not),

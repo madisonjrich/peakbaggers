@@ -125,14 +125,14 @@ var Map3d = (function () {
 
   /** Colours everything for one hiker. @param {any} map @param {Id} me @param {Route[] | null} routes */
   function mark(map, me, routes) {
-    var m = MapScreen.marks(me), kinds = /** @type {("bagged" | "winter" | "todo")[]} */ (["bagged", "winter", "todo"]);
+    var m = MapScreen.marks(me), kinds = /** @type {("bagged" | "winter" | "todo")[]} */ (["bagged", "winter", "todo"]), skies = Object.keys(SkyPaint.INSIDE);
     var jobs = kinds.map(function (k) { return Promise.all([picture(PeakIcon.svg(k, false)), picture(PeakIcon.svg(k, true))]); });
     var sites = [["leanto", LEANTOS], ["camp", CAMPSITES]];
-    return Promise.all([Promise.all(jobs), Promise.all(["leanto", "camp"].map(function (s) { return Promise.all([picture(MapScreen.symbol(s, false)), picture(MapScreen.symbol(s, true))]); }))]).then(function (r) {
+    return Promise.all([Promise.all(jobs), Promise.all(["leanto", "camp"].map(function (s) { return Promise.all([picture(MapScreen.symbol(s, false)), picture(MapScreen.symbol(s, true))]); })), Promise.all(skies.map(function (k) { return picture(SkyPaint.svg(k)); }))]).then(function (r) {
       if (map.gone) return;
       map.getSource("peaks").setData(shapes(PEAKS.map(function (p, i) {
-        var kind = m.kind(p.id), star = !!m.starred[p.id], id = "peak-" + kind + (star ? "-star" : ""), top = SUMMITS[p.id];
-        keep(map, id, function () { return mountain(r[0][kinds.indexOf(kind)][star ? 1 : 0], kind === "todo"); });
+        var sky = Sky.mark(p.id), kind = m.kind(p.id), star = !!m.starred[p.id], id = sky ? "sky-" + sky : "peak-" + kind + (star ? "-star" : ""), top = SUMMITS[p.id]; // sky: its weather symbol while the weather is open (js/skymap.js)
+        keep(map, id, function () { return sky ? mountain(r[2][skies.indexOf(sky)], false) : mountain(r[0][kinds.indexOf(kind)][star ? 1 : 0], kind === "todo"); });
         keep(map, "name-" + p.id, function () { return sign(p.short); });
         return point(top[0], top[1], { id: p.id, icon: id, sign: "name-" + p.id, order: (kind === "todo" ? 100 : 0) + i }); // bagged names win a clash, then taller
       })));
@@ -167,6 +167,26 @@ var Map3d = (function () {
     return map;
   }
 
+  /** Where the weather (js/skymap.js) draws in 3D: laid on the ground, under the trails. @param {any} map @param {HTMLElement} into @param {() => Id} who @param {() => void} peaks @returns {SkyHost} */
+  function skyHost(map, into, who, peaks) {
+    var box = [[SkyModel.LON[0], SkyModel.LAT[1]], [SkyModel.LON[1], SkyModel.LAT[1]], [SkyModel.LON[1], SkyModel.LAT[0]], [SkyModel.LON[0], SkyModel.LAT[0]]], under = "trail-edge";
+    /** @type {number[]} */ var shown = [];
+    /** @param {string} id */ function drop(id) { if (map.getLayer(id)) map.removeLayer(id); if (map.getSource(id)) map.removeSource(id); }
+    return { into: into, who: who, peaks: peaks,
+      dim: function (on) { if (map.gone) return; PHOTOS.concat("topo").forEach(function (l) { map.setPaintProperty(l, "raster-brightness-max", on ? .55 : 1); }); map.setLayoutProperty("parking", "visibility", on ? "none" : "visible"); },
+      fit: function () { if (!map.gone && !Map3dCam.isBusy()) map.easeTo({ padding: { top: 0, left: 60, right: 30, bottom: 190 }, duration: 600 }); },
+      cloud: function (c) { if (map.gone) return; drop("sky-cloud"); if (!c) return; map.addSource("sky-cloud", { type: "canvas", canvas: c, coordinates: box, animate: false }); map.addLayer({ id: "sky-cloud", type: "raster", source: "sky-cloud", paint: { "raster-fade-duration": 0 } }, under); },
+      radar: function (times, show) {
+        if (map.gone) return;
+        shown = shown.filter(function (t) { if (times && times.indexOf(t) >= 0) return true; drop("radar-" + t); return false; });
+        (times || []).forEach(function (t, i) {
+          var id = "radar-" + t;
+          if (shown.indexOf(t) < 0) { shown.push(t); map.addSource(id, { type: "raster", tiles: [SkyRadar.url(t)], tileSize: 256, maxzoom: SkyRadar.ZOOM, attribution: SkyRadar.CREDIT }); map.addLayer({ id: id, type: "raster", source: id, paint: { "raster-opacity": 0, "raster-fade-duration": 0 } }, under); }
+          map.setPaintProperty(id, "raster-opacity", i === show ? .8 : 0);
+        });
+      } };
+  }
+
   /** @param {any} map @param {string} id */
   function flyTo(map, id) { var top = SUMMITS[id]; Map3dCam.go(map, "flyTo", { center: [top[1], top[0]], zoom: Math.max(13.4, map.getZoom()), pitch: 68, duration: 1600 }, top[2]); }
 
@@ -181,7 +201,7 @@ var Map3d = (function () {
       var scene = Map3dScenes.here(e.lngLat.lng, e.lngLat.lat, 14); if (scene) return Map3dCrew.open(map, scene); // a tap on the figures walks around them
       if (!hit) return;
       var p = hit.properties;
-      if (hit.layer.id === "peaks" || hit.layer.id === "names") return choose(map, pick, p.id, who);
+      if (hit.layer.id === "peaks" || hit.layer.id === "names") return Sky.tap(p.id, who()) ? undefined : choose(map, pick, p.id, who);
       if (hit.layer.id === "sites") { var s = (p.kind === "leanto" ? LEANTOS : CAMPSITES)[p.n]; return MapScreen.siteToast(p.kind === "leanto" ? "Lean-to" : "Backcountry campsite", s[0], MapScreen.marks(who()).stayedAt(s[0])); }
       App.toast(hit.layer.id === "parking" ? "Trailhead: " + p.name : p.name);
     });
@@ -233,15 +253,16 @@ var Map3d = (function () {
         var watch = setInterval(function () { if (holder.isConnected) return; clearInterval(watch); map.gone = true; Map3dTop.close(); Map3dPins.stop(map); map.remove(); }, 400); // frees the graphics memory when you leave
         map.once("load", function () {
           Map3dPins.start(map).then(function (any) { if (!any) return; ground.after(Map3dPins.button()); map.getContainer().classList.add("m3-three"); });
-          mark(map, me, routes).catch(failed); taps(map, pick, function () { return me; }); swap();
+          mark(map, me, routes).catch(failed); Sky.attach(skyHost(map, body, function () { return me; }, function () { if (!map.gone) mark(map, me, routes); })); taps(map, pick, function () { return me; }); swap();
           Routes.load().then(function (r) { if (!r || !r.length || map.gone) return; routes = r; map.getSource("trails").setData(shapes(trails(r))); mark(map, me, routes); });
         });
         map.once("idle", function () { wait.remove(); }); setTimeout(function () { wait.remove(); }, 12000);
       }).catch(failed);
     }
     var top = App.top("Map"); top.classList.add("over-map");
-    return { top: top, dock: chips, after: after, body: h("main", { class: "screen full" }, holder,
-      h("div", { class: "m3-switches" }, h("button", { type: "button", class: "m3-switch", "aria-label": "Show the flat map", onclick: function () { turn(false); } }, "2D"), ground, Sight.button()), years, pick, wait) };
+    var body = h("main", { class: "screen full" }, holder,
+      h("div", { class: "m3-switches" }, h("button", { type: "button", class: "m3-switch", "aria-label": "Show the flat map", onclick: function () { turn(false); } }, "2D"), ground, Sight.button(), Sky.button()), years, pick, wait);
+    return { top: top, dock: chips, after: after, body: body };
   }
   return { HEIGHTS: HEIGHTS, USGS: USGS, PHOTOS: PHOTOS, PINCH: PINCH, view: view, button: button, isOn: function () { return state.on; } };
 })();

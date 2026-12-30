@@ -183,3 +183,13 @@ interface CrewPhoto { g: string; t: string | null; la: number; lo: number; s: st
 // stops = [who, metres right, away, up from the phone, how far back, turn, height angle].
 interface CrewScene { id: string; tab: string; name: string; day: string; photo: number; peak: string | null; near: number; low: number; winter?: boolean; empty?: boolean;
   line?: number[]; stops: [who: string, x: number, y: number, z: number, far: number, turn: number, high: number][]; }
+
+// Cloud by elevation (js/skymodel.js, NOAA's HRRR model). One hour: when it's for, when it was made (ms), the height of each level (m), light
+// lost per km to cloud at each level (one number per 3 km square) and to falling rain or snow.
+interface GridBox { i0: number; i1: number; j0: number; j1: number; }
+interface SkyHour { hour: number; run: number; z: number[]; day: boolean | null; cloud: Float32Array[]; falling: Float32Array; snowing: Float32Array; }
+// One summit at one hour. share = how many of the 27 readings are in cloud, 0 to 1; why = the reason for a maybe.
+interface SkyCall { state: "clear" | "above" | "maybe" | "cloud"; share: number; why: "" | "cloud" | "below" | "rain" | "snow"; }
+// What a map gives the weather panel to draw with (js/skymap.js). into: where the panel goes; cloud: the cloud picture (null = none);
+// radar: the picture times and which one shows; dim: darken the map under the weather and put the parking away; fit: slide the peaks into the part of the map the panel leaves free; peaks: draw the peaks again.
+interface SkyHost { into: HTMLElement; who: () => Id; cloud: (picture: HTMLCanvasElement | null) => void; radar: (times: number[] | null, show: number) => void; dim: (on: boolean) => void; fit: () => void; peaks: () => void; }
