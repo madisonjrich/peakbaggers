@@ -60,4 +60,7 @@
 .sky-hours button { flex: 0 0 calc((100% - 30px) / 6); display: grid; justify-items: center; gap: 4px; min-height: 56px; padding: 6px 0; border: 1px solid var(--j-border); border-radius: 10px; background: none; color: var(--j-ink); font: 300 12px var(--body-font); }
 .sky-hours [aria-pressed=true] { border-color: var(--j-yellow); font-weight: 500; }
 .sky-sheet .btn.wide { margin-top: 10px; }
-@media (max-height: 700px) { .sky-ladder button:first-child { display: none; } } /* small phones: the ladder keeps clear of the top */
+@media (max-height: 700px) { .sky-ladder button:first-child, .sky-ladder button:last-child { display: none; } } /* small phones: the ladder keeps clear of the top */
+.sky-seen { margin: 2px 0 0; font-size: 13px; line-height: 18px; color: #c3c7d0; }
+.sky-seen[hidden] { display: none; }
+.sky-sheet .stat-row b { text-align: right; }

@@ -30,7 +30,7 @@ var Sky = (function () {
     var mine = ++ask, t = hourNow(), have = SkyModel.have(t); clearTimeout(wait);
     now = have || null; show(have ? "" : "Loading clouds");
     wait = window.setTimeout(function () {
-      SkyModel.load(t).then(function (s) { if (mine !== ask || !state.on || state.tab !== "views") return; now = s; show(""); }, function (e) { console.warn(e); if (mine === ask && !now) show("The forecast didn't load. It needs signal.", true); });
+      Promise.all([SkyModel.load(t), SkySeen.load()]).then(function (r) { var s = r[0]; if (mine !== ask || !state.on || state.tab !== "views") return; now = s; show(""); }, function (e) { console.warn(e); if (mine === ask && !now) show("The forecast didn't load. It needs signal.", true); });
     }, pause || 0);
   }
   function cloudLayer() { if (!host) return; SkyPaint.layer(now, state.ft * FEET, picture); host.cloud(now && state.tab === "views" ? picture : null); }
@@ -41,7 +41,7 @@ var Sky = (function () {
     if (!old || !body.classList.contains("views")) { // built once, so the slider isn't replaced under your finger
       U.clear(body); body.className = "sky-body views";
       old = h("input", { type: "range", min: "0", max: String(SkyModel.AHEAD), step: "1", value: String(state.hour), "aria-label": "Hour", oninput: function (/** @type {Event} */ e) { state.hour = +(/** @type {HTMLInputElement} */ (e.target)).value; views(350); } });
-      body.append(h("div", { class: "sky-counts", role: "status" }), h("div", { class: "sky-time" }, h("b"), h("span")), old);
+      body.append(h("div", { class: "sky-counts", role: "status" }), h("div", { class: "sky-time" }, h("b"), h("span")), h("p", { class: "sky-seen" }), old);
     }
     old.setAttribute("aria-valuetext", SkySheet.when(hourNow()));
     var counts = U.clear(/** @type {HTMLElement} */ (body.querySelector(".sky-counts"))), time = /** @type {HTMLElement} */ (body.querySelector(".sky-time")), s = now;
@@ -54,6 +54,8 @@ var Sky = (function () {
     } else counts.append(h("p", null, note), failed ? h("button", { type: "button", class: "sky-again", onclick: function () { views(); } }, "Try again") : "");
     /** @type {HTMLElement} */ (time.firstChild).textContent = SkySheet.when(hourNow()) + (s && s.day === false ? ", dark" : "");
     /** @type {HTMLElement} */ (time.lastChild).textContent = s ? (s.hour - s.run > SkyModel.SURE * SkyModel.HOUR ? "Rough forecast" : "Forecast") + ", NOAA " + SkySheet.clock(s.run) + " run" : "Forecast";
+    var report = SkySeen.forHour(hourNow())[0], line = /** @type {HTMLElement} */ (body.querySelector(".sky-seen")); // Lake Placid first: it is the closer one
+    line.textContent = report ? "Seen at " + report.name + ", " + SkySheet.clock(report.time, true) + ": " + report.text : ""; line.hidden = !report;
     rungs(); cloudLayer(); host.peaks();
   }
   /** The ladder: how much of the High Peaks is in cloud at each height. */

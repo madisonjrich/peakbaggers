@@ -11,7 +11,9 @@
 // - How far to trust it, measured on 79 daytime hours of 2026 (4 hours ahead) and up to 40 (other leads), against NOAA's own map made at that
 //   hour: "in cloud" was right 6 times in 10 up to 4 hours ahead but only 3 or 4 in 10 from 8 hours on; not in cloud about 9 in 10 at any lead;
 //   "above the clouds" about 6 in 10 up to 2 hours ahead, then rarely. Cloud base was half the time within 500 ft. So "in cloud" is only
-//   said up to SURE hours ahead and "above" up to SOON; later they turn into "Maybe". That is the model against itself, not against anyone's eyes.
+//   said up to SURE hours ahead and "above" up to SOON; later they turn into "Maybe". 
+//   Against real ceiling reports from the Lake Placid and Saranac Lake airports (77 hours): cloud below 4,500 ft was right 15 of 18 times 4
+//   hours ahead and 18 of 24 the next day; "none" was wrong 25 of 135 and 22 of 129 times. So a report also overrules it: js/skyseen.js.
 // - How high each pressure level sits that hour: Open-Meteo, or the file's own 850 hPa height when that doesn't answer.
 var SkyModel = (function () {
   "use strict";
@@ -71,19 +73,26 @@ var SkyModel = (function () {
       });
     })).then(function () { return out; });
   }
-  /** @type {Promise<Record<number, { z: number[], day: boolean }>> | null} */ var asked = null; var askedAt = 0;
+  /** @type {Promise<Record<number, { z: (number | null)[], day: boolean }>> | null} */ var asked = null; var askedAt = 0;
   /** Height of each level by the hour (metres) and whether it's daylight, for the middle of the High Peaks. They change by under 10 m across the area. */
   function heights() {
     if (asked && Date.now() - askedAt < 3 * HOUR) return asked;
     askedAt = Date.now();
     asked = fetch("https://api.open-meteo.com/v1/forecast?latitude=44.13&longitude=-73.95&forecast_days=4&timeformat=unixtime&hourly=is_day," + LEVELS.map(function (l) { return "geopotential_height_" + l + "hPa"; }).join(","))
       .then(function (r) { if (!r.ok) throw new Error("heights " + r.status); return r.json(); }).then(function (j) {
-        /** @type {Record<number, { z: number[], day: boolean }>} */ var out = {};
-        j.hourly.time.forEach(/** @param {number} t @param {number} i */ function (t, i) { out[t * 1000] = { z: LEVELS.map(function (l) { var v = j.hourly["geopotential_height_" + l + "hPa"]; return v ? v[i] : null; }), day: !!j.hourly.is_day[i] }; });
+        /** @type {Record<number, { z: (number | null)[], day: boolean }>} */ var out = {};
+        j.hourly.time.forEach(/** @param {number} t @param {number} i */ function (t, i) { out[t * 1000] = { z: fill(LEVELS.map(function (l) { var v = j.hourly["geopotential_height_" + l + "hPa"]; return v ? v[i] : null; })), day: !!j.hourly.is_day[i] }; });
         return out;
       });
     asked.catch(function () { asked = null; });
     return asked;
+  }
+  /** Levels the service leaves out sit between their neighbours, spaced as in a standard atmosphere. @param {(number | null)[]} z */
+  function fill(z) {
+    return z.map(function (v, i) {
+      if (typeof v === "number") return v; var a = i - 1, b = i + 1; while (a >= 0 && typeof z[a] !== "number") a--; while (b < z.length && typeof z[b] !== "number") b++;
+      return a < 0 || b >= z.length ? null : /** @type {number} */ (z[a]) + (/** @type {number} */ (z[b]) - /** @type {number} */ (z[a])) * (FLAT[i] - FLAT[a]) / (FLAT[b] - FLAT[a]);
+    });
   }
   /** Seven heights that make sense: all there, rising, and near where they always are. @param {(number | null)[]} z */
   function sound(z) { return z.every(function (v, i) { return typeof v === "number" && Math.abs(v - FLAT[i]) < 500 && (!i || v > /** @type {number} */ (z[i - 1]) + 100); }); }
@@ -96,7 +105,7 @@ var SkyModel = (function () {
     var k = kept[hour]; if (k && Date.now() - k.at < HOUR / 2) return k.p;
     var names = LEVELS.reduce(function (all, l) { return all.concat(["CLMR " + l + " mb", "CIMIXR " + l + " mb"]); }, ["RWMR 850 mb", "SNMR 850 mb"]);
     var p = Promise.all([newest(hour), heights().then(function (t) { return t[hour] || null; }, function () { return null; })]).then(function (r) {
-      var file = r[0], hs = r[1], good = hs && sound(hs.z) ? hs.z : null;
+      var file = r[0], hs = r[1], good = hs && sound(hs.z) ? /** @type {number[]} */ (hs.z) : null;
       return grids(file, good ? names : names.concat("HGT 850 mb")).then(function (g) {
         if (!good) { var up = g["HGT 850 mb"][Math.floor(H / 2) * W + (W >> 1)] - FLAT[MID]; good = FLAT.map(function (z) { return z + up; }); }
         return hourOf(hour, file.run, good, g, hs ? hs.day : null);
@@ -152,7 +161,7 @@ var SkyModel = (function () {
     if (share > OPEN) return call("maybe");
     if (wet) return call("maybe", snow ? "snow" : "rain");
     if (under >= 5) return ahead <= SOON ? call("above") : call("maybe", "below");
-    return call("clear");
+    return SkySeen.roofUnder(s.hour, p.elev) ? call("maybe", "seen") : call("clear"); // an airport next door sees a ceiling below this summit (js/skyseen.js)
   }
   /** Share of the High Peaks area in cloud at a height. @param {SkyHour} s @param {number} m */
   function cover(s, m) { return squares().filter(function (n) { return at(s, n, m) >= FOG; }).length / squares().length; }

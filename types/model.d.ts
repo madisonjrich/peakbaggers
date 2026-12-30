@@ -189,7 +189,9 @@ interface CrewScene { id: string; tab: string; name: string; day: string; photo:
 interface GridBox { i0: number; i1: number; j0: number; j1: number; }
 interface SkyHour { hour: number; run: number; z: number[]; day: boolean | null; cloud: Float32Array[]; falling: Float32Array; snowing: Float32Array; }
 // One summit at one hour. share = how many of the 27 readings are in cloud, 0 to 1; why = the reason for a maybe.
-interface SkyCall { state: "clear" | "above" | "maybe" | "cloud"; share: number; why: "" | "cloud" | "below" | "rain" | "snow"; }
+interface SkyCall { state: "clear" | "above" | "maybe" | "cloud"; share: number; why: "" | "cloud" | "below" | "seen" | "rain" | "snow"; }
 // What a map gives the weather panel to draw with (js/skymap.js). into: where the panel goes; cloud: the cloud picture (null = none);
 // radar: the picture times and which one shows; dim: darken the map under the weather and put the parking away; fit: slide the peaks into the part of the map the panel leaves free; peaks: draw the peaks again.
 interface SkyHost { into: HTMLElement; who: () => Id; cloud: (picture: HTMLCanvasElement | null) => void; radar: (times: number[] | null, show: number) => void; dim: (on: boolean) => void; fit: () => void; peaks: () => void; }
+// One airport's cloud report (js/skyseen.js). ceiling = feet above sea level of the lowest mostly-covered layer, null = none.
+interface SkyReport { name: string; time: number; ceiling: number | null; text: string; }

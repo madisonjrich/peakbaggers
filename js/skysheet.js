@@ -5,7 +5,7 @@ var SkySheet = (function () {
   "use strict";
   var h = U.h, FEET = .3048;
   /** @type {SkyCall["state"][]} */ var STATES = ["above", "clear", "maybe", "cloud"];
-  var WHY = { cloud: "Maybe in cloud", below: "Maybe, cloud just below", rain: "Maybe, rain falling", snow: "Maybe, snow falling" };
+  var WHY = { cloud: "Maybe in cloud", below: "Maybe, cloud just below", seen: "Maybe, cloud seen nearby", rain: "Maybe, rain falling", snow: "Maybe, snow falling" };
   var pick = { show: "all", sort: "view", todo: false }; // remembered while the app is open
   /** "Today 3 PM". Times are Adirondack time, wherever the phone is. @param {number} t */
   function when(t) {
@@ -17,9 +17,11 @@ var SkySheet = (function () {
   function clock(t, mins) { return new Date(t).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: mins ? "2-digit" : undefined }); }
   /** @param {SkyCall} c */
   function words(c) { return c.why ? WHY[c.why] : SkyPaint.WORDS[c.state]; }
+  /** The airports' own cloud reports, for the hours they count for. @param {SkyHour} s */
+  function seen(s) { return SkySeen.forHour(s.hour).map(function (r) { return h("div", { class: "stat-row" }, h("span", null, r.name + ", " + clock(r.time, true)), h("b", null, r.text.charAt(0).toUpperCase() + r.text.slice(1))); }); }
   /** @param {SkyHour} s */
   function source(s) {
-    return [h("p", { class: "fine" }, "Forecast, not a sighting: NOAA's HRRR model, " + clock(s.run) + " run. Tried on 79 past hours, 4 hours ahead: \"In cloud\" was right about 6 times in 10, no cloud on the summit about 9 in 10, and cloud height was often 500 ft or more off. More than 6 hours ahead it is rougher, so cloud shows as \"Maybe\"."),
+    return [h("p", { class: "fine" }, "Forecast, not a sighting: NOAA's HRRR model, " + clock(s.run) + " run. It works in 3 km squares and can miss cloud. Checked 4 hours ahead against the Lake Placid and Saranac Lake airports on 77 past hours: when it put cloud below 4,500 ft it was right 15 of 18 times; when it didn't, there was cloud anyway 25 of 135 times. More than 6 hours ahead, cloud shows as \"Maybe\"."),
       h("p", { class: "fine" }, h("a", { href: "https://registry.opendata.aws/noaa-hrrr-pds/", target: "_blank", rel: "noopener" }, "Clouds: NOAA HRRR"), " · ", h("a", { href: "https://open-meteo.com/", target: "_blank", rel: "noopener" }, "Weather data by Open-Meteo.com"))];
   }
 
@@ -43,7 +45,7 @@ var SkySheet = (function () {
       if (!out.length) rows.appendChild(h("p", { class: "small" }, "None at this hour."));
     }
     draw();
-    App.sheet(when(s.hour), h("div", null, h("div", { class: "sky-sort" }, order), chips, rows, source(s)), "sky-sheet");
+    App.sheet(when(s.hour), h("div", null, h("div", { class: "sky-sort" }, order), h("div", { class: "sheet-stats" }, seen(s)), chips, rows, source(s)), "sky-sheet");
   }
 
   /** Temperature and wind at the summit for the hour, from Open-Meteo at the summit's own height. @param {Peak} p @param {number} hour */
@@ -63,7 +65,7 @@ var SkySheet = (function () {
       var c = SkyModel.judge(s, p), wind = h("b"), row = h("div", { class: "stat-row" }, h("span", null, "At the summit"), wind);
       U.clear(body); body.appendChild(h("p", { class: "sky-call" }, SkyPaint.icon(c.state), h("b", null, words(c)), h("span", null, when(s.hour) + (s.day === false ? ", dark" : ""))));
       body.appendChild(SkyPaint.slice(s, p));
-      var stats = h("div", { class: "sheet-stats" }); body.appendChild(stats);
+      var stats = h("div", { class: "sheet-stats" }, seen(s)); body.appendChild(stats);
       var asked = s.hour; air(p, asked).then(function (t) { if (s.hour !== asked) return; wind.textContent = t; stats.appendChild(row); }, function () { /* no answer: the line stays out */ });
       strip();
     }

@@ -9,7 +9,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log("FAIL:", what); } };
 
 // ---- The reader, on a real NOAA grid (cloud water at 850 hPa, Dec 20 2026 12 UTC). The right answers come from ECMWF's eccodes.
 const box = {}; vm.createContext(box);
-for (const f of ["data/peaks.js", "data/summits.js", "js/skygrib.js", "js/skymodel.js"]) vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), box);
+for (const f of ["data/peaks.js", "data/summits.js", "js/skygrib.js", "js/skyseen.js", "js/skymodel.js"]) vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), box);
 const run = code => vm.runInContext(code, box);
 box.bytes = new Uint8Array(fs.readFileSync(path.join(__dirname, "fixtures/hrrr-clmr850-2026122012.grib2")));
 const cut = run("SkyGrib.decode(bytes, { i0: 1200, i1: 1400, j0: 600, j1: 700 })");
@@ -36,6 +36,11 @@ ok(run(`SkyModel.cover(sky([850], 3), 1457)`) === 1 && run(`SkyModel.cover(sky([
 says(`new Date(SkyModel.runs(Date.UTC(2026, 9, 3, 12), Date.UTC(2026, 9, 2, 15, 30))[0]).toISOString()`, "2026-10-02T12:00:00.000Z", "past 18 hours ahead it takes the last run that reaches 48");
 says(`SkyModel.fileFor(Date.UTC(2026, 0, 1, 23), Date.UTC(2026, 0, 2, 4))`, "https://noaa-hrrr-bdp-pds.s3.amazonaws.com/hrrr.20260101/conus/hrrr.t23z.wrfprsf05.grib2", "file name");
 
+const report = (codes, ft) => JSON.stringify({ last_ob: { utc_valid: new Date(Date.now() - 6e5).toISOString(), "skycover[code]": codes, "skylevel[ft]": ft } });
+const seen = (codes, ft) => run(`SkySeen.read(${report(codes, ft)}, "x", 1742)`);
+ok(seen(["SCT", "OVC", null], [800, 1500, null]).ceiling === 3242 && /overcast at 3,200 ft/.test(seen(["OVC"], [1500]).text), "airport: the ceiling counts from the airport's own ground");
+ok(seen(["CLR"], [null]).ceiling === null && /no cloud below 14,000 ft/.test(seen(["CLR"], [null]).text) && seen([null], [null]) === null, "airport: clear sky and no report are different things");
+
 // ---- A made-up forecast file: every grid is one number everywhere
 function grid(value) {
   const len = [16, 21, 81, 34, 21, 6, 5, 4], b = Buffer.alloc(len.reduce((a, n) => a + n)); b.write("GRIB"); b[7] = 2; b.writeUInt32BE(b.length, 12);
@@ -57,7 +62,7 @@ const server = http.createServer((req, res) => {
   await new Promise(r => server.listen(0, "127.0.0.1", r));
   const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
   const ctx = await browser.newContext({ ...devices["iPhone SE"], deviceScaleFactor: 1, serviceWorkers: "block" }), page = await ctx.newPage(); page.setDefaultTimeout(15000);
-  const errors = [], radar = new Set(); let down = false, files = 0;
+  const errors = [], radar = new Set(); let sky = report(["CLR"], [null]), down = false, files = 0;
   page.on("pageerror", e => errors.push(e.message)); page.on("console", m => { if (/Content Security/.test(m.text())) errors.push(m.text()); });
   const png = Buffer.from(await page.evaluate(() => { const k = document.createElement("canvas"); k.width = k.height = 256; const g = k.getContext("2d"); g.fillStyle = "rgb(128,24,0)"; g.fillRect(0, 0, 256, 256); return k.toDataURL("image/png").split(",")[1]; }), "base64");
   const open = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "range" };
@@ -68,6 +73,7 @@ const server = http.createServer((req, res) => {
       files++; return range ? r.fulfill({ status: 206, headers: open, body: file.subarray(+range[1], +range[2] + 1) }) : r.fulfill({ status: 200, headers: open });
     }
     if (/n0q_0\.json/.test(u)) return down ? r.abort() : r.fulfill({ status: 200, headers: open, contentType: "application/json", body: JSON.stringify({ meta: { valid: new Date(Math.floor(Date.now() / 3e5) * 3e5 - 3e5).toISOString() } }) });
+    if (/current\.py/.test(u)) return r.fulfill({ status: 200, headers: open, contentType: "application/json", body: sky });
     const m = /USCOMP-N0Q-(\d+)\//.exec(u); if (m) radar.add(m[1]);
     return /nationalmap|elevation-tiles|orthos\.its|mesonet/.test(u) ? r.fulfill({ status: 200, contentType: "image/png", headers: open, body: png }) : r.abort(); // Open-Meteo stays silent: the heights then come from the file
   });
@@ -83,7 +89,7 @@ const server = http.createServer((req, res) => {
   ok(/^Today|^Tomorrow/.test(await text(".sky-time b")) && /Forecast, NOAA \d+ [AP]M run/.test(await text(".sky-time span")), "flat: says it's a forecast and which run: " + await text(".sky-time"));
   ok(await fits(), "flat: buttons fit a small phone");
   ok(await page.locator(".leaflet-sky-pane img").count() === 1, "flat: the cloud layer is on");
-  const before = await page.locator(".leaflet-sky-pane img").getAttribute("src"); await page.click('.sky-ladder button:has-text("3,000")'); ok(await page.locator(".leaflet-sky-pane img").getAttribute("src") !== before, "flat: another height, another cloud picture");
+  const before = await page.locator(".leaflet-sky-pane img").getAttribute("src"); await page.click('.sky-ladder button:has-text("3,500")'); ok(await page.locator(".leaflet-sky-pane img").getAttribute("src") !== before, "flat: another height, another cloud picture");
   await page.locator(".sky-panel input").fill("30"); await page.waitForFunction(() => /Rough forecast/.test(document.querySelector(".sky-time span").textContent));
   ok(!/In cloud/.test(await text(".sky-counts")) && /Maybe/.test(await text(".sky-counts")), "30 hours ahead: rough, and cloud is only a maybe");
   await page.locator(".sky-panel input").fill("0"); await page.waitForFunction(() => /^Forecast/.test(document.querySelector(".sky-time span").textContent) && document.querySelector(".sky-counts button"));
@@ -104,7 +110,9 @@ const server = http.createServer((req, res) => {
   ok(await fits(), "radar: buttons fit"); const at = await text(".sky-time b"); await page.click(".sky-play"); await page.waitForTimeout(700); ok(await text(".sky-time b") !== at, "radar: plays"); await page.click(".sky-play");
   await page.click(".sky-close"); ok(!await page.locator(".sky-panel").count() && await page.locator(".peak-marker .bagged").count() > 0 && !await page.locator(".leaflet-sky-pane img").count(), "closing brings the hiker's peaks back");
 
-  down = true; await page.evaluate(() => { SkyModel.forget(); }); await page.click(".sky-open"); await page.click("[data-tab=views]"); await page.waitForSelector(".sky-again");
+  sky = report(["OVC"], [1500]); await page.evaluate(() => { const real = Date.now; Date.now = () => real() + 6 * 60000; }); await page.click(".sky-open"); await page.click("[data-tab=views]"); await page.waitForFunction(() => /overcast at 3,200 ft/.test((document.querySelector(".sky-seen") || {}).textContent));
+  ok(!/Clear view/.test(await text(".sky-counts")) && await fits(), "an overcast airport overrules clear views: " + (await text(".sky-counts")).replace(/\s+/g, " ")); await page.click(".sky-close");
+  down = true; await page.evaluate(() => { SkyModel.forget(); }); await page.click(".sky-open"); await page.waitForSelector(".sky-again");
   ok(/didn't load/.test(await text(".sky-counts")), "no signal: says so"); down = false; await page.click(".sky-again"); await page.waitForSelector(".sky-counts button"); ok(true, "");
 
   await page.click("text=3D"); await page.waitForFunction(() => { const m = document.querySelector("#map").map3d; return m && m.getLayer("sky-cloud"); }, null, { timeout: 30000 });
