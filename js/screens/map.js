@@ -27,8 +27,8 @@ var MapScreen = (function () {
   // Background maps. USGS = US Geological Survey (public domain). Tiles are 256-pixel squares of map.
   function baseLayers() {
     return {
-      "Aerial photo": L.tileLayer(USGS + "USGSImageryOnly/MapServer/tile/{z}/{y}/{x}", {
-        maxNativeZoom: 16, maxZoom: 17, attribution: "Imagery: USGS" }),
+      "Aerial photo": Aerials.flat(L.tileLayer(USGS + "USGSImageryOnly/MapServer/tile/{z}/{y}/{x}", {
+        maxNativeZoom: 16, maxZoom: 17, attribution: "Imagery: USGS" })), // older years: js/aerials.js
       "Topo (USGS)": L.tileLayer(USGS + "USGSTopo/MapServer/tile/{z}/{y}/{x}", {
         maxNativeZoom: 16, maxZoom: 17, attribution: "USGS" }),
       "Topo (OpenTopoMap)": L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
@@ -258,6 +258,10 @@ var MapScreen = (function () {
       var corner = L.control({ position: "topright" }); // "3D" under the layer button (owner, Dec 26 2026; js/map3d.js)
       corner.onAdd = function () { var el = h("div", { class: "m3-corner" }, Map3d.button(), Sight.button()); L.DomEvent.disableClickPropagation(el); return el; };
       corner.addTo(map);
+      // The year picker shows only while the aerial photo is the background (owner, Dec 29 2026; js/aerials.js)
+      var photo = bases["Aerial photo"], years = L.control({ position: "topleft" });
+      years.onAdd = function () { var el = Aerials.picker(photo.refresh); L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el); return el; };
+      map.on("baselayerchange", /** @param {any} e */ function (e) { if (e.layer === photo) years.addTo(map); else years.remove(); });
       map.attributionControl.setPrefix(false).addAttribution("Trails: NYS DEC");
       L.control.zoom({ position: "bottomright" }).addTo(map);
       L.control.scale({ position: "bottomleft", imperial: true, metric: false }).addTo(map);

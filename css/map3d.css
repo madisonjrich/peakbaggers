@@ -86,3 +86,13 @@
   .m3-switches, .leaflet-control.m3-corner { grid-auto-flow: column; }
   .m3 .maplibregl-ctrl-top-right, .m3-three .maplibregl-ctrl-top-right { top: calc(env(safe-area-inset-top, 0px) + 68px); }
 }
+
+/* Year of the aerial photo (js/aerials.js), top left on the flat and the 3D map */
+.aerial-year { display: flex; border: 1px solid var(--j-border2); border-radius: 8px; overflow: hidden; background: rgba(24, 26, 33, .86); color: var(--j-ink); }
+.aerial-year[hidden], .m3-looking .aerial-year { display: none; }
+.m3 ~ .aerial-year { position: absolute; z-index: 5; left: 10px; top: calc(env(safe-area-inset-top, 0px) + 16px); }
+.aerial-year button { width: 44px; height: 44px; padding: 0; border: 0; background: none; color: inherit; display: grid; place-items: center; }
+.aerial-year button:disabled { color: #a3a8b2; opacity: .5; }
+:root .aerial-year select { width: 132px; height: 44px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: 500 14px var(--body-font); text-align: center; text-align-last: center; -webkit-appearance: none; appearance: none; }
+.aerial-year select option { color: #15171c; background: #fff; }
+.aerial-year :focus-visible { outline: 2px solid var(--j-accent, #F8BA0F); outline-offset: -2px; }

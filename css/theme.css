@@ -91,7 +91,7 @@ a.btn { text-align: center; text-decoration: none; } /* a link that looks like a
 .leaflet-control-layers-base label, .leaflet-control-layers-overlays label { padding: 3px 0; } /* room for the radio rings (owner, Dec 11 2026) */
 .leaflet-control-layers-base label > span { display: flex; align-items: center; }
 :root .top.bare.over-map, .top.bare.over-map { position: absolute; height: 0; padding: 0; overflow: hidden; }
-.screen.full .leaflet-top.leaflet-right { top: calc(env(safe-area-inset-top, 0px) + 16px); } /* layer button in the top right corner, just clear of the blur under the phone status bar (owner, Dec 10 2026: no text or buttons in the blur area) */
+.screen.full .leaflet-top.leaflet-right, .screen.full .leaflet-top.leaflet-left { top: calc(env(safe-area-inset-top, 0px) + 16px); } /* layer button in the top right corner, just clear of the blur under the phone status bar (owner, Dec 10 2026: no text or buttons in the blur area) */
 
 /* Map buttons (zoom, layers) square too, like the rest of the app */
 .leaflet-bar, .leaflet-bar a, .leaflet-control-layers, .leaflet-popup-content-wrapper, .leaflet-tooltip { border-radius: 0 !important; }

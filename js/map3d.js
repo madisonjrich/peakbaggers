@@ -10,7 +10,7 @@ var Map3d = (function () {
   "use strict";
   var h = U.h, LIB = "vendor/maplibre/", USGS = "https://basemap.nationalmap.gov/arcgis/rest/services/";
   var HEIGHTS = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
-  var STATE = "https://orthos.its.ny.gov/arcgis/rest/services/wms/", PHOTOS = ["far", "photo", "nys24", "nys22"]; // the layers that make up the photo ground
+  var STATE = "https://orthos.its.ny.gov/arcgis/rest/services/wms/", PHOTOS = ["far", "photo", "nys24", "nys22"].concat(Aerials.layerIds()); // every photo layer, older years too (js/aerials.js)
   var START = { center: [-73.93, 44.14], zoom: 9.7, pitch: 50, bearing: -10 };
   var GHOST = "#C9CCD1", USED = "#8EE0A8"; // trails, as on the flat map
   var PINCH = .6; // how far a pinch zooms, 1 = the library's own speed (owner, Dec 26 2026: "a little too fast")
@@ -60,19 +60,19 @@ var Map3d = (function () {
   function style() {
     var round = { "line-join": "round", "line-cap": "round" };
     return { version: 8,
-      sources: {
+      sources: Object.assign(Aerials.sources3d(), {
         far: pictures("USGSImageryOnly", 8), photo: Object.assign(pictures("", 14), { tiles: ["usgs://{z}/{y}/{x}"], minzoom: 9 }), topo: pictures("USGSTopo", 16), nys24: nysPhotos(2024), nys22: nysPhotos(2022), heights: heights(),
         shade: heights(), // the same heights again: the library wants its own copy for the shading
         trails: { type: "geojson", data: shapes(trails(null)), attribution: "Trails: NYS DEC" },
         sites: { type: "geojson", data: shapes([]) }, peaks: { type: "geojson", data: shapes([]) },
         parking: { type: "geojson", data: shapes(TRAILHEAD_POINTS.map(function (t) { return point(t.lat, t.lon, { name: t.name }); })) }
-      },
-      layers: [
+      }),
+      layers: /** @type {any[]} */ ([]).concat([
         { id: "back", type: "background", paint: { "background-color": "#3a4238" } },
         { id: "far", type: "raster", source: "far", layout: { visibility: state.topo ? "none" : "visible" } }, // shows past the border, where the detailed photos stop (js/map3dtiles.js)
         { id: "photo", type: "raster", source: "photo", layout: { visibility: state.topo ? "none" : "visible" } },
         // from far off the USGS summer photo reads better; the State's fades in as you get close enough to see its detail
-        nysLayer("nys24"), nysLayer("nys22"),
+        nysLayer("nys24"), nysLayer("nys22")], Aerials.layers3d(), [
         { id: "topo", type: "raster", source: "topo", layout: { visibility: state.topo ? "visible" : "none" } },
         { id: "shade", type: "hillshade", source: "shade", maxzoom: 16, paint: { "hillshade-exaggeration": .4, "hillshade-shadow-color": "#0c1410", "hillshade-highlight-color": "#fff7e0", "hillshade-accent-color": "#0c1410" } },
         { id: "trail-edge", type: "line", source: "trails", layout: round, paint: { "line-color": "#1a1206", "line-width": wide(1.2, 2.8, 5), "line-opacity": .55 } },
@@ -83,7 +83,7 @@ var Map3d = (function () {
         // every mountain always shows; a name that would run into another waits until you zoom in, as on the flat map
         { id: "peaks", type: "symbol", source: "peaks", layout: { "icon-image": ["get", "icon"], "icon-size": ["interpolate", ["linear"], ["zoom"], 6, .4, 9, 1], "icon-anchor": "bottom", "icon-allow-overlap": true, "icon-ignore-placement": true, "symbol-sort-key": ["-", 0, ["get", "order"]] } },
         { id: "names", type: "symbol", source: "peaks", minzoom: 8.5, layout: { "icon-image": ["get", "sign"], "icon-anchor": "bottom", "icon-offset": [0, -PeakIcon.H], "symbol-sort-key": ["get", "order"], "icon-padding": 1 } }
-      ],
+      ]),
       terrain: { source: "heights", exaggeration: 1 },
       sky: { "sky-color": "#6fa3d2", "horizon-color": "#dbe5ec", "fog-color": "#cbd6dd", "sky-horizon-blend": .7, "horizon-fog-blend": .6, "fog-ground-blend": .85 }
     };
@@ -216,9 +216,10 @@ var Map3d = (function () {
     var wait = h("p", { class: "m3-wait", role: "status" }, "Loading the mountains"), pick = h("div", { class: "m3-pick" });
     var ground = h("button", { type: "button", class: "m3-switch", onclick: function () { state.topo = !state.topo; label(); swap(); } });
     function label() { ground.textContent = state.topo ? "Photo" : "Topo"; ground.setAttribute("aria-label", state.topo ? "Show the aerial photo" : "Show the topo map"); }
-    function swap() { if (map) PHOTOS.concat("topo").forEach(function (l) { map.setLayoutProperty(l, "visibility", (l === "topo") === state.topo ? "visible" : "none"); }); }
+    var years = Aerials.picker(function () { swap(); });
+    function swap() { years.hidden = state.topo; if (map) PHOTOS.concat("topo").forEach(function (l) { map.setLayoutProperty(l, "visibility", (l === "topo" ? state.topo : !state.topo && Aerials.shows(l)) ? "visible" : "none"); }); }
     var chips = MapScreen.chips(me, function (id) { me = id; picked(id); if (map) mark(map, me, routes); });
-    label();
+    label(); swap();
     /** @param {any} e */
     function failed(e) {
       if (!holder.isConnected) return;
@@ -240,7 +241,7 @@ var Map3d = (function () {
     }
     var top = App.top("Map"); top.classList.add("over-map");
     return { top: top, dock: chips, after: after, body: h("main", { class: "screen full" }, holder,
-      h("div", { class: "m3-switches" }, h("button", { type: "button", class: "m3-switch", "aria-label": "Show the flat map", onclick: function () { turn(false); } }, "2D"), ground, Sight.button()), pick, wait) };
+      h("div", { class: "m3-switches" }, h("button", { type: "button", class: "m3-switch", "aria-label": "Show the flat map", onclick: function () { turn(false); } }, "2D"), ground, Sight.button()), years, pick, wait) };
   }
   return { HEIGHTS: HEIGHTS, USGS: USGS, PHOTOS: PHOTOS, PINCH: PINCH, view: view, button: button, isOn: function () { return state.on; } };
 })();
